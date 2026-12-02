@@ -2980,6 +2980,11 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--focus);outline-o
 .ozettekrar{padding-top:6px;border-top:1px solid var(--border)}
 .hafiflet{margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}   /* Faz 103 */
 .hafiflet .ozetbaslik{font-weight:600;margin-bottom:4px}
+/* Faz 141 — satır: ders · sonuç · düğme; düğme sağda. */
+.hafiflet .hafifnot{margin-bottom:var(--sp-2)}
+.hafifsatir{display:grid;grid-template-columns:auto 1fr auto;align-items:center;
+  gap:0 var(--sp-3);padding:var(--sp-1) 0}
+.hafifsatir .hafifpuan{grid-column:1 / -1;font-size:var(--fs-xs)}
 .why.uyansube{color:var(--ok)}
 .tickliste{display:flex;flex-direction:column;gap:6px}
 .tickliste .tickbox{white-space:normal;align-items:flex-start;flex-wrap:wrap}
@@ -3039,6 +3044,12 @@ td .zorluk,.yhdonem li>.zorluk{margin-left:6px}
   line-height:var(--lh-snug)}
 .ozetzorluk{font-size:var(--fs-sm);color:var(--ink-2);margin-top:6px;line-height:var(--lh-snug)}
 .ozetzorluk .yogun{color:var(--warn)}
+/* Faz 141 — kırılım katlı; başlık satırı tıklanınca açılıyor. */
+.ozetzorluk .zorlukay>summary{cursor:pointer;color:var(--ink-2)}
+.ozetzorluk .zorlukay[open]>summary{color:var(--ink)}
+.ozetzorluk .zorlukay>summary b{color:var(--ink)}
+/* Açıklama (eski ipucu) açılan bölümde; dokunmatikte de okunur. */
+.ozetzorluk .zorlukipucu{display:block;margin-top:var(--sp-2);color:var(--ink-3);font-size:var(--fs-xs)}
 .yhzorluk{font-size:var(--fs-xs);color:var(--ink-3);margin:2px 0 4px}
 .yhzorluk b{color:var(--warn)}
 .kalmariskli{color:var(--warn)}
@@ -3875,6 +3886,10 @@ table.cmp .meta.arti{color:var(--ok)}
      listesi: cümle içi bağlantı değil, 44px hedef (27px idi). */
   .kaynaklar>div:last-child a.dislink{display:inline-block;min-height:44px;
     padding-block:10px}
+  /* Faz 141 — ayraçsız dokunma listesi; başlık kendi satırında. */
+  .kaynaklar .yararli>b{display:block}
+  .kaynaklar .baglar{display:flex;flex-wrap:wrap;column-gap:var(--sp-6)}
+  .kaynaklar .baglar .ayrac{display:none}
   /* ⚠️ Panel "Programın hazır. Şimdi:" diyor — yeri PROGRAM görünümü.
      Telefonda her görünümün üstünde duruyordu: ölçüldü, 11 görünümün
      10'unda içeriğin önünde 144px. Masaüstünde kalıyor (orada içerik
@@ -5144,10 +5159,16 @@ function renderHeader(){
       bilgileri ${disLink("ituHelperVeri", "İTÜ Helper açık veri reposundan")}; ders
       planları, denklikler ve not dağılımları ${disLink("obsPlan", "İTÜ OBS")}'den
       alınmaktadır.</div>
-    <div><b>Yararlı bağlantılar:</b> ${disLink("kepler", "Kepler (ders kaydı)")} ·
-      ${disLink("obsProgram")} · ${disLink("obsPlan")} · ${disLink("yonerge")} ·
-      ${disLink("ituHelper")} (${disLink("ituHelperOnsart", "önşart zinciri")},
-      ${disLink("ituHelperProgram", "program oluşturucu")})</div>`;
+    <div class="yararli"><b>Yararlı bağlantılar:</b> <span class="baglar">${[
+      /* ★ Faz 141 (denetim I9) — telefonda parantezli "İTÜ Helper (önşart
+         zinciri, program oluşturucu)" satır ortasında kırılıyordu: "(" bir
+         satırda, bağlantılar ötekinde. Her bağlantı kendi adıyla, ayraç
+         telefonda gizli ve bağlantılar dokunma listesi. */
+      disLink("kepler", "Kepler (ders kaydı)"), disLink("obsProgram"), disLink("obsPlan"),
+      disLink("yonerge"), disLink("ituHelper"),
+      disLink("ituHelperOnsart", "İTÜ Helper önşart zinciri"),
+      disLink("ituHelperProgram", "İTÜ Helper program oluşturucu"),
+    ].join('<span class="ayrac" aria-hidden="true"> · </span>')}</span></div>`;
   /* ★ Faz 54: sitede "bu dosya" YOK — notlar tarayıcıda. Yanlış yeri
      söylemek, neyin nerede durduğunu (ve neyin kaybolabileceğini) gizler. */
   $("#gizlilik").textContent = (DATA.load && DATA.load.noTranscript) ? ""
@@ -10887,15 +10908,21 @@ function zorlukOzeti(){
   /* Faz 88/100 — karşılaştırmadaki sayılarla AYNI (dönem zorluğu + ortalama). */
   const pz = programZorlugu(ps.map(p => p.cand));
   /* Faz 100 — önce DÖNEM zorluğu (yükle artan), sonra derslerin ortalaması. */
-  return `<div class="ozetzorluk aciklamali" title="${esc(DONEM_ZORLUK_IPUCU)}">tahmini dönem zorluğu <b class="mono">${
-    zp(pz.donem)}</b>/10 (${ZORLUK_AD[pz.donemKademe]}) · <span class="mono">${pz.ders}</span> ders,
+  /* ★ Faz 141 — yan sütun bir metin duvarıydı (denetim I1): kırılım dört
+     satır sürüyordu. Görünen: tek satır başlık ve (varsa) uyarı; kırılım
+     katlı. ⚠️ Metin ve sırası AYNI — testler ve ekran okuyucu `textContent`i
+     okuyor; yalnız görünüm değişti. */
+  return `<div class="ozetzorluk"><details class="zorlukay"><summary
+    title="Ayrıntı için dokununuz">tahmini dönem zorluğu <b class="mono">${
+    zp(pz.donem)}</b>/10 (${ZORLUK_AD[pz.donemKademe]})</summary><span class="zorlukkirilim"> · <span class="mono">${pz.ders}</span> ders,
     <span class="mono">${pz.akts}</span> AKTS${pz.aktsTahmin
       ? ` (${pz.aktsTahmin} dersin AKTS'si kredisinden tahmin edildi)` : ""} · ders ortalaması <b class="mono">${
-    zp(pz.ort)}</b>/10: ${parca.join(" · ")}${k.yok ? ` · ${k.yok} ders için veri yok (orta sayıldı)` : ""}${
+    zp(pz.ort)}</b>/10: ${parca.join(" · ")}${k.yok ? ` · ${k.yok} ders için veri yok (orta sayıldı)` : ""}</span><span
+    class="zorlukipucu"> ${esc(DONEM_ZORLUK_IPUCU)}</span></details>${
     pz.donem >= 8.5
-      ? ` — <span class="yogun">dönem yükü çok ağır; ders sayısının azaltılması değerlendirilebilir</span>`
+      ? `<span class="yogun"> — dönem yükü çok ağır; ders sayısının azaltılması değerlendirilebilir</span>`
       : k.zor >= 3
-      ? ` — <span class="yogun">zor ders sayısı yüksek; yükün dengelenmesi değerlendirilebilir</span>` : ""}</div>${
+      ? `<span class="yogun"> — zor ders sayısı yüksek; yükün dengelenmesi değerlendirilebilir</span>` : ""}</div>${
     pz.donemKademe >= 4 ? hafifletmeOnerisi(ps, pz) : ""}`;
 }
 /* ★★ Faz 103 — "DÖNEMİ HAFİFLET" SOMUT. Özet "dönem yükü çok ağır; ders
@@ -10934,12 +10961,17 @@ function hafifletmeOnerisi(ps, pz){
     .slice(0, 2);
   if(!adaylar.length) return `<div class="hafiflet"><span class="ozetnot">Kritik yol, kilit
     ve tekrar alınan dersler dışında çıkarılabilecek ders bulunmamaktadır.</span></div>`;
-  return `<div class="hafiflet"><div class="ozetbaslik">Dönemi hafifletmek için</div>${
-    adaylar.map(x => `<div class="ozetdolusatir"><b class="mono">${esc(x.p.cand.course)}</b>
+  /* ★ Faz 141 (denetim I1) — her satır üç satırlık açıklamaydı ve aynı
+     cümle ("ders sonraki dönemlere kalır") her satırda tekrar ediyordu.
+     Ortak cümle başlığın altına bir kez; satır: ders, düşüş, puan, düğme. */
+  return `<div class="hafiflet"><div class="ozetbaslik">Dönemi hafifletmek için</div>
+    <div class="ozetnot hafifnot">Çıkarılırsa dönem zorluğu <span class="mono">${zp(pz.donem)}</span>
+      değerinden düşer; çıkarılan ders sonraki dönemlere kalır.</div>${
+    adaylar.map(x => `<div class="hafifsatir"><b class="mono">${esc(x.p.cand.course)}</b>
+      <span class="ozetnot">→ <b class="mono">${zp(x.yeni)}</b> (${ZORLUK_AD[x.kademe]})</span>
       <button class="ghost mini" data-hafiflet="${esc(x.p.cand.course)}">çıkar</button>
-      <span class="ozetnot">çıkarılırsa dönem zorluğu <span class="mono">${zp(pz.donem)}</span>
-        → <b class="mono">${zp(x.yeni)}</b> (${ZORLUK_AD[x.kademe]}) · öneri puanı
-        <span class="mono">−${Math.round(x.p.cand.score || 0)}</span>; ders sonraki dönemlere kalır</span></div>`
+      <span class="ozetnot hafifpuan">öneri puanı <span class="mono">−${
+        Math.round(x.p.cand.score || 0)}</span></span></div>`
     ).join("")}</div>`;
 }
 const DONEM_ZORLUK_IPUCU = "Dönem zorluğu ders sayısı ve AKTS ile artar: AKTS dersin gerektirdiği "
