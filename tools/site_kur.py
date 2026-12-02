@@ -71,7 +71,7 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "changes", "config", "db", "declared",
-          "discover", "istek", "normalize", "notlar", "plans", "policy", "prereq",
+          "discover", "finaller", "istek", "normalize", "notlar", "plans", "policy", "prereq",
           "progress", "recommend", "rules", "sequence", "server",
           "student", "tasarim", "ui", "yolharitasi"]
 SCHEMA = ["schema.sql", "schema_user.sql"]
@@ -213,6 +213,12 @@ def prune(src: Path, dst: Path) -> dict:
             "SELECT COUNT(DISTINCT course_key) FROM grade_distribution").fetchone()[0]
     except sqlite3.OperationalError:
         stats["notdagilimi"] = 0
+    # ★ Faz 150 — final takvimi: kaç şubenin sınavı katalogda.
+    try:
+        stats["final"] = con.execute(
+            "SELECT COUNT(DISTINCT crn) FROM final_exam").fetchone()[0]
+    except sqlite3.OperationalError:
+        stats["final"] = 0
     stats["ders"] = con.execute("SELECT COUNT(*) FROM course").fetchone()[0]
     stats["sube"] = con.execute("SELECT COUNT(*) FROM lesson").fetchone()[0]
     damga = (con.execute(
@@ -332,6 +338,8 @@ def build(pyodide_dir: Path | None = None) -> Path:
     print(f"   plan {stats['plan']} (yürürlükteki iterasyon + otomatik seçimin gerektirdikleri)")
     print(f"   not dağılımı {stats.get('notdagilimi', 0)} ders "
           f"(`make notdagilimi` ile artar; katalog boyutunu büyütür)")
+    print(f"   final takvimi {stats.get('final', 0)} şube "
+          f"(`make finaller`; yoksa programda final bölümü görünmez)")
     print(f"   dene: python -m http.server -d {SITE} 8000")
     return SITE
 

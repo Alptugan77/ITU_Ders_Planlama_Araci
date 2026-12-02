@@ -86,6 +86,19 @@ jobs:
           npm install "pyodide@$V" --silent --no-save
           echo "PYODIDE=$PWD/node_modules/pyodide" >> "$GITHUB_ENV"
 
+      - name: Final sınav takvimi (OBS)
+        # ★★ Faz 150 — final takvimi her yayında OBS'den TAZE çekiliyor.
+        # Katalog sürümü haftalar önce alınmış olabilir; finaller ise dönem
+        # sonuna doğru ilan ediliyor ve yer/saat sonradan değişebiliyor.
+        # Herkese açık, tokensiz bir uç (bkz. docs/obs-endpoints.md §6).
+        # ⚠️ Adım düşerse (OBS kapalı, erişim yok) site YİNE yayınlanıyor:
+        # katalogda ne varsa o; tablo hiç yoksa final bölümü görünmüyor.
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          pip install -q -e .
+          python -m itucap.pipeline finaller
+
       - name: Siteyi kur
         run: python tools/site_kur.py "$PYODIDE"
 

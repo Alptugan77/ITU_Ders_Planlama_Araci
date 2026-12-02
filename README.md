@@ -110,6 +110,11 @@ that take you to the relevant view.
 * **Make-up exam sections.** Sections whose teaching method is "Ek Sınav"
   (extra exam) are shown separately, as regulations describe them: exam
   rights without class hours.
+* **Final exam schedule.** Below the timetable, the final exams of the
+  chosen sections are listed in date order with day, time and room, taken
+  from the schedule İTÜ publishes on OBS. Exams are tied to the CRN, so the
+  list follows a section change. Rooms not yet announced are shown as
+  such, and **Takvime aktar** adds the exams with their real dates.
 * **Saving and sharing.** Timetables can be saved as Plan A, B, C. The
   **Kayıt günü** list gathers the CRNs to enter into Kepler and opens
   offline too. A timetable can be exported as a calendar file (`.ics`), an
@@ -271,6 +276,7 @@ window, or loaded by pasting the text copied from OBS.
 | `make offline` | Rebuilds the database from the İTÜ Helper data on disk, without network |
 | `make all-plans` | Fetches every program's double-major/minor plans and official equivalences (slow; once a term is enough) |
 | `make notdagilimi` | Fetches letter-grade distributions of past terms |
+| `make finaller` | Fetches the final exam schedule (also part of `make refresh`) |
 | `make programs` | Lists double-major/minor plans and their IDs (`T=yandal` for minors) |
 | `make basvuru` | Lists double-major/minor programs you can apply to |
 | `make suggest` | Lists candidate equivalences (course taken = course in plan) |
@@ -328,6 +334,7 @@ whether it has been verified.
 | OBS curricula | Major, double-major and minor curricula |
 | OBS official course equivalences | Official equivalences between courses |
 | OBS grade distributions | Pass rates and estimated difficulty |
+| OBS final exam schedule | Exam date, time and room of each section |
 
 Data is fetched from public sources, with a pause between requests. During
 registration week, running `make refresh` a few times a day makes the change
@@ -372,6 +379,7 @@ src/itucap/
   policy.py      regulations: credit load, GPA thresholds, credit requirements
   yolharitasi.py multi-term graduation plan
   notlar.py      grade distributions and estimated difficulty
+  finaller.py    final exam schedule (parsing and lookup)
   progress.py    progress panel
   basvuru.py     application eligibility scan
   discover.py    candidate equivalence discovery

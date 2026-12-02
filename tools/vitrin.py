@@ -233,6 +233,30 @@ DAGILIMLAR = [
     ("INS 302", "202620", {"AA": 5, "BB": 18, "CC": 22, "DD": 8, "FF": 5}),
 ]
 
+# ★ Faz 150 — final takvimi: (crn, tarih, başlangıç, bitiş, yer|None, tür) —
+# UYDURMA. Yer None = "İlgili Bölümce Açıklanacak". GEO 351E bilerek YOK
+# (takvimde bulunmayan ders de görünsün); 13603 ve 22301 aynı gün.
+FINALLER = [
+    ("13601", "2027-01-04", "09:00", "11:00", "Ayazağa/İnşaat Binası-A102", "final"),
+    ("13602", "2027-01-06", "12:00", "14:00", None, "final"),
+    ("13640", "2027-01-06", "12:00", "14:00", None, "final"),
+    ("13603", "2027-01-08", "09:00", "11:00", "Ayazağa/İnşaat Binası-A104", "final"),
+    ("13641", "2027-01-08", "09:00", "11:00", "Ayazağa/İnşaat Binası-A104", "final"),
+    ("22301", "2027-01-08", "15:00", "17:00",
+     "Ayazağa/Bilgisayar ve Bilişim Binası-Z-19 · Ayazağa/Bilgisayar ve Bilişim Binası-Z-18",
+     "final"),
+    ("22302", "2027-01-08", "15:00", "17:00", "Ayazağa/Bilgisayar ve Bilişim Binası-Z-16", "final"),
+    ("13604", "2027-01-11", "15:00", "17:00", "Ayazağa/İnşaat Binası-A105", "final"),
+    ("22303", "2027-01-12", "09:00", "11:00", "Ayazağa/Bilgisayar ve Bilişim Binası-Z-17", "final"),
+    ("22304", "2027-01-13", "12:00", "14:00", None, "final"),
+    ("22305", "2027-01-13", "12:00", "14:00", None, "final"),
+    ("13661", "2027-01-14", "09:00", "11:00", "Ayazağa/İnşaat Binası-A102", "final"),
+    ("13660", "2027-01-15", "12:00", "14:00", None, "final"),
+    ("21150", "2027-01-16", "09:00", "11:00", "Ayazağa/Fen-Edebiyat Fakültesi-D101", "final"),
+    ("21151", "2027-01-16", "09:00", "11:00", "Ayazağa/Fen-Edebiyat Fakültesi-D102", "final"),
+    ("13662", "2027-01-05", "15:00", "17:00", None, "ek"),
+]
+
 
 def kur(kok: Path) -> Path:
     """`kok` altında config/ ve data/ kurar; `config` modülünü oraya çevirir."""
@@ -362,6 +386,14 @@ def kur(kok: Path) -> Path:
         for kod in (anahtar + "E", anahtar):
             con.execute("INSERT OR IGNORE INTO grade_distribution_alias(course_code,"
                         "course_key) VALUES (?,?)", (kod, anahtar))
+    for crn, gun, bas, bit, yer, tur in FINALLER:
+        kod = next(k for c, k, *_ in SUBELER if c == crn)
+        con.execute("INSERT INTO final_exam(crn,course_code,exam_date,start_min,end_min,"
+                    "kind,place,place_tba,branch) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (crn, kod, gun, _t(bas), _t(bit), tur, yer, int(yer is None),
+                     kod.split()[0]))
+    con.execute("INSERT INTO final_exam_run(branch,status,rows,fetched_at)"
+                " VALUES ('GEO','ok',?,?)", (len(FINALLER), simdi.isoformat()))
     con.commit()
     P.parse_all(con)
     con.close()

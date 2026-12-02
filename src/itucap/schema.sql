@@ -287,3 +287,30 @@ CREATE TABLE IF NOT EXISTS grade_distribution_run (
     PRIMARY KEY (course_key, year)
 );
 CREATE INDEX IF NOT EXISTS ix_gd_key ON grade_distribution(course_key);
+
+-- ★★ FAZ 150 — FİNAL SINAV TAKVİMİ (OBS /public/FinalTakvimi, herkese açık).
+-- Anahtar CRN: katalogdaki `lesson.crn` ile aynı uzay. Bir CRN'in BİRDEN
+-- ÇOK oturumu olabiliyor (ING 105: cumartesi + pazar) — anahtar üçlü.
+-- `lesson`a yabancı anahtar YOK: final takvimi kataloğa göre daha geç
+-- çekilebiliyor ve katalogda olmayan (lisansüstü) şubeleri de taşıyor.
+CREATE TABLE IF NOT EXISTS final_exam (
+    crn         TEXT,
+    course_code TEXT,                            -- 'BLG 113E'
+    exam_date   TEXT,                            -- '2027-01-08'
+    start_min   INTEGER,                         -- 540 = 09:00
+    end_min     INTEGER,
+    kind        TEXT,                            -- 'final' | 'ek' (ek sınav)
+    place       TEXT,                            -- NULL: henüz ilan edilmedi
+    place_tba   INTEGER DEFAULT 0,               -- 1: "İlgili Bölümce Açıklanacak"
+    branch      TEXT,                            -- çekildiği branş ('BLG')
+    PRIMARY KEY (crn, exam_date, start_min)
+);
+CREATE INDEX IF NOT EXISTS ix_final_branch ON final_exam(branch);
+
+-- 'yayinlanmamis' da bir bilgi (bkz. grade_distribution_run).
+CREATE TABLE IF NOT EXISTS final_exam_run (
+    branch     TEXT PRIMARY KEY,
+    status     TEXT,                             -- 'ok' | 'yayinlanmamis'
+    rows       INTEGER,
+    fetched_at TEXT
+);

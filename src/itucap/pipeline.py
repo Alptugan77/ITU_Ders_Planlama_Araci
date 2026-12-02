@@ -14,14 +14,54 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import changes, config, db, declared, explore_prereq, notlar, prereq, quality, verify
+from . import changes, config, db, declared, explore_prereq, finaller, notlar, prereq, quality, verify
 from .plans import resolve_plans as _resolve_plans
 from .plans import watch_codes as _watch_codes
 from .http import ObsClient
-from .sources import ituhelper, obs_equivalence, obs_notdagilimi, obs_plan
+from .sources import ituhelper, obs_equivalence, obs_final, obs_notdagilimi, obs_plan
 
 
 # --------------------------------------------------------------------- adımlar
+def step_finaller(con, settings, hepsi: bool = False, verbose: bool = False) -> dict:
+    """★★ FAZ 150 — final sınav takvimini OBS'den çek.
+
+    Varsayılan kapsam: katalogda AÇIK ŞUBESİ olan branşlar (öğrencinin
+    programına girebilecek her ders). `hepsi` → OBS'nin listelediği 422
+    branşın hepsi (lisansüstü dahil, ~7 dk).
+    ⚠️ Bir branşın hatası ötekileri durdurmuyor; hata SAYILIYOR ve yazılıyor.
+    """
+    client = ObsClient(settings)
+    st = {"ok": 0, "yok": 0, "hata": 0, "satir": 0}
+    try:
+        liste = obs_final.branches(client)
+        if not hepsi:
+            acik = {(r[0] or "").split(" ")[0] for r in con.execute(
+                "SELECT DISTINCT course_code FROM lesson WHERE course_code IS NOT NULL")}
+            if acik - {""}:
+                liste = [(i, k) for i, k in liste if k in acik]
+        print(f"▶  final takvimi: {len(liste)} branş "
+              f"(istek arası {settings.request_delay_s:g} sn)")
+        for n, (bid, kod) in enumerate(liste, 1):
+            try:
+                rows = obs_final.fetch(client, bid)
+            except finaller.NotPublished:
+                finaller.store(con, kod, [], status="yayinlanmamis")
+                st["yok"] += 1
+            except Exception as exc:            # noqa: BLE001
+                st["hata"] += 1
+                print(f"   ⚠️  {kod}: {type(exc).__name__}: {exc}")
+            else:
+                finaller.store(con, kod, rows)
+                st["ok"] += 1
+                st["satir"] += len(rows)
+            if verbose or n % 50 == 0:
+                print(f"   {n}/{len(liste)} · ✔{st['ok']} · yayınlanmamış {st['yok']}"
+                      f" · hata {st['hata']}")
+    finally:
+        client.close()
+    return st
+
+
 def step_ituhelper(con, settings, offline: bool = False) -> None:
     src = config.DATA_DIR / "ituhelper"
     with db.run_step(con, "ituhelper.fetch") as box:
@@ -396,6 +436,14 @@ def cmd_refresh(args) -> int:
         # `--all-equivalences` ya da ayardaki `eq_all_programs` → TÜM lisans
         # programları (kullanıcı isteği 28.08.2026: "diğer programlar için de
         # baksın"). Böylece bir kez ayara yazınca her `make refresh` çekiyor.
+        # ★ Faz 150 — final takvimi her tazelemede. İlan edilmemişse branş
+        # 'yayinlanmamis' kaydediliyor; adım düşerse eski takvim korunuyor.
+        try:
+            st = step_finaller(con, settings)
+            print(f"🗓  final takvimi: {st['satir']} sınav ({st['yok']} branş "
+                  f"yayınlanmamış, {st['hata']} hata)")
+        except Exception as exc:  # noqa: BLE001
+            print(f"⚠️  Final takvimi adımı başarısız: {exc}", file=sys.stderr)
         eq_all = getattr(args, "all_equivalences", False) or settings.eq_all_programs
         eq_ids = args.equivalence_program_id or settings.eq_program_ids
         if eq_all or eq_ids:
@@ -1085,6 +1133,15 @@ def cmd_notdagilimi(args) -> int:
     return 0
 
 
+def cmd_finaller(args) -> int:
+    """FAZ 150 — final sınav takvimi (OBS, herkese açık)."""
+    st = step_finaller(db.reference_db(), config.Settings.load(),
+                       hepsi=args.hepsi, verbose=args.verbose)
+    print(f"✅ {st['satir']} sınav satırı · {st['ok']} branş · "
+          f"{st['yok']} yayınlanmamış · {st['hata']} hata")
+    return 1 if st["hata"] and not st["ok"] else 0
+
+
 def cmd_verify(args) -> int:
     """Faz 1 bitiş kriterlerini raporlar (OBS ile gözle karşılaştırmak için)."""
     con = db.reference_db()
@@ -1242,6 +1299,13 @@ def main(argv=None) -> int:
                     help="yalnız bu ders (tekrarlanabilir)")
     nd.add_argument("--verbose", action="store_true")
     nd.set_defaults(func=cmd_notdagilimi)
+
+    fn = sub.add_parser("finaller",
+                        help="final sınav takvimini OBS'den çek (Faz 150)")
+    fn.add_argument("--hepsi", action="store_true",
+                    help="OBS'nin listelediği bütün branşlar (lisansüstü dahil)")
+    fn.add_argument("--verbose", action="store_true")
+    fn.set_defaults(func=cmd_finaller)
 
     pi = sub.add_parser("plan-info", help="bir planın ham durumu (neden boş?)")
     pi.add_argument("plan_id", type=int)
