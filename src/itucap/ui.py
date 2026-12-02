@@ -40,6 +40,8 @@ from . import yolharitasi as YH
 # `site_kur.py` tarayıcıya `sources/` kopyalamıyor (scraper bağımlılıkları).
 # Okuma tarafı `notlar.py`de ve `ENGINE` listesinde.
 from . import notlar as ND
+# ★★ Faz 150 — final sınav takvimi (yalnız okuma; çekme `sources/obs_final`).
+from . import finaller as FIN
 
 
 def _dil_esi(code: str) -> list[str]:
@@ -778,8 +780,14 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # ★ İkinci kip: dönemlik + alttan. Ayrı bir aday havuzu ve ayrı programlar.
     term_cands, term_scheds = build(donem) if donem else ([], [])
 
+    # ★★ Faz 150 — final takvimi CRN'e bağlı; şube değişince sınav da değişir
+    # (aynı dersin iki şubesinin sınavı farklı gün olabiliyor). Tablo yoksa
+    # (eski katalog) boş — arayüz final bölümünü hiç göstermiyor.
+    _finaller = FIN.by_crn(con)
+
     def section_json(sec: REC.Section) -> dict:
         return {
+            "finals": _finaller.get(sec.crn, []),
             "crn": sec.crn, "capacity": sec.capacity, "enrolled": sec.enrolled,
             "free": sec.free,
             # ★ 24.08.2026 — öğretim üyesi motorda taşınıyordu ama arayüze hiç
@@ -1247,6 +1255,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         # ayrışabilir: bugün açılan sayfa üç gün önceki kontenjanı gösterir.
         # Tek tarih yazmak, eski sayıyı bugünkü gibi gösteriyordu.
         "dataAge": _veri_yasi(con),
+        "finalOzet": FIN.ozet(con),            # Faz 150
         # ★ C3 — bina kodu ("TMB") tek başına bir yer değil. Tam ad ipucunda.
         "buildings": _bina_adlari(con),
         # ★ Aday ders sıfırsa GERÇEK sebep (inceleme A5). Boş dize = ölçülen
@@ -4452,6 +4461,36 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 @media (prefers-reduced-motion:no-preference){
   .blk,.tab,.ghost,.opt{transition:background var(--dur-fast) ease,color var(--dur-fast) ease}
 }
+/* ★★ FAZ 150 — FİNAL SINAVLARI. Izgaranın altında, aynı sütunda: program
+   neyse sınavı da o. Tarih sütunu sabit genişlik; aynı günün ikinci sınavı
+   tarihi tekrar etmiyor (gün grubu tek bakışta). Yalnız jeton. */
+.finaller{margin-top:var(--sp-10);padding-top:var(--sp-8);
+  border-top:var(--line-hair) solid var(--border)}
+.finalust{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-6);
+  margin-bottom:var(--sp-6)}
+.finalust h3{font-family:var(--font-display);font-size:var(--fs-lg);font-weight:800;
+  letter-spacing:var(--ls-0)}
+.finalmeta{color:var(--ink-2);font-size:var(--fs-md)}
+.finalmeta b{color:var(--seal)}
+.finalliste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.finalsatir{display:grid;grid-template-columns:var(--sp-12) 1fr;gap:var(--sp-6);
+  padding:var(--sp-4) 0;border-top:var(--line-hair) solid var(--border)}
+.finalsatir.aynigun{border-top-style:dashed;
+  border-top-color:color-mix(in oklab,var(--border) 60%,transparent)}
+.finalsatir:first-child{border-top:0}
+.finaltarih{display:flex;flex-direction:column;align-items:center;line-height:var(--lh-none)}
+.finaltarih b{font-size:var(--fs-xl);font-weight:700;color:var(--ink)}
+.finaltarih span{font-size:var(--fs-xs);letter-spacing:var(--ls-caps);text-transform:uppercase;
+  color:var(--ink-3);margin-top:var(--sp-2)}
+.finalne{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.finalkod{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-4)}
+.finalad{color:var(--ink-2);font-size:var(--fs-md)}
+.finalyer{color:var(--ink-2);font-size:var(--fs-sm);line-height:var(--lh-snug)}
+.finaltba{color:var(--ink-3);font-style:italic}
+.finalayni{color:var(--warn-ink)}
+.finaleksik,.finalkaynak{margin-top:var(--sp-6);color:var(--ink-3);font-size:var(--fs-sm);
+  line-height:var(--lh-snug)}
+.finaleksik{color:var(--ink-2)}
 /* Faz 139 — telefon kırılımı (eşik piksel; yukarıdaki jeton kuralının dışında). */
 @media (max-width:700px){
   /* Gerekçe satırı yalnız sol sütundaydı (sağ sütun kontenjan kadar geniş):
@@ -4728,6 +4767,13 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
   <!-- Dar ekranda ızgaranın yerini alır. Aynı veriden kuruluyor; ızgara
        yana kaydırma istediği için telefonda kullanışsızdı (yapılacaklar 4.1). -->
   <div class="daylist" id="daylist"></div>
+  <!-- ★★ FAZ 150 — FİNAL SINAVLARI (kullanıcı 02.12.2026: "the finals are
+       announced publicly and they never crash so just implement a finals
+       schedule too"). İTÜ final programını OBS'de CRN bazında yayınlıyor;
+       sınavlar çakışmayacak biçimde yerleştiriliyor, o yüzden burada çakışma
+       denetimi YOK. İş: programdaki şubelerin sınav günü, saati ve yeri tek
+       listede, tarih sırasıyla. Veri yoksa (eski katalog) bölüm hiç görünmez. -->
+  <section class="finaller" id="finalBody" aria-labelledby="finalBaslik" hidden></section>
   <div id="notime" style="margin-top:14px"></div>
   <!-- ★ Yazdırınca ızgaranın altına basılan CRN listesi (Faz 27).
        Ekranda gizli: orada CRN'ler zaten "Kayıt günü" penceresinde. -->
@@ -8006,6 +8052,7 @@ function injectSections(bulunan){
                  free: Math.max(0, (x.capacity||0) - (x.enrolled||0)),
                  instructor: x.instructor || "", online: !!x.online,
                  sinav: x.sinav || null,                       /* Faz 111 */
+                 finals: x.finals || [],                       /* Faz 150 */
                  meetings: (x.meetings || []).map(m => ({
                    day: m.day, start: m.start, end: m.end,
                    building: m.building, room: m.room || "", campus: m.campus}))};
@@ -8220,8 +8267,27 @@ function icsMetni(){
         "END:VEVENT");
     });
   });
+  /* ★★ Faz 150 — FİNALLER GERÇEK TARİHLİ. Haftalık dersler tahmini
+     başlangıçlı bir taslak; final ise OBS'nin ilan ettiği gün ve saat —
+     tekrar yok, tahmin yok. */
+  const p2 = (n) => String(n).padStart(2, "0");
+  const anTarih = (iso, dk) => `${iso.replace(/-/g, "")}T${p2(Math.floor(dk / 60))}${p2(dk % 60)}00`;
+  let finalSay = 0;
+  finalSatirlari().forEach(({p, f}) => {
+    finalSay++;
+    sat.push("BEGIN:VEVENT",
+      `UID:final-${p.sec.crn}-${f.date}-${f.start}@itucap`,
+      `DTSTART:${anTarih(f.date, f.start)}`,
+      `DTEND:${anTarih(f.date, f.end)}`,
+      `SUMMARY:${icsKacis(`${f.kind === "ek" ? "Ek sınav" : "Final"}: ${p.cand.course}${
+        p.cand.name ? " — " + p.cand.name : ""}`)}`,
+      `LOCATION:${icsKacis(f.place || "Yer bölümce duyurulacak")}`,
+      `DESCRIPTION:${icsKacis(`CRN ${p.sec.crn}\nKaynak: İTÜ OBS final sınav takvimi. ` +
+        `Sınav öncesinde OBS'den doğrulayınız.`)}`,
+      "END:VEVENT");
+  });
   sat.push("END:VCALENDAR");
-  return {metin: sat.join("\r\n"), saatsiz, sinavli};
+  return {metin: sat.join("\r\n"), saatsiz, sinavli, finalSay};
 }
 
 const icsKacis = (s) => String(s ?? "")
@@ -10087,6 +10153,80 @@ function renderDayList(){
     bind(el, () => busyDialog(null, null, el.dataset.busy)));
 }
 
+/* ---------- ★★ FAZ 150 — FİNAL SINAVLARI ----------
+   Kaynak: OBS /public/FinalTakvimi (herkese açık, CRN bazında). Sınav ŞUBEYE
+   bağlı: aynı dersin iki şubesinin finali farklı gün olabiliyor, o yüzden
+   liste seçili CRN'den okunuyor ve şube değişince kendiliğinden değişiyor.
+   ⚠️ Yer çoğu derste "İlgili Bölümce Açıklanacak" — yer adı gibi
+   basılmıyor; "yer bölümce duyurulacak" yazıyor. Sınavı listede olmayan ders
+   ayrıca adıyla söyleniyor: "finali yok" demiyoruz (proje, staj, henüz
+   ilan edilmemiş olabilir); "takvimde bulunmuyor" diyoruz. */
+const FINAL_TARIH = (iso) => new Date(iso + "T12:00:00");
+function finalGunu(iso){
+  const d = FINAL_TARIH(iso);
+  return {gun: d.getDate(),
+          ay: d.toLocaleDateString("tr-TR", {month: "short"}).replace(".", ""),
+          hafta: GUN_TAM[(d.getDay() + 6) % 7]};
+}
+function finalSatirlari(){
+  return picks().flatMap(p => (p.sec.finals || []).map(f => ({p, f})))
+    .sort((a, b) => a.f.date.localeCompare(b.f.date) || a.f.start - b.f.start);
+}
+function renderFinaller(){
+  const el = $("#finalBody");
+  if(!el) return;
+  const oz = DATA.finalOzet;
+  const ps = picks();
+  if(!oz || !ps.length){ el.hidden = true; el.innerHTML = ""; return; }
+  const satir = finalSatirlari();
+  const eksik = ps.filter(p => !(p.sec.finals || []).length);
+  const gunSay = {};
+  satir.forEach(x => gunSay[x.f.date] = (gunSay[x.f.date] || 0) + 1);
+  const bugun = new Date(); bugun.setHours(12, 0, 0, 0);
+  const ilk = satir.find(x => FINAL_TARIH(x.f.date) >= bugun);
+  const kalan = ilk ? Math.round((FINAL_TARIH(ilk.f.date) - bugun) / 864e5) : null;
+  const aralik = satir.length
+    ? (() => { const a = finalGunu(satir[0].f.date), b = finalGunu(satir[satir.length - 1].f.date);
+        return a.gun === b.gun && a.ay === b.ay ? `${a.gun} ${a.ay}` : `${a.gun} ${a.ay} – ${b.gun} ${b.ay}`; })()
+    : "";
+  let onceki = "";
+  el.hidden = false;
+  el.innerHTML = `
+    <div class="finalust">
+      <h3 id="finalBaslik">Final sınavları</h3>
+      <span class="finalmeta">${satir.length
+        ? `<span class="mono">${satir.length}</span> sınav · ${esc(aralik)}${
+            kalan !== null ? ` · ilki <b>${kalan === 0 ? "bugün" : kalan === 1 ? "yarın"
+              : `<span class="mono">${kalan}</span> gün sonra`}</b>` : ""}`
+        : "programdaki şubelerin sınavı takvimde bulunmamaktadır"}</span>
+    </div>
+    ${satir.length ? `<ol class="finalliste">${satir.map(({p, f}) => {
+      const g = finalGunu(f.date), yeniGun = f.date !== onceki;
+      onceki = f.date;
+      return `<li class="finalsatir${yeniGun ? "" : " aynigun"}">
+        <span class="finaltarih" aria-hidden="${yeniGun ? "false" : "true"}">${yeniGun
+          ? `<b class="mono">${g.gun}</b><span>${esc(g.ay)}</span>` : ""}</span>
+        <span class="finalne">
+          <span class="finalkod"><b class="mono">${esc(p.cand.course)}</b>${
+            p.cand.name ? `<span class="finalad">${esc(p.cand.name)}</span>` : ""}${
+            f.kind === "ek" ? ` <span class="chip">ek sınav</span>` : ""}</span>
+          <span class="finalyer"><span class="sr-only">${g.gun} ${esc(g.ay)}, </span>${
+            esc(g.hafta)} · <span class="mono">${hhmm(f.start)}–${hhmm(f.end)}</span> · ${
+            f.place ? esc(f.place) : `<span class="finaltba">yer bölümce duyurulacak</span>`}${
+            gunSay[f.date] > 1 && yeniGun ? ` · <span class="finalayni">aynı gün
+              <span class="mono">${gunSay[f.date]}</span> sınav</span>` : ""}</span>
+        </span>
+      </li>`;
+    }).join("")}</ol>` : ""}
+    ${eksik.length ? `<div class="finaleksik">Final takviminde bulunmayan: ${eksik.map(p =>
+      `<b class="mono">${esc(p.cand.course)}</b>`).join(", ")} (sınav ilan edilmemiş ya da
+      dersin finali olmayabilir).</div>` : ""}
+    <div class="finalkaynak">Kaynak: İTÜ OBS final sınav takvimi${oz.fetched
+      ? ` · <span class="mono">${esc(oz.fetched.slice(0, 10).split("-").reverse().join("."))}</span>
+        tarihinde alındı` : ""}. Yer ve saat değişebilir; sınav öncesinde OBS'den doğrulayınız.
+      “Takvime aktar” sınavları da ekler.</div>`;
+}
+
 function render(){
   /* ★ FAZ 40 — ton dağıtımı HER ŞEYDEN ÖNCE. Haftalık program ve kaydedilen
      program aynı haritayı kullanmalı, yoksa aynı ders iki yerde iki tonda
@@ -10100,6 +10240,7 @@ function render(){
   ]);
   renderTabs();
   renderKilitNot();          // Faz 45 — saate kilitli dersler şeridi
+  renderFinaller();          // Faz 150 — programdaki derslerin final sınavları
   raySayilari();             // Faz 46 — raydaki sayılar kip değişince de doğru
   renderPanels();
   const t = totals();

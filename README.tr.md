@@ -104,6 +104,11 @@ götüren düğmelerle birlikte anlatır.
 * **Ek sınav şubeleri.** Öğretim yöntemi "Ek Sınav" olan şubeler, ilgili
   mevzuata uygun biçimde ders saati olmayan sınav hakları olarak ayrıca
   gösterilir.
+* **Final sınav takvimi.** Haftalık programın altında, seçili şubelerin
+  final sınavları İTÜ'nün OBS'de yayımladığı takvimden gün, saat ve
+  derslikle tarih sırasıyla listelenir. Sınav CRN'e bağlıdır; şube
+  değişince liste de değişir. Yeri henüz ilan edilmemiş sınav öyle
+  gösterilir; **Takvime aktar** sınavları gerçek tarihleriyle ekler.
 * **Kayıt ve paylaşım.** Program Plan A, B, C olarak kaydedilebilir.
   **Kayıt günü** listesi Kepler'e girilecek CRN'leri toplar ve çevrimdışı da
   açılır. Program takvim dosyası (`.ics`), görüntü (PNG; tema ve telefon
@@ -257,6 +262,7 @@ girilebilir ya da OBS'den kopyalanan metin yapıştırılarak yüklenebilir.
 | `make offline` | Ağa çıkmadan, diskteki İTÜ Helper verisiyle veritabanını yeniden kurar |
 | `make all-plans` | Bütün programların ÇAP/yandal planlarını ve resmî denklikleri çeker (uzun sürer; dönemde bir kez yeterlidir) |
 | `make notdagilimi` | Geçmiş dönemlerin harf notu dağılımlarını çeker |
+| `make finaller` | Final sınav takvimini çeker (`make refresh` de çeker) |
 | `make programs` | ÇAP/yandal planlarını ve kimlik numaralarını listeler (`T=yandal`) |
 | `make basvuru` | Başvurulabilecek ÇAP/yandal programlarını listeler |
 | `make suggest` | Aday denklikleri listeler (alınan ders = plandaki ders) |
@@ -314,6 +320,7 @@ durumuyla birlikte tanımlanır.
 | OBS öğretim planları | Lisans, ÇAP ve yandal öğretim planları |
 | OBS resmî ders denklikleri | Dersler arası resmî denklikler |
 | OBS not dağılımları | Geçme oranı ve tahmini zorluk |
+| OBS final sınav takvimi | Şubelerin sınav günü, saati ve dersliği |
 
 Veriler herkese açık kaynaklardan, istekler arasında bekleme süresi
 bırakılarak çekilir. Kayıt döneminde `make refresh` komutunun gün içinde
@@ -358,6 +365,7 @@ src/itucap/
   policy.py      mevzuat: kredi yükü, GNO eşikleri, kredi şartları
   yolharitasi.py çok dönemli mezuniyet planı
   notlar.py      not dağılımları ve tahmini zorluk
+  finaller.py    final sınav takvimi (ayrıştırma ve okuma)
   progress.py    ilerleme paneli
   basvuru.py     başvuru uygunluğu taraması
   discover.py    aday denklik keşfi

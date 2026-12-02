@@ -254,3 +254,52 @@ const ALL_DATA = [{"DonemKodu":"202630","YilAdi":"2025-2026",
 
 Hoca kırılımı **yok** — dağılım ders düzeyinde. Şubenin hocasıyla dersin
 dağılımını yan yana koymak, veride olmayan bir nedensellik iddia etmek olurdu.
+
+---
+
+## 6. Final sınav takvimi (`/public/FinalTakvimi`)
+
+> Keşif: **2 Aralık 2026** (Faz 150). Token, cookie, `Referer` gerekmiyor.
+> O gün 2026-2027 Güz takvimi yayındaydı (sınavlar 2–17 Ocak 2027).
+
+### 6.1 Uçlar
+
+```
+GET /public/FinalTakvimi/FinalTakvimiByDersBransKodu
+GET /public/FinalTakvimi/SearchFinalTakvimiByDersBransKodu?DersBransKoduId=3
+```
+
+İlk sayfa `<select name="DersBransKoduId">` içinde **422 branş** listeliyor
+(`3` = BLG). Sayfa ikinci ucu AJAX ile çağırıyor; cevap bir HTML tablo
+**parçası**, sütunlar:
+
+`CRN | Ders Kodu | Ders No | Ders Adı | Öğretim Üyesi | Sınav Türü | Sınav Yeri | Gün | Saat | Tarih`
+
+CRN katalogdaki `lesson.crn` ile **aynı uzay** (ölçüldü: BLG 113E 12462,
+MAT 103 10173, FIZ 101 10441, GEO 101E 13251, ING 105 15122).
+
+Aynı sayfada "binalara göre atanan final sınavları" bağlantısı da var;
+kullanmıyoruz (aynı veri, bina kırılımlı).
+
+### 6.2 Tuzaklar (hepsi ölçüldü)
+
+| Tuzak | Ölçüm |
+|---|---|
+| **Dil `Accept-Language`a göre** | `tr` → "Final Sınavı", "Cuma", "08 Ocak 2027"; `en` → "Final Exam", "Friday", "08 January 2027" |
+| **Bir CRN'in iki oturumu** | ING'de 9 CRN iki satırlı (cumartesi 12:00 + pazar 10:00/13:00). Anahtar (crn, tarih, başlangıç) |
+| **"Yayınlanmadı" da HTTP 200** | Tablosuz `<b>Final exam schedules … have not been published.</b>` (ör. TIME) |
+| **Yer çoğunlukla ilan edilmemiş** | "İlgili Bölümce Açıklanacak"; MAT/FIZ/KIM/TUR/ATA'nın hepsi böyle. Bazen bir parçası ilan edilmiş: `Maçka/Konservatuvar Binası-İlgili Bölümce Açıklanacak<br />Maçka/Maçka Silahhane Binası-204` |
+| **Birden çok derslik** | `<br />` ile ayrılıyor; metin olarak birleştirilirse yapışıyor |
+| **İki sınav türü** | "Final Sınavı" ve ek sınav ("Additional Exam") |
+| **Saat 2 saat değil her zaman** | `09:00-12:30` (MAT), `13:30-15:30` (ATA), `15:30-17:30` (ING) |
+
+### 6.3 Ölçülen sayılar (02.12.2026, 9 branş)
+
+BLG 71, MAT 114, FIZ 80, ING 207, TUR 61, ATA 58, KIM 87, GEO 83, AAR 2 satır.
+Tarihler 2–17 Ocak 2027, cumartesi/pazar dahil.
+
+### 6.4 Çakışma
+
+İTÜ final programını öğrencinin derslerinin sınavları çakışmayacak biçimde
+yerleştiriyor (kullanıcı, 02.12.2026). Araç bu yüzden çakışma denetimi
+YAPMIYOR; yalnız aynı güne düşen sınavları "aynı gün N sınav" diye yazıyor.

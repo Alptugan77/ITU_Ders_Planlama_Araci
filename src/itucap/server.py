@@ -948,6 +948,7 @@ class State:
                 # ★ Faz 111 — ek/sınırsız sınav şubesi: saati yok, bir ders
                 # değil; arayüz saat yerine bunu yazıyor.
                 "sinav": REC.sinav_turu(row["teaching_method"]),
+                "finals": UI.FIN.oturumlar(self.con, crn),          # Faz 150
                 # ★ Planlarında OLMAYAN ders de gösteriliyor ('PLAN DIŞI').
                 # Gizleseydik kullanıcı gerçek programını göremezdi; serbest
                 # seçmeli ya da başka bir ders de kayıtta olabiliyor.
