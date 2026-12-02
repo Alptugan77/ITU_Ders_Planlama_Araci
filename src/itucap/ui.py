@@ -3658,6 +3658,20 @@ table.cmp .secili{background:var(--seal-soft)}
 table.cmp .meta{font-size:var(--fs-xs);color:var(--ink-3)}
 table.cmp .meta.eksi{color:var(--warn)}
 table.cmp .meta.arti{color:var(--ok)}
+/* Faz 145 — küçük hafta ve satır satır fark. */
+.minihafta{display:grid;grid-template-columns:repeat(5,1fr);column-gap:var(--sp-1);min-width:7em}
+.minihafta .minigun{font-size:var(--fs-xs);color:var(--ink-3);text-align:center}
+.minihafta .minialan{grid-column:1 / -1;display:grid;grid-template-columns:repeat(5,1fr);
+  column-gap:var(--sp-1);height:calc(var(--sp-8) * 4)}
+.minihafta .minisutun{position:relative;background:var(--surface-2);border-radius:var(--r-sm)}
+.minihafta .miniblok{position:absolute;left:0;right:0;background:var(--ink-3);border-radius:var(--r-sm)}
+.minihafta .miniblok.yeni{background:var(--warn)}
+.farkliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-1);min-width:12em}
+.farkliste li{font-size:var(--fs-sm)}
+.farkliste .farkisaret{display:inline-block;width:1em;color:var(--ink-3);font-weight:600}
+.farkliste .fark-ekle .farkisaret{color:var(--ok)}
+.farkliste .fark-cikar .farkisaret{color:var(--danger)}
+.farkliste .fark-tasi .farkisaret{color:var(--warn)}
 /* Arz uyarısı — planındaki ders bu dönem alınamıyorsa, ÜSTTE. */
 .note.arz{margin-top:10px;border-left:3px solid var(--warn);padding-left:10px}
 .note.arz .meta{color:var(--ink-3);font-size:var(--fs-sm)}
@@ -10067,7 +10081,12 @@ function renderTabs(){
   if(karsilastirmaSutunlari().length > 1)         // Faz 78 — alternatifler de sayılıyor
     $("#tabs").innerHTML += `<button class="tab" id="karsilastir">Karşılaştır</button>`;
   $("#tabs").querySelectorAll(".tab[data-i]").forEach(b =>
-    b.addEventListener("click", () => { active = +b.dataset.i; resetTo(active); }));
+    b.addEventListener("click", () => {
+      /* Faz 145 — sekme değişince ne değiştiğini bir satırda söyle. */
+      const once = sel.map(p => ({course: p.course, crn: p.crn}));
+      active = +b.dataset.i; resetTo(active);
+      if(once.length) sekmeFarkiSoyle(`Öneri ${active + 1}`, once, sel);
+    }));
   $("#tabs").querySelectorAll(".tab[data-kayitli]").forEach(b =>       // Faz 101
     b.addEventListener("click", () => { geriKaydet("kaydedilen program yüklendi"); startFromSaved(); }));
   const k = $("#karsilastir");
@@ -10296,6 +10315,85 @@ function karsilastirmaSutunlari(){
   (DATA.alternatives || []).forEach(a => ekle(a.name, a.picks, "program", a));
   return sutun;
 }
+/* ★★ Faz 145 — denetim I2: karşılaştırma yalnız ÖLÇÜ veriyordu (kredi,
+   boş gün, bekleme). "Öneri 2 neyi değiştiriyor" sorusunun cevabı yoktu:
+   ortak derslerin ŞUBESİ değiştiyse "Değişen dersler" satırı boş kalıyordu.
+   İki ek: (1) her sütunda küçük bir hafta ızgarası, görüntülenen programdan
+   farklı dersler vurgulu; (2) görüntülenene göre satır satır fark:
+   eklenen, çıkan ve başka saate geçen ders. */
+const _MINI_BAS = 8 * 60, _MINI_SON = 21 * 60;
+
+/** Bir şubenin toplantılarının kısa yazımı: "Pzt 11:30, Çar 11:30". */
+function saatOzeti(sec){
+  const mt = (sec && sec.meetings) || [];
+  if(!mt.length) return sec && sec.online ? "çevrimiçi" : "saat yok";
+  return mt.map(m => `${GUNAD[m.day - 1] || "?"} ${hhmm(m.start)}`).join(", ");
+}
+
+/** Taban programdan hedefe: [{tur: "ekle"|"cikar"|"tasi"|"sube", course, metin}]. */
+function programFarki(taban, hedef){
+  const tMap = new Map(taban.map(p => [p.course, p.crn]));
+  const hMap = new Map(hedef.map(p => [p.course, p.crn]));
+  const sec = (course, crn) => { const h = findSection(course, crn); return h ? h.sec : null; };
+  const out = [];
+  hedef.forEach(p => {
+    if(!tMap.has(p.course)){
+      out.push({tur: "ekle", course: p.course, metin: saatOzeti(sec(p.course, p.crn))});
+      return;
+    }
+    const eski = tMap.get(p.course);
+    if(eski === p.crn) return;
+    const a = saatOzeti(sec(p.course, eski)), b = saatOzeti(sec(p.course, p.crn));
+    out.push(a === b ? {tur: "sube", course: p.course, metin: `şube ${eski} → ${p.crn}, saat aynı`}
+                     : {tur: "tasi", course: p.course, metin: `${a} → ${b}`});
+  });
+  taban.forEach(p => { if(!hMap.has(p.course)) out.push({tur: "cikar", course: p.course, metin: ""}); });
+  const sira = {tasi: 0, ekle: 1, cikar: 2, sube: 3};
+  return out.sort((x, y) => sira[x.tur] - sira[y.tur] || x.course.localeCompare(y.course));
+}
+
+/** Sekme değişiminde canlı bölgeye kısa özet: en çok iki değişiklik. */
+function sekmeFarkiSoyle(ad, once, sonra){
+  const f = programFarki(once, sonra.map(p => ({course: p.course, crn: p.crn})));
+  if(!f.length) return;
+  const kisa = x => x.tur === "ekle" ? `${x.course} eklendi`
+    : x.tur === "cikar" ? `${x.course} çıktı`
+    : x.tur === "tasi" ? `${x.course} ${x.metin.split(" → ")[1]}`
+    : `${x.course} başka şube`;
+  say2(`${ad}: ${f.slice(0, 2).map(kisa).join(" · ")}${f.length > 2 ? ` · +${f.length - 2} değişiklik` : ""}`);
+}
+
+function farkHTML(fark){
+  if(!fark.length) return `<span class="meta">fark yok</span>`;
+  const isaret = {ekle: "+", cikar: "−", tasi: "↔", sube: "·"};
+  return `<ul class="farkliste">${fark.map(f => `<li class="fark-${f.tur}"><span class="farkisaret"
+    aria-hidden="true">${isaret[f.tur]}</span> <b class="mono">${esc(f.course)}</b>${
+    f.tur === "cikar" ? ` <span class="meta">çıkıyor</span>` : ` <span class="meta">${esc(f.metin)}</span>`
+    }</li>`).join("")}</ul>`;
+}
+
+/** Küçük hafta: beş gün sütunu, her ders bir şerit. Tabandan farklı olan vurgulu. */
+function miniHafta(liste, taban){
+  const tabanCift = new Set((taban || []).map(p => `${p.course}|${p.crn}`));
+  const gun = {1: [], 2: [], 3: [], 4: [], 5: []};
+  liste.forEach(p => {
+    const h = findSection(p.course, p.crn);
+    if(!h) return;
+    const yeni = taban && !tabanCift.has(`${p.course}|${p.crn}`);
+    (h.sec.meetings || []).forEach(m => {
+      if(!(m.day >= 1 && m.day <= 5) || m.start == null) return;
+      const ust = Math.max(0, (m.start - _MINI_BAS) / (_MINI_SON - _MINI_BAS) * 100);
+      const boy = Math.max(2, (Math.min(m.end, _MINI_SON) - Math.max(m.start, _MINI_BAS)) / (_MINI_SON - _MINI_BAS) * 100);
+      gun[m.day].push(`<i class="miniblok${yeni ? " yeni" : ""}" style="top:${ust.toFixed(1)}%;height:${
+        boy.toFixed(1)}%" title="${esc(p.course)} ${GUNAD[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}"></i>`);
+    });
+  });
+  return `<div class="minihafta" role="img" aria-label="Haftalık program küçük görünümü">${
+    ["Pt", "Sa", "Ça", "Pe", "Cu"].map(g => `<span class="minigun">${g}</span>`).join("")
+  }<div class="minialan">${[1, 2, 3, 4, 5].map(g =>
+    `<div class="minisutun">${gun[g].join("")}</div>`).join("")}</div></div>`;
+}
+
 function karsilastirDialog(){
   const list = karsilastirmaSutunlari();
   if(list.length < 2){ openDialog(`<div class="empty">Karşılaştırılacak ikinci bir program
@@ -10306,6 +10404,8 @@ function karsilastirDialog(){
      yalnız gerçekten değişen dersler kalıyor. */
   const ortak = [...dersKumeleri[0]].filter(c => dersKumeleri.every(k => k.has(c)));
   const secili = (s) => s.anahtar === simdi;
+  /* Fark tabanı: görüntülenen program; o listede yoksa ilk sütun. */
+  const taban = (list.find(secili) || list[0]);
   const satir = (baslik, hucre, ipucu) => `<tr>
     <th${ipucu ? ` title="${esc(ipucu)}"` : ""}>${baslik}</th>
     ${list.map((s, i) => `<td class="${secili(s) ? "secili" : ""}">${hucre(s.olcu, s, i)}</td>`).join("")}
@@ -10324,6 +10424,11 @@ function karsilastirDialog(){
       <thead><tr><th></th>${list.map(s =>
         `<th class="${secili(s) ? "secili" : ""}">${s.adlar.map(esc).join(" = ")}</th>`).join("")}</tr></thead>
       <tbody>
+        ${satir("Hafta", (o, s) => miniHafta(s.liste, s === taban ? null : taban.liste),
+          "Vurgulu şeritler, görüntülenen programdan farklı derslerdir")}
+        ${satir(`${esc(taban.adlar[0])} programına göre`, (o, s) => s === taban
+          ? `<span class="meta">karşılaştırma tabanı</span>`
+          : farkHTML(programFarki(taban.liste, s.liste)))}
         ${satir("Kredi", o => `<b class="mono">${o.credits}</b>`)}
         ${satir("Ders", o => `<b class="mono">${o.courses.length}</b>${o.eksik
           ? `<div class="meta uyari">${o.eksik} şube bulunamadı</div>` : ""}`)}
