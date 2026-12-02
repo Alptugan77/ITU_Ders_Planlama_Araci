@@ -241,6 +241,9 @@ class State:
         if path == "/api/yolyuk":
             # Faz 121 — yol haritasının planlama yükü (0 = yönetmelik sınırı).
             return {"yolYuk": self.save_roadmap_load(b.get("kredi"))}
+        if path == "/api/bosdonem":
+            # Faz 146 — Erasmus/staj için boş bırakılacak dönemler (kodlarla).
+            return {"bosDonemler": self.save_empty_terms(b.get("kodlar") or [])}
         if path == "/api/yolonceligi":
             # Faz 118 — yol haritası önceliği (anadal önce / ikisi birlikte).
             return {"yolOnceligi": self.save_roadmap_priority(str(b.get("oncelik") or ""))}
@@ -1189,6 +1192,16 @@ class State:
             raise ValueError("planlama yükü 1 ile 60 arasında, tam ya da buçuklu olmalıdır")
         config.update_settings({"yol_yuk": v})
         return v
+
+    def save_empty_terms(self, kodlar) -> list[str]:
+        """Faz 146 — boş dönemler. Yalnız güz/bahar kodları, en çok 6."""
+        if not isinstance(kodlar, list) or len(kodlar) > 6:
+            raise ValueError("boş dönem listesi geçersiz")
+        temiz = sorted({str(k) for k in kodlar})
+        if any(not (len(k) == 6 and k.isdigit() and k[4:] in ("10", "20")) for k in temiz):
+            raise ValueError("boş dönem kodu geçersiz")
+        config.update_settings({"bos_donemler": temiz})
+        return temiz
 
     def save_busy(self, day: int, start: int, end: int, label: str = "",
                   remove: str = "") -> dict:

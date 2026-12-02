@@ -158,7 +158,8 @@ götüren düğmelerle birlikte anlatır.
   hesaplanabilir. Gerçekçi bulunan kredi değeri **planlama yükü** olarak
   kaydedilebilir; harita, kalma riski ve ÇAP seçenekleri aynı yükü kullanır.
   Mevcut sınırın üzerindeki bir kredi değeri için yönetmeliğin aradığı GNO
-  belirtilir.
+  belirtilir. Boş dönemler de kaydedilebilir; harita, "bu dönem alınırsa"
+  hesabı ve ÇAP seçenekleri o dönemlere İTÜ dersi koymaz.
 * **Karar desteği.** "Bu dönem alınırsa bitişi öne çekecek dersler" (gerekirse
   programdaki hangi dersle yer değiştireceğiyle), "yaz okulunda alınırsa"
   hesabı ve "bu dersten kalınırsa mezuniyet ne kadar gecikir" (kalma riski)

@@ -336,6 +336,11 @@ class Settings:
     # (kullanıcının kendi verisi, 28.09.2026). Sınırı AŞAMAZ: harita
     # min(bu değer, yönetmelik sınırı) ile kuruluyor.
     yol_yuk: float = 0.0
+    # ★★ Faz 146 — BOŞ DÖNEMLER (denetim I6): Erasmus, staj ya da izin için
+    # İTÜ dersi alınmayacak dönemlerin KODLARI ("202810"). Sıra numarası
+    # değil kod saklanıyor: sıra her dönem bir kayar, kod kaymaz. Geçmişte
+    # kalan kodlar haritaya girmiyor (yol_haritasi.bos_siralari).
+    bos_donemler: list[str] = field(default_factory=list)
     # ★★ SAATE KİLİT (Faz 45, kullanıcı isteği 17.09.2026: *"dersleri saate
     # kitleme ve önerilerin onun etrafında şekillenmesi"*).
     # Biçim: "DERS@CRN"  →  "GEO 315E@13601"
@@ -448,6 +453,9 @@ class Settings:
             obj.yol_yuk = 0.0
         if not 0 <= obj.yol_yuk <= 60:
             obj.yol_yuk = 0.0
+        obj.bos_donemler = sorted({str(k) for k in (obj.bos_donemler or [])
+                                   if len(str(k)) == 6 and str(k).isdigit()
+                                   and str(k)[4:] in ("10", "20")})[:6]
         # ⚠️ Buradaki "beyan yoksa kendi kodlarına düş" satırı KALDIRILDI:
         # türetme artık `allowed_programs`'ta, her seferinde. Alanı doldurmak,
         # türetilmiş kodları kullanıcının ELLE YAZDIĞI kodlardan ayırt
@@ -583,7 +591,7 @@ _EDITABLE = {
     "anadal_program", "anadal_plan_id", "second_kind",
     "cap_program", "cap_plan_id", "yandal_program", "yandal_plan_id",
     "donem", "donem_donemi", "yeni_donem_kapali", "term", "unit", "max_load", "max_load_auto", "program_codes", "watch_courses",
-    "cap_baslangic_yariyili", "mesgul", "kilitli", "yol_onceligi", "yol_yuk",
+    "cap_baslangic_yariyili", "mesgul", "kilitli", "yol_onceligi", "yol_yuk", "bos_donemler",
     "tercih_en_erken", "tercih_bos_gunler", "tercih_kampus_degisimi",
     "tercih_cevrimici", "tercih_istenen_hocalar", "tercih_istenmeyen_hocalar",
 }
