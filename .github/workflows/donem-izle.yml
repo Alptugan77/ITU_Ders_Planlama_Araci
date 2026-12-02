@@ -1,0 +1,98 @@
+name: donem-izle
+
+# ★★ Faz 144 — yeni dönem şubesi izleyicisi (denetim N2).
+#
+# Her sabah itu-helper'ın şube dosyasını yayındaki katalogla karşılaştırır.
+# Şubeler YENİ bir döneme aitse (ör. Ocak'ta bahar programı ilan edilince):
+#
+#   1. son `katalog-*` sürümünü indirir,
+#   2. yalnız itu-helper verisini yeni dönem koduyla yükler
+#      (`refresh --skip-obs --term ...`; OBS planları, denklikler ve not
+#      dağılımları katalogda olduğu gibi kalır),
+#   3. kalite denetiminde HATA yoksa yeni bir `katalog-YYYYMMDD` sürümü açar,
+#   4. `pages` akışını başlatır (GITHUB_TOKEN ile açılan sürüm başka akışı
+#      tetiklemez; workflow_dispatch tetikler).
+#
+# Aynı dönemse hiçbir şey yapmaz; yalnız özet yazar. Elle çalıştırırken
+# `kuru: true` (varsayılan) yalnız kararı gösterir, hiçbir şey yayınlamaz.
+
+on:
+  schedule:
+    - cron: "17 5 * * *"          # her gün 08:17 (Türkiye)
+  workflow_dispatch:
+    inputs:
+      kuru:
+        description: "Yalnız karar ver, sürüm açma"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write                 # sürüm açmak için
+  actions: write                  # pages akışını başlatmak için
+
+concurrency:
+  group: donem-izle
+  cancel-in-progress: false
+
+jobs:
+  izle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kur
+        run: pip install -q -e .
+
+      - name: Katalogu indir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          etiket=$(gh release list --limit 50 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("katalog-"))][0].tagName')
+          echo "katalog sürümü: $etiket"
+          gh release download "$etiket" --pattern 'reference.sqlite3' --dir data
+
+      - name: Yeni dönem var mı?
+        id: izle
+        run: python -m itucap.pipeline donem-izle
+
+      - name: Yeni dönemin katalogunu kur
+        if: steps.izle.outputs.yeni_donem == 'true'
+        # Kalite denetiminde HATA varsa refresh 1 döner ve akış burada durur:
+        # bozuk katalog yayına çıkmaz.
+        env:
+          KOD: ${{ steps.izle.outputs.yeni_kod }}
+        run: python -m itucap.pipeline refresh --skip-obs --offline --term "$KOD"
+
+      - name: Sürüm aç ve siteyi yayınla
+        if: steps.izle.outputs.yeni_donem == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.kuru)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KOD: ${{ steps.izle.outputs.yeni_kod }}
+        run: |
+          etiket="katalog-$(date -u +%Y%m%d)"
+          if gh release view "$etiket" >/dev/null 2>&1; then etiket="$etiket-$KOD"; fi
+          gh release create "$etiket" data/reference.sqlite3 \
+            --title "Katalog $etiket (dönem $KOD)" \
+            --notes "Yeni dönem izleyicisi (Faz 144): itu-helper'da $KOD şubeleri görüldü. Yalnız itu-helper verisi tazelendi; OBS planları önceki katalogdan."
+          gh workflow run pages.yml --ref main
+
+      - name: Özet
+        if: always()
+        env:
+          NEDEN: ${{ steps.izle.outputs.neden }}
+          YENI: ${{ steps.izle.outputs.yeni_donem }}
+          KOD: ${{ steps.izle.outputs.yeni_kod }}
+        run: |
+          {
+            echo "### Yeni dönem izleyicisi"
+            echo ""
+            echo "- Karar: $NEDEN"
+            echo "- Yeni dönem: $YENI $KOD"
+          } >> "$GITHUB_STEP_SUMMARY"
