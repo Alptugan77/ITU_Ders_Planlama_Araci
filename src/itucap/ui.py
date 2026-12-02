@@ -1273,6 +1273,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         # ⚠️ 0 "gelecekte" DEMEK DEĞİL — hiç çekilmemiş de olabilir; arayüz
         # bu ikisini `gradeCoverage.courses` ile ayırıyor.
         "termGraded": ND.term_already_graded(con, aktif_donem),
+        # ★ Faz 140 — yeni dönem kartı: geçen dönemin notları ve dönem numarası.
+        "yeniDonem": yeni_donem_ozeti(con, ucon, student_id, settings, aktif_donem),
         "gradeCoverage": ND.coverage(con),
         "unit": settings.unit, "unitLabel": settings.unit_label,
         "maxLoad": limit,
@@ -1581,6 +1583,77 @@ def _onboarding(con, ucon, student_id, settings, anadal_id, seconds) -> dict | N
     }
 
 
+def _donem_sirasi(kod: str) -> int | None:
+    """Güz/Bahar sırası: 202710 → 2·2027, 202720 → 2·2027+1. Yaz (30) Bahar'la
+    aynı sırada sayılıyor — yaz okulu bulunulan dönemi ilerletmiyor."""
+    k = str(kod or "")
+    if len(k) != 6 or not k.isdigit() or k[4:] not in ("10", "20", "30"):
+        return None
+    return int(k[:4]) * 2 + (0 if k[4:] == "10" else 1)
+
+
+def yeni_donem_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
+                     student_id: int, settings, aktif: str) -> dict | None:
+    """★★ FAZ 140 — YENİ DÖNEM KARTI.
+
+    Dönem değişince iki şey sessizce eskiyordu:
+
+    * **Geçen dönemin dersleri.** Notu girilmeyen ders "alınmamış" sayılıyor
+      ve Bahar'da yeniden öneriliyordu; "devam ediyor" işaretli ders ise
+      hiç önerilmiyor ve hiç sayılmıyordu — ikisi de sonsuza kadar.
+    * **Bulunulan dönem.** Bir kez beyan ediliyor, kendiliğinden ilerlemiyor;
+      "dönemlik + alttan" kipi ve ÇAP yarıyıl tabanı bir dönem geride kalıyordu.
+
+    Kaynak tahmin değil, kullanıcının kendi kaydı: geçen dönem için
+    KAYDETTİĞİ program ve `donem` beyanının yapıldığı dönem. İkisi de yoksa
+    kart çıkmıyor. Hiçbir şey kendiliğinden değiştirilmiyor; kart yalnız
+    önerir, karar kullanıcının tıkıdır.
+    """
+    if not aktif or str(settings.yeni_donem_kapali or "") == aktif:
+        return None
+    onceki = S.onceki_program(ucon, student_id, aktif)
+    eksik: list[dict] = []
+    if onceki:
+        notlu = set(S.graded(ucon, student_id)) | set(S.grades(ucon, student_id))
+        devam = S.in_progress(ucon, student_id)
+        adlar = {}
+        if onceki["courses"]:
+            yer = ",".join("?" * len(onceki["courses"]))
+            adlar = {r[0]: r[1] for r in con.execute(
+                f"SELECT code, name FROM course WHERE code IN ({yer})",
+                onceki["courses"])}
+        for kod in onceki["courses"]:
+            if kod in notlu and kod not in devam:
+                continue
+            eksik.append({"course": kod, "title": adlar.get(kod) or "",
+                          "inProgress": kod in devam})
+    donem_onerisi = None
+    beyan = int(settings.donem or 0)
+    referans = str(settings.donem_donemi or "") or (onceki or {}).get("term", "")
+    a, r = _donem_sirasi(aktif), _donem_sirasi(referans)
+    if beyan and a is not None and r is not None and a > r:
+        donem_onerisi = {"simdi": beyan, "oneri": min(16, beyan + (a - r)),
+                         "beyanDonemi": referans,
+                         "beyanDonemiAdi": config.donem_adi(referans) or referans}
+    if not eksik and not donem_onerisi:
+        return None
+    return {
+        "term": aktif, "termLabel": config.donem_adi(aktif) or aktif,
+        "onceki": ({"term": onceki["term"],
+                    "label": config.donem_adi(onceki["term"]) or onceki["term"],
+                    "courses": len(onceki["courses"])} if onceki else None),
+        "eksik": eksik,
+        "donem": donem_onerisi,
+    }
+
+
+def kayit_donemi(con: sqlite3.Connection, settings) -> str:
+    """★ Faz 140 — kaydedilen programın (ve alternatiflerin) dönem anahtarı.
+    "Bu dönem" ile AYNI kaynak: ikisi ayrışırsa Bahar'da Güz programı
+    açılırdı."""
+    return _aktif_donem(con, settings)
+
+
 def _aktif_donem(con: sqlite3.Connection, settings) -> str:
     """Yol haritasının "bu dönem"i: ayardaki dönem, yoksa KATALOĞUN dönemi.
 
@@ -1641,7 +1714,7 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
         return None
     ders = {c.course: c for c in havuz}
     kredi = {r[0]: r[1] for r in con.execute("SELECT code, credits FROM course")}
-    kayitli = S.load_picks(ucon, student_id, settings.term).get("picks") or []
+    kayitli = S.load_picks(ucon, student_id, kayit_donemi(con, settings)).get("picks") or []
     if kayitli:
         yuva = _yuvalar_ata([ders.get(p["course"]) for p in kayitli])
         bu = [{"course": p["course"],
@@ -4008,6 +4081,21 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .herofoot{margin-top:16px;font-size:var(--fs-sm);color:var(--ink-3);line-height:var(--lh-loose)}
 /* "Şimdi ne yapabilirsin" — bir kerelik, kapatılabilir. */
 .note.sonraki{border-left:3px solid var(--ok);padding:10px 12px;margin:14px 0}
+/* Faz 140 — yeni dönem kartı. Uyarı tonunda: bir şey eskidi, karar senin. */
+.note.yenidonem{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
+  padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;display:grid;gap:var(--sp-4)}
+.yenidonem .ydbaslik{font-size:var(--fs-lg);margin:0}
+.yenidonem .ydmetin{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
+.yenidonem .ydblok{display:grid;gap:var(--sp-3)}
+.yenidonem .ydliste{display:grid;gap:var(--sp-2)}
+.yenidonem .ydsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-2) var(--sp-4);padding:var(--sp-2) 0;border-top:var(--line-hair) solid var(--border)}
+.yenidonem .ydders{min-width:0;flex:1 1 auto}
+.yenidonem .ydad{color:var(--ink-3);font-size:var(--fs-sm)}
+.yenidonem select{min-height:var(--hit-min);width:auto;flex:0 0 auto}
+.yenidonem .ydeylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+.yenidonem .ydalt{display:flex;justify-content:flex-end}
+
 .sonrakiliste{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .sonrakiliste .kapat{margin-left:auto;color:var(--ink-3)}
 
@@ -4516,6 +4604,8 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 
 <!-- Faz 26: kurulum bitince "şimdi ne yapabilirsin". Bir kerelik. -->
 <div class="note sonraki" id="sonraki" hidden></div>
+<!-- ★ Faz 140 — yeni dönem: geçen dönemin notları ve bulunulan dönem. -->
+<section class="note yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
 
 <!-- ★★ FAZ 46 — KABUK (kullanıcı isteği 18.09.2026: "bütün düzeltmeleri ve
      yeni tasarımı uygular mısın").
@@ -11982,6 +12072,81 @@ function renderHero(){
   });
 }
 
+/* ---------- yeni dönem (Faz 140) ----------
+   ★★ Dönem değişince iki şey sessizce eskiyordu: geçen dönemin dersleri
+   (notu girilmeyen ders yeniden öneriliyor, "devam ediyor" işaretli ders
+   hiç sayılmıyor) ve bulunulan dönem (bir kez beyan ediliyor, kendiliğinden
+   ilerlemiyor). Kart ikisini de TEK yerde soruyor; hiçbir şeyi kendiliğinden
+   değiştirmiyor. Kaynak, kullanıcının geçen dönem KAYDETTİĞİ program ve
+   dönem beyanının yapıldığı dönem — sunucu `yeni_donem_ozeti`. */
+function renderYeniDonem(){
+  const el = $("#yeniDonem");
+  if(!el) return;
+  const yd = DATA.yeniDonem;
+  const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
+  if(!yd || !LIVE || heroDuruyor){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const notlar = (SETUP.grades || []).filter(g => g !== "FD");
+  const eksik = yd.eksik || [];
+  const onceki = yd.onceki;
+  const d = yd.donem;
+  el.innerHTML = `
+    <h2 class="ydbaslik" id="ydBaslik">Yeni dönem: ${esc(yd.termLabel)}</h2>
+    ${eksik.length && onceki ? `<div class="ydblok">
+      <p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
+        <b>${eksik.length}</b> dersin sonucu girilmemiştir. Sonucu girilmeyen ders
+        alınmamış sayılır ve yeniden önerilir${eksik.some(e => e.inProgress)
+          ? "; &#8220;devam ediyor&#8221; işaretli ders ise hiç önerilmez ve sayılmaz" : ""}.</p>
+      <div class="ydliste">${eksik.map(e => `
+        <label class="ydsatir"><span class="ydders"><b class="mono">${esc(e.course)}</b>${
+          e.title ? ` <span class="ydad">${esc(e.title)}</span>` : ""}</span>
+          <select data-yd="${esc(e.course)}" aria-label="${esc(e.course)} notu">
+            <option value="">sonuç seçiniz</option>
+            ${notlar.map(g => `<option>${esc(g)}</option>`).join("")}
+          </select></label>`).join("")}</div>
+      <div class="ydeylem">
+        <button class="ghost primary" id="ydNotKaydet">Notları kaydet</button>
+        <button class="ghost" id="ydTranskript">Transkript yapıştır</button>
+      </div></div>` : ""}
+    ${d ? `<div class="ydblok ydsatirdonem">
+      <p class="ydmetin">${esc(d.beyanDonemiAdi)} döneminde <b>${d.simdi}. dönem</b>
+        olarak kaydedilmiştir. ${esc(yd.termLabel)} için bu değer
+        <b>${d.oneri}. dönem</b> olmalıdır; &#8220;dönemlik + alttan&#8221; önerileri
+        ve ÇAP yarıyıl tabanı buna bağlıdır.</p>
+      <div class="ydeylem"><button class="ghost${eksik.length ? "" : " primary"}" id="ydDonem"
+        >${d.oneri}. döneme geç</button></div></div>` : ""}
+    <div class="ydalt"><button class="ghost mini" id="ydKapat"
+      title="Bu kart ${esc(yd.termLabel)} için bir daha gösterilmez."
+      >Bu dönem için gösterme</button></div>`;
+  const secimler = [...el.querySelectorAll("select[data-yd]")];
+  const kaydet = el.querySelector("#ydNotKaydet");
+  /* Kurulum penceresi açık değil: `save` (pencereyi kapatan) yerine
+     doğrudan uç + meşgul halkası; hata düğmede ve canlı bölgede. */
+  const gonder = async (btn, yol, govde, mesaj) => {
+    const geri = dugmeMesgul(btn, "Kaydediliyor…");
+    await bekleBoyansin();
+    try{
+      applyState(await api(yol, govde), {varsayilanKip: true});
+      if(mesaj) say2(mesaj);
+    }catch(err){ geri(); hataBildir(btn, err); }
+  };
+  if(kaydet) kaydet.addEventListener("click", () => {
+    const items = secimler.filter(x => x.value)
+      .map(x => ({course: x.dataset.yd, grade: x.value}));
+    /* Düğme hep etkin: soluk birincil düğme metin gibi okunuyordu. */
+    if(!items.length){ say2("önce en az bir dersin sonucunu seçiniz"); secimler[0].focus(); return; }
+    gonder(kaydet, "/api/transcript", {items, replace: false},
+           `${items.length} dersin sonucu kaydedildi`);
+  });
+  const tr = el.querySelector("#ydTranskript");
+  if(tr) tr.addEventListener("click", () => courseDialogSetup());
+  const db = el.querySelector("#ydDonem");
+  if(db) db.addEventListener("click", () => gonder(db, "/api/donem", {donem: d.oneri},
+    `bulunulan dönem ${d.oneri} olarak kaydedildi`));
+  const kp = el.querySelector("#ydKapat");
+  kp.addEventListener("click", () => gonder(kp, "/api/yenidonem/kapat", {}, ""));
+}
+
 /* ---------- kurulumdan sonra: şimdi ne yapabilirsin (Faz 26) ----------
    ★ Kurulum bitince ekranda dokuz bölüm birden açılıyordu ve hiçbiri
    "şimdi şunu yap" demiyordu. Bir kerelik, kapatılabilir bir şerit:
@@ -11993,7 +12158,8 @@ function renderSonraki(){
      kapatılmışsa (kullanıcı "şimdilik böyle kalsın" dedi) rapor görünür
      durumda demektir — o zaman gösterilebilir. */
   const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
-  if(heroDuruyor || !LIVE || localStorage_get("sonrakiKapali")){
+  /* Faz 140 — yeni dönem kartı varken "program hazır" demek yanlış olur. */
+  if(heroDuruyor || !LIVE || localStorage_get("sonrakiKapali") || DATA.yeniDonem){
     el.hidden = true; return;
   }
   el.hidden = false;
@@ -13272,6 +13438,7 @@ function boot(onceki){
   renderBlockers();
   renderHero();
   renderSonraki();
+  renderYeniDonem();        // Faz 140
   renderBasvuru();
   renderTiers();
   YH_SENARYO = null; YH_AYAR = null;   // Faz 61 — yeni durumda eski senaryo yok

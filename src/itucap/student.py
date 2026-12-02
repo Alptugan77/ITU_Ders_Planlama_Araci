@@ -446,6 +446,54 @@ def write_template(con: sqlite3.Connection, plan_ids: list[int],
 
 
 # ------------------------------------------------- kaydedilmiş program (Faz 10)
+# ★★ FAZ 140 — KAYITLAR DÖNEMİYLE SAKLANIYOR.
+#
+# Program `settings.term` anahtarıyla saklanıyordu. Statik sitede kimse `term`
+# girmiyor: anahtar BOŞ (`""`) kalıyordu ve Güz'de kaydedilen program Bahar'da
+# da "kaydedilen program" olarak açılacaktı. İTÜ CRN'leri her dönem yeniden
+# dağıtıldığından eski CRN Bahar'da BAŞKA bir şubeye denk gelebilir.
+#
+# Artık çağıran taraf gerçek dönemi veriyor (`ui.kayit_donemi`). Eski, dönemsiz
+# satırlar silinmiyor: kaydedildikleri günden (`saved_at`) dönemleri
+# çıkarılıyor. Tarih geçiş ayına düşüyorsa (Ocak, Haziran–Ağustos) dönem
+# bilinmiyor; o satır eskisi gibi "bu dönem"in sayılıyor — tahmin uydurmuyoruz.
+
+def _satir_donemi(satir_donemi: str, saved_at: str) -> str:
+    """Satırın etkin dönemi: yazılıysa o, değilse kaydedildiği günün dönemi
+    (bilinmiyorsa ``""``)."""
+    if satir_donemi:
+        return str(satir_donemi)
+    return config.donem_kodu_tarihten(saved_at or "") if saved_at else ""
+
+
+def kayit_eslesir(satir_donemi: str, saved_at: str, term: str) -> bool:
+    """Bu satır `term` döneminin kaydı mı?
+
+    Dönemi yazılı satır yalnız kendi dönemine aittir. Dönemsiz (eski) satırın
+    dönemi kaydedildiği günden çıkarılır; çıkarılamıyorsa her döneme açık
+    sayılır (eski davranış)."""
+    if satir_donemi:
+        return str(satir_donemi) == str(term or "")
+    etkin = _satir_donemi("", saved_at)
+    return not etkin or not term or etkin == str(term)
+
+
+def _eski_satirlari_sil(ucon: sqlite3.Connection, tablo: str, student_id: int,
+                        term: str, ek: str = "", ek_deger: tuple = ()) -> int:
+    """`term`e ait DÖNEMSİZ satırları siler (yeni kayıt onların yerine geçer)."""
+    if not term:
+        return 0
+    silinen = 0
+    for (saved_at,) in ucon.execute(
+            f"SELECT DISTINCT saved_at FROM {tablo} WHERE student_id=? AND term=''{ek}",
+            (student_id, *ek_deger)).fetchall():
+        if kayit_eslesir("", saved_at, term):
+            silinen += ucon.execute(
+                f"DELETE FROM {tablo} WHERE student_id=? AND term='' AND saved_at IS ?{ek}",
+                (student_id, saved_at, *ek_deger)).rowcount
+    return silinen
+
+
 def save_picks(ucon: sqlite3.Connection, student_id: int, term: str,
                picks: list[tuple[str, str]]) -> int:
     """Arayüzde kurduğun programı saklar. `picks` = [(ders, crn), ...]
@@ -455,6 +503,7 @@ def save_picks(ucon: sqlite3.Connection, student_id: int, term: str,
     """
     ucon.execute("DELETE FROM saved_pick WHERE student_id=? AND term=?",
                  (student_id, term))
+    _eski_satirlari_sil(ucon, "saved_pick", student_id, term)
     now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
     for i, (course, crn) in enumerate(picks):
         code = normalize_course_code(course)
@@ -469,12 +518,38 @@ def save_picks(ucon: sqlite3.Connection, student_id: int, term: str,
 
 
 def load_picks(ucon: sqlite3.Connection, student_id: int, term: str) -> dict:
-    rows = ucon.execute(
-        """SELECT course_code, crn, saved_at FROM saved_pick
-           WHERE student_id=? AND term=? ORDER BY position""",
-        (student_id, term)).fetchall()
+    rows = [r for r in ucon.execute(
+        """SELECT course_code, crn, saved_at, term FROM saved_pick
+           WHERE student_id=? ORDER BY term DESC, position""",
+        (student_id,)).fetchall() if kayit_eslesir(r[3], r[2], term)]
+    # Hem dönemli hem dönemsiz satır eşleşirse dönemli olan (yeni kayıt) geçerli.
+    if any(r[3] for r in rows):
+        rows = [r for r in rows if r[3]]
     return {"savedAt": rows[0][2] if rows else "",
             "picks": [{"course": r[0], "crn": r[1]} for r in rows]}
+
+
+def onceki_program(ucon: sqlite3.Connection, student_id: int, term: str) -> dict | None:
+    """★ Faz 140 — `term`den ÖNCEKİ en son dönemin kaydedilen programı.
+
+    "Güz bitti; Güz programındaki derslerin notu girildi mi?" sorusunun
+    girdisi. Dönemi bilinmeyen eski satır hiçbir döneme atanmıyor."""
+    if len(str(term or "")) != 6:
+        return None
+    donemler: dict[str, dict] = {}
+    for code, saved_at, satir_donemi in ucon.execute(
+            """SELECT course_code, saved_at, term FROM saved_pick
+               WHERE student_id=? ORDER BY position""", (student_id,)):
+        etkin = _satir_donemi(satir_donemi, saved_at)
+        if len(etkin) != 6 or etkin >= str(term):
+            continue
+        d = donemler.setdefault(etkin, {"term": etkin, "savedAt": saved_at,
+                                        "courses": []})
+        if code not in d["courses"]:
+            d["courses"].append(code)
+    if not donemler:
+        return None
+    return donemler[max(donemler)]
 
 
 ALT_MAX = 5          # Faz 77 — dönem başına en çok alternatif program
@@ -496,14 +571,13 @@ def save_alt(ucon: sqlite3.Connection, student_id: int, term: str, name: str,
     ciftler = [(c, crn) for c, crn in ciftler if c and crn]
     if not ciftler:
         raise ValueError("programda ders bulunmadığından alternatif kaydedilemez")
-    adlar = {r[0] for r in ucon.execute(
-        "SELECT DISTINCT name FROM saved_alt WHERE student_id=? AND term=?",
-        (student_id, term))}
+    adlar = {a["name"] for a in load_alts(ucon, student_id, term)}
     if ad not in adlar and len(adlar) >= ALT_MAX:
         raise ValueError(f"en çok {ALT_MAX} alternatif program kaydedilebilir; "
                          "önce birini siliniz")
     ucon.execute("DELETE FROM saved_alt WHERE student_id=? AND term=? AND name=?",
                  (student_id, term, ad))
+    _eski_satirlari_sil(ucon, "saved_alt", student_id, term, " AND name=?", (ad,))
     now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
     for i, (course, crn) in enumerate(ciftler):
         ucon.execute(
@@ -517,10 +591,12 @@ def save_alt(ucon: sqlite3.Connection, student_id: int, term: str, name: str,
 def load_alts(ucon: sqlite3.Connection, student_id: int, term: str) -> list[dict]:
     """Faz 77 — alternatif programlar, kaydedildikleri sırayla."""
     out: dict[str, dict] = {}
-    for ad, course, crn, when in ucon.execute(
-            """SELECT name, course_code, crn, saved_at FROM saved_alt
-               WHERE student_id=? AND term=? ORDER BY saved_at, name, position""",
-            (student_id, term)):
+    for ad, course, crn, when, satir_donemi in ucon.execute(
+            """SELECT name, course_code, crn, saved_at, term FROM saved_alt
+               WHERE student_id=? ORDER BY saved_at, name, position""",
+            (student_id,)):
+        if not kayit_eslesir(satir_donemi, when, term):
+            continue
         a = out.setdefault(ad, {"name": ad, "savedAt": when, "picks": []})
         a["picks"].append({"course": course, "crn": crn})
     return list(out.values())
@@ -529,12 +605,15 @@ def load_alts(ucon: sqlite3.Connection, student_id: int, term: str) -> list[dict
 def delete_alt(ucon: sqlite3.Connection, student_id: int, term: str, name: str) -> int:
     cur = ucon.execute("DELETE FROM saved_alt WHERE student_id=? AND term=? AND name=?",
                        (student_id, term, str(name or "")))
+    n = cur.rowcount + _eski_satirlari_sil(ucon, "saved_alt", student_id, term,
+                                           " AND name=?", (str(name or ""),))
     ucon.commit()
-    return cur.rowcount
+    return n
 
 
 def clear_picks(ucon: sqlite3.Connection, student_id: int, term: str) -> int:
     cur = ucon.execute("DELETE FROM saved_pick WHERE student_id=? AND term=?",
                        (student_id, term))
+    n = cur.rowcount + _eski_satirlari_sil(ucon, "saved_pick", student_id, term)
     ucon.commit()
-    return cur.rowcount
+    return n

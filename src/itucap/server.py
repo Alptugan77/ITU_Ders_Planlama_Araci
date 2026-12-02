@@ -163,7 +163,7 @@ class State:
         data["canRefresh"] = can_refresh()
         data["savedPicks"] = self.saved()   # ★ "saved" DEĞİL: uç
         data["alternatives"] = S.load_alts(self.ucon, self.student_id,
-                                           self.settings().term)   # Faz 77
+                                           self.kayit_donemi())   # Faz 77/140
         data["alternativesMax"] = S.ALT_MAX
         # cevaplarındaki kayıt sayacıyla çakışıyordu (test yakaladı).
         return data
@@ -211,10 +211,10 @@ class State:
             pairs = [(str(p.get("course", "")), str(p.get("crn", "")))
                      for p in (b.get("picks") or [])]
             return {"alternatifAdi": S.save_alt(self.ucon, self.student_id,
-                                                self.settings().term,
+                                                self.kayit_donemi(),
                                                 str(b.get("name") or ""), pairs)}
         if path == "/api/alternatif/sil":
-            S.delete_alt(self.ucon, self.student_id, self.settings().term,
+            S.delete_alt(self.ucon, self.student_id, self.kayit_donemi(),
                          str(b.get("name") or ""))
             return {}
         if path == "/api/maxload":
@@ -224,6 +224,12 @@ class State:
             self.save_term(b.get("donem") or 0,
                            b.get("capBaslangic")
                            if b.get("capBaslangic") is not None else None)
+            return {}
+        if path == "/api/yenidonem/kapat":
+            # Faz 140 — "Yeni dönem" kartı bu dönem için bir daha çıkmasın.
+            aktif = self.kayit_donemi()
+            if aktif:
+                config.update_settings({"yeni_donem_kapali": aktif})
             return {}
         if path == "/api/crn":
             return {"crn": self.resolve_crns(b.get("crns") or [])}
@@ -856,15 +862,21 @@ class State:
                          for c in merge_language_variants(rows)]
         return out
 
+    def kayit_donemi(self) -> str:
+        """★ Faz 140 — kaydedilen programların dönem anahtarı: ayardaki dönem,
+        yoksa katalogun "bu dönem"i. Sitede `term` ayarı yok; anahtar boş
+        kalınca Güz programı Bahar'da da açılıyordu."""
+        return UI.kayit_donemi(self.con, self.settings())
+
     def saved(self) -> dict:
-        return S.load_picks(self.ucon, self.student_id, self.settings().term)
+        return S.load_picks(self.ucon, self.student_id, self.kayit_donemi())
 
     def save_picks(self, picks: list[dict]) -> int:
         pairs = [(str(p.get("course", "")), str(p.get("crn", ""))) for p in picks]
-        return S.save_picks(self.ucon, self.student_id, self.settings().term, pairs)
+        return S.save_picks(self.ucon, self.student_id, self.kayit_donemi(), pairs)
 
     def clear_picks(self) -> int:
-        return S.clear_picks(self.ucon, self.student_id, self.settings().term)
+        return S.clear_picks(self.ucon, self.student_id, self.kayit_donemi())
 
     def watch_codes(self) -> set[str]:
         from .plans import watch_codes as _watch_codes
@@ -1141,6 +1153,10 @@ class State:
         if not 0 <= donem <= 16:
             raise ValueError("dönem 0–16 arasında olmalı")
         values: dict = {"donem": donem}
+        # ★ Faz 140 — beyanın dönemi; yeni dönemde "ilerlet" önerisi buradan.
+        aktif = self.kayit_donemi()
+        if aktif:
+            values["donem_donemi"] = aktif
         if cap_baslangic is not None:
             cb = int(cap_baslangic)
             if not 0 <= cb <= 16:

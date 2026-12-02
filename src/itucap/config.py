@@ -301,6 +301,13 @@ class Settings:
     # ★ Bulunduğun dönem (1..8). 'Dönemlik + alttan' kipi bunu kullanıyor.
     # 0 = otomatik çıkar (geçilmiş slotların en derin dönemi).
     donem: int = 0
+    # ★★ Faz 140 — `donem` HANGİ DÖNEMDE beyan edildi ("202710"). Beyan bir
+    # kez yapılıyor ve kendiliğinden ilerlemiyor; yeni dönemde araç bu iki
+    # değerden "artık 6. dönemdesiniz" önerisini çıkarıyor. Boş = bilinmiyor
+    # (eski ayar); o zaman son kaydedilen programın dönemi kullanılıyor.
+    donem_donemi: str = ""
+    # Faz 140 — "Yeni dönem" kartı bu dönem için kapatıldı ("202720").
+    yeni_donem_kapali: str = ""
     # ★ İKİNCİ ANADALA BAŞLADIĞIN yarıyıl (3 ya da 5) — bulunduğun değil.
     # Yönerge yarıyıl tabanını buna bağlıyor: 3'te başlayan her yarıyıl en az
     # 6, 5'te başlayan en az 9 kredi ikinci anadaldan almak zorunda.
@@ -571,7 +578,7 @@ class Settings:
 _EDITABLE = {
     "anadal_program", "anadal_plan_id", "second_kind",
     "cap_program", "cap_plan_id", "yandal_program", "yandal_plan_id",
-    "donem", "term", "unit", "max_load", "max_load_auto", "program_codes", "watch_courses",
+    "donem", "donem_donemi", "yeni_donem_kapali", "term", "unit", "max_load", "max_load_auto", "program_codes", "watch_courses",
     "cap_baslangic_yariyili", "mesgul", "kilitli", "yol_onceligi", "yol_yuk",
     "tercih_en_erken", "tercih_bos_gunler", "tercih_kampus_degisimi",
     "tercih_cevrimici", "tercih_istenen_hocalar", "tercih_istenmeyen_hocalar",
