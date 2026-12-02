@@ -112,6 +112,12 @@ götüren düğmelerle birlikte anlatır.
   getirilebilir.
 * **Telefonda sıradaki ders.** Telefonda programın üstünde günün sıradaki
   dersi ve dersliği gösterilir.
+* **Yeni dönem kartı.** Yeni dönem başlayınca geçen dönem kaydedilen
+  programdaki sonucu girilmemiş dersler listelenir; notları yerinde
+  girilebilir ve bulunulan dönemin ilerletilmesi (örneğin 5'ten 6'ya)
+  önerilir. Onay verilmeden hiçbir şey değişmez. Kaydedilen programlar
+  dönemiyle saklanır; geçen dönemin CRN'leri bu dönemin programı olarak
+  açılmaz.
 
 ### İlerleme ve mezuniyet planı
 

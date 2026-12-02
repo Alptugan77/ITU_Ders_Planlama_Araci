@@ -118,6 +118,11 @@ that take you to the relevant view.
   **CRN'den yükle** (load from CRNs).
 * **Next class on the phone.** On phones, the day's next class and its room
   appear above the timetable.
+* **New term card.** When a new term starts, the app lists the courses from
+  last term's saved timetable that still have no result, lets you enter
+  their grades in place, and offers to move your term number on (for
+  example 5 to 6). Nothing changes until you confirm. Saved timetables are
+  kept per term, so last term's CRNs never open as this term's timetable.
 
 ### Progress and graduation plan
 
