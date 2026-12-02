@@ -314,3 +314,33 @@ CREATE TABLE IF NOT EXISTS final_exam_run (
     rows       INTEGER,
     fetched_at TEXT
 );
+
+-- ★★ FAZ 147 — ÖNCEKİ YILIN ŞUBE SAATLERİ (öbür mevsim için saat denetimi).
+-- OBS yalnız AKTİF dönemi gösteriyor; Güz'deyken Bahar'ın saatleri yok ve
+-- yol haritası Bahar dönemlerinde çakışmaya bakamıyordu. İTÜ'de ders saatleri
+-- yıldan yıla çoğunlukla korunduğu için öbür mevsimin EN SON arşivlenmiş
+-- şubeleri (keepdying/itu-web-archive, MIT) yaklaşık bilgi olarak tutuluyor.
+-- `lesson`dan AYRI: bu şubeler alınamaz, yalnız saat tahmini.
+CREATE TABLE IF NOT EXISTS ref_lesson (
+    term            TEXT,                        -- '202620'
+    crn             TEXT,
+    course_code     TEXT,
+    teaching_method TEXT,
+    snapshot        TEXT,                        -- arşiv tarihi '2026-04-15'
+    PRIMARY KEY (term, crn)
+);
+CREATE INDEX IF NOT EXISTS ix_ref_lesson_code ON ref_lesson(course_code);
+CREATE TABLE IF NOT EXISTS ref_meeting (
+    term        TEXT,
+    crn         TEXT,
+    day_of_week INTEGER,
+    start_min   INTEGER,
+    end_min     INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_ref_meeting ON ref_meeting(term, crn);
+CREATE TABLE IF NOT EXISTS ref_allowed_program (
+    term         TEXT,
+    crn          TEXT,
+    program_code TEXT,
+    PRIMARY KEY (term, crn, program_code)
+);
