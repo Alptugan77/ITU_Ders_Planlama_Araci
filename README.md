@@ -121,6 +121,11 @@ that take you to the relevant view.
   image (PNG, with theme and phone layout options), an advisor summary or a
   shareable link. A registration done in Kepler can be brought back with
   **CRN'den yükle** (load from CRNs).
+* **Compare with a friend.** Paste a friend's shared link (or their CRNs)
+  into the **Bağlantı** dialog to see the sections you share, courses you
+  both take in different sections (with a one-tap switch to theirs), and
+  the daytime hours when neither of you has class. Nothing is saved and
+  your timetable stays as it is.
 * **Next class on the phone.** On phones, the day's next class and its room
   appear above the timetable.
 * **New term card.** When a new term starts, the app lists the courses from

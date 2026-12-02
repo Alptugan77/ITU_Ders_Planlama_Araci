@@ -4119,6 +4119,16 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .yenidonem select{min-height:var(--hit-min);width:auto;flex:0 0 auto}
 .yenidonem .ydeylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 .yenidonem .ydalt{display:flex;justify-content:flex-end}
+/* Faz 142 — arkadaşla karşılaştır (paylaş penceresinin ikinci yarısı). */
+.arkadas{margin-top:var(--sp-8);padding-top:var(--sp-6);border-top:var(--line-hair) solid var(--border)}
+.arkadas .arkbaslik{font-size:var(--fs-lg);margin:0 0 var(--sp-2)}
+.arkadas h4{font-size:var(--fs-sm);margin:var(--sp-6) 0 var(--sp-2)}
+.arkadas .arkozet{margin-top:var(--sp-4);font-size:var(--fs-sm);color:var(--ink-2)}
+.arkadas .arkliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+.arkadas .arkliste li{font-size:var(--fs-sm)}
+.arkadas .arkliste .meta{display:block}
+.arkadas .ydad{color:var(--ink-3)}
+.arkadas textarea{min-height:0}
 
 .sonrakiliste{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .sonrakiliste .kapat{margin-left:auto;color:var(--ink-3)}
@@ -8093,13 +8103,131 @@ function paylasDialog(){
       bağlantıyı açan kişi yalnızca haftalık programı görür.</p>
     <label class="field"><span>Kopyala</span>
       <input type="text" id="shareUrl" class="mono" readonly value="${esc(url)}">
-      <span class="hint" id="shareCopied">Tıklandığında seçilir.</span></label>`);
+      <span class="hint" id="shareCopied">Tıklandığında seçilir.</span></label>
+    ${arkadasBolumu()}`);
+  arkadasBagla();
   const inp = $("#shareUrl");
   if(inp) inp.addEventListener("click", () => {
     inp.select();
     navigator.clipboard && navigator.clipboard.writeText(url)
       .then(() => { $("#shareCopied").textContent = "kopyalandı ✓"; })
       .catch(() => {});
+  });
+}
+
+/* ---------- arkadaşla karşılaştır (Faz 142) ----------
+   ★ Denetim N5. "Bağlantı" bir yöne çalışıyordu: arkadaşın bağlantını açınca
+   SENİN programını görüyor ama kendi programını kaybediyordu (bağlantı
+   ızgarayı eziyor). Burada arkadaşın bağlantısı (ya da CRN'leri) yalnız
+   OKUNUYOR: ortak dersler, aynı şube, ortak boş saatler. Izgaraya dokunan
+   tek şey kullanıcının "onun şubesine geç" tıkı (geri alınabilir).
+   ✔ Gizlilik: bağlantı yalnız CRN taşıyor; hiçbir şey kaydedilmiyor. */
+function arkadasBolumu(){
+  return `<div class="arkadas">
+    <h3 class="arkbaslik">Arkadaşla karşılaştır</h3>
+    <p class="modenote">Arkadaşınızın paylaştığı bağlantıyı ya da CRN'lerini yapıştırınız:
+      ortak dersler, aynı şubeler ve ikinizin de boş olduğu saatler gösterilir.
+      Programınız değişmez.</p>
+    <label class="field"><span>Arkadaşın bağlantısı veya CRN'leri</span>
+      <textarea id="arkIn" rows="2" class="mono"
+        placeholder="…#crn=12486,13524 ya da 12486 13524"></textarea></label>
+    <div class="dlgactions"><span class="msg" id="arkMsg" role="status" aria-live="polite"></span>
+      <button class="ghost primary" id="arkGo">Karşılaştır</button></div>
+    <div id="arkSonuc"></div></div>`;
+}
+
+/** Bağlantıdan ya da düz metinden CRN'ler (bağlantıda yalnız `crn=` kısmı). */
+function arkadasCrnleri(metin){
+  const m = /[#&?]crn=([\d,]+)/.exec(metin || "");
+  return ((m ? m[1] : metin || "").match(/\d{3,}/g) || [])
+    .filter((c, i, a) => a.indexOf(c) === i);
+}
+
+const _ARK_BAS = 8 * 60 + 30, _ARK_SON = 17 * 60 + 30, _ARK_EN_AZ = 60;
+/** İki programın da boş olduğu gündüz aralıkları (en az bir saat). */
+function ortakBosSaatler(benim, onun){
+  const out = [];
+  for(let gun = 1; gun <= 5; gun++){
+    const dolu = [...benim, ...onun].filter(m => m.day === gun && m.start != null && m.end != null)
+      /* Bitişler "11:29" biçiminde: beşe yuvarlayınca boşluk 11:30'da başlar. */
+      .map(m => [Math.max(m.start, _ARK_BAS), Math.min(Math.ceil(m.end / 5) * 5, _ARK_SON)])
+      .filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+    let t = _ARK_BAS;
+    const bos = [];
+    dolu.forEach(([a, b]) => { if(a - t >= _ARK_EN_AZ) bos.push([t, a]); t = Math.max(t, b); });
+    if(_ARK_SON - t >= _ARK_EN_AZ) bos.push([t, _ARK_SON]);
+    if(bos.length) out.push({gun, bos});
+  }
+  return out;
+}
+
+function arkadasKarsilastir(bulunan){
+  const zaman = mt => (mt || []).filter(m => m.day && m.start != null)
+    .map(m => `${GUNAD[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ") || "saat yok";
+  const ps = picks();
+  const benimDers = new Map(ps.map(p => [p.cand.course, p]));
+  const ayni = [], farkliSube = [], yalnizOnun = [];
+  bulunan.forEach(x => {
+    const p = benimDers.get(x.course);
+    if(!p) yalnizOnun.push(x);
+    else if(p.sec.crn === x.crn) ayni.push(x);
+    else farkliSube.push({x, p});
+  });
+  const yalnizBenim = ps.filter(p => !bulunan.some(x => x.course === p.cand.course));
+  const benimSaat = ps.flatMap(p => p.sec.meetings || []);
+  const onunSaat = bulunan.flatMap(x => x.meetings || []);
+  const bos = ortakBosSaatler(benimSaat, onunSaat);
+  const satir = (kod, ad, ek) => `<li><b class="mono">${esc(kod)}</b>${
+    ad ? ` <span class="ydad">${esc(ad)}</span>` : ""}${ek || ""}</li>`;
+  return `
+    <div class="arkozet"><b class="mono">${ayni.length}</b> aynı şube ·
+      <b class="mono">${farkliSube.length}</b> aynı ders, farklı şube ·
+      <b class="mono">${yalnizOnun.length}</b> yalnız onda ·
+      <b class="mono">${yalnizBenim.length}</b> yalnız sizde</div>
+    ${ayni.length ? `<h4>Aynı şube (birlikte derstesiniz)</h4><ul class="arkliste">${
+      ayni.map(x => satir(x.course, x.name, ` <span class="meta">CRN ${esc(x.crn)} · ${esc(zaman(x.meetings))}</span>`)).join("")}</ul>` : ""}
+    ${farkliSube.length ? `<h4>Aynı ders, farklı şube</h4><ul class="arkliste">${
+      farkliSube.map(({x, p}) => satir(x.course, x.name,
+        ` <span class="meta">sizde ${esc(zaman(p.sec.meetings))} · onda ${esc(zaman(x.meetings))}</span>
+         <button class="ghost mini" data-arkgec="${esc(x.course)}" data-crn="${esc(x.crn)}"
+           >onun şubesine geç</button>`)).join("")}</ul>` : ""}
+    ${yalnizOnun.length ? `<h4>Yalnız onun programında</h4><ul class="arkliste">${
+      yalnizOnun.map(x => satir(x.course, x.name, ` <span class="meta">${esc(zaman(x.meetings))}</span>`)).join("")}</ul>` : ""}
+    <h4>İkinizin de boş olduğu saatler</h4>
+    ${bos.length ? `<ul class="arkliste">${bos.map(g => `<li><b>${GUNAD[g.gun - 1]}</b> ${
+      g.bos.map(([a, b]) => `<span class="mono">${hhmm(a)}–${hhmm(b)}</span>`).join(", ")}</li>`).join("")}</ul>
+      <p class="modenote">Yalnız ders saatlerine göre; 08:30–17:30 arası, en az bir saatlik
+        aralıklar. Saati ilan edilmemiş dersler hesaba katılmamıştır.</p>`
+      : `<p class="modenote">08:30–17:30 arasında ikinizin de boş olduğu bir saatlik aralık bulunmamaktadır.</p>`}`;
+}
+
+function arkadasBagla(){
+  const go = $("#arkGo");
+  if(!go) return;
+  const not = (metin, kotu) => {
+    const el = $("#arkMsg");
+    if(el){ el.textContent = metin; el.className = "msg" + (kotu ? " bad" : ""); }
+  };
+  go.addEventListener("click", async () => {
+    const liste = arkadasCrnleri($("#arkIn").value);
+    if(!liste.length){ not("bağlantıda CRN bulunamadı", true); return; }
+    not("aranıyor…");
+    try{
+      const cevap = await api("/api/crn", {crns: liste});
+      const bulunan = (cevap.crn && cevap.crn.found) || [];
+      const eksik = (cevap.crn && cevap.crn.missing) || [];
+      if(!bulunan.length){ not(`hiçbiri bu dönemin verisinde bulunamadı (${eksik.join(", ")})`, true); return; }
+      not(eksik.length ? `${eksik.length} CRN bu dönemin verisinde bulunamadı: ${eksik.join(", ")}` : "");
+      const kutu = $("#arkSonuc");
+      kutu.innerHTML = arkadasKarsilastir(bulunan);
+      kutu.querySelectorAll("[data-arkgec]").forEach(b => b.addEventListener("click", () => {
+        /* Şube havuzda yoksa önce ekle (CRN'den yükle ile aynı yol). */
+        injectSections(bulunan.filter(x => x.course === b.dataset.arkgec));
+        choose(b.dataset.arkgec, b.dataset.crn);
+        b.disabled = true; b.textContent = "geçildi ✓";
+        say2(`${b.dataset.arkgec}: arkadaşınızın şubesine geçildi (geri alınabilir)`);
+      }));
+    }catch(err){ not(err.message, true); }
   });
 }
 

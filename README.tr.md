@@ -115,6 +115,11 @@ götüren düğmelerle birlikte anlatır.
   biçimi seçilebilir), danışman özeti ya da paylaşılabilir bağlantı olarak
   dışa aktarılabilir. Kepler'de yapılan kayıt **CRN'den yükle** ile geri
   getirilebilir.
+* **Arkadaşla karşılaştır.** **Bağlantı** penceresine arkadaşınızın
+  paylaştığı bağlantı (ya da CRN'leri) yapıştırıldığında aynı şubede
+  olduğunuz dersler, farklı şubede aldığınız ortak dersler (tek dokunuşla
+  onun şubesine geçme seçeneğiyle) ve ikinizin de dersi olmayan gündüz
+  saatleri gösterilir. Hiçbir şey kaydedilmez, programınız değişmez.
 * **Telefonda sıradaki ders.** Telefonda programın üstünde günün sıradaki
   dersi ve dersliği gösterilir.
 * **Yeni dönem kartı.** Yeni dönem başlayınca geçen dönem kaydedilen
