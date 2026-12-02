@@ -64,7 +64,7 @@ def test_BASLARKEN_plandan_isaretle():
 def test_SINIRLAR_soyleniyor():
     for cumle in ("Hesaplar tahmindir; esas olan OBS, Kepler ve yönetmeliktir",
                   "ders kaydı Kepler'de",
-                  "akademik takvim yoktur", "Kayıt yapmaz",
+                  "telafi dersleri ve sonradan yapılan değişiklikler için resmî akademik takvim esastır", "Kayıt yapmaz",
                   "başka bir yere gönderilmez"):
         assert cumle in DUZ, cumle
 

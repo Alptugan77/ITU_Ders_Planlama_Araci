@@ -122,6 +122,10 @@ götüren düğmelerle birlikte anlatır.
   saatleri gösterilir. Hiçbir şey kaydedilmez, programınız değişmez.
 * **Telefonda sıradaki ders.** Telefonda programın üstünde günün sıradaki
   dersi ve dersliği gösterilir.
+* **İTÜ akademik takvimi.** 2026-2027 için takvim dosyası dönem sonunda
+  biter ve tatilleri atlar; sıradaki ders satırı ders olmayan günleri
+  (tatil, finaller) söyler; **Kayıt günü** yaklaşan bahar kayıt günlerini
+  listeler. Takvimi girilmemiş dönemde tarihler eskisi gibi tahminidir.
 * **Yeni dönem kartı.** Yeni dönem başlayınca geçen dönem kaydedilen
   programdaki sonucu girilmemiş dersler listelenir; notları yerinde
   girilebilir ve bulunulan dönemin ilerletilmesi (örneğin 5'ten 6'ya)

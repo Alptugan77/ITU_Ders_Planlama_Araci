@@ -128,6 +128,10 @@ that take you to the relevant view.
   your timetable stays as it is.
 * **Next class on the phone.** On phones, the day's next class and its room
   appear above the timetable.
+* **ITU academic calendar.** For 2026-2027 the calendar file ends with the
+  term and skips the breaks, the next-class line says when there are no
+  classes (break, finals), and **Kayıt günü** lists the upcoming spring
+  registration days. Terms without a calendar keep the old estimated dates.
 * **New term card.** When a new term starts, the app lists the courses from
   last term's saved timetable that still have no result, lets you enter
   their grades in place, and offers to move your term number on (for
