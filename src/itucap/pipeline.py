@@ -14,7 +14,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import changes, config, db, declared, explore_prereq, finaller, notlar, prereq, quality, verify
+from . import changes, config, db, declared, donem_izleyici, explore_prereq, finaller, notlar, prereq, quality, verify
 from .plans import resolve_plans as _resolve_plans
 from .plans import watch_codes as _watch_codes
 from .http import ObsClient
@@ -62,7 +62,7 @@ def step_finaller(con, settings, hepsi: bool = False, verbose: bool = False) -> 
     return st
 
 
-def step_ituhelper(con, settings, offline: bool = False) -> None:
+def step_ituhelper(con, settings, offline: bool = False, term: str = "") -> None:
     src = config.DATA_DIR / "ituhelper"
     with db.run_step(con, "ituhelper.fetch") as box:
         if not offline:
@@ -77,8 +77,10 @@ def step_ituhelper(con, settings, offline: bool = False) -> None:
     with db.run_step(con, "ituhelper.lessons") as box:
         # ★ Faz 64 — şubelerin dönemi çekildikleri günden; ayar yalnız geçiş
         # aylarında (bkz. config.donem_kodu_tarihten).
+        # ★ Faz 144 — `--term` (yeni dönem izleyicisi) tarihten ÖNCE gelir:
+        # bahar şubeleri Ocak'ta ilan ediliyor ve tarih o ay için boş.
         box["rows"] = ituhelper.load_lessons(
-            con, src, config.donem_kodu_tarihten(db.now()) or settings.term)
+            con, src, term or config.donem_kodu_tarihten(db.now()) or settings.term)
     with db.run_step(con, "ituhelper.course_plans") as box:
         box["rows"] = ituhelper.load_course_plans(con, src)
 
@@ -409,7 +411,15 @@ def cmd_refresh(args) -> int:
     con = db.reference_db()
     db.user_db().close()  # kullanıcı DB'sini de oluştur (ayrı dosya, WP1.9)
 
-    step_ituhelper(con, settings, offline=args.offline)
+    yeni_kod = getattr(args, "term", "") or ""
+    onceki_kod = donem_izleyici.katalog_donemi(con)
+    step_ituhelper(con, settings, offline=args.offline, term=yeni_kod)
+    if yeni_kod and onceki_kod and yeni_kod != onceki_kod:
+        # ★ Faz 144 — final takvimi CRN'ye bağlı ve CRN'ler her dönem yeniden
+        # dağıtılıyor: eski dönemin finalleri yeni dönemin şubelerine
+        # yapışmasın. Yeni dönemin takvimi ilan edilince yeniden çekilir.
+        n = donem_izleyici.eski_donem_finallerini_sil(con)
+        print(f"↺ dönem {onceki_kod} → {yeni_kod}: eski final takvimi silindi ({n} satır)")
     if not args.skip_obs:
         try:
             step_obs_plans(con, settings)
@@ -1142,6 +1152,32 @@ def cmd_finaller(args) -> int:
     return 1 if st["hata"] and not st["ok"] else 0
 
 
+def cmd_donem_izle(args) -> int:
+    """FAZ 144 — itu-helper'da yeni dönemin şubeleri var mı?
+
+    Çıkış kodu her durumda 0 (bir izleyicinin "yok" demesi hata değil);
+    sonuç JSON olarak yazılır, GitHub Actions'ta `GITHUB_OUTPUT`a da.
+    """
+    import json
+    import os
+    settings = config.Settings.load()
+    src = config.DATA_DIR / "ituhelper"
+    if not args.offline:
+        ituhelper.fetch_all(settings, src)
+    con = db.reference_db()
+    k = donem_izleyici.karar_ver(donem_izleyici.psv_ciftleri(src / "lessons.psv"),
+                                 donem_izleyici.katalog_ciftleri(con),
+                                 donem_izleyici.katalog_donemi(con))
+    print(json.dumps(k.sozluk(), ensure_ascii=False))
+    cikti = os.environ.get("GITHUB_OUTPUT")
+    if cikti:
+        with open(cikti, "a", encoding="utf-8") as fh:
+            fh.write(f"yeni_donem={'true' if k.yeni_donem else 'false'}\n")
+            fh.write(f"yeni_kod={k.yeni_kod}\n")
+            fh.write(f"neden={k.neden}\n")
+    return 0
+
+
 def cmd_verify(args) -> int:
     """Faz 1 bitiş kriterlerini raporlar (OBS ile gözle karşılaştırmak için)."""
     con = db.reference_db()
@@ -1194,7 +1230,15 @@ def main(argv=None) -> int:
                    help="TÜM lisans programlarının denkliklerini tara (yavaş; OBS gerekir)")
     r.add_argument("--all-programs", action="store_true",
                    help="HER programın ÇAP/yandal planını çek (yavaş; OBS gerekir)")
+    r.add_argument("--term", default="",
+                   help="şubelerin dönem kodu (ör. 202720); verilmezse çekim tarihinden")
     r.set_defaults(func=cmd_refresh)
+
+    di = sub.add_parser("donem-izle",
+                        help="itu-helper'da yeni dönemin şubeleri var mı (Faz 144)")
+    di.add_argument("--offline", action="store_true",
+                    help="indirme yapma, data/ituhelper'daki dosyayı kullan")
+    di.set_defaults(func=cmd_donem_izle)
 
     l = sub.add_parser("plans", help="bir program için OBS planlarını listele")
     l.add_argument("program", help="OBS program kodu, ör. BLG_LS")

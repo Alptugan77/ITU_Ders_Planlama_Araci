@@ -465,6 +465,16 @@ release, builds the site and runs the privacy check before publishing. The
 workflow runs on pushes to `main`, on new releases, or when triggered by
 hand. Use `make site` to try it locally.
 
+**New-term watcher.** A daily workflow (`.github/workflows/donem-izle.yml`)
+compares İTÜ Helper's section file with the published catalog. When the
+sections belong to a new term (for example spring sections in January), it
+loads them into the latest catalog under the next term code, keeps the OBS
+curricula, equivalences and grade data as they are, opens a new `katalog-*`
+release if the quality check finds no errors, and starts the publishing
+workflow. Run it by hand with `kuru` (dry run) on to see the decision
+only. The same check is available locally as
+`python -m itucap.pipeline donem-izle`.
+
 ## Contributing
 
 Bug reports and suggestions are welcome. Please keep in mind:

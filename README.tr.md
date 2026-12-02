@@ -459,6 +459,16 @@ Akış, `main` dalına kod gönderildiğinde, yeni bir sürüm yayımlandığın
 da elle tetiklendiğinde çalışır. Yerel deneme için `make site` komutu
 kullanılabilir.
 
+**Yeni dönem izleyicisi.** Her gün çalışan bir akış
+(`.github/workflows/donem-izle.yml`) İTÜ Helper'ın şube dosyasını yayındaki
+katalogla karşılaştırır. Şubeler yeni bir döneme aitse (örneğin Ocak'ta
+bahar şubeleri), bunları en son kataloğa bir sonraki dönem koduyla yükler;
+OBS planları, denklikler ve not dağılımları olduğu gibi kalır. Kalite
+denetiminde hata yoksa yeni bir `katalog-*` sürümü açar ve yayımlama akışını
+başlatır. Elle çalıştırırken `kuru` seçeneği açık bırakılırsa yalnızca karar
+gösterilir. Aynı denetim yerelde `python -m itucap.pipeline donem-izle`
+komutuyla yapılabilir.
+
 ## Katkı
 
 Hata bildirimleri ve değişiklik önerileri memnuniyetle karşılanır. Bu
