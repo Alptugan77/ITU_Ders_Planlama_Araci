@@ -8361,7 +8361,6 @@ const KAYIT_TAKVIMI = [
   ["2027-02-01", "2027-02-12", "Bahar ekle-bırak"],
   ["2027-02-15", "2027-02-19", "Bahar dersten çekilme (transkriptte T)"],
 ];
-const TAKVIM_KAYNAK = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/";
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
                "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
@@ -8399,8 +8398,7 @@ function kayitTakvimiHTML(){
   if(!liste.length) return "";
   return `<div class="kayittakvim"><b>Yaklaşan tarihler</b>
     <ul>${liste.map(([a, b, ad]) => `<li><span class="tarih">${esc(aralikYazi(a, b))}</span> <span>${esc(ad)}</span></li>`).join("")}</ul>
-    <span class="meta">İTÜ akademik takviminden; değişiklik için ${
-      `<a class="dislink" href="${TAKVIM_KAYNAK}" target="_blank" rel="noopener">akademik takvim ↗</a>`} esastır.</span></div>`;
+    <span class="meta">İTÜ akademik takviminden; değişiklik için ${disLink("akademikTakvim", "akademik takvim")} esastır.</span></div>`;
 }
 
 /* ---------- takvime aktar (Faz 25/B3) ----------

@@ -50,6 +50,10 @@ DIS_BAGLANTILAR = {
                    "aciklama": "İTÜ'nün yayınladığı resmî ders denklikleri"},
     "obsNot": {"ad": "OBS Ders Not Dağılımı", "url": f"{OBS}/public/DersNotDagilimi",
                "aciklama": "geçmiş dönemlerin harf notu dağılımları"},
+    # Faz 143 — dönem, tatil, final ve kayıt tarihleri (AKADEMIK_TAKVIM'in kaynağı).
+    "akademikTakvim": {"ad": "İTÜ Akademik Takvim",
+                       "url": "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/",
+                       "aciklama": "dönem, tatil, final ve kayıt tarihleri"},
     "yonerge": {"ad": "ÇAP/Yandal Yönergesi",
                 "url": "https://www.sis.itu.edu.tr/TR/mevzuat/yatay-cap-yandal-yonerge.php",
                 "aciklama": "ÇAP ve yandal başvuru ve devam şartları"},
