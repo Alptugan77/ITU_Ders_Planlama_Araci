@@ -57,8 +57,12 @@ def step_finaller(con, settings, hepsi: bool = False, verbose: bool = False) -> 
             if verbose or n % 50 == 0:
                 print(f"   {n}/{len(liste)} · ✔{st['ok']} · yayınlanmamış {st['yok']}"
                       f" · hata {st['hata']}")
+    except Exception as exc:
+        db.adim_kaydet(con, "obs.finaller", "fail", 0, f"{type(exc).__name__}: {exc}")
+        raise
     finally:
         client.close()
+    _finaller_kaydi(con, st)
     return st
 
 
@@ -413,7 +417,14 @@ def cmd_refresh(args) -> int:
 
     yeni_kod = getattr(args, "term", "") or ""
     onceki_kod = donem_izleyici.katalog_donemi(con)
-    step_ituhelper(con, settings, offline=args.offline, term=yeni_kod)
+    baslangic = db.now()                     # Faz 148 — adım raporu bu andan
+    try:
+        step_ituhelper(con, settings, offline=args.offline, term=yeni_kod)
+    except Exception as exc:  # noqa: BLE001
+        # ★ Faz 148 — eskiden tazeleme burada TÜMÜYLE düşüyordu; öbür kaynaklar
+        # (planlar, final takvimi) da tazelenmiyordu. Şube adımı geri alındı
+        # (`db.run_step`), eski şubeler duruyor; rapor sonda söylüyor.
+        print(f"⚠️  İTÜ Helper adımı başarısız: {exc}", file=sys.stderr)
     if yeni_kod and onceki_kod and yeni_kod != onceki_kod:
         # ★ Faz 144 — final takvimi CRN'ye bağlı ve CRN'ler her dönem yeniden
         # dağıtılıyor: eski dönemin finalleri yeni dönemin şubelerine
@@ -505,11 +516,42 @@ def cmd_refresh(args) -> int:
     # ★ Kapanış satırı açık olsun: uyarılar tazelemeyi başarısız yapmaz.
     # Önceden 1081 planın birindeki anomali `make: *** Error 1` veriyordu ve
     # tarama başarılı olmasına rağmen başarısız görünüyordu (21.08.2026).
+    dusen = adim_raporu(con, baslangic)
     if errors:
         print(f"\n❌ Tazeleme bitti ama {len(errors)} HATA var — yukarı bak.")
+    elif dusen:
+        print(f"\n⚠️  Tazeleme KISMEN başarılı: {len(dusen)} adım düştü; o kaynakların "
+              "eski verisi kullanılıyor (yukarıdaki adım raporu).")
     else:
         print("\n✅ Tazeleme başarılı. (Uyarılar bilgi amaçlı, veri kullanılabilir.)")
-    return 1 if errors else 0
+    return 1 if errors or dusen else 0
+
+
+def adim_raporu(con, baslangic: str) -> list[str]:
+    """★★ FAZ 148 — bu tazelemede çalışan her adım: ✅/❌, satır, süre.
+    Düşen adımın kaynağı için son başarılı tazeleme tarihi (eski veri).
+    Düşen adım adlarını döner."""
+    satirlar = con.execute(
+        "SELECT step, status, rows, message, started_at, ended_at FROM ingest_run"
+        " WHERE started_at >= ? ORDER BY id", (baslangic,)).fetchall()
+    if not satirlar:
+        return []
+    print("\n=== Adım raporu ===")
+    dusen = []
+    for step, st, rows, msg, bas, bit in satirlar:
+        if st == "ok":
+            print(f"  ✅ {step:<26} {rows or 0:>7} satır")
+        elif st == "skip":
+            print(f"  ⏭  {step:<26} atlandı")
+        else:
+            dusen.append(step)
+            print(f"  ❌ {step:<26} {msg or st}")
+    if dusen:
+        for k in db.kaynak_durumu(con):
+            if k["status"] == "fail":
+                eski = k["lastOk"][:10] if k["lastOk"] else "hiç alınmadı"
+                print(f"     → {k['label']}: eski veri ({eski})")
+    return dusen
 
 
 def cmd_plans(args) -> int:
@@ -1141,6 +1183,12 @@ def cmd_notdagilimi(args) -> int:
     if hata:
         print("   ⚠️  Hatalı dersler tekrar denenebilir; kayıtlılar korunuyor.")
     return 0
+
+
+def _finaller_kaydi(con, st: dict) -> None:
+    """★ Faz 148 — final takvimi adımının sonucu kaynak durumuna."""
+    db.adim_kaydet(con, "obs.finaller", "fail" if st["hata"] and not st["ok"] else "ok",
+                   st["satir"], f"{st['ok']} branş, {st['yok']} yayınlanmamış, {st['hata']} hata")
 
 
 def cmd_finaller(args) -> int:

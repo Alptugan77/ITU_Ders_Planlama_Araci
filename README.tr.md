@@ -344,6 +344,11 @@ bırakılarak çekilir. Kayıt döneminde `make refresh` komutunun gün içinde
 birkaç kez çalıştırılması, değişiklik raporunu (`make changes`) anlamlı
 kılar.
 
+Tazelemenin bir adımı başarısız olursa öbür adımlar yine çalışır ve o
+kaynağın eski verisi korunur. `make refresh` sonunda adım adım bir rapor
+yazar; uygulamanın başlığında da alınamayan kaynak ve verisinin tarihi
+gösterilir.
+
 ## Gizlilik ve güvenlik
 
 * **Web sürümünde sunucu bulunmaz.** Tüm hesaplar tarayıcıda yapılır;

@@ -126,6 +126,12 @@ def run_step(con: sqlite3.Connection, step: str):
     try:
         yield box
     except Exception as exc:  # kısmi başarı, tam kayıptan iyidir: eski veriyi silme
+        # ★★ Faz 148 — YARIM KALAN YAZIMI GERİ AL. Adım `DELETE` + `INSERT`
+        # yapıyorsa (ör. `load_lessons`) ve ortada düşerse, aşağıdaki kayıt
+        # `commit`i silinmiş eski şubeleri de kalıcı yapıyordu: "eski veri
+        # korundu" deniyor, oysa tablo yarım kalıyordu. Önceden commit edilmiş
+        # parçalar (branş branş yazan adımlar) etkilenmiyor.
+        con.rollback()
         con.execute(
             "UPDATE ingest_run SET ended_at=?, status=?, message=? WHERE id=?",
             (now(), "fail", f"{type(exc).__name__}: {exc}"[:500], run_id),
@@ -138,3 +144,81 @@ def run_step(con: sqlite3.Connection, step: str):
             (now(), "ok", box["rows"], str(box["message"])[:500], run_id),
         )
         con.commit()
+
+
+def adim_kaydet(con: sqlite3.Connection, step: str, status: str, rows: int = 0,
+                message: str = "") -> None:
+    """★ Faz 148 — kendi hata sayımını yapan adımın (final takvimi gibi) sonucu."""
+    t = now()
+    con.execute("INSERT INTO ingest_run(step, started_at, ended_at, status, rows, message)"
+                " VALUES (?,?,?,?,?,?)", (step, t, t, status, rows, message[:500]))
+    con.commit()
+
+
+# ★★ FAZ 148 — VERİ KAYNAKLARININ DURUMU (denetim I8: "refresh can half-fail
+# silently"). Tazelemenin bir adımı düşünce hangi verinin eski kaldığı
+# görünmüyordu. Adımlar kullanıcının tanıdığı kaynaklara toplanıyor; iç
+# adımlar (önşart ayrıştırma, beyanlar) kaynak değil, listede yok.
+KAYNAKLAR = [
+    ("subeler", "Şubeler ve ders kataloğu", ("ituhelper.",)),
+    ("planlar", "Öğretim planları", ("obs.plans.",)),
+    ("denklik", "Resmî ders denklikleri", ("obs.equivalence",)),
+    ("final", "Final sınav takvimi", ("obs.finaller",)),
+    ("onceki", "Öbür yarıyılın geçen yılki şubeleri", ("onceki_donem",)),
+]
+YARIM_KALAN_SN = 3600      # bir saatten uzun "running": süreç öldü, düşmüş say
+
+
+def kaynak_durumu(con: sqlite3.Connection) -> list[dict]:
+    """Her kaynak için son tazeleme: `ok` | `fail` (son denemede alınamadı;
+    `lastOk` varsa eski veri kullanılıyor). Hiç çalışmamış kaynak listede yok.
+
+    Kaynağın son denemesi = adımlarının en son başlayan koşusu; o koşuda
+    adımlardan BİRİ düştüyse kaynak düşmüş sayılıyor."""
+    import datetime as _dt
+    try:
+        satirlar = con.execute(
+            "SELECT step, started_at, status FROM ingest_run ORDER BY started_at").fetchall()
+    except sqlite3.Error:
+        return []
+    simdi = _dt.datetime.now(_dt.timezone.utc)
+
+    def durum(st: str, bas: str) -> str:
+        if st == "running":
+            try:
+                t = _dt.datetime.fromisoformat(bas)
+                if t.tzinfo is None:
+                    t = t.replace(tzinfo=_dt.timezone.utc)
+                return "fail" if (simdi - t).total_seconds() > YARIM_KALAN_SN else "running"
+            except ValueError:
+                return "fail"
+        return "ok" if st in ("ok", "skip") else "fail"
+
+    out = []
+    for anahtar, ad, onekler in KAYNAKLAR:
+        son: dict[str, tuple] = {}            # adım → (başlangıç, durum)
+        son_ok: dict[str, str] = {}
+        for step, bas, st in satirlar:
+            if not any(step == o or step.startswith(o) for o in onekler):
+                continue
+            d = durum(st, bas or "")
+            son[step] = (bas, d)
+            if d == "ok":
+                son_ok[step] = bas
+        if not son:
+            continue
+        en_son = max(b for b, _ in son.values())
+        dusen = [s for s, (b, d) in son.items() if d == "fail"]
+        tamam = [b for b in son_ok.values()]
+        out.append({
+            "key": anahtar, "label": ad,
+            "status": "fail" if dusen else ("running" if any(
+                d == "running" for _, d in son.values()) else "ok"),
+            "lastTry": en_son,
+            # Eski veri tarihi: düşen adımların her birinin en son başarısından
+            # en eskisi (hepsi bir kez başarılıysa); hiç başarısı yoksa None.
+            "lastOk": (min(son_ok[s] for s in dusen) if dusen and all(s in son_ok for s in dusen)
+                       else (None if dusen else (max(tamam) if tamam else None))),
+            "failedSteps": sorted(dusen),
+        })
+    return out

@@ -24,6 +24,7 @@ from __future__ import annotations
 import html as _html
 import json
 import sqlite3
+import re
 from pathlib import Path
 
 from . import config
@@ -1255,6 +1256,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         # ayrışabilir: bugün açılan sayfa üç gün önceki kontenjanı gösterir.
         # Tek tarih yazmak, eski sayıyı bugünkü gibi gösteriyordu.
         "dataAge": _veri_yasi(con),
+        "dataSources": _kaynak_durumu(con),                                  # Faz 148
         "finalOzet": FIN.ozet(con),            # Faz 150
         # ★ C3 — bina kodu ("TMB") tek başına bir yer değil. Tam ad ipucunda.
         "buildings": _bina_adlari(con),
@@ -2261,6 +2263,24 @@ def _veri_yasi(con: sqlite3.Connection) -> dict | None:
         # 2 gün: kayıt haftasında kontenjan bundan çok daha hızlı değişiyor.
         "stale": gun > 2,
     }
+
+
+def _kaynak_durumu(con: sqlite3.Connection) -> list[dict]:
+    """★★ Faz 148 — son tazelemede alınamayan kaynaklar (denetim I8). Hata
+    METNİ gönderilmiyor: yerel yol ya da sunucu ayrıntısı taşıyabilir; ayrıntı
+    `make refresh`in adım raporunda."""
+    from . import db as _db
+    out = []
+    for k in _db.kaynak_durumu(con):
+        out.append({"key": k["key"], "label": k["label"], "status": k["status"],
+                    "lastOk": tarih_gun(k["lastOk"]), "lastTry": tarih_gun(k["lastTry"])})
+    return out
+
+
+def tarih_gun(ham) -> str | None:
+    """'2026-10-05T22:57:03+00:00' → '05.10.2026'."""
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(ham or ""))
+    return f"{m[3]}.{m[2]}.{m[1]}" if m else None
 
 
 _HOCA_YOK = {"", "-", "--", "---", "tba", "tbd", "belirsiz"}
@@ -3561,6 +3581,10 @@ table.list tr:hover td{background:var(--surface-2)}
 .veriyasi{font-size:var(--fs-sm);color:var(--ink-3);margin-top:2px}
 .veriyasi.stale{color:var(--warn);font-weight:600}
 .veriyasi .sitenot{margin-left:.6em;font-weight:400}
+/* Faz 148 — alınamayan kaynak: kendi satırında, telefonda da sarıyor. */
+.veriyasi .kaynakuyari{flex-basis:100%;font-weight:400}
+body:not(.kurulum) header .veriyasi:has(.kaynakuyari){flex-wrap:wrap}
+body:not(.kurulum) header .veriyasi:has(.kaynakuyari) .veriyazi:first-child{flex:1 1 0}
 /* Bozuk ayar dosyası — sayfa açılıyor ama sessiz kalmıyor. */
 .note.ayarhata{border-left:3px solid var(--danger);padding-left:10px;
   margin:14px 0}
@@ -5396,6 +5420,21 @@ function tarihYaz(ham){
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(ham || ""));
   return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : String(ham || "");
 }
+/* ★★ FAZ 148 — YARIM KALAN TAZELEME (denetim I8). Bir kaynak son
+   tazelemede alınamadıysa şeritte yazıyor: hangisi, eski verisi ne zamandan.
+   Eskiden şube tarihi "bugün" derken öğretim planları haftalarca eski
+   kalabiliyordu ve hiçbir yerde görünmüyordu. */
+function dusenKaynaklar(){
+  return (DATA.dataSources || []).filter(k => k.status === "fail");
+}
+function kaynakUyarisi(){
+  const d = dusenKaynaklar();
+  if(!d.length) return "";
+  const parca = d.map(k => `${esc(k.label)} (${k.lastOk
+    ? `${esc(k.lastOk)} tarihli eski veri kullanılıyor` : "hiç alınamadı"})`);
+  return `<span class="veriyazi kaynakuyari" role="status">Son tazelemede alınamadı: ${
+    parca.join("; ")}.${LIVE && !siteMi() ? " Ayrıntı için <span class=\"mono\">make refresh</span> çıktısındaki adım raporuna bakınız." : ""}</span>`;
+}
 function veriTarihi(){
   const A = DATA.dataAge;
   return A && A.raw ? A.raw : "tarihi bilinmeyen bir tazeleme";
@@ -5490,8 +5529,8 @@ function renderVeriYasi(){
     + (siteMi() ? `<span class="veriyazi sitenot">Site dönem başında güncellenir;
          güncel kontenjan bilgisi ${disLink("obsProgram")} sayfasındadır.</span>`
        : LIVE ? `<button class="ghost mini" id="veriTazele">tazele</button>` : "")
-    + gecmisDonemUyarisi();
-  el.classList.toggle("stale", !!(DATA.dataAge && DATA.dataAge.stale));
+    + gecmisDonemUyarisi() + kaynakUyarisi();
+  el.classList.toggle("stale", !!(DATA.dataAge && DATA.dataAge.stale) || dusenKaynaklar().length > 0);
   const b = $("#veriTazele");
   if(b) b.addEventListener("click", () => {
     const asil = $("#refreshBtn");
