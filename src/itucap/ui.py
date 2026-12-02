@@ -3195,6 +3195,12 @@ td .zorluk,.yhdonem li>.zorluk{margin-left:6px}
 .daylist .siradaki{border:1px solid var(--border-strong);border-radius:var(--r);
   padding:8px 12px;font-size:var(--fs-md);background:var(--surface-2)}
 .daylist .bugun{color:var(--ink-2);text-transform:none;font-weight:600}
+.daylist .siradaki.takvimde{color:var(--ink-2)}
+/* Faz 143 — Kayıt günü penceresinde yaklaşan takvim tarihleri. */
+.kayittakvim{margin:0 0 var(--sp-6);font-size:var(--fs-sm)}
+.kayittakvim ul{list-style:none;margin:var(--sp-2) 0;padding:0;display:grid;gap:var(--sp-1)}
+.kayittakvim li{display:grid;grid-template-columns:6em 1fr;column-gap:var(--sp-3)}
+.kayittakvim .tarih{color:var(--ink-2);font-variant-numeric:tabular-nums}
 .daylist .warn{color:var(--danger);font-weight:600;font-size:var(--fs-xs);
   letter-spacing:var(--ls-caps);text-transform:uppercase;
   font-family:var(--font-display)}
@@ -4819,7 +4825,9 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
       başvuru kararlarınızı danışmanınızla birlikte veriniz.</li>
     <li>Kontenjan ve şube bilgisi son tazeleme tarihindedir (sayfanın üstünde
       yazar); kayıt anında değişmiş olabilir.</li>
-    <li>Araçta akademik takvim yoktur: tatil ve sınav haftalarını bilmez.</li>
+    <li>Akademik takvim yalnızca girilmiş dönemler için bilinir (şu an 2026-2027
+      güz ve bahar); telafi dersleri ve sonradan yapılan değişiklikler için resmî
+      akademik takvim esastır.</li>
     <li>Bir bilgi veride yoksa araç onu tahmin etmez, "bildirilmemiş" ya da
       "bilinmiyor" yazar.</li>
     <li>Notlarınız ve ayarlarınız yalnızca kendi bilgisayarınızda ya da
@@ -8326,6 +8334,75 @@ function alertLine(metin){
   el.appendChild(d);
 }
 
+/* ---------- akademik takvim (Faz 143) ----------
+   ★ Denetim N3. Araç dönem başını, tatilleri ve final haftasını bilmiyordu:
+   takvim dosyası "önümüzdeki pazartesi"den 15 hafta sayıyor, telefondaki
+   "sıradaki ders" ara tatilde de ders gösteriyordu.
+   Kaynak: İTÜ akademik takvimi, lisans/önlisans tablosu (02.12.2026'da
+   okundu). Resmî tatil olarak yalnız takvim dışındaki SABİT günler eklendi
+   (2429 sayılı Kanun: 29 Ekim, 23 Nisan). Dini bayramlar tabloda yok ve
+   uydurulmadı; 2027 Ramazan Bayramı zaten bahar tatiline denk geliyor.
+   ⚠️ Yeni yılın takvimi ilan edilince buraya bir satır eklenmeli; takvimi
+   olmayan dönemde araç eski davranışa ("tarihler tahminidir") döner. */
+const AKADEMIK_TAKVIM = {
+  "202710": {bas: "2026-09-28", son: "2026-12-31", final: ["2027-01-02", "2027-01-17"],
+    tatil: [["2026-10-29", "2026-10-29", "Cumhuriyet Bayramı"],
+            ["2026-11-16", "2026-11-20", "ara tatil"]]},
+  "202720": {bas: "2027-02-01", son: "2027-04-30", final: ["2027-05-02", "2027-05-14"],
+    tatil: [["2027-03-08", "2027-03-12", "bahar tatili"],
+            ["2027-04-23", "2027-04-23", "Ulusal Egemenlik ve Çocuk Bayramı"]]},
+};
+/* Kayıt ve ilan tarihleri (bir sonraki kayıt dönemi için "Kayıt günü"nde). */
+const KAYIT_TAKVIMI = [
+  ["2027-01-04", "2027-01-04", "Bahar dönemi ders programı ilan edilir"],
+  ["2027-01-26", "2027-01-26", "Bahar kaydı: 4. sınıf, Double Degree ve DDP (10:00–13:00), 3. sınıf (14:00–17:00)"],
+  ["2027-01-27", "2027-01-27", "Bahar kaydı: 2. sınıf (10:00–13:00), 1. sınıf ve düzensiz (14:00'ten itibaren)"],
+  ["2027-01-28", "2027-01-29", "Bahar kaydı herkese yeniden açık"],
+  ["2027-02-01", "2027-02-12", "Bahar ekle-bırak"],
+  ["2027-02-15", "2027-02-19", "Bahar dersten çekilme (transkriptte T)"],
+];
+const TAKVIM_KAYNAK = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/";
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
+               "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+
+/** "2027-02-01" → yerel gece yarısı. */
+const tarihG = s => { const [y, a, g] = s.split("-").map(Number); return new Date(y, a - 1, g); };
+const gunYazi = s => { const d = tarihG(s); return `${d.getDate()} ${AYLAR[d.getMonth()]}`; };
+const aralikYazi = (a, b) => a === b ? gunYazi(a)
+  : tarihG(a).getMonth() === tarihG(b).getMonth()
+    ? `${tarihG(a).getDate()}–${gunYazi(b)}` : `${gunYazi(a)}–${gunYazi(b)}`;
+const gunKodu = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${
+  String(d.getDate()).padStart(2, "0")}`;
+
+/** Bugün, aktif dönemin takviminde nerede? Takvim yoksa null. */
+function takvimDurumu(tarih, term){
+  const t = AKADEMIK_TAKVIM[term || DATA.term];
+  if(!t || !tarih) return null;
+  const k = gunKodu(tarih);
+  if(k < t.bas) return {tur: "once", metin: `Dönem ${gunYazi(t.bas)}'de başlıyor`};
+  const tatil = t.tatil.find(([a, b]) => a <= k && k <= b);
+  if(tatil && k <= t.son) return {tur: "tatil", metin: `${tatil[2][0].toLocaleUpperCase("tr") + tatil[2].slice(1)} (${aralikYazi(tatil[0], tatil[1])}): ders yok`};
+  if(k <= t.son) return {tur: "ders"};
+  if(k < t.final[0]) return {tur: "bitti", metin: `Dersler bitti; finaller ${aralikYazi(t.final[0], t.final[1])}`};
+  if(k <= t.final[1]) return {tur: "final", metin: `Final dönemi (${aralikYazi(t.final[0], t.final[1])}): haftalık ders yok`};
+  return {tur: "sonra", metin: "Dönem sona erdi"};
+}
+
+/** Bugünden sonraki ilk `n` kayıt tarihi. */
+function yaklasanKayitTarihleri(bugun, n = 3){
+  const k = gunKodu(bugun);
+  return KAYIT_TAKVIMI.filter(([, b]) => b >= k).slice(0, n);
+}
+
+function kayitTakvimiHTML(){
+  const liste = yaklasanKayitTarihleri(new Date());
+  if(!liste.length) return "";
+  return `<div class="kayittakvim"><b>Yaklaşan tarihler</b>
+    <ul>${liste.map(([a, b, ad]) => `<li><span class="tarih">${esc(aralikYazi(a, b))}</span> <span>${esc(ad)}</span></li>`).join("")}</ul>
+    <span class="meta">İTÜ akademik takviminden; değişiklik için ${
+      `<a class="dislink" href="${TAKVIM_KAYNAK}" target="_blank" rel="noopener">akademik takvim ↗</a>`} esastır.</span></div>`;
+}
+
 /* ---------- takvime aktar (Faz 25/B3) ----------
    Program yalnız gün + saat: bir `.ics` dosyası olarak inebilir ve telefon
    takvimine tek dokunuşla girer. Tamamen tarayıcıda üretiliyor — hiçbir yere
@@ -8351,7 +8428,28 @@ function icsTarih(gun, dakika, ofsetGun){
     p(d.getHours())}${p(d.getMinutes())}00`;
 }
 
+/* ★ Faz 143 — aktif dönemin takvimi varsa tekrar dönem sonunda biter,
+   tatil günleri (EXDATE) atlanır ve başlangıç dönem başı (dönem başladıysa
+   bu hafta). Takvim yoksa ya da dönem bittiyse eski taslak davranışı. */
+function icsDonemi(bugun){
+  const t = AKADEMIK_TAKVIM[DATA.term];
+  if(!t || gunKodu(bugun) > t.son) return null;
+  const bas = tarihG(t.bas) > bugun ? tarihG(t.bas) : new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate());
+  bas.setDate(bas.getDate() - ((bas.getDay() + 6) % 7));       // o haftanın pazartesisi
+  const tatilGunleri = [];
+  t.tatil.forEach(([a, b]) => {
+    for(const d = tarihG(a); d <= tarihG(b); d.setDate(d.getDate() + 1)) tatilGunleri.push(new Date(d));
+  });
+  return {t, bas, tatilGunleri};
+}
+
+function icsDamga(d, dakika){
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(Math.floor(dakika / 60))}${p(dakika % 60)}00`;
+}
+
 function icsMetni(){
+  const donem = icsDonemi(new Date());
   const sat = ["BEGIN:VCALENDAR", "VERSION:2.0",
                "PRODID:-//itucap//__AD_ASCII__//TR",
                "CALSCALE:GREGORIAN"];
@@ -8360,6 +8458,27 @@ function icsMetni(){
     if(!p.sec.meetings.length){ p.sec.sinav ? sinavli++ : saatsiz++; return; }
     p.sec.meetings.forEach((m, i) => {
       const ad = `${p.cand.course}${p.cand.name ? " — " + p.cand.name : ""}`;
+      if(donem){
+        const ilk = new Date(donem.bas); ilk.setDate(ilk.getDate() + m.day - 1);
+        if(ilk < tarihG(donem.t.bas)) ilk.setDate(ilk.getDate() + 7);
+        const istisna = donem.tatilGunleri.filter(d => d >= ilk && ((d.getDay() + 6) % 7) + 1 === m.day);
+        sat.push("BEGIN:VEVENT",
+          `UID:${p.sec.crn}-${m.day}-${m.start}-${i}@itucap`,
+          `DTSTART:${icsDamga(ilk, m.start)}`,
+          `DTEND:${icsDamga(ilk, m.end)}`,
+          `RRULE:FREQ=WEEKLY;UNTIL=${donem.t.son.replace(/-/g, "")}T235959;BYDAY=${ICS_GUN[m.day-1] || "MO"}`,
+          ...(istisna.length ? [`EXDATE:${istisna.map(d => icsDamga(d, m.start)).join(",")}`] : []),
+          `SUMMARY:${icsKacis(ad)}`,
+          `LOCATION:${icsKacis(yerTakvim(m))}`,
+          `DESCRIPTION:${icsKacis(
+            `CRN ${p.sec.crn}${p.sec.instructor ? " · " + p.sec.instructor : ""}` +
+            "\n" +
+            `İTÜ akademik takvimine göre ${aralikYazi(donem.t.bas, donem.t.son)}; ` +
+            `${donem.t.tatil.map(x => x[2]).join(", ")} hariç. ` +
+            `Telafi dersleri ve değişiklikler için akademik takvim esastır.`)}`,
+          "END:VEVENT");
+        return;
+      }
       sat.push("BEGIN:VEVENT",
         `UID:${p.sec.crn}-${m.day}-${m.start}-${i}@itucap`,
         `DTSTART:${icsTarih(m.day, m.start, 0)}`,
@@ -8941,6 +9060,7 @@ function crnDialog(){
       kaydını sizin adınıza yapmaz; bu liste kayıt ekranına elle girilmek üzere
       hazırlanmıştır. Kayıttan hemen önce güncel kontenjan ${disLink("obsProgram")}
       sayfasından kontrol edilebilir.</p>
+    ${kayitTakvimiHTML()}
     ${kayitKontrol()}
     <label class="field"><span>Tümü (kopyala)</span>
       <input type="text" id="crnLine" class="mono" readonly value="${esc(line)}">
@@ -10161,7 +10281,7 @@ function karsilastirDialog(){
    gerçekten yapıldığını iddia etmiyor. Meşgul saatler ders değil, sayılmıyor. */
 const GUN_TAM = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const SIMDI = () => { const t = new Date();
-  return {gun: ((t.getDay() + 6) % 7) + 1, dk: t.getHours() * 60 + t.getMinutes()}; };
+  return {gun: ((t.getDay() + 6) % 7) + 1, dk: t.getHours() * 60 + t.getMinutes(), tarih: t}; };
 function siradaki(an){
   const hepsi = picks().flatMap(p => p.sec.meetings.map(m => ({p, m})));
   if(!hepsi.length) return null;
@@ -10180,6 +10300,11 @@ function siradaki(an){
 function siradakiHTML(an){
   const s = siradaki(an);
   if(!s) return "";
+  /* ★ Faz 143 — tatilde, final döneminde ya da dönem dışında "sıradaki
+     ders" demek yanlış olurdu: takvim cümlesi yazılıyor. */
+  const durum = takvimDurumu(an.tarih);
+  if(durum && durum.tur !== "ders")
+    return `<div class="siradaki takvimde" title="İTÜ akademik takvimine göre">${esc(durum.metin)}</div>`;
   const yer = s.p.sec.online ? "çevrimiçi" : yerYazi(s.m);
   const ders = `<b class="mono">${esc(s.p.cand.course)}</b> · <span class="yer">${esc(yer)}</span>`;
   const sure = (dk) => dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa ${dk % 60 ? (dk % 60) + " dk" : ""}`.trim();
@@ -10188,7 +10313,7 @@ function siradakiHTML(an){
       : s.tur === "sonra"
       ? `Sıradaki: ${hhmm(s.m.start)} ${ders} (${sure(s.fark)} sonra)`
       : `Bugün başka ders yok. ${GUN_TAM[s.gun - 1] || ""} ilk ders: ${hhmm(s.m.start)} ${ders}`;
-  return `<div class="siradaki" title="Programınıza göre; akademik takvim bu araçta bulunmadığından tatil ve sınav haftaları bilinmiyor">${metin}</div>`;
+  return `<div class="siradaki" title="${takvimDurumu(an.tarih) ? "Programınıza ve İTÜ akademik takvimine göre; telafi dersleri bilinmiyor" : "Programınıza göre; bu dönemin akademik takvimi araçta bulunmadığından tatil ve sınav haftaları bilinmiyor"}">${metin}</div>`;
 }
 
 /* Sayfa açık kaldıkça yalnız bu satır tazeleniyor (dakikada bir); liste
