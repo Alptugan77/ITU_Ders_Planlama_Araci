@@ -81,7 +81,9 @@ götüren düğmelerle birlikte anlatır.
 
 * **Çakışmasız program önerisi.** Açık şubeler, önşartlar, kontenjan,
   dönem kredi sınırı ve kritik yol birlikte değerlendirilerek haftalık
-  program önerileri oluşturulur. Öneriler yan yana karşılaştırılabilir.
+  program önerileri oluşturulur. Öneriler yan yana karşılaştırılabilir;
+  her birinde küçük bir hafta görünümü ve görüntülenen programa göre satır
+  satır fark (eklenen, çıkan ve saati değişen dersler) yer alır.
 * **Program tercihleri.** En erken ders saati, boş gün, yerleşke değişimi,
   çevrimiçi şube ve öğretim üyesi tercihleri önerilerin sıralamasını
   etkiler; programları elemez. Tercihlerin etkisi kaydedilmeden önizlenebilir.

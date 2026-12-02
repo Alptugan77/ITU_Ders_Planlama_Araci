@@ -85,7 +85,9 @@ that take you to the relevant view.
 
 * **Clash-free timetable suggestions.** Open sections, prerequisites,
   quotas, the term credit limit and the critical path are weighed together
-  to build weekly timetables. Suggestions can be compared side by side.
+  to build weekly timetables. Suggestions can be compared side by side, each with a small week view
+  and a line-by-line diff against the timetable you are viewing (added,
+  dropped and moved courses).
 * **Timetable preferences.** Earliest class time, free days, campus changes,
   online sections and instructor preferences affect the ranking of
   suggestions without ruling any out. Their effect can be previewed before
