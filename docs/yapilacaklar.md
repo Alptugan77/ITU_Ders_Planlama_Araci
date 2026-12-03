@@ -887,8 +887,8 @@ ikisi de daha güvenilir:
 * **OBS'nin resmi denklik tablosu** — bu çift için boştu (D3) ama başka
   çiftler için dolu olabilir; `--all-programs` taramasıyla birlikte
   denklikleri de süpürmek mantıklı.
-* **Çoklu kaynak denklikleri** — `{KIM 211E, KIM 212} → KIM 206` gibi. Motor
-  bunu destekliyor (Faz 2), keşif henüz tek-kaynak arıyor.
+* ~~**Çoklu kaynak denklikleri**~~ — ✅ **Faz 167**: ders + laboratuvar
+  ikilisi (aynı ad, biri lab, toplam kredi/AKTS eşit) aday olarak öneriliyor.
 
 ### 1.3 ~~"Yandal/ÇAP'a başvurabilir miyim" ekranı~~ · ✅ **Faz 12'de kapandı**
 `make basvuru` ve arayüzdeki "Başvurabilir miyim" bölümü. Şartlar üç değerli

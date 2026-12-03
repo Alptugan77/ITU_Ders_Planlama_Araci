@@ -103,6 +103,12 @@ götüren düğmelerle birlikte anlatır.
   olan dersler aday olarak sunulur ve plandaki dersin yerine sayılır.
   Kodu değişmiş dersler (örneğin eski BLG kodlarının yeni BBF karşılıkları)
   takma adlarıyla birlikte tanınır.
+* **Denklik önerileri, ders + laboratuvar ikilileri dahil.** Plandaki
+  tamamlanmamış bir dersle aynı ad ve kredide geçilmiş dersler denklik
+  olarak önerilir. Birlikte bir plan dersini tutan iki geçilmiş ders de
+  önerilebilir (ör. Physics I + Physics I Laboratory = 5 kredilik Physics
+  I): aynı ad, biri laboratuvar, toplam kredi ve AKTS eşit. Hiçbiri
+  onaylanmadan uygulanmaz.
 * **Ek sınav şubeleri.** Öğretim yöntemi "Ek Sınav" olan şubeler, ilgili
   mevzuata uygun biçimde ders saati olmayan sınav hakları olarak ayrıca
   gösterilir.
