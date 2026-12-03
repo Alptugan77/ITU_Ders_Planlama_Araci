@@ -173,6 +173,9 @@ that take you to the relevant view.
   requires is stated. Empty terms can be saved too: the roadmap, the "if
   taken this term" estimate and double-major options then leave those terms
   without ITU courses.
+* **ECTS in the roadmap.** Each course shows its ECTS next to its credits,
+  and each term shows its ECTS total. A course whose ECTS is unknown is not
+  guessed; the total then reads "at least".
 * **Pinning a course to a term.** Any course in the roadmap can be moved to
   a chosen future term from the menu beside it. The pin is saved, the rest
   of the plan is rebuilt around it, and anything the move breaks (the course

@@ -4704,11 +4704,11 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
   .prgorta>#finalBody,.prgorta>#printCrn,.prgorta>.ipucu{order:3}
   .prgorta>#finalBody:not([hidden]){margin-top:var(--sp-11)}
 }
-/* Faz 152 — ilerleme kartındaki tahmin cümlesi esnek kutuydu: her metin
+/* Faz 156 — ilerleme kartındaki tahmin cümlesi esnek kutuydu: her metin
    parçası ayrı öğe oldu, boşluklar yutuldu ve "slot (15 AKTS)" ekranda
    "slot( 15 AKTS)" diye çıkıyordu. Düz satır akışı; boşluklar kaynakta var. */
 .proj{display:block}
-/* Faz 152 — alt çubukta "Daha" öbür sekmelerden küçük ve geniş aralıklıydı
+/* Faz 156 — alt çubukta "Daha" öbür sekmelerden küçük ve geniş aralıklıydı
    (`.ray a` 701px+ kuralı onları büyütmüş, düğmeyi unutmuştu). */
 @media (max-width:700px){
   .raydaha{font-size:var(--fs-md);letter-spacing:var(--ls-0)}
@@ -13413,6 +13413,18 @@ const yhZorVar = (T) => (T.terms || []).some(t => !t.current
    ★ Faz 102 — kartta da DÖNEM zorluğu: haftalık programın özetiyle aynı
    hesap (`donemZorlugu`: AKTS × not tabanlı ağırlık). Hiçbir dersin zorluk
    verisi yoksa satır çıkmıyor. */
+/* ★ Faz 156 — dönemin AKTS toplamı (kullanıcı isteği 03.12.2026: "yol
+   haritası kısmında aktsleri de gösterir misin"). AKTS'si bilinmeyen ders
+   (çoğu seçmeli havuz yuvası) tahmin edilmiyor: toplam "en az" diye
+   yazılıyor ve kaç dersin sayılmadığı ipucunda. Hiç bilinen yoksa yazılmıyor. */
+function yhAkts(t){
+  if(!(t.ects > 0)) return "";
+  const eksik = t.ectsUnknown || 0;
+  return eksik
+    ? ` · <span class="aciklamali" title="${eksik} dersin AKTS'si planda ve katalogda yazmadığı için sayılmadı"
+        >en az <span class="mono">${t.ects}</span> AKTS</span>`
+    : ` · <span class="mono">${t.ects}</span> AKTS`;
+}
 function yhZorluk(t){
   const items = t.items || [];
   if(!items.some(i => i.difficulty && i.difficulty.level)) return "";
@@ -13534,7 +13546,7 @@ function renderRoadmap(){
       <h3><span>${esc(t.label)}</span>${t.current
         ? '<span class="chip credit">bu dönem</span>'
         : t.summer ? '<span class="chip">yaz okulu</span>' : ""}</h3>
-      <div class="yhkredi"><span class="mono">${t.credits}</span> kredi${
+      <div class="yhkredi"><span class="mono">${t.credits}</span> kredi${yhAkts(t)}${
         t.current ? ` · ${esc(R.source || "")}` : ""}</div>
       ${!t.current && t.timeCheck ? `<div class="yhsaat">≈ <span class="mono">${
         Math.round((t.weeklyMinutes || 0) / 60)}</span> sa/hafta ders${t.items.length
@@ -13566,7 +13578,8 @@ function renderRoadmap(){
         yeterli ÇAP dersi bulunmamaktadır</div>` : ""}
       ${t.items.length ? `<ul>${t.items.map(i => `<li>
           <b class="mono">${esc(i.course || i.pool)}</b>${(i.roles || []).map(rolTag).join("")}
-          <span class="mono" style="color:var(--ink-3)"> · ${i.credits} kr</span>
+          <span class="mono" style="color:var(--ink-3)"> · ${i.credits} kr${
+            i.ects ? ` · ${i.ects} AKTS` : ""}</span>
           ${i.difficulty ? zorlukRozet(i.difficulty) : ""}
           ${i.course && i.name ? `<span class="yhad">${esc(i.name)}</span>` : ""}
           ${i.pool ? `<span class="yhad">seçmeli havuz — ders seçimi öğrenciye aittir</span>` : ""}

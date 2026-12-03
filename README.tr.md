@@ -165,6 +165,9 @@ götüren düğmelerle birlikte anlatır.
   Mevcut sınırın üzerindeki bir kredi değeri için yönetmeliğin aradığı GNO
   belirtilir. Boş dönemler de kaydedilebilir; harita, "bu dönem alınırsa"
   hesabı ve ÇAP seçenekleri o dönemlere İTÜ dersi koymaz.
+* **Yol haritasında AKTS.** Her dersin kredisinin yanında AKTS'si, her
+  dönemin başında AKTS toplamı yazılır. AKTS'si bilinmeyen ders tahmin
+  edilmez; toplam o durumda "en az" diye yazılır.
 * **Dersi döneme sabitleme.** Yol haritasındaki her ders, yanındaki
   menüden ileriki bir döneme taşınabilir. Sabit kaydedilir, planın geri
   kalanı ona göre yeniden kurulur; taşımanın bozduğu her şey (ders o
