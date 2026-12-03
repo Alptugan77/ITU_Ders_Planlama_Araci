@@ -283,6 +283,46 @@ def _load_sections(con: sqlite3.Connection, course: str,
     return out
 
 
+def load_ref_sections(con: sqlite3.Connection, course: str,
+                      allowed_programs: set[str], term: str) -> list[Section]:
+    """★★ Faz 147 — öbür mevsimin GEÇEN YILKİ şubeleri (`ref_*`, bkz.
+    `sources/onceki_donem`). Yalnız saat tahmini için: hoca, kontenjan yok.
+    Tablo yoksa (eski katalog) boş liste."""
+    return list(IST.bellek(("refsube", id(con), course, frozenset(allowed_programs), term),
+                           lambda: _load_ref_sections(con, course, allowed_programs, term)))
+
+
+def _load_ref_sections(con, course, allowed_programs, term) -> list[Section]:
+    out: list[Section] = []
+    try:
+        satirlar = con.execute(
+            "SELECT crn, teaching_method FROM ref_lesson WHERE term=? AND course_code=?",
+            (term, course)).fetchall()
+    except sqlite3.OperationalError:
+        return out
+    for crn, yontem in satirlar:
+        if sinav_turu(yontem):
+            continue
+        progs = {r[0] for r in con.execute(
+            "SELECT program_code FROM ref_allowed_program WHERE term=? AND crn=?", (term, crn))}
+        if progs and not (progs & allowed_programs):
+            continue
+        meetings = tuple(Meeting(m[0], m[1], m[2], None, None, None) for m in con.execute(
+            "SELECT day_of_week, start_min, end_min FROM ref_meeting WHERE term=? AND crn=?"
+            " ORDER BY day_of_week, start_min", (term, crn)))
+        out.append(Section(crn, course, None, 0, 0, meetings, yontem))
+    return out
+
+
+def ref_donemleri(con: sqlite3.Connection) -> dict[str, str]:
+    """Mevsim ('10'/'20') → katalogdaki geçen yıl görüntüsünün dönem kodu."""
+    try:
+        return {r[0][4:]: r[0] for r in con.execute(
+            "SELECT DISTINCT term FROM ref_lesson WHERE term IS NOT NULL")}
+    except sqlite3.OperationalError:
+        return {}
+
+
 def critical_courses(steps: list[SEQ.Step]) -> set[str]:
     """ÇAP'ın süresini belirleyen zincir: en derin dersten geriye yürü."""
     by_code = {s.course: s for s in steps}

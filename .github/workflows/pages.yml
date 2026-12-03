@@ -99,6 +99,17 @@ jobs:
           pip install -q -e .
           python -m itucap.pipeline finaller
 
+      - name: Öbür mevsimin geçen yılki şube saatleri
+        # ★★ Faz 147 — OBS yalnız aktif dönemi gösteriyor; yol haritası öbür
+        # mevsimde çakışmaya geçen yılın arşivlenmiş şubeleriyle bakıyor
+        # (keepdying/itu-web-archive, MIT). Düşerse site YİNE yayınlanıyor:
+        # o mevsimde yalnız haftalık saat denetlenir.
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          pip install -q -e .
+          python -m itucap.pipeline onceki-donem
+
       - name: Siteyi kur
         run: python tools/site_kur.py "$PYODIDE"
 

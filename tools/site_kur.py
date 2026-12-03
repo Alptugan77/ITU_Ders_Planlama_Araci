@@ -219,6 +219,14 @@ def prune(src: Path, dst: Path) -> dict:
             "SELECT COUNT(DISTINCT crn) FROM final_exam").fetchone()[0]
     except sqlite3.OperationalError:
         stats["final"] = 0
+    # ★ Faz 147 — öbür mevsimin geçen yılki şubeleri (yol haritası saati).
+    try:
+        stats["onceki_donem"] = con.execute(
+            "SELECT term || ' (' || COUNT(*) || ' şube)' FROM ref_lesson GROUP BY term"
+        ).fetchone()
+        stats["onceki_donem"] = stats["onceki_donem"][0] if stats["onceki_donem"] else "yok"
+    except sqlite3.OperationalError:
+        stats["onceki_donem"] = "yok"
     stats["ders"] = con.execute("SELECT COUNT(*) FROM course").fetchone()[0]
     stats["sube"] = con.execute("SELECT COUNT(*) FROM lesson").fetchone()[0]
     damga = (con.execute(
