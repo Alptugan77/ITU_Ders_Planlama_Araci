@@ -27,6 +27,7 @@ import sqlite3
 import re
 from pathlib import Path
 
+from . import ceviri as CEVIRI
 from . import config
 from . import simge_sekli as SIMGE
 from . import policy as POL
@@ -2479,7 +2480,8 @@ def render(data: dict, *, deferred: bool = False,
                            ("__DERS_AILELERI__", json.dumps(
                                {k: {"ad": ad, "n": len(t)} for k, (ad, t)
                                 in TASARIM.DERS_AILELERI.items()}, ensure_ascii=False)),
-                           ("__DERS_AILE_VARSAYILAN__", json.dumps(TASARIM.DERS_AILE_VARSAYILAN))):
+                           ("__DERS_AILE_VARSAYILAN__", json.dumps(TASARIM.DERS_AILE_VARSAYILAN)),
+                           ("__CEVIRI__", _gomulu_json(CEVIRI.paket()))):
         html = html.replace(anahtar, deger)
     if deferred:
         html = html.replace("\nboot();\n", "\nwindow.__ITUCAP_APPLY__ = applyState;\n")
@@ -4897,6 +4899,9 @@ h1 .kurum{color:var(--seal)}
            (telefonda "Daha" içinde) kaybolmasın. -->
       <button class="ghost" id="kilavuzBtn" type="button">Kılavuz</button>
       <button class="ghost" id="theme">Tema</button>
+      <!-- ★ Faz 159 — arayüz dili (N4). Düğme HEDEF dili yazıyor. -->
+      <button class="ghost" id="dilBtn" type="button" lang="en"
+        aria-label="Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız">EN</button>
     </div>
   </div>
   <div class="sub" id="subtitle"></div>
@@ -14806,6 +14811,115 @@ let SETUP_KIRLI = false;
     });
   });
 })();
+
+/* ★★ FAZ 159 — İNGİLİZCE ARAYÜZ (denetim N4), ilk adım.
+   Türkçe metin kaynak olarak kalıyor; İngilizce seçiliyken bu katman metin
+   düğümlerini ve `title`/`aria-label`/`placeholder` niteliklerini sözlükle
+   (`ceviri.py`) çeviriyor. Sözlükte olmayan metin Türkçe kalıyor — uydurma
+   çeviri yok. Çizim değiştikçe (MutationObserver) yeni düğümler de
+   çevriliyor; Türkçeye dönünce saklanan özgün metin geri konuyor.
+   Tercih tarayıcıda (`itucap.dil`); sunucuya gitmiyor. */
+const CEVIRI = __CEVIRI__;
+const CEVIRI_KALIP = CEVIRI.kaliplar.map(([k, y]) => [new RegExp(k, "u"), y]);
+const CEVIRI_PARCA = CEVIRI.parca.map(([k, y]) => [new RegExp(k, "gu"), y]);
+const CEVIRI_SOZCUK = (() => {
+  const s = {...CEVIRI.gunler, ...CEVIRI.aylar, ...CEVIRI.sozcuk};
+  const anahtar = Object.keys(s).sort((a, b) => b.length - a.length)
+    .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return {s, re: new RegExp(`(?<![\\p{L}])(${anahtar.join("|")})(?![\\p{L}])`, "gu")};
+})();
+let DIL = localStorage_get("dil") === "en" ? "en" : "tr";
+const DIL_OZGUN = new WeakMap();          // metin düğümü → özgün Türkçe
+const DIL_NITELIK = new WeakMap();        // öğe → {nitelik: özgün}
+const DIL_NITELIKLER = ["title", "aria-label", "placeholder"];
+
+function cevir(metin){
+  if(!metin || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(metin)) return null;
+  const bas = metin.match(/^\s*/)[0], son = metin.match(/\s*$/)[0];
+  const govde = metin.trim().replace(/\s+/g, " ");
+  let out = CEVIRI.tam[govde];
+  if(out === undefined){
+    for(const [re, yerine] of CEVIRI_KALIP){
+      if(re.test(govde)){
+        out = govde.replace(re, yerine)
+          .replace(CEVIRI_SOZCUK.re, m => CEVIRI_SOZCUK.s[m] ?? m);
+        for(const [pr, py] of CEVIRI_PARCA) out = out.replace(pr, py);
+        break;
+      }
+    }
+  }
+  if(out === undefined){
+    let p = govde;
+    for(const [re, yerine] of CEVIRI_PARCA) p = p.replace(re, yerine);
+    if(p === govde) return null;
+    out = p;
+  }
+  return out === govde ? null : bas + out + son;
+}
+function dilDugum(n){
+  if(n.nodeType === 3){
+    const ust = n.parentElement;
+    if(!ust || ust.closest("script,style,[data-cevirme]")) return;
+    const ozgun = DIL_OZGUN.has(n) ? DIL_OZGUN.get(n) : n.nodeValue;
+    const c = cevir(ozgun);
+    if(c !== null && n.nodeValue !== c){ DIL_OZGUN.set(n, ozgun); n.nodeValue = c; }
+    return;
+  }
+  if(n.nodeType !== 1 || n.closest("script,style,[data-cevirme]")) return;
+  const kok = [n, ...n.querySelectorAll("*")];
+  kok.forEach(e => DIL_NITELIKLER.forEach(a => {
+    if(!e.hasAttribute(a)) return;
+    const kayit = DIL_NITELIK.get(e) || {};
+    const ozgun = a in kayit ? kayit[a] : e.getAttribute(a);
+    const c = cevir(ozgun);
+    if(c !== null && e.getAttribute(a) !== c){
+      kayit[a] = ozgun; DIL_NITELIK.set(e, kayit); e.setAttribute(a, c);
+    }
+  }));
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+  let t; while((t = w.nextNode())) dilDugum(t);
+}
+function dilGeriAl(){
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let t; while((t = w.nextNode())) if(DIL_OZGUN.has(t)) t.nodeValue = DIL_OZGUN.get(t);
+  document.querySelectorAll("*").forEach(e => {
+    const kayit = DIL_NITELIK.get(e);
+    if(kayit) Object.entries(kayit).forEach(([a, v]) => e.setAttribute(a, v));
+  });
+}
+const DIL_GOZCU = new MutationObserver(kayitlar => {
+  if(DIL !== "en") return;
+  for(const k of kayitlar){
+    if(k.type === "characterData") dilDugum(k.target);
+    else if(k.type === "attributes") dilDugum(k.target);
+    else k.addedNodes.forEach(dilDugum);
+  }
+});
+function dilUygula(){
+  document.documentElement.lang = DIL;
+  const b = $("#dilBtn");
+  if(b){
+    b.textContent = DIL === "en" ? "TR" : "EN";
+    b.setAttribute("lang", DIL === "en" ? "tr" : "en");
+    b.setAttribute("aria-label", DIL === "en"
+      ? "Interface language: English. Türkçeye geçmek için tıklayınız"
+      : "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız");
+  }
+  if(DIL === "en"){
+    dilDugum(document.body);
+    DIL_GOZCU.observe(document.body, {childList: true, subtree: true, characterData: true,
+                                      attributes: true, attributeFilter: DIL_NITELIKLER});
+  }else{
+    DIL_GOZCU.disconnect();
+    dilGeriAl();
+  }
+}
+$("#dilBtn").addEventListener("click", () => {
+  DIL = DIL === "en" ? "tr" : "en";
+  localStorage_set("dil", DIL);
+  dilUygula();
+});
+dilUygula();
 
 boot();
 </script>

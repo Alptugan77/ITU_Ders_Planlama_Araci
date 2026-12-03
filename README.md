@@ -173,6 +173,10 @@ that take you to the relevant view.
   requires is stated. Empty terms can be saved too: the roadmap, the "if
   taken this term" estimate and double-major options then leave those terms
   without ITU courses.
+* **English interface (first step).** An EN / TR button in the header switches
+  the header, menu, weekly timetable and registration-day window to English.
+  Text without a translation yet stays in Turkish. The choice is kept in the
+  browser.
 * **ECTS in the roadmap.** Each course shows its ECTS next to its credits,
   and each term shows its ECTS total. A course whose ECTS is unknown is not
   guessed; the total then reads "at least".
