@@ -95,10 +95,13 @@ RENKLER: list[tuple[str, str, str, str]] = [
     ("cap", "#E3AE6C", "#8A5210", "VERİ: ÇAP dersi."),
     ("cap-soft", "#3A2E1A", "#F6E7D2", "ÇAP blok/rozet zemini."),
     ("cap-ink", "#F4D2A4", "#633B08", "cap-soft üstünde yazı."),
-    ("yandal", "#8EC1D8", "#1F5C77",
+    # ★ Faz 155: yandal maviden MORA. Kullanıcı (03.12.2026) programları
+    # sıcak/soğuk aileyle ayırmak istedi; anadal soğuk (yeşil-mavi), ÇAP
+    # sıcak, yandal mor. Mavi yandal anadalın soğuk ailesine karışıyordu.
+    ("yandal", "#C1ABED", "#634E87",
      "VERİ: yandal dersi. ÇAP ile aynı anda olabildiği için ayrı renk."),
-    ("yandal-soft", "#1C323C", "#DCECF4", "Yandal blok/rozet zemini."),
-    ("yandal-ink", "#BCDDEC", "#154457", "yandal-soft üstünde yazı."),
+    ("yandal-soft", "#332C41", "#EAE4F7", "Yandal blok/rozet zemini."),
+    ("yandal-ink", "#DCCDF9", "#46375F", "yandal-soft üstünde yazı."),
     # --- durum
     ("danger", "#F0957F", "#C02D18",
      "DURUM: kaybedilen/çelişen şey — dolu kontenjan, çakışma, kredi aşımı, "
@@ -149,11 +152,69 @@ KAGIT_EK: list[tuple[str, str, str]] = [
 ]
 
 
+# ★★ FAZ 155 — DERS RENK AİLELERİ.
+# Kullanıcı (03.12.2026): "use another system than shading to show different
+# courses maybe coloring them by hot or cold colors to differentiate the
+# majors". Her derse AYRI bir renk; programı rengin AİLESİ söylüyor: anadal
+# soğuk (yeşil → mavi), ÇAP sıcak (gül → altın), yandal mor (çivit →
+# eflatun).
+#
+# Renkler OKLCH'de üretildi: tema başına sabit renk/yazı açıklığı; ZEMİN iki
+# katta (açık/koyu) ve liste ATAMA sırasında: ilk dersler hem uzak tonlara
+# hem farklı kata düşüyor. Kullanıcı ilk sürüme "colors are too similar" dedi
+# (aile içi zemin ΔE en az 0.017 idi), ikincisine "some colors look wierd"
+# (GEO 351 nane yeşili, BLG 252 zeytin/hardal; ikinci kat da fazla doygundu).
+# Şimdi nane (≈170°) ve zeytin (≈105°) yok, ikinci katın doygunluğu düşük
+# (gündüzde camgöbeği zemini ayrıca kısık); aile içi en az ΔE 0.032, ilk
+# iki derste 0.077+. ÇAP'ın ilk tonu gül (10°):
+# tehlike rengi (≈33°, turuncu-kırmızı) ile karışmıyor. Lacivert (yapı) yok.
+# Her biri `tools/ton_merdiveni.py`nin tabanlarıyla ölçüldü (yazı ≥4.5, zemin
+# ΔE ≥0.035, Faz 40 merdiveninin bütün basamaklarında) ve şerit/yazı olarak
+# kart üstünde ≥4.5; `tests/test_faz155_ders_renkleri.py` yeniden ölçüyor.
+# (ton°, gece (renk, zemin, yazı), gündüz (renk, zemin, yazı))
+DERS_AILELERI: dict[str, tuple[str, list[tuple[int, tuple[str, str, str], tuple[str, str, str]]]]] = {
+    "soguk": ("Soğuk", [
+        (155, ("#7AD59C", "#1A472D", "#D2F6DD"), ("#036639", "#B2E4C2", "#00381C")),
+        (230, ("#60CCFC", "#012F40", "#D5F0FE"), ("#055E7C", "#D1EFFE", "#003346")),
+        (185, ("#4CD7C8", "#00322D", "#C7F7EF"), ("#05635B", "#C9F4ED", "#013631")),
+        (250, ("#89C3FE", "#1F3F5F", "#DEEDFE"), ("#0E5794", "#B8DAFE", "#042F54")),
+        (210, ("#47D2E8", "#01464F", "#C5F5FE"), ("#07606C", "#B5DFE6", "#00353C")),
+    ]),
+    "sicak": ("Sıcak", [
+        (10, ("#FE9EAD", "#5B2D35", "#FFE3E6"), ("#8A3346", "#FFC4CC", "#4E1924")),
+        (65, ("#F3AD66", "#3E2303", "#FFE6D0"), ("#7A4702", "#FFE4CC", "#442601")),
+        (45, ("#FEA47C", "#5A301D", "#FFE5DA"), ("#893A0E", "#FEC8B0", "#4D1E04")),
+        (85, ("#E1B75C", "#4D3A09", "#FBE9C6"), ("#6D5001", "#EBD3A1", "#3C2B02")),
+    ]),
+    "mor": ("Mor", [
+        (285, ("#B6B4FE", "#272546", "#E9E9FE"), ("#504994", "#E7E7FF", "#2B2654")),
+        (325, ("#E5A3E8", "#4F3051", "#FDE0FE"), ("#753A79", "#EEC7F0", "#411D44")),
+        (345, ("#F59ECF", "#3F1D31", "#FEE2F1"), ("#823564", "#FEDFF0", "#481A37")),
+    ]),
+}
+# Program → varsayılan aile. Kullanıcı ayarlardan değiştirebiliyor.
+DERS_AILE_VARSAYILAN = {"ANADAL": "soguk", "CAP": "sicak", "YANDAL": "mor"}
+
+
+def ders_renk_jetonlari(tema: str) -> dict[str, str]:
+    """`dr-<aile>-<i>`, `dr-<aile>-<i>-soft`, `dr-<aile>-<i>-ink`."""
+    i = {"gece": 1, "gunduz": 2}[tema]
+    out = {}
+    for aile, (_, tonlar) in DERS_AILELERI.items():
+        for n, t in enumerate(tonlar):
+            acc, soft, ink = t[i]
+            out[f"dr-{aile}-{n}"] = acc
+            out[f"dr-{aile}-{n}-soft"] = soft
+            out[f"dr-{aile}-{n}-ink"] = ink
+    return out
+
+
 def palet(tema: str) -> dict[str, str]:
     """`{'ground': '#10141B', …}` — tema 'gece' ya da 'gunduz'."""
     i = {"gece": 1, "gunduz": 2}[tema]
     out = {ad: r[i] for r in RENKLER for ad in [r[0]]}
     out.update({r[0]: r[i] for r in TEMA_DIGER})
+    out.update(ders_renk_jetonlari(tema))
     return out
 
 

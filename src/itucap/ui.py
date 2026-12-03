@@ -2453,7 +2453,11 @@ def render(data: dict, *, deferred: bool = False,
                            ("__TEMA_GECE__", tema_renkleri()["gece"]),
                            ("__SIMGE_BLOK__", json.dumps(SIMGE_SEKILLER)),
                            ("__SIMGE_RENK__", json.dumps(simge_renkleri())),
-                           ("__SIMGE_ZEMIN__", simge_renkleri()["zemin"])):
+                           ("__SIMGE_ZEMIN__", simge_renkleri()["zemin"]),
+                           ("__DERS_AILELERI__", json.dumps(
+                               {k: {"ad": ad, "n": len(t)} for k, (ad, t)
+                                in TASARIM.DERS_AILELERI.items()}, ensure_ascii=False)),
+                           ("__DERS_AILE_VARSAYILAN__", json.dumps(TASARIM.DERS_AILE_VARSAYILAN))):
         html = html.replace(anahtar, deger)
     if deferred:
         html = html.replace("\nboot();\n", "\nwindow.__ITUCAP_APPLY__ = applyState;\n")
@@ -4768,6 +4772,47 @@ h1 .kurum{color:var(--seal)}
 @media (max-width:700px) and (prefers-reduced-motion:reduce){
   .ray .raysimge{transition:none}
 }
+/* ★★ FAZ 155 — DERS RENKLERİ. Program → aile kullanıcı ayarı (kök öğede
+   `data-aile-<rol>`); varsayılanda öznitelik yok ve rol renkleri jetonların
+   kendisi. Ders başına renk satır içi (`tonStil`). ⚠️ Anadal başka aileye
+   geçince `--ok` (✓, kaydedildi) yeşilde kalıyor: başarı rengi bir program
+   rengi değil. */
+:root[data-aile-anadal="sicak"]{--anadal:var(--dr-sicak-1);--anadal-soft:var(--dr-sicak-1-soft);--anadal-ink:var(--dr-sicak-1-ink);--ok:var(--dr-soguk-1);--ok-soft:var(--dr-soguk-1-soft)}
+:root[data-aile-anadal="mor"]{--anadal:var(--dr-mor-1);--anadal-soft:var(--dr-mor-1-soft);--anadal-ink:var(--dr-mor-1-ink);--ok:var(--dr-soguk-1);--ok-soft:var(--dr-soguk-1-soft)}
+:root[data-aile-cap="soguk"]{--cap:var(--dr-soguk-1);--cap-soft:var(--dr-soguk-1-soft);--cap-ink:var(--dr-soguk-1-ink)}
+:root[data-aile-cap="mor"]{--cap:var(--dr-mor-1);--cap-soft:var(--dr-mor-1-soft);--cap-ink:var(--dr-mor-1-ink)}
+:root[data-aile-yandal="soguk"]{--yandal:var(--dr-soguk-1);--yandal-soft:var(--dr-soguk-1-soft);--yandal-ink:var(--dr-soguk-1-ink)}
+:root[data-aile-yandal="sicak"]{--yandal:var(--dr-sicak-1);--yandal-soft:var(--dr-sicak-1-soft);--yandal-ink:var(--dr-sicak-1-ink)}
+/* Ders başına renk. `:not(#_)` özgüllük için: rol kuralları
+   (`.daylist .row[data-role]` 0,3,0) bunu ezmesin. */
+[data-dr="soguk-0"]:not(#_){--accent:var(--dr-soguk-0);--soft:var(--dr-soguk-0-soft);--accent-ink:var(--dr-soguk-0-ink)}
+[data-dr="soguk-1"]:not(#_){--accent:var(--dr-soguk-1);--soft:var(--dr-soguk-1-soft);--accent-ink:var(--dr-soguk-1-ink)}
+[data-dr="soguk-2"]:not(#_){--accent:var(--dr-soguk-2);--soft:var(--dr-soguk-2-soft);--accent-ink:var(--dr-soguk-2-ink)}
+[data-dr="soguk-3"]:not(#_){--accent:var(--dr-soguk-3);--soft:var(--dr-soguk-3-soft);--accent-ink:var(--dr-soguk-3-ink)}
+[data-dr="soguk-4"]:not(#_){--accent:var(--dr-soguk-4);--soft:var(--dr-soguk-4-soft);--accent-ink:var(--dr-soguk-4-ink)}
+[data-dr="sicak-0"]:not(#_){--accent:var(--dr-sicak-0);--soft:var(--dr-sicak-0-soft);--accent-ink:var(--dr-sicak-0-ink)}
+[data-dr="sicak-1"]:not(#_){--accent:var(--dr-sicak-1);--soft:var(--dr-sicak-1-soft);--accent-ink:var(--dr-sicak-1-ink)}
+[data-dr="sicak-2"]:not(#_){--accent:var(--dr-sicak-2);--soft:var(--dr-sicak-2-soft);--accent-ink:var(--dr-sicak-2-ink)}
+[data-dr="sicak-3"]:not(#_){--accent:var(--dr-sicak-3);--soft:var(--dr-sicak-3-soft);--accent-ink:var(--dr-sicak-3-ink)}
+[data-dr="mor-0"]:not(#_){--accent:var(--dr-mor-0);--soft:var(--dr-mor-0-soft);--accent-ink:var(--dr-mor-0-ink)}
+[data-dr="mor-1"]:not(#_){--accent:var(--dr-mor-1);--soft:var(--dr-mor-1-soft);--accent-ink:var(--dr-mor-1-ink)}
+[data-dr="mor-2"]:not(#_){--accent:var(--dr-mor-2);--soft:var(--dr-mor-2-soft);--accent-ink:var(--dr-mor-2-ink)}
+.ozetlejant{align-items:center}
+.ozetlejant .dot.aile i{width:var(--sp-10);height:var(--sp-4)}
+.ozetlejant #renkAyarBtn{margin-left:auto}
+#renkDlg .aciklama{max-width:52ch}
+#renkAileler{display:flex;flex-direction:column;gap:var(--sp-6);margin-top:var(--sp-8)}
+.renksatir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-6)}
+.renksatir .renkad{flex:0 0 calc(var(--sp-14) + var(--sp-11));font-weight:600;font-size:var(--fs-md)}
+.renksatir .radios button{display:inline-flex;align-items:center;gap:var(--sp-3)}
+.aileornek{display:inline-block;width:var(--sp-10);height:var(--sp-5);border-radius:var(--r-sm)}
+.renknot{margin-top:var(--sp-6);font-size:var(--fs-sm);color:var(--ink-3);max-width:60ch}
+@media (max-width:700px){
+  .renksatir .renkad{flex:1 1 100%}
+  .renksatir .radios{flex:1 1 100%}
+  .renksatir .radios button{flex:1 1 0;justify-content:center}
+  #renkKip button{flex:1 1 0}
+}
 </style>
 </head>
 <body>
@@ -5200,6 +5245,25 @@ h1 .kurum{color:var(--seal)}
   <div class="basvuruline" id="basvuruSummary"></div>
 </section>
 
+<!-- ★ Faz 155 — ders renkleri ayarı. -->
+<dialog id="renkDlg"><div class="pad">
+  <h2 style="margin-bottom:4px">Ders renkleri</h2>
+  <div class="aciklama">Her ders kendi renginde gösterilir; rengin ailesi dersin
+    hangi programdan olduğunu söyler. İsterseniz eski görünüme (program başına tek
+    renk, derse göre açıklık) dönebilirsiniz.</div>
+  <div class="radios" id="renkKip" role="group" aria-label="Renklendirme" style="margin-top:12px">
+    <button type="button" data-kip="ders">Her derse ayrı renk</button>
+    <button type="button" data-kip="program">Program başına tek renk</button>
+  </div>
+  <div id="renkAileler"></div>
+  <p class="hint renknot">İki program aynı aileyi alamaz: seçtiğiniz aile başka bir
+    programdaysa iki program ailelerini değiştirir. Seçim bu tarayıcıda saklanır.</p>
+  <div class="toolbar" style="margin-top:16px">
+    <button class="ghost" id="renkSifirla" type="button">Varsayılana dön</button>
+    <button class="ghost" data-close type="button">Kapat</button>
+  </div>
+</div></dialog>
+
 <dialog id="basvuruDlg" class="wide"><div class="pad">
   <h2 id="basvuruDlgTitle" style="margin-bottom:4px">ÇAP planları</h2>
   <div class="aciklama">Yönergedeki şartlar mevcut durumunuzla karşılaştırılmaktadır.
@@ -5312,12 +5376,61 @@ const TON_BASAMAK = [
    Renksizlik burada zaten BİLGİ: bu ders hiçbir planın parçası değil. */
 const TONSUZ_ROL = new Set(["PLAN_DISI"]);
 
+/* ★★ FAZ 155 — DERS RENKLERİ: HER DERSE AYRI RENK, PROGRAMA AYRI AİLE.
+   Kullanıcı (03.12.2026): "use another system than shading … coloring them by
+   hot or cold colors to differentiate the majors". Faz 40'ın tonları rolün
+   İÇİNDE açıklık basamaklarıydı; yan yana iki anadal dersi neredeyse aynı
+   yeşildi. Artık (varsayılan "ders" kipi) her ders kendi tonunda (hue) ve
+   program o tonun AİLESİNDEN okunuyor: anadal soğuk, ÇAP sıcak, yandal mor.
+   Ailedeki ton sayısını aşan derslerde Faz 40 merdiveninden bir basamak
+   ekleniyor. "program" kipi eski görünüm: rol rengi + tonlar.
+   Aileler `tasarim.DERS_AILELERI`nde; her renk ölçüldü (yazı ≥4.5). */
+const DERS_AILELERI = __DERS_AILELERI__;
+const DERS_AILE_VARSAYILAN = __DERS_AILE_VARSAYILAN__;
+const DERS_KAT = [null, ["accent", 19], ["ground", 38], ["accent", 33]];
+const RENK_ROLLER = ["ANADAL", "CAP", "YANDAL"];
+function renkAyari(){
+  let a = {};
+  try{ a = JSON.parse(localStorage_get("dersRenk") || "{}") || {}; }catch(e){ a = {}; }
+  const aile = {...DERS_AILE_VARSAYILAN};
+  const verilen = (a && a.aile) || {};
+  RENK_ROLLER.forEach(r => { if(DERS_AILELERI[verilen[r]]) aile[r] = verilen[r]; });
+  /* İki program aynı aileyi alamaz — bozuk/eski kayıtta varsayılana dön. */
+  if(new Set(RENK_ROLLER.map(r => aile[r])).size < RENK_ROLLER.length)
+    Object.assign(aile, DERS_AILE_VARSAYILAN);
+  return {mod: a.mod === "program" ? "program" : "ders", aile};
+}
+function renkAyariUygula(){
+  const a = renkAyari(), kok = document.documentElement;
+  kok.setAttribute("data-renk-kip", a.mod);
+  RENK_ROLLER.forEach(r => {
+    if(a.aile[r] === DERS_AILE_VARSAYILAN[r]) kok.removeAttribute("data-aile-" + r.toLowerCase());
+    else kok.setAttribute("data-aile-" + r.toLowerCase(), a.aile[r]);
+  });
+  return a;
+}
+let RENK = renkAyariUygula();
+function renkAyariYaz(a){
+  localStorage_set("dersRenk", JSON.stringify(a));
+  RENK = renkAyariUygula();
+}
+/** Ailenin renk şeridi (lejant, ayar penceresi) — temayla dönen jetonlar. */
+function aileSeridi(aile){
+  const n = (DERS_AILELERI[aile] || {n: 0}).n;
+  return `linear-gradient(90deg, ${Array.from({length: n}, (_, i) =>
+    `var(--dr-${aile}-${i}) ${(i / n * 100).toFixed(0)}% ${((i + 1) / n * 100).toFixed(0)}%`).join(", ")})`;
+}
+function tonKapasite(rol){
+  if(RENK.mod !== "ders" || !RENK.aile[rol]) return TON_BASAMAK.length;
+  return DERS_AILELERI[RENK.aile[rol]].n * DERS_KAT.length;
+}
+
 /** Ders kodundan KARARLI tercih — aynı ders her açılışta aynı basamağı ister. */
-function tonTercihi(kod){
+function tonTercihi(kod, kapasite){
   let h = 0;
   const s = String(kod || "");
   for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h % TON_BASAMAK.length;
+  return h % (kapasite || TON_BASAMAK.length);
 }
 
 /* Görünümdeki dersler için basamak dağıtımı. Tercih hash'ten gelir; o basamak
@@ -5336,9 +5449,22 @@ function tonHaritaKur(kodRolCiftleri){
     .sort((a, b) => a[0].localeCompare(b[0], "tr"));   // kararlı sıra
   liste.forEach(([kod, rol]) => {
     const alinan = dolu[rol] = dolu[rol] || new Set();
-    let i = tonTercihi(kod);
-    for(let n = 0; n < TON_BASAMAK.length && alinan.has(i); n++)
-      i = (i + 1) % TON_BASAMAK.length;
+    const kap = tonKapasite(rol);
+    /* Faz 155 — "ders" kipinde önce ailenin TONLARI dolsun (ilk n yuva),
+       sonra açıklık basamakları: tercih ilk katta. */
+    const ilk = RENK.mod === "ders" && RENK.aile[rol] ? DERS_AILELERI[RENK.aile[rol]].n : kap;
+    /* Faz 155 — "ders" kipinde SIRAYLA: aile listesi atama sırasında
+       dizildi (ilk dersler en uzak tonlar + farklı zemin katı). Hash
+       tercihi ilk üç dersi yan yana iki tona düşürebiliyordu. */
+    const tercih = ilk !== kap ? alinan.size % ilk : tonTercihi(kod, ilk);
+    /* Sondalama önce AYNI KATTA boş ton arar, kat dolunca bir sonrakine
+       geçer — üç ÇAP dersi üç ayrı tona düşsün, ikisi aynı tonun iki
+       açıklığına değil (ölçüldü: ilk sürümde öyle oluyordu). */
+    let i = tercih;
+    for(let k = 0; k < kap; k++){
+      i = Math.floor(k / ilk) * ilk + (tercih + k) % ilk;
+      if(!alinan.has(i)) break;
+    }
     alinan.add(i);
     TON_HARITA[kod] = i;
   });
@@ -5348,10 +5474,26 @@ function tonHaritaKur(kodRolCiftleri){
     değişince tarayıcı yeni paletten yeniden hesaplıyor. */
 function tonStil(kod, rol){
   if(TONSUZ_ROL.has(rol)) return "";
-  const i = TON_HARITA[kod] !== undefined ? TON_HARITA[kod] : tonTercihi(kod);
+  if(RENK.mod === "ders" && RENK.aile[rol]){
+    const aile = RENK.aile[rol], n = DERS_AILELERI[aile].n;
+    const i = TON_HARITA[kod] !== undefined ? TON_HARITA[kod] : tonTercihi(kod, n);
+    const kat = DERS_KAT[Math.floor(i / n) % DERS_KAT.length];
+    return kat ? `--tonhedef:var(--${kat[0]});--tonoran:${kat[1]}%` : "";
+  }
+  const i = TON_HARITA[kod] !== undefined ? TON_HARITA[kod] % TON_BASAMAK.length : tonTercihi(kod);
   const [hedef, oran] = TON_BASAMAK[i];
   return hedef === "soft" ? ""
     : `--tonhedef:var(--${hedef});--tonoran:${oran}%`;
+}
+
+/** Faz 155 — "ders" kipinde dersin rengi: `data-dr="soguk-2"`. Renk
+    jetonları CSS'te (`[data-dr=…]` kuralları), satır içinde değil — tema
+    değişince tarayıcı yeniden çözüyor. */
+function drOz(kod, rol){
+  if(TONSUZ_ROL.has(rol) || RENK.mod !== "ders" || !RENK.aile[rol]) return "";
+  const aile = RENK.aile[rol], n = DERS_AILELERI[aile].n;
+  const i = TON_HARITA[kod] !== undefined ? TON_HARITA[kod] : tonTercihi(kod, n);
+  return `data-dr="${aile}-${i % n}"`;
 }
 
 /* ★ FAZ 40 — AYNI DERSİN BÜTÜN SAATLERİ.
@@ -5431,6 +5573,70 @@ const ikinciYazi = () =>
    ...SECONDS_YOK().map(x => ` · <b>${esc(x.program)}</b> ${esc(x.label)}` +
        ` <span class="uyari" title="Bu programın planı katalogda bulunamadı;` +
        ` ilerleme ve taban hesaplanamıyor.">planı yok</span>`)].join("");
+/* Faz 155 — lejant program ADIYLA ("HTAE anadal", "BLG ÇAP") ve "ders"
+   kipinde ailenin renk şeridiyle: tek nokta artık blokların rengini
+   söylemiyor, çünkü her ders ayrı renkte. */
+function lejantOgeleri(){
+  const ogeler = [{role: "ANADAL", program: DATA.anadal || "", label: "anadal"},
+                  ...SECONDS().map(x => ({role: x.role === "YANDAL" ? "YANDAL" : "CAP",
+                                          program: x.program || "", label: x.label}))];
+  return ogeler.map(o => {
+    const rol = o.role === "ANADAL" ? "anadal" : o.role === "YANDAL" ? "yandal" : "cap";
+    const renk = RENK.mod === "ders" ? aileSeridi(RENK.aile[o.role]) : `var(--${rol})`;
+    return `<span class="dot${RENK.mod === "ders" ? " aile" : ""}"><i style="background:${renk}"></i>${
+      o.program ? `<b>${esc(o.program)}</b> ` : ""}${esc(o.label)}</span>`;
+  }).join("");
+}
+
+function renkPenceresi(){
+  const dlg = $("#renkDlg");
+  const roller = [{role: "ANADAL", ad: `${DATA.anadal || ""} anadal`.trim()},
+                  ...SECONDS().map(x => ({role: x.role === "YANDAL" ? "YANDAL" : "CAP",
+                                          ad: `${x.program || ""} ${x.label}`.trim()}))];
+  const ciz = () => {
+    const a = renkAyari();
+    $("#renkKip").querySelectorAll("button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.kip === a.mod)));
+    $("#renkAileler").innerHTML = roller.map(r => `<div class="renksatir">
+      <span class="renkad">${esc(r.ad)}</span>
+      <div class="radios" role="group" aria-label="${esc(r.ad)} renk ailesi">${
+        Object.entries(DERS_AILELERI).map(([k, v]) => `<button type="button"
+          data-rol="${r.role}" data-aile="${k}" aria-pressed="${a.aile[r.role] === k}"
+          ><i class="aileornek" style="background:${aileSeridi(k)}"></i>${esc(v.ad)}</button>`).join("")}
+      </div></div>`).join("");
+    $("#renkAileler").querySelectorAll("button[data-aile]").forEach(b =>
+      b.addEventListener("click", () => {
+        const a2 = renkAyari(), rol = b.dataset.rol, yeni = b.dataset.aile;
+        /* Aynı aile iki programda olamaz: yeni aileyi taşıyan program bu
+           programın eski ailesini alıyor (yer değiştirme). */
+        const sahibi = RENK_ROLLER.find(x => x !== rol && a2.aile[x] === yeni);
+        if(sahibi) a2.aile[sahibi] = a2.aile[rol];
+        a2.aile[rol] = yeni;
+        renkAyariYaz(a2); ciz(); renkleriYenile();
+      }));
+  };
+  if(!dlg.dataset.bagli){
+    dlg.dataset.bagli = "1";
+    $("#renkKip").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      renkAyariYaz({...renkAyari(), mod: b.dataset.kip}); ciz(); renkleriYenile();
+    }));
+    $("#renkSifirla").addEventListener("click", () => {
+      renkAyariYaz({mod: "ders", aile: {...DERS_AILE_VARSAYILAN}}); ciz(); renkleriYenile();
+    });
+    dlg.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => dlg.close()));
+  }
+  ciz();
+  pencereAdiVer(dlg);
+  dlg.showModal();
+}
+/* Renk değişince ızgara ve lejant yeniden çizilsin (seçim, kaydırma aynı). */
+function renkleriYenile(){
+  if(typeof render === "function") render();
+}
+document.addEventListener("click", ev => {
+  if(ev.target.closest && ev.target.closest("[data-renkler]")) renkPenceresi();
+});
+
 function renderHeader(){
   LBL = DATA.secondLabel || "ÇAP";
   const ikili = SECONDS().length > 1;
@@ -8024,7 +8230,7 @@ function renderSaved(){
     const saat = (hit.sec.meetings || []).map(m =>
       `${DAYS[m.day-1] || "?"} ${hhmm(m.start)}`).join(" · ") || saatsizYazi(hit.sec);
     return `<div class="savedcard ${hit.cand.role === "ANADAL" ? "" : "ikinci"}"
-      style="${tonStil(p.course, hit.cand.role)}">
+      style="${tonStil(p.course, hit.cand.role)}" ${drOz(p.course, hit.cand.role)}>
       <b class="mono">${esc(p.course)}</b><span class="crn mono">${esc(p.crn)}</span>
       <div class="when">${esc(hit.cand.name || "")}</div>
       <div class="when mono">${esc(saat)}</div></div>`;
@@ -10740,7 +10946,7 @@ function renderDayList(){
          kilitliMi(it.p.cand.course, it.p.sec.crn) ? " kilit" : ""}"
          data-role="${it.p.cand.role}"
          data-course="${esc(it.p.cand.course)}"
-         style="${tonStil(it.p.cand.course, it.p.cand.role)}">
+         style="${tonStil(it.p.cand.course, it.p.cand.role)}" ${drOz(it.p.cand.course, it.p.cand.role)}>
          <span><b class="mono">${esc(it.p.cand.course)}</b>
            ${kilitliMi(it.p.cand.course, it.p.sec.crn)
              ? `<span class="kilitim" role="img"
@@ -10905,10 +11111,8 @@ function render(){
           : ` <span class="ozetnot">uygun boş şube bulunmamaktadır; kontenjanın izlenmesi önerilir</span>`}</div>`;
     }).join("")}</div>` : ""}
     ${tekrarOzeti()}
-    <div class="ozetlejant">
-      <span class="dot"><i style="background:var(--anadal)"></i>anadal</span>
-      ${SECONDS().map(x => `<span class="dot"><i style="background:var(--${
-        x.role === "YANDAL" ? "yandal" : "cap"})"></i>${esc(x.label)}</span>`).join("")}
+    <div class="ozetlejant">${lejantOgeleri()}
+      <button type="button" class="ghost mini" id="renkAyarBtn" data-renkler>Renkler</button>
     </div>
     <div class="ozetpuan"><span class="aciklamali" title="Programdaki derslerin
       puanlarının toplamı: kritik yol, açtığı dersler, zorunluluk ve kontenjan.
@@ -11021,7 +11225,7 @@ function render(){
           c.p.sec.online ? "online" : ""} ${kld ? "kilit" : ""}"
           data-role="${c.p.cand.role}"
           data-course="${esc(c.p.cand.course)}" tabindex="0" role="button"
-          style="${tonStil(c.p.cand.course, c.p.cand.role)}"
+          style="${tonStil(c.p.cand.course, c.p.cand.role)}" ${drOz(c.p.cand.course, c.p.cand.role)}
           title="${esc([c.p.cand.course, c.p.cand.name, c.p.sec.instructor,
                         "CRN " + c.p.sec.crn,
                         c.p.sec.online ? "çevrimiçi" : yerBaslik(c.m),

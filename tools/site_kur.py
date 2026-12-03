@@ -389,6 +389,22 @@ def cevrimdisi_katman(site: Path) -> Path:
     return hedef
 
 
+def _css_yorumsuz(html: str) -> str:
+    """★ FAZ 155 — sitede `<head>` CSS'inin yorumları atılıyor.
+
+    Yükleyiciden önceki baytın ~55 KB'ı (üçte biri) CSS yorumuydu: tasarım
+    gerekçeleri kaynakta (`ui.py`) duruyor, ziyaretçiye inmesi gerekmiyor.
+    Yalnız İLK `<style>` (sonda gömülü yazı tipleri dokunulmuyor). CSS'te
+    yorum iç içe olamaz ve hiçbir dizgede `/*` geçmiyor (test bakıyor), yani
+    en kısa eşleşme güvenli.
+    """
+    a = html.index("<style>") + len("<style>")
+    b = html.index("</style>", a)
+    css = re.sub(r"/\*.*?\*/", "", html[a:b], flags=re.S)
+    css = re.sub(r"\n[ \t]*(?=\n)", "", css)          # yorumdan kalan boş satırlar
+    return html[:a] + css + html[b:]
+
+
 def kabuk(UI) -> str:
     """Statik sitenin `index.html`i: AYNI şablon, verisi sonradan yükleniyor.
 
@@ -401,7 +417,7 @@ def kabuk(UI) -> str:
         DOM'un bitmesini kendisi bekliyor (`domHazir`).
     Ayrı bir işlev, çünkü test bu sırayı `build()` çalıştırmadan doğruluyor.
     """
-    shell = UI.render({}, deferred=True, fontlar_sonda=True)
+    shell = _css_yorumsuz(UI.render({}, deferred=True, fontlar_sonda=True))
     # ★★ 24.09.2026 — SİTE YARI BOŞ AÇILDI. Eskiden `str.replace("<body>", …, 1)`
     # İLK "<body>" METNİNE yazıyordu; Faz 61'de bir CSS yorumu "<body>'ye"
     # diyordu ve yükleyici + app.js <style>'ın İÇİNE girdi — tarayıcı onları
