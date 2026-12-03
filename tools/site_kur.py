@@ -158,7 +158,17 @@ def prune(src: Path, dst: Path) -> dict:
     stats["cift"] = len(groups)
 
     # Tarama geçmişi ve kalite raporları tarayıcıda kullanılmıyor.
-    for t in ("lesson_snapshot", "snapshot_run", "ingest_run", "quality_finding",
+    # ★ Faz 148 — `ingest_run`dan yalnız her adımın SON koşusu ve son BAŞARISI
+    # kalıyor (kaynak durumu şeridi için); hata metni silinir (yerel yol ya da
+    # sunucu ayrıntısı taşıyabilir).
+    try:
+        con.execute("""DELETE FROM ingest_run WHERE id NOT IN (
+                         SELECT MAX(id) FROM ingest_run GROUP BY step
+                         UNION SELECT MAX(id) FROM ingest_run WHERE status='ok' GROUP BY step)""")
+        con.execute("UPDATE ingest_run SET message=NULL")
+    except sqlite3.OperationalError:
+        pass
+    for t in ("lesson_snapshot", "snapshot_run", "quality_finding",
               "prereq_unparsed", "prereq_repair", "obs_program_ref"):
         try:
             con.execute(f"DELETE FROM {t}")

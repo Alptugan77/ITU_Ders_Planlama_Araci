@@ -359,6 +359,11 @@ Data is fetched from public sources, with a pause between requests. During
 registration week, running `make refresh` a few times a day makes the change
 report (`make changes`) useful.
 
+If one step of a refresh fails, the rest still run and the old data for
+that source is kept. `make refresh` ends with a per-step report, and the
+app's header names any source that could not be updated and how old its
+data is.
+
 ## Privacy and security
 
 * **The web version has no server.** All computation happens in the
