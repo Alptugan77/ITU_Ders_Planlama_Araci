@@ -43,14 +43,15 @@ def _resim():
 
 
 def test_SIMGE_kademeli_bloklar_ve_yuvarlak():
+    """Faz 154: geometri tek yerde (`simge_sekli`); resmin köşesindeki küçük
+    simge de üreteç de aynı listeyi çiziyor."""
     U = _uretici()
-    renk = {U.ANADAL: "anadal", U.CAP: "cap", U.BEYAZ: "beyaz", U.SOLUK: "bos"}
-    # Resmin köşesindeki küçük simge uygulama simgesiyle AYNI geometri.
-    assert [(s, u, a, renk[r]) for s, u, a, r in U.BLOKLAR] == \
-        [tuple(x) for x in UI.SIMGE_BLOKLAR]
+    assert UI.SIMGE_SEKILLER == U.S.sekiller()
     assert UI.simge_renkleri()["zemin"] == U.SEAL
-    # Sütunlarda farklı boy: eşit kare ızgara değil.
-    assert len({a - u for _, u, a, _ in U.BLOKLAR}) >= 4
+    bloklar = [s for s in UI.SIMGE_SEKILLER if s[0] == "rect"]
+    # Sütunlarda farklı boy: eşit kare ızgara değil; köşeler yuvarlak.
+    assert len({round(s[4]) for s in bloklar}) >= 4
+    assert all(s[5] > 0 for s in bloklar)
     assert 'rx="' in U.svg()
 
 
