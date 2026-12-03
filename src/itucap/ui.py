@@ -4799,6 +4799,82 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .finaleksik,.finalkaynak{margin-top:var(--sp-6);color:var(--ink-3);font-size:var(--fs-sm);
   line-height:var(--lh-snug)}
 .finaleksik{color:var(--ink-2)}
+/* ★★ FAZ 170 — DEVAM TAKİBİ. Ders başına bir kart: büyük oran, hak ölçeği,
+   oturum çipleri. Durum rengi TEK işaret değil; yanında sözcük yazıyor
+   ("sınırda", "sınır aşıldı"). Yalnız jeton. */
+.devamkaynak{margin-top:var(--sp-6);color:var(--ink-2);font-size:var(--fs-md)}
+.devamkaynak:empty{display:none}
+.devambugun{margin-top:var(--sp-8);padding:var(--sp-6) var(--sp-8);border-radius:var(--r);
+  background:var(--seal-soft);display:flex;flex-direction:column;gap:var(--sp-4)}
+.devambugun h3{font-size:var(--fs-md);color:var(--seal);letter-spacing:var(--ls-caps)}
+.devambugun .bos{color:var(--ink-2);font-size:var(--fs-md)}
+.devamsatir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-6)}
+.devamsatir .ne{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-4);
+  flex:1 1 auto;min-width:0}
+.devamsatir .saat{color:var(--ink-3);font-size:var(--fs-sm)}
+.devamsec{display:inline-flex;gap:var(--sp-2);flex-wrap:wrap}
+.devamsec button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);
+  border-color:var(--seal)}
+.devamliste{margin-top:var(--sp-8);display:grid;gap:var(--sp-8);
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--sp-14) * 4)),1fr))}
+.devamkart{border:var(--line-hair) solid var(--border);border-radius:var(--r-lg);
+  border-top:var(--line-head) solid var(--seal);
+  padding:var(--sp-7) var(--sp-8);display:flex;flex-direction:column;gap:var(--sp-5);
+  background:var(--surface);min-width:0}
+.devamust{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-4)}
+.devamad{color:var(--ink-2);font-size:var(--fs-md);flex:1 1 auto;min-width:0}
+.devamesik{display:inline-flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);
+  color:var(--ink-3)}
+.devamesik select{font:inherit;color:var(--ink);background:var(--surface);
+  border:var(--line-hair) solid var(--border-control);border-radius:var(--r-sm);
+  padding:var(--sp-1) var(--sp-3);min-height:calc(var(--sp-11) + var(--sp-2))}
+.devamorta{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6)}
+.devamoran{font-size:var(--fs-3xl);font-weight:700;letter-spacing:var(--ls-tight);
+  line-height:var(--lh-none)}
+.devamdurum{font-size:var(--fs-sm);font-weight:700;letter-spacing:var(--ls-caps);
+  text-transform:uppercase}
+.devamkart.iyi .devamdurum{color:var(--ok)}
+.devamkart.sinir .devamdurum{color:var(--warn)}
+.devamkart.asti .devamdurum,.devamkart.asti .devamoran{color:var(--danger)}
+.devamkart .devamdurum.bos{color:var(--ink-3)}
+.devamsay{color:var(--ink-2);font-size:var(--fs-sm);display:flex;flex-wrap:wrap;
+  gap:var(--sp-1) var(--sp-3)}
+.devamolcek{height:var(--sp-4);border-radius:var(--r-sm);background:var(--surface-2);
+  overflow:hidden;display:flex}
+.devamolcek i{display:block;height:100%;background:var(--ok)}
+.devamkart.sinir .devamolcek i{background:var(--warn)}
+.devamkart.asti .devamolcek i{background:var(--danger)}
+.devamhak{font-size:var(--fs-md);color:var(--ink-2);display:flex;flex-wrap:wrap;
+  gap:var(--sp-1) var(--sp-3)}
+.devamhak b{color:var(--ink)}
+.devamkart.asti .devamhak .fazla{color:var(--danger);font-weight:700}
+.devamot{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.devamot button{font:inherit;font-size:var(--fs-xs);font-family:var(--font-mono);
+  min-width:calc(var(--sp-12) + var(--sp-4));min-height:calc(var(--sp-10) + var(--sp-2));
+  padding:var(--sp-1) var(--sp-3);border-radius:var(--r-sm);cursor:pointer;
+  border:var(--line-hair) dashed var(--border-strong);background:transparent;color:var(--ink-2)}
+.devamot button.g{border-style:solid;border-color:var(--ok);background:var(--ok-soft);
+  color:var(--ink)}
+.devamot button.y{border-style:solid;border-color:var(--danger);color:var(--danger);
+  font-weight:700;text-decoration:line-through}
+.devamot button.i{border-style:dotted;color:var(--ink-3);background:var(--surface-2)}
+.devamot button:disabled{cursor:default;border-color:var(--border);color:var(--ink-3);
+  opacity:var(--op-disabled)}
+.devamlejant{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);font-size:var(--fs-sm);
+  color:var(--ink-3);margin-top:var(--sp-8)}
+.devamlejant .ornek{display:inline-block;width:var(--sp-6);height:var(--sp-4);
+  vertical-align:middle;margin-right:var(--sp-2);border-radius:var(--r-sm);
+  border:var(--line-hair) dashed var(--border-strong)}
+.devamlejant .ornek.g{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+.devamlejant .ornek.y{border-style:solid;border-color:var(--danger)}
+.devamlejant .ornek.i{border-style:dotted;background:var(--surface-2)}
+.devamsayac{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-8);align-items:center;
+  font-size:var(--fs-md)}
+.devamsayac .adim{display:inline-flex;align-items:center;gap:var(--sp-3)}
+.devamaltrac{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
+.devamnot{margin-top:var(--sp-8);color:var(--ink-3);font-size:var(--fs-sm);
+  line-height:var(--lh-normal)}
+.devamnot+.devamnot{margin-top:var(--sp-4)}
 /* Faz 139 — telefon kırılımı (eşik piksel; yukarıdaki jeton kuralının dışında). */
 @media (max-width:700px){
   /* Gerekçe satırı yalnız sol sütundaydı (sağ sütun kontenjan kadar geniş):
@@ -5188,8 +5264,12 @@ h1 .kurum{color:var(--seal)}
           listenin başında <b>sıradaki ders</b>.</li>
         <li><b>Son değişiklikler</b>: son veri tazelemesinden bu yana açılan,
           kapanan ya da dolan şubeler.</li>
+        <li><b>Devam takibi</b>: dönem boyunca her derse gelip gelmediğinizi
+          işaretleyin; devam oranı ve kalan devamsızlık hakkı (%70 teorik, %80
+          uygulama) hesaplanır.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="changeSection">Son değişiklikler</button>
+      <button type="button" class="ghost mini" data-git="devamSection">Devam takibi</button>
     </div>
   </div>
 
@@ -5238,6 +5318,28 @@ h1 .kurum{color:var(--seal)}
   </div>
   <div id="savedList"></div>
   <div id="altList"></div>
+</section>
+
+<!-- ★★ FAZ 170 — DEVAM TAKİBİ (kullanıcı 03.12.2026: "can you also add a
+     section for manually keeping course attendance and what their percentages
+     are"). Kaydedilen programın (yoksa haftalık programın) her dersi için
+     oturumlar akademik takvimden çıkarılıyor; öğrenci geldiğini, gelmediğini
+     ya da dersin yapılmadığını işaretliyor. Kayıt yalnız bu tarayıcıda. -->
+<section class="card pad" id="devamSection" hidden>
+  <div class="sechead"><div class="eyebrow">Bu dönem</div><div class="rule"></div></div>
+  <h2>Devam takibi</h2>
+  <p class="aciklama">Derse girip girmediğinizi işaretleyiniz; araç her dersin devam
+    oranını ve kalan devamsızlık hakkınızı hesaplar.</p>
+  <div id="devamKaynak" class="devamkaynak"></div>
+  <div id="devamBugun"></div>
+  <div id="devamBody" class="devamliste"></div>
+  <p class="devamnot">İTÜ lisans yönetmeliğine göre derslerin %70'ine, laboratuvar ve
+    atölye gibi uygulamalı derslerin %80'ine devam zorunludur; devam koşulunu
+    sağlamayan öğrenci finale giremez ve VF notu alır. Öğretim üyesi dönem başında
+    farklı bir koşul ilan edebilir; dersin izlencesini kontrol ediniz.</p>
+  <p class="devamnot">Toplam ders sayısı akademik takvimden, tatiller düşülerek
+    hesaplanır. Yapılmayan ya da iptal edilen dersleri “yapılmadı” olarak
+    işaretleyiniz. Kayıtlar yalnızca bu tarayıcıda saklanır.</p>
 </section>
 
 <section class="panels" id="panels"></section>
@@ -8768,6 +8870,7 @@ function currentKey(){
 }
 function renderSaveState(){
   renderSaved();                 // kaydedilen bölüm her çizimde güncel kalsın
+  renderDevam();                 // Faz 170 — kaydedilen program değişince devam da
   const btn = $("#savePicks"), mark = $("#savedMark");
   const saved = DATA.savedPicks || {picks: [], savedAt: ""};
   const dirty = currentKey() !== savedKey();
@@ -11537,6 +11640,250 @@ function renderFinaller(){
       “Takvime aktar” sınavları da ekler.</div>`;
 }
 
+/* ★★ FAZ 170 — DEVAM TAKİBİ.
+   Kullanıcı 03.12.2026: "can you also add a section for manually keeping
+   course attendance and what their percentages are".
+
+   * Dersler: KAYDEDİLEN program (öğrencinin gerçekten kaydolduğu şey);
+     kaydedilmemişse haftalık programdaki dersler, bunu söyleyerek.
+   * Oturumlar AKADEMİK TAKVİMDEN (Faz 143): dönem başı → sonu, tatiller
+     düşülüyor, şubenin her haftalık toplantısı bir oturum. Takvimi
+     bilinmeyen dönemde sayaç kipi: 14 hafta × haftalık toplantı.
+   * Her oturum: işaretsiz → geldim → gelmedim → yapılmadı → işaretsiz.
+     İşaretsiz geçmiş oturum oranı ETKİLEMEZ (tahmin yok) ama sayılıp
+     söyleniyor. "Yapılmadı" toplamdan düşüyor.
+   * Sınır: İTÜ lisans yönetmeliği — derslere %70, laboratuvar/atölye gibi
+     uygulamalı derslere %80 (kodu …L ile bitenler varsayılan %80). Öğretim
+     üyesi farklı koşul ilan edebildiği için ders başına değiştirilebilir.
+   * Hak = ⌊toplam × (1 − sınır)⌋; gelmedim > hak ise devam koşulu artık
+     sağlanamaz → VF riski. Renk tek işaret değil; sözcük de yazıyor.
+   * Kayıt yalnız tarayıcıda: `itucap.devam` = {dönem: {ders: {esik, d:
+     {"YYYY-AA-GG#i": "g"|"y"|"i"}, g, y}}}. Ders anahtarı KOD (şube
+     değişse de kayıt kalsın). */
+const DEVAM_HAFTA = 14;                 // takvim yoksa İTÜ yarıyılı
+const DEVAM_SIRA = ["", "g", "y", "i"];
+const DEVAM_AD = {"": "işaretlenmedi", g: "geldim", y: "gelmedim", i: "yapılmadı"};
+let DEVAM_KAYIT = (() => {
+  try{ const o = JSON.parse(localStorage_get("devam") || "{}"); return o && typeof o === "object" ? o : {}; }
+  catch(e){ return {}; }
+})();
+function devamKaydet(){ localStorage_set("devam", JSON.stringify(DEVAM_KAYIT)); }
+function devamDersKaydi(ders, yaz){
+  const t = DATA.term || "donemsiz";
+  const donem = DEVAM_KAYIT[t] || (yaz ? (DEVAM_KAYIT[t] = {}) : {});
+  const k = donem[ders] || (yaz ? (donem[ders] = {d: {}}) : {d: {}});
+  if(!k.d) k.d = {};
+  return k;
+}
+const devamLab = kod => /\d{3}[A-Z]?L$/.test(String(kod).replace(/\s+/g, ""));
+const devamIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${
+  String(d.getDate()).padStart(2, "0")}`;
+function devamBugunIso(){ return devamIso(new Date()); }
+/** Dersin dönemdeki oturumları (takvim yoksa null). */
+function devamOturumlari(sec){
+  const tk = AKADEMIK_TAKVIM[DATA.term];
+  if(!tk || !(sec.meetings || []).length) return null;
+  const out = [], son = tarihG(tk.son);
+  for(let d = tarihG(tk.bas); d <= son; d.setDate(d.getDate() + 1)){
+    const iso = devamIso(d);
+    if((tk.tatil || []).some(([a, b]) => iso >= a && iso <= b)) continue;
+    const gun = (d.getDay() + 6) % 7 + 1;          // 1 = Pazartesi
+    sec.meetings.forEach((m, i) => { if(m.day === gun) out.push({k: `${iso}#${i}`, iso, m}); });
+  }
+  return out;
+}
+function devamDersleri(){
+  const kayitli = (DATA.savedPicks && DATA.savedPicks.picks) || [];
+  if(kayitli.length){
+    const liste = kayitli.map(p => findSection(p.course, p.crn)).filter(Boolean)
+      .map(h => ({cand: h.cand, sec: h.sec}));
+    if(liste.length) return {kaynak: "kayitli", liste};
+  }
+  return {kaynak: "program", liste: picks().filter(p => !p.sec.busy)};
+}
+function devamHesap(p){
+  const ders = p.cand.course, kayit = devamDersKaydi(ders, false);
+  const esik = kayit.esik || (devamLab(ders) ? 80 : 70);
+  const ot = devamOturumlari(p.sec);
+  const bugun = devamBugunIso();
+  let g = 0, y = 0, iptal = 0, bos = 0, toplam, gecmis = 0;
+  if(ot){
+    ot.forEach(o => {
+      const s = kayit.d[o.k] || "";
+      if(s === "i"){ iptal++; return; }
+      if(o.iso > bugun) return;
+      gecmis++;
+      if(s === "g") g++; else if(s === "y") y++; else bos++;
+    });
+    toplam = ot.length - iptal;
+  }else{
+    g = kayit.g || 0; y = kayit.y || 0;
+    toplam = DEVAM_HAFTA * Math.max(1, (p.sec.meetings || []).length);
+  }
+  const hak = Math.floor(toplam * (100 - esik) / 100 + 1e-9);
+  const kalan = hak - y;
+  const oran = g + y ? Math.round(100 * g / (g + y)) : null;
+  const durum = kalan < 0 ? "asti" : kalan <= 1 && hak > 0 ? "sinir" : "iyi";
+  return {ders, esik, ot, g, y, iptal, bos, toplam, gecmis, hak, kalan, oran, durum};
+}
+const DEVAM_DURUM = {iyi: "yolunda", sinir: "sınırda", asti: "sınır aşıldı"};
+function devamOturumEtiket(o){
+  const d = tarihG(o.iso);
+  return `${d.getDate()} ${AYLAR[d.getMonth()].slice(0, 3)}`;
+}
+function devamOturumAria(o, s){
+  const d = tarihG(o.iso);
+  return `${d.getDate()} ${AYLAR[d.getMonth()]} ${GUN_TAM[(d.getDay() + 6) % 7]} ${
+    hhmm(o.m.start)}: ${DEVAM_AD[s]}`;
+}
+function devamKart(p){
+  const h = devamHesap(p), kayit = devamDersKaydi(h.ders, false);
+  const bugun = devamBugunIso();
+  const esikSec = [50, 60, 70, 75, 80, 85, 90, 100].map(v =>
+    `<option value="${v}"${v === h.esik ? " selected" : ""}>%${v}${
+      v === 70 ? " · teorik" : v === 80 ? " · uygulama" : ""}</option>`).join("");
+  const kullanilan = Math.min(h.y, h.hak);
+  const olcek = h.hak ? Math.min(100, Math.round(100 * h.y / h.hak)) : (h.y ? 100 : 0);
+  const coklu = (p.sec.meetings || []).length > 1 &&
+    new Set(p.sec.meetings.map(m => m.day)).size < p.sec.meetings.length;
+  return `<article class="devamkart ${h.durum}" data-ders="${esc(h.ders)}">
+    <div class="devamust"><b class="mono">${esc(h.ders)}</b>
+      <span class="devamad">${esc(p.cand.name || "")}</span>
+      <label class="devamesik"><span>Sınır</span>
+        <select data-devam-esik="${esc(h.ders)}" aria-label="${esc(h.ders)} devam sınırı">${esikSec}</select></label>
+    </div>
+    <div class="devamorta">
+      <b class="mono devamoran">${h.oran === null ? "—" : DIL === "en" ? h.oran + "%" : "%" + h.oran}</b>
+      <span class="devamdurum${h.g + h.y ? "" : " bos"}">${h.g + h.y ? DEVAM_DURUM[h.durum] : "henüz işaret yok"}</span>
+    </div>
+    <div class="devamsay"><span><b class="mono">${h.g}</b> <span>geldi</span></span>
+      <span aria-hidden="true">·</span><span><b class="mono">${h.y}</b> <span>gelmedi</span></span>${
+      h.bos ? `<span aria-hidden="true">·</span><span><b class="mono">${h.bos}</b> <span>işaretlenmedi</span></span>` : ""}${
+      h.iptal ? `<span aria-hidden="true">·</span><span><b class="mono">${h.iptal}</b> <span>yapılmadı</span></span>` : ""}
+    </div>
+    <div class="devamolcek" role="img" aria-label="devamsızlık hakkı ${kullanilan} / ${h.hak}"><i style="width:${olcek}%"></i></div>
+    <div class="devamhak"><span>Kullanılan devamsızlık hakkı</span>
+      <span><b class="mono">${kullanilan}</b> / <b class="mono">${h.hak}</b></span>
+      <span aria-hidden="true">·</span>${h.kalan < 0
+        ? `<span class="fazla"><b class="mono">${-h.kalan}</b> <span>fazla — VF riski</span></span>`
+        : `<span><b class="mono">${h.kalan}</b> <span>hak kaldı</span></span>`}
+      <span aria-hidden="true">·</span><span><b class="mono">${h.toplam}</b> <span>ders</span></span>
+    </div>
+    ${h.ot ? `<ol class="devamot" aria-label="${esc(h.ders)} oturumları">${h.ot.map(o => {
+      const s = kayit.d[o.k] || "", gelecek = o.iso > bugun && s !== "i";
+      return `<li><button type="button" class="${s}" data-devam-ot="${o.k}"
+        ${gelecek ? "disabled" : ""} aria-label="${esc(devamOturumAria(o, s))}"
+        title="${esc(devamOturumAria(o, s))}">${esc(devamOturumEtiket(o))}${
+          coklu ? `<br>${hhmm(o.m.start)}` : ""}</button></li>`;
+    }).join("")}</ol>
+    ${h.bos ? `<div class="devamaltrac"><button type="button" class="ghost mini"
+      data-devam-hepsi="${esc(h.ders)}">İşaretsizleri “geldim” say</button></div>` : ""}`
+    : `<div class="devamsayac">
+        <span class="adim"><span>Geldi</span>
+          <button type="button" class="ghost mini" data-devam-say="g-" aria-label="geldi bir azalt">−</button>
+          <b class="mono">${h.g}</b>
+          <button type="button" class="ghost mini" data-devam-say="g+" aria-label="geldi bir artır">+</button></span>
+        <span class="adim"><span>Gelmedi</span>
+          <button type="button" class="ghost mini" data-devam-say="y-" aria-label="gelmedi bir azalt">−</button>
+          <b class="mono">${h.y}</b>
+          <button type="button" class="ghost mini" data-devam-say="y+" aria-label="gelmedi bir artır">+</button></span>
+      </div>`}
+  </article>`;
+}
+function devamBugunHTML(liste){
+  const tk = AKADEMIK_TAKVIM[DATA.term];
+  if(!tk) return "";
+  const bugun = devamBugunIso();
+  if(bugun < tk.bas || bugun > tk.son) return "";
+  const satir = [];
+  liste.forEach(p => (devamOturumlari(p.sec) || []).filter(o => o.iso === bugun)
+    .forEach(o => satir.push({p, o})));
+  satir.sort((a, b) => a.o.m.start - b.o.m.start);
+  const d = tarihG(bugun);
+  const baslik = `<h3>Bugün · ${d.getDate()} ${AYLAR[d.getMonth()]} ${GUN_TAM[(d.getDay() + 6) % 7]}</h3>`;
+  if(!satir.length) return `<div class="devambugun">${baslik}<span class="bos">Bugün dersiniz yok.</span></div>`;
+  return `<div class="devambugun">${baslik}${satir.map(({p, o}) => {
+    const s = devamDersKaydi(p.cand.course, false).d[o.k] || "";
+    const dugme = (v, ad) => `<button type="button" class="ghost mini" aria-pressed="${s === v}"
+      data-devam-bugun="${v}" data-ders="${esc(p.cand.course)}" data-ot="${o.k}">${ad}</button>`;
+    return `<div class="devamsatir"><span class="ne"><b class="mono">${esc(p.cand.course)}</b>
+        <span class="saat mono">${hhmm(o.m.start)}–${hhmm(o.m.end)}</span></span>
+      <span class="devamsec" role="group" aria-label="${esc(p.cand.course)} bugün">${
+        dugme("g", "Geldim")}${dugme("y", "Gelmedim")}${dugme("i", "Yapılmadı")}</span></div>`;
+  }).join("")}</div>`;
+}
+function renderDevam(){
+  const sec = $("#devamSection");
+  if(!sec) return;
+  const {kaynak, liste} = devamDersleri();
+  const gizli = !liste.length;
+  if(sec.hidden !== gizli){
+    sec.hidden = gizli;
+    if(typeof GORUNUM !== "undefined" && GORUNUM) renderSecNav();
+  }
+  if(gizli){ $("#devamBody").innerHTML = ""; $("#devamBugun").innerHTML = ""; return; }
+  const takvim = !!AKADEMIK_TAKVIM[DATA.term];
+  $("#devamKaynak").innerHTML = (kaynak === "kayitli"
+      ? `<span>Kaydedilen programdaki dersler.</span>`
+      : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
+    + (takvim ? "" : ` <span>Bu dönemin akademik takvimi bilinmediği için sayaç kullanılıyor.</span>`);
+  $("#devamBugun").innerHTML = devamBugunHTML(liste) + (takvim ? `
+    <div class="devamlejant"><span>Tarihe dokununca sırayla:</span>
+      <span><i class="ornek g" aria-hidden="true"></i><span>geldim</span></span>
+      <span><i class="ornek y" aria-hidden="true"></i><span>gelmedim</span></span>
+      <span><i class="ornek i" aria-hidden="true"></i><span>yapılmadı</span></span>
+      <span><i class="ornek" aria-hidden="true"></i><span>işaretlenmedi</span></span></div>` : "");
+  $("#devamBody").innerHTML = liste.map(devamKart).join("");
+}
+/* Tek dinleyici: kart her çizimde yeniden kuruluyor. Odak, çizimden sonra
+   aynı düğmeye geri konuyor (klavyeyle art arda işaretlenebilsin). */
+function devamOdakGeri(sec){
+  if(!sec) return;
+  const el = document.querySelector(sec);
+  if(el) el.focus();
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("#devamSection button");
+  if(!b) return;
+  const kart = b.closest("[data-ders]");
+  const ders = b.dataset.ders || (kart && kart.dataset.ders);
+  if(!ders) return;
+  const k = devamDersKaydi(ders, true);
+  let odak = null;
+  if(b.dataset.devamOt){
+    const s = k.d[b.dataset.devamOt] || "";
+    const yeni = DEVAM_SIRA[(DEVAM_SIRA.indexOf(s) + 1) % DEVAM_SIRA.length];
+    if(yeni) k.d[b.dataset.devamOt] = yeni; else delete k.d[b.dataset.devamOt];
+    odak = `#devamBody [data-ders="${CSS.escape(ders)}"] [data-devam-ot="${b.dataset.devamOt}"]`;
+  }else if(b.dataset.devamBugun){
+    const v = b.dataset.devamBugun;
+    if(k.d[b.dataset.ot] === v) delete k.d[b.dataset.ot]; else k.d[b.dataset.ot] = v;
+    odak = `#devamBugun [data-ders="${CSS.escape(ders)}"][data-devam-bugun="${v}"]`;
+  }else if(b.dataset.devamHepsi){
+    const p = devamDersleri().liste.find(x => x.cand.course === ders);
+    const bugun = devamBugunIso();
+    ((p && devamOturumlari(p.sec)) || []).forEach(o => {
+      if(o.iso <= bugun && !k.d[o.k]) k.d[o.k] = "g";
+    });
+  }else if(b.dataset.devamSay){
+    const [alan, yon] = [b.dataset.devamSay[0], b.dataset.devamSay[1]];
+    k[alan] = Math.max(0, (k[alan] || 0) + (yon === "+" ? 1 : -1));
+    odak = `#devamBody [data-ders="${CSS.escape(ders)}"] [data-devam-say="${b.dataset.devamSay}"]`;
+  }else return;
+  devamKaydet();
+  renderDevam();
+  devamOdakGeri(odak);
+});
+document.addEventListener("change", ev => {
+  const s = ev.target.closest && ev.target.closest("#devamSection [data-devam-esik]");
+  if(!s) return;
+  const ders = s.dataset.devamEsik;
+  devamDersKaydi(ders, true).esik = Number(s.value);
+  devamKaydet();
+  renderDevam();
+  devamOdakGeri(`#devamBody [data-devam-esik="${CSS.escape(ders)}"]`);
+});
+
 function render(){
   /* ★ FAZ 40 — ton dağıtımı HER ŞEYDEN ÖNCE. Haftalık program ve kaydedilen
      program aynı haritayı kullanmalı, yoksa aynı ders iki yerde iki tonda
@@ -11551,6 +11898,7 @@ function render(){
   renderTabs();
   renderKilitNot();          // Faz 45 — saate kilitli dersler şeridi
   renderFinaller();          // Faz 150 — programdaki derslerin final sınavları
+  renderDevam();             // Faz 170 — devam takibi (kayıtlı yoksa bu program)
   raySayilari();             // Faz 46 — raydaki sayılar kip değişince de doğru
   renderPanels();
   const t = totals();
@@ -13747,6 +14095,8 @@ const SECTIONS = [
   ["candSection", "Alınabilecek dersler", "PLANLA", "Dersler", false],
   ["blockSection", "Alınamayan dersler", "PLANLA", "Engeller", false],
   ["savedSection", "Kaydedilen program", "PLANLA", "Kayıtlı", true],
+  /* Faz 170 — devam takibi; dönem boyunca her hafta dönülen yer. */
+  ["devamSection", "Devam takibi", "PLANLA", "Yoklama", true],
   ["panels", "İlerleme durumu", "DURUM", "İlerleme", false],
   /* Faz 57 — mezuniyet yol haritası. Telefonda "Daha" altında: dönemde
      birkaç kez bakılan bir şey, kayıt haftasının dört işinden biri değil. */
@@ -13869,6 +14219,7 @@ const RAY_SIMGE = {
   candSection: "M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z", /* list-checks */
   blockSection: "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z", /* prohibit */
   savedSection: "M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z", /* bookmark-simple */
+  devamSection: "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z", /* calendar-check */
   panels: "M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z", /* graduation-cap */
   roadmapSection: "M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z", /* map-trifold */
   creditSection: "M207.06,72.67A111.24,111.24,0,0,0,128,40h-.4C66.07,40.21,16,91,16,153.13V176a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V152A111.25,111.25,0,0,0,207.06,72.67ZM224,176H119.71l54.76-75.3a8,8,0,0,0-12.94-9.42L99.92,176H32V153.13c0-3.08.15-6.12.43-9.13H56a8,8,0,0,0,0-16H35.27c10.32-38.86,44-68.24,84.73-71.66V80a8,8,0,0,0,16,0V56.33A96.14,96.14,0,0,1,221,128H200a8,8,0,0,0,0,16h23.67c.21,2.65.33,5.31.33,8Z", /* gauge */
@@ -15464,6 +15815,7 @@ function boot(onceki){
     if(i >= 0 && onceki.koru) seciliGeriKoy(onceki);
   }
   renderSaved();      // useMode'dan SONRA: MODES aday havuzu kurulmuş olmalı
+  renderDevam();      // Faz 170 — renderSecNav'dan önce: görünürlüğü belli olsun
   renderSecNav();     // en sona: hangi bölümlerin açık olduğu ancak burada belli
   // ★ Paylaşılan bağlantı (#crn=…) EN SON: kaydedilen programı da eziyor,
   // çünkü kullanıcı o bağlantıya bilerek tıkladı. ⚠️ Yalnız İLK açılışta —
@@ -15720,6 +16072,7 @@ function dilUygula(){
 $("#dilBtn").addEventListener("click", () => {
   DIL = DIL === "en" ? "tr" : "en";
   localStorage_set("dil", DIL);
+  renderDevam();            // Faz 170 — "%80" ↔ "80%" (rakamsız metin sözlükten geçmiyor)
   dilUygula();
 });
 dilUygula();

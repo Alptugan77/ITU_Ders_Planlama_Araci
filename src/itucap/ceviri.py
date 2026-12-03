@@ -53,6 +53,58 @@ AYLAR = {
 }
 
 TAM = {
+    # ---- ★ Faz 170 — devam takibi
+    "Devam takibi": "Attendance",
+    "Yoklama": "Attendance",
+    "Derse girip girmediğinizi işaretleyiniz; araç her dersin devam oranını ve kalan "
+    "devamsızlık hakkınızı hesaplar.":
+        "Mark whether you attended each class; the tool works out each course's "
+        "attendance rate and how many absences you have left.",
+    "Kaydedilen programdaki dersler.": "Courses in your saved timetable.",
+    "Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.":
+        "No saved timetable; showing the courses in the weekly timetable.",
+    "Bu dönemin akademik takvimi bilinmediği için sayaç kullanılıyor.":
+        "This term's academic calendar isn't known, so simple counters are used.",
+    "Bugün dersiniz yok.": "No classes today.",
+    "Geldim": "Attended",
+    "Gelmedim": "Absent",
+    "Yapılmadı": "Not held",
+    "geldim": "attended",
+    "gelmedim": "absent",
+    "yapılmadı": "not held",
+    "işaretlenmedi": "not marked",
+    "geldi": "attended",
+    "gelmedi": "absent",
+    "Geldi": "Attended",
+    "Gelmedi": "Absent",
+    "Sınır": "Minimum",
+    "yolunda": "on track",
+    "sınırda": "at the limit",
+    "sınır aşıldı": "limit exceeded",
+    "henüz işaret yok": "nothing marked yet",
+    "Kullanılan devamsızlık hakkı": "Absences used",
+    ": dönem boyunca her derse gelip gelmediğinizi işaretleyin; devam oranı ve kalan "
+    "devamsızlık hakkı (%70 teorik, %80 uygulama) hesaplanır.":
+        ": mark whether you attended each class during the term; the attendance rate and "
+        "absences left (70% for courses, 80% for labs) are worked out.",
+    "hak kaldı": "left",
+    "fazla — VF riski": "over — VF risk",
+    "ders": "classes",
+    "İşaretsizleri “geldim” say": "Count unmarked as attended",
+    "Tarihe dokununca sırayla:": "Tap a date to cycle:",
+    "İTÜ lisans yönetmeliğine göre derslerin %70'ine, laboratuvar ve atölye gibi "
+    "uygulamalı derslerin %80'ine devam zorunludur; devam koşulunu sağlamayan öğrenci "
+    "finale giremez ve VF notu alır. Öğretim üyesi dönem başında farklı bir koşul ilan "
+    "edebilir; dersin izlencesini kontrol ediniz.":
+        "Under ITU's undergraduate regulation you must attend 70% of a course, and 80% "
+        "of applied courses such as labs and workshops; a student who misses the "
+        "attendance requirement can't sit the final and gets a VF. The instructor may "
+        "announce a different requirement at the start of term, so check the syllabus.",
+    "Toplam ders sayısı akademik takvimden, tatiller düşülerek hesaplanır. Yapılmayan "
+    "ya da iptal edilen dersleri “yapılmadı” olarak işaretleyiniz. Kayıtlar yalnızca bu "
+    "tarayıcıda saklanır.":
+        "The total number of classes comes from the academic calendar, minus holidays. "
+        "Mark cancelled classes as “not held”. Records are kept only in this browser.",
     # ---- üst çubuk ve menü
     "Kılavuz": "Guide",
     "Tema": "Theme",
@@ -339,6 +391,17 @@ TAM = {
 
 # (düzenli ifade, yerine) — JavaScript RegExp, `u` bayrağı, baştan sona.
 KALIPLAR = [
+    # ★ Faz 170 — devam takibi
+    (r"^%(\d+) · teorik$", "$1% · theory"),
+    (r"^%(\d+) · uygulama$", "$1% · lab/applied"),
+    (r"^(\d{1,2}) (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)$", "$2 $1"),
+    (r"^Bugün · (\d{1,2}) (\S+) (\S+)$", "Today · $3, $2 $1"),
+    (r"^(\S+ \S+) devam sınırı$", "$1 attendance minimum"),
+    (r"^(\S+ \S+) oturumları$", "$1 classes"),
+    (r"^(\S+ \S+) bugün$", "$1 today"),
+    (r"^devamsızlık hakkı (\d+) / (\d+)$", "absences used $1 of $2"),
+    (r"^(\d{1,2}) (\S+) (\S+) (\d\d:\d\d): (geldim|gelmedim|yapılmadı|işaretlenmedi)$",
+     "$3 $2 $1 $4: $5"),
     (r"^(\d+) ders ·$", "$1 courses ·"),
     (r"^1 ders$", "1 course"),
     (r"^(\d+) ders$", "$1 courses"),
@@ -410,6 +473,8 @@ KALIPLAR = [
 
 # Zorluk adları ve sözcük düzeyi parçalar: kalıp sonucunda da uygulanır.
 SOZCUK = {
+    "geldim": "attended", "gelmedim": "absent", "yapılmadı": "not held",
+    "işaretlenmedi": "not marked",
     "çok kolay": "very easy", "çok zor": "very hard", "kolay": "easy",
     "orta": "medium", "zor": "hard", "ve": "and", "düzensiz": "irregular",
 }

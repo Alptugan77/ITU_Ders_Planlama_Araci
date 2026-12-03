@@ -143,6 +143,13 @@ that take you to the relevant view.
   their grades in place, and offers to move your term number on (for
   example 5 to 6). Nothing changes until you confirm. Saved timetables are
   kept per term, so last term's CRNs never open as this term's timetable.
+* **Attendance tracker.** The **Devam takibi** view lists every class of your
+  saved timetable (or the current one) by date, taken from the academic
+  calendar with holidays skipped. Mark each class as attended, absent or not
+  held, or use the "today" strip; each course shows its attendance rate and
+  how many absences you have left before ITU's limit (70% for courses, 80%
+  for labs and workshops, adjustable per course). Records stay in your
+  browser.
 
 ### Progress and graduation plan
 

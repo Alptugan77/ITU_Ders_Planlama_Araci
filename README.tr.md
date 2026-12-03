@@ -137,6 +137,12 @@ götüren düğmelerle birlikte anlatır.
   önerilir. Onay verilmeden hiçbir şey değişmez. Kaydedilen programlar
   dönemiyle saklanır; geçen dönemin CRN'leri bu dönemin programı olarak
   açılmaz.
+* **Devam takibi.** Kaydedilen programın (yoksa haftalık programın) her
+  dersi akademik takvimden, tatiller düşülerek tarih tarih listelenir. Her
+  oturumu geldim, gelmedim ya da yapılmadı olarak işaretleyin (ya da "bugün"
+  şeridini kullanın); her ders için devam oranı ve İTÜ sınırına (derslerde
+  %70, laboratuvar ve atölyede %80; ders başına değiştirilebilir) kadar kalan
+  devamsızlık hakkı gösterilir. Kayıtlar tarayıcınızda kalır.
 
 ### İlerleme ve mezuniyet planı
 
