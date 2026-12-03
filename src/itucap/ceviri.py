@@ -132,9 +132,9 @@ TAM = {
         "no open section fits; consider watching the quota",
     "Tekrar alınması gereken ders programda değil":
         "A course you must retake is not in the timetable",
-    "anadal": "major",
+    "anadal": "Major",
     "ÇAP": "double major",
-    "yandal": "minor",
+    "yandal": "Minor",
     "ANADAL": "MAJOR",
     "CAP": "DOUBLE MAJOR",
     "YANDAL": "MINOR",
@@ -339,9 +339,9 @@ TAM = {
 
 # (düzenli ifade, yerine) — JavaScript RegExp, `u` bayrağı, baştan sona.
 KALIPLAR = [
-    (r"^(\d+) ders$", "$1 courses"),
     (r"^(\d+) ders ·$", "$1 courses ·"),
     (r"^1 ders$", "1 course"),
+    (r"^(\d+) ders$", "$1 courses"),
     (r"^(\d+) CRN$", "$1 CRNs"),
     (r"^(\d+(?:\.\d+)?) AKTS$", "$1 ECTS"),
     (r"^· (\d+(?:\.\d+)?) kredi$", "· $1 credits"),
@@ -425,6 +425,788 @@ PARCA = [
     (r" ÇAP · ", " DMP · "),
     (r"(\d)\. sınıf", "year $1"),
     (r"(\d\d:\d\d)'(?:ten|den|dan|tan) itibaren", "from $1"),
+]
+
+
+# ---------------------------------------------------------------------------
+# ★★ Faz 162 — İngilizce kapsamı tamamlanıyor (yol haritası, ilerleme, kredi,
+# kademeler, başvuru, kılavuz, ders/şube pencereleri, danışman özeti).
+# Liste vitrin öğrencisinde HER görünüm ve pencere gezilip İngilizce açıkken
+# Türkçe kalan metinler ölçülerek çıkarıldı (tests/test_faz162_ingilizce.py).
+# Motorun " · ", "; ", " — ", ", " ile birleştirdiği satırlar parça parça
+# çevriliyor (ui.py → `cevir`); burada yalnız parçalar duruyor.
+# ---------------------------------------------------------------------------
+TAM.update({
+    # ---- ortak parçalar
+    "çevrimiçi": "online",
+    "Çevrimiçi": "Online",
+    "çevrimiçi ⌂": "online ⌂",
+    "tek şube": "single section",
+    "ÇAP dersi": "double major course",
+    "ÇAP dersi — arzı kısıtlı": "double major course — limited offering",
+    "arzı kısıtlı": "limited offering",
+    "kontenjan kritik": "quota critical",
+    "seçmeli havuzdan": "from an elective pool",
+    "kritik yol": "critical path",
+    "zorunlu ders": "required course",
+    "plan dışı": "outside the plan",
+    "bu dönem": "this term",
+    "bu dönem alınabilir": "can be taken this term",
+    "bu dönem açılmamış": "not offered this term",
+    "bu dönem açılmamış ya da alınamıyor": "not offered this term or can't be taken",
+    "bu dönemki programda seçili": "selected in this term's timetable",
+    "önşart eksik": "missing prerequisite",
+    "önşart bilgisi yok": "no prerequisite info",
+    "önşart bağı": "prerequisite link",
+    "önşartı bekliyor": "waiting on a prerequisite",
+    "önşartı tamam, bu dönem alınamaz": "prerequisites met, can't be taken this term",
+    "saat yok": "no time",
+    "saat ilan edilmemiş": "time not announced",
+    "Saati ilan edilmemiş": "Time not announced",
+    "yer bildirilmedi": "no room announced",
+    "OBS'de yer bildirilmemiş": "No room announced on OBS",
+    "· şubesi yok": "· no section",
+    "· az veri": "· little data",
+    "az veri": "little data",
+    "değil": "not",
+    "ve": "and",
+    "veya": "or",
+    "önce": "before",
+    "öğleden sonra": "afternoon",
+    "Öğleden sonra olsun": "Prefer afternoon",
+    "otomatik": "automatic",
+    "bilmiyorum": "I don't know",
+    "Yok": "None",
+    "Hepsi": "All",
+    "İkisi": "Both",
+    "Diğer": "Other",
+    "Şube": "Section",
+    "Dönem": "Term",
+    "boştur": "is free",
+    "açıldı": "offered",
+    "alınmış": "taken",
+    "izle": "watch",
+    "işaretle": "tick",
+    "kilitleme": "locking",
+    "görüntüleme": "viewing",
+    "görüntüleniyor": "shown",
+    "önemsiz": "doesn't matter",
+    "farklılıklar": "differences",
+    "karşılaştırma": "comparison",
+    "karşılaştırma tabanı": "comparison baseline",
+    "karşılamaz": "doesn't satisfy",
+    "dahil edilir": "are included",
+    "dahil edilmez": "are not included",
+    "başka şube": "another section",
+    "bu şubede": "in this section",
+    "programa sığan": "fits the timetable",
+    "programdaki": "in the timetable",
+    "kontenjanı olan": "with open quota",
+    "meşgul saat": "busy hour",
+    "sıradaki ders": "next class",
+    "yalnızca bu dersi": "only this course",
+    "yalnızca CRN'leri": "only the CRNs",
+    "yerine başka ders": "another course instead",
+    "yer açılması": "making room",
+    "eleme değil, sıralama": "ranking, not filtering",
+    "seçimlerden türetildi": "derived from your selections",
+    "genellikle boş bırakılır": "usually left empty",
+    "tahmini zorluk": "estimated difficulty",
+    "tahmini zorluk:": "estimated difficulty:",
+    "harf notu ortalaması": "letter grade average",
+    "ders ortalaması": "course average",
+    "geçme oranı": "pass rate",
+    "ağırlık %30": "weight 30%",
+    "ağırlık %70": "weight 70%",
+    "kalan zorunlu": "required remaining",
+    "zorunlu": "required",
+    "sayılabilecek dersler": "courses that can count",
+    "plandaki tüm açık dersleri": "all open courses in the plan",
+    "çevrimiçi şube var": "online section available",
+    "ÇAP ·": "Double major ·",
+    "ÇAP": "Double major",
+    "ÇAP'a": "to the double major",
+    "ÇAP bölümü": "Double major department",
+    "ÇAP planı": "Double major plan",
+    "ÇAP planları": "Double major plans",
+    "Yandal planları": "Minor plans",
+    "ÇAP kademeleri": "Double major tiers",
+    "ÇAP ve yandal": "Double major and minor",
+    "ÇAP yarıyıl tabanı": "Double major semester minimum",
+    "ÇAP yarıyıl tabanına": "to the double major semester minimum",
+    "ÇAP'a başlanan yarıyıl": "Semester the double major started",
+    "Çift anadal": "Double major",
+    "İkinci program": "Second program",
+    "Bitirme çalışması": "Graduation project",
+    "ÇAP/Yandal Yönergesi": "Double Major/Minor Directive",
+    "Kepler (ders kaydı)": "Kepler (registration)",
+    "OBS Ders Planları": "OBS course plans",
+    "İTÜ Helper açık veri reposundan": "from the İTÜ Helper open data repository",
+    "İTÜ Helper program oluşturucu": "İTÜ Helper schedule builder",
+    "İTÜ Helper önşart zinciri": "İTÜ Helper prerequisite chain",
+    "İTÜ Helper Önşart Zinciri": "İTÜ Helper Prerequisite Chain",
+    "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 17/1":
+        "ITU Undergraduate Regulation, Article 17/1",
+    "AKTS kaldı": "ECTS left",
+    "tamamlandı (AKTS)": "completed (ECTS)",
+    "0 kredili": "0-credit",
+    "kredi": "credits",
+    "kredi ·": "credits ·",
+    "kredi,": "credits,",
+    "kredi ✓": "credits ✓",
+    "kredi eksik": "credits short",
+    "kredi üzerinden": "out of credits",
+    "en çok": "at most",
+    "azami 14": "max 14",
+    "Mevcut sınır: 25 kredi": "Current limit: 25 credits",
+    "Şu an kullanılan:": "Currently used:",
+    "kullanılan değer (GNO'dan hesaplandı):": "value used (calculated from GPA):",
+    "GNO (tahmini)": "GPA (estimated)",
+    "GNO hedefi": "GPA target",
+    "OBS'deki resmî GNO değildir": "This is not the official GPA on OBS",
+    "OBS not dağılımına göre; kesin değildir": "Based on OBS grade distributions; not exact",
+    "Geçmiş dönemlerin not dağılımından": "From past terms' grade distributions",
+    "Geçmiş not dağılımından tahmini zorluk; kişisel bir tahmin değildir.":
+        "Estimated difficulty from past grade distributions; not a personal prediction.",
+    "Geçmişte dersi alan öğrencilerin ortanca harf notu (olağan dönemler, VF hariç)":
+        "Median letter grade of students who took the course (regular terms, VF excluded)",
+    "(VF dahil)": "(VF included)",
+    "Final sınavına girme koşulunu sağlayamayan öğrenciler (devamsızlık ya da vize/ödev barajı); tahmini zorlukta geçemeyenlere sayılır":
+        "Students who didn't qualify for the final (attendance or midterm/homework threshold); counted as not passing in the difficulty estimate",
+
+    # ---- üst bilgi, alt bilgi, bağlantılar
+    "Bu araç yalnızca bilgilendirme amaçlıdır; ders kaydına ilişkin kararlar için danışmanınıza ve OBS'ye başvurunuz. Şube ve kontenjan verisi":
+        "This tool is for information only; for registration decisions consult your advisor and OBS. Section and quota data comes",
+    "'den alınmaktadır.": ".",
+    "itibarıyla.": ".",
+    "Veri kaynakları:": "Data sources:",
+    "Yararlı bağlantılar:": "Useful links:",
+    "ders, şube ve kontenjan bilgileri": "courses, sections and quotas",
+    "; ders planları, denklikler ve not dağılımları": "; course plans, equivalences and grade distributions",
+    "Bu dosya notlarınızı içerir; paylaşmayınız.": "This file contains your grades; don't share it.",
+    "bu aracın ders ve şube verisinin kaynağı · yeni sekmede açılır":
+        "source of this tool's course and section data · opens in a new tab",
+    "CRN girmeden ders programı oluşturma · yeni sekmede açılır":
+        "build a timetable without entering CRNs · opens in a new tab",
+    "ders planlarının önşart zincirlerini görselleştirir · yeni sekmede açılır":
+        "visualizes course plans' prerequisite chains · opens in a new tab",
+    "geçmiş dönemlerin harf notu dağılımları · yeni sekmede açılır":
+        "letter grade distributions of past terms · opens in a new tab",
+    "resmî ders planları ve önşartlar · yeni sekmede açılır":
+        "official course plans and prerequisites · opens in a new tab",
+    "İTÜ öğrencileri için açık kaynaklı araçlar · yeni sekmede açılır":
+        "open-source tools for ITU students · opens in a new tab",
+    "ÇAP ve yandal başvuru ve devam şartları · yeni sekmede açılır":
+        "double major and minor application and continuation rules · opens in a new tab",
+    "önşart ve ders planı (OBS Ders Planları)": "prerequisites and course plan (OBS course plans)",
+    "şube ve kontenjan (OBS Ders Programı)": "sections and quota (OBS course schedule)",
+    "Akademik takvim yalnızca girilmiş dönemler için bilinir (şu an 2026-2027 güz ve bahar); telafi dersleri ve sonradan yapılan değişiklikler için resmî akademik takvim esastır.":
+        "The academic calendar is known only for the terms entered (currently 2026-2027 fall and spring); for make-up classes and later changes the official academic calendar is authoritative.",
+    "Notlarınız ve ayarlarınız yalnızca kendi bilgisayarınızda ya da tarayıcınızda saklanır; başka bir yere gönderilmez.":
+        "Your grades and settings are stored only on your own computer or browser; they are not sent anywhere.",
+    "Hesaplar tahmindir; esas olan OBS, Kepler ve yönetmeliktir.":
+        "Calculations are estimates; OBS, Kepler and the regulations are authoritative.",
+    "Kayıt ve başvuru kararlarınızı danışmanınızla birlikte veriniz.":
+        "Make registration and application decisions together with your advisor.",
+    "Veriyi tazele": "Refresh data",
+})
+TAM.update({
+    # ---- kılavuz (Faz 96)
+    "__AD_KISA__, __AD_KURUM__ öğrencileri için bir ders programı ve mezuniyet planlama aracıdır. Anadal, çift anadal (ÇAP) ve yandal programlarını birlikte ele alır. Kayıt yapmaz; ders kaydı Kepler'de sizin tarafınızdan yapılır.":
+        "__AD_KISA__ is a timetable and graduation planning tool for __AD_KURUM__ students. It handles major, double major (ÇAP) and minor programs together. It doesn't register you; you register yourself on Kepler.",
+    "Getting started": "Getting started",
+    "Bölümünüzü ve yarıyılınızı seçiniz.": "Choose your department and semester.",
+    "Aldığınız dersleri plandan işaretleyiniz.": "Tick the courses you've taken from your plan.",
+    "Alınan dersleri işaretleyiniz.": "Tick the courses you've taken.",
+    "Önerilen programı inceleyiniz.": "Review the suggested timetable.",
+    "Varsa ÇAP ya da yandal programınızı da ekleyiniz.": "Add your double major or minor program, if you have one.",
+    "Araç açılışta size uyan birkaç haftalık program önerir.": "On opening, the tool suggests a few weekly timetables that fit you.",
+    "\"Plandan işaretle\" penceresi bölümünüzün ders planını yarıyıl yarıyıl listeler; geçtiğiniz dersleri işaretlemeniz yeterlidir. Yarıyılınızı seçtiyseniz önceki yarıyılların zorunlu dersleri işaretli gelir — bu bir öneridir, lütfen kontrol ediniz. Notunu seçmediğiniz ders DD sayılır; GNO ve kredi yükü sınırı gerçek notlardan hesaplanacaksa aynı pencereden \"Transkript yapıştır\" ile notlarınızı da girebilirsiniz.":
+        "The \"Tick from plan\" window lists your department's course plan semester by semester; just tick the courses you've passed. If you chose your semester, required courses of earlier semesters come pre-ticked — this is a suggestion, please check it. A course without a chosen grade counts as DD; for GPA and the credit limit to use real grades, enter them with \"Paste transcript\" in the same window.",
+    "Neler yapabilirsiniz": "What you can do",
+    "Ders seçimi": "Choosing courses",
+    "Kayıt haftası": "Registration week",
+    "Kayıt sonrası": "After registration",
+    "İlerleme ve mezuniyet": "Progress and graduation",
+    "Danışman görüşmesi ve günlük kullanım": "Advisor meeting and daily use",
+    "Bilmeniz gerekenler": "Good to know",
+    "İşaretler": "Signs",
+    "Önkoşulları, kredi yükü sınırını ve kontenjanı gözeten, çakışmasız program önerileri; farklı seçenekleri yan yana":
+        "Clash-free timetable suggestions that respect prerequisites, the credit load limit and quota; compare options side by side",
+    ": şubeleri, saatleri, derslikleri ve doluluğuyla. Planınızın dışındaki bir dersi de":
+        ": with sections, times, rooms and fill. A course outside your plan can also be",
+    "ile programa koyabilirsiniz.": "added to the timetable.",
+    "ile boş gün, sabah dersi, kampüs değişimi ve öğretim üyesi tercihlerinizi belirtebilirsiniz.":
+        "lets you set preferences for a free day, morning classes, campus changes and instructors.",
+    "Dolu şube yerine tek dokunuşla boş şubeye geçiş; kontenjanı dolan ders için yedek CRN'ler.":
+        "Switch from a full section to an open one in one tap; backup CRNs for a course that fills up.",
+    ": Kepler'e girilecek CRN'ler, çevrimdışı da açılır.": ": the CRNs to enter on Kepler; also opens offline.",
+    "ile Plan A / B / C saklama; Kepler'de yaptığınız kaydı": "to keep Plan A / B / C; bring back the registration you made on Kepler",
+    "ile geri getirme.": ".",
+    ": son veri tazelemesinden bu yana açılan, kapanan ya da dolan şubeler.":
+        ": sections opened, closed or filled since the last data refresh.",
+    ": anadal ve ikinci programda tamamlanan ve kalan dersler, ayrı ayrı.":
+        ": completed and remaining courses in the major and second program, separately.",
+    ": kalan derslerin dönemlere dağıtılmış hâli ve tahmini mezuniyet dönemi. Daha hafif yük, boş dönem (staj, Erasmus), yaz okulu ve dönem başına zor ders sınırı ile denenebilir.":
+        ": remaining courses spread over terms and the estimated graduation term. Try a lighter load, empty terms (internship, Erasmus), summer school and a limit on hard courses per term.",
+    ": neden alınamadığı (önşart, bu dönem açılmamış, şubeler başka programlara ayrılmış, kredi eşiği).":
+        ": why it can't be taken (prerequisite, not offered this term, sections reserved for other programs, credit threshold).",
+    ": bir eşiğe ulaşmak için bu dönem gereken ortalama.": ": the average you need this term to reach a threshold.",
+    ": bu dönemin derslerine not yazıp dönem sonu GNO'nuzu görme.": ": enter grades for this term's courses and see your end-of-term GPA.",
+    ": bir dersten kalınırsa mezuniyetin kaç dönem gecikeceği.": ": how many terms graduation is delayed if you fail a course.",
+    ": resmî denklikler ile aldığınız bir dersin başka bir gereksinimi karşılayıp karşılamadığı.":
+        ": whether a course you took satisfies another requirement through official equivalences.",
+    ": yönergedeki şartların sizin durumunuzla karşılaştırması; her programda şimdiden sayılan dersleriniz ve tahmini bitiş dönemi.":
+        ": the directive's conditions compared with your situation; courses that already count in each program and the estimated finish term.",
+    ": programınız, ilerlemeniz ve danışmana sorulacaklar tek sayfada, yazdırılabilir.":
+        ": your timetable, progress and questions for your advisor on one printable page.",
+    "Telefonda gün listesi: her dersin saati, binası ve dersliği; listenin başında":
+        "Day list on the phone: each class's time, building and room; at the top of the list",
+    "Bina ve derslik. \"yer bildirilmedi\" ise OBS yer ilan etmemiştir.":
+        "Building and room. \"no room announced\" means OBS hasn't announced a room.",
+    "Bir bilgi veride yoksa araç onu tahmin etmez, \"bildirilmemiş\" ya da \"bilinmiyor\" yazar.":
+        "If something isn't in the data, the tool doesn't guess; it says \"not announced\" or \"unknown\".",
+    "Kontenjan ve şube bilgisi son tazeleme tarihindedir (sayfanın üstünde yazar); kayıt anında değişmiş olabilir.":
+        "Quota and section data is as of the last refresh (shown at the top of the page); it may have changed by registration time.",
+    "Uzaktan yürütülen şube; kampüse gitmeyi gerektirmez.": "Remote section; no need to go to campus.",
+    "Arka arkaya iki ders farklı yerleşkede; arada az zaman var.": "Two back-to-back classes on different campuses with little time between.",
+    "Şubenin kontenjanı dolu ya da azalmış (veri tarihine göre; güncel doluluk OBS'dedir).":
+        "The section is full or nearly full (as of the data date; current numbers are on OBS).",
+    "Planda bulunmayan dersler de eklenebilir; bu dersler": "Courses not in your plan can be added too; they are marked",
+    "olarak işaretlenir. Kredileri dönem yüküne ve çakışma denetimine": ". Their credits are included in the term load and the clash check",
+    "olarak sayılır.": ".",
+    "(iş, staj) ekleme.": "(work, internship).",
+    "Bir dersi ya da şubesini": "Lock a course or its section",
+    "Saat aralığına kilitle": "Lock to a time range",
+    "Bu saate kilitle": "Lock to this time",
+    "Bu saati derse kapat": "Block this hour",
+    "Kilitlendiğinde araç bu dersi": "When locked, the tool keeps this course",
+    "tutar ve kalan programı buna göre oluşturur. Kilitlenmezse ders programda kalabilir; ancak":
+        "and builds the rest of the timetable around it. If not locked, the course may stay in the timetable, but its",
+    "şubesi (dolayısıyla saati) değişebilir": "section (and so its time) may change",
+    "Şube fark etmez, saat önemliyse:": "If the section doesn't matter but the time does:",
+    ". Yalnızca saat önemliyse": ". If only the time matters",
+    "kilidi kullanılabilir; bu durumda o saatlerdeki bütün şubeler denenir.":
+        "lock can be used; then every section at those hours is tried.",
+    "Okul dışı bir yükümlülük (staj, antrenman, servis vb.) bulunuyorsa bu saat kapatılabilir; araç bu saate ders yerleştirmez.":
+        "If you have an outside commitment (internship, training, a shuttle, etc.) you can block this hour; the tool won't place a class here.",
+    "Kepler'de kayıt yapıldıysa kayıtlı derslerin CRN'leri buraya yapıştırılarak kesinleşen program ızgarada görüntülenebilir. Bu işlem yalnızca":
+        "If you've registered on Kepler, paste your registered CRNs here to see your final timetable on the grid. This is only for",
+    "amaçlıdır; araç Kepler'e veya OBS'ye veri göndermez.": "viewing; the tool doesn't send anything to Kepler or OBS.",
+    "Tıklandığında seçilir.": "Selected on click.",
+    "click to copy": "click to copy",
+    "Ayarlara git": "Go to settings",
+    "Haftalık programa git": "Go to the weekly timetable",
+    "Güne git": "Go to day",
+    "Haftalık program küçük görünümü": "Weekly timetable thumbnail",
+
+    # ---- haftalık program, özet
+    "Dönem yükü": "Term load",
+    "Tahmini dönem zorluğu": "Estimated term difficulty",
+    "If removed, term difficulty drops from": "If removed, term difficulty drops from",
+    "Dönem zorluğu ders sayısı ve AKTS ile artar: AKTS dersin gerektirdiği emeğin ölçüsüdür. Her dersin AKTS'si not dağılımından gelen zorluğuna göre ağırlıklandırılıp toplanır (çok kolay 0.5 … orta 1.0 … çok zor 1.5); 60 ağırlıklı AKTS 10/10 sayılır, 30 AKTS'lik orta yük yaklaşık 5/10'dur. AKTS'si bilinmeyen dersin AKTS'si kredisinin 1.75 katı, zorluk verisi olmayan ders orta sayılır. Ders ortalaması AKTS ağırlıklıdır. Geçmiş not dağılımından tahmindir; öneri puanına dahil değildir. Yerleşimi etkilemez.":
+        "Term difficulty grows with the number of courses and their ECTS: ECTS measures the work a course needs. Each course's ECTS is weighted by its difficulty from past grade distributions and summed (very easy 0.5 … medium 1.0 … very hard 1.5); 60 weighted ECTS counts as 10/10, and a medium load of 30 ECTS is about 5/10. A course with unknown ECTS counts as 1.75 times its credits, and a course without difficulty data counts as medium. The course average is ECTS-weighted. It is an estimate from past grade distributions, isn't part of the suggestion score and doesn't affect placement.",
+    "Bu dersler ızgarada gösterilmez ve çakışma denetimine dahil edilmez":
+        "These courses aren't shown on the grid and aren't part of the clash check",
+    "Bu yarıyılın ders saatleri henüz bilinmemektedir": "This semester's class times aren't known yet",
+    "Kaydedilen program": "Saved timetable",
+    "Alternatif program": "Alternative timetable",
+    "Programdaki şube": "Section in timetable",
+    "Dolu şube": "Full section",
+    "Boş saat": "Free hour",
+    "Boş gün": "Free day",
+    "Dolu günler": "Busy days",
+    "Cuma: boş": "Friday: free",
+    "Önceki dönemlerden kalan": "Left from earlier semesters",
+    "Bulunulan yarıyıl": "Current semester",
+    "Yarıyıl bilgisi": "Semester info",
+    "Program seçimi": "Program choice",
+    "Programın resmi": "Timetable image",
+    "Program resmi": "Timetable image",
+    "Resim olarak kaydet": "Save as image",
+    "PNG indir": "Download PNG",
+    "Yazdır": "Print",
+    "Biçim": "Format",
+    "Renklendirme": "Coloring",
+    "Resimde yalnızca dersler, şubeler, saatler ve derslikler bulunur; notlarınız ve transkriptiniz":
+        "The image only contains courses, sections, times and rooms; your grades and transcript",
+    "içerir. Notlarınız, transkriptiniz ve bölüm bilginiz": "are included. Your grades, transcript and department",
+    "bağlantıya eklenmez": "are not added to the link",
+    "; bağlantıyı açan kişi yalnızca haftalık programı görür.": "; whoever opens the link only sees the weekly timetable.",
+    "Program bağlantısı": "Timetable link",
+    "Arkadaşla karşılaştır": "Compare with a friend",
+    "Arkadaşın bağlantısı veya CRN'leri": "Friend's link or CRNs",
+    "Arkadaşınızın paylaştığı bağlantıyı ya da CRN'lerini yapıştırınız: ortak dersler, aynı şubeler ve ikinizin de boş olduğu saatler gösterilir. Programınız değişmez.":
+        "Paste the link or CRNs your friend shared: shared courses, same sections and the hours you're both free are shown. Your timetable doesn't change.",
+    "…#crn=12486,13524 ya da 12486 13524": "…#crn=12486,13524 or 12486 13524",
+    "CRN'den program yükle": "Load timetable from CRNs",
+    "CRN'ler (boşluk, virgül veya satır ile ayrılmış)": "CRNs (separated by spaces, commas or lines)",
+    "Remove from timetable": "Remove from timetable",
+    "ders) adıyla saklanır; ana kaydedilen program değişmez. Kayıt gününde bir şube dolduğunda alternatife tek dokunuşla geçilebilir ve CRN'leri “Kayıt günü” penceresinde de listelenir. En çok":
+        "courses) is saved under that name; the main saved timetable doesn't change. On registration day, if a section fills up you can switch to the alternative in one tap, and its CRNs are also listed in the “Registration day” window. At most",
+    "alternatif kaydedilebilir.": "alternatives can be saved.",
+    "Izgaradaki program (": "The timetable on the grid (",
+    "Bu dönemin programı": "This term's timetable",
+    "Ders programında şu anda": "The timetable currently has",
+    "İzleme listesi şu anda": "The watch list currently has",
+    "taramaktadır. Her turda değişiklik olacağından bildirimler ayırt edilemez hâle gelebilir. Bu ders eklendiğinde nöbet":
+        "Every round would show a change, so notifications could become hard to tell apart. When this course is added the watch",
+    "; bu nedenle nöbet": "; so the watch",
+    "izler.": "tracks.",
+    "Kademe 0 · tamamlandı": "Tier 0 · completed",
+    "Mevzuat kısıtı": "Regulation constraint",
+    "Double major minimum": "Double major minimum",
+    "Aday dersleri sırala": "Sort candidate courses",
+    "Sıralama": "Sorting",
+    "Ders ara ve programa ekle": "Search and add a course",
+    "Ders arama — kod, ad veya öğretim üyesi (örn. MAT 103E, olasılık)": "Course search — code, name or instructor (e.g. MAT 103E, probability)",
+    "örn. MAT 271, olasılık, thermodynamics": "e.g. MAT 271, probability, thermodynamics",
+    "Kod veya ad": "Code or name",
+    "Bölüm arama — “bilgisayar”, “BLG”, “makina”…": "Department search — “computer”, “BLG”, “mechanical”…",
+    "Öğretim üyesi": "Instructor",
+    "Bu saate çakışmadan yerleştirilebilecek ders bulunmamaktadır.": "No course fits this hour without a clash.",
+    "gerekmektedir; her birinin altında çıkarılacak ders belirtilmiştir.": "is needed; the course to remove is shown under each.",
+    "Ders hakkında": "About the course",
+    "Önşart zinciri": "Prerequisite chain",
+    "Not dağılımı —": "Grade distribution —",
+    "Bu koşula bağlı dersler:": "Courses with this condition:",
+    "Katalogda önşart metni bulunmamaktadır; bu, dersin önşartı olmadığı anlamına gelmez. OBS'den doğrulayınız.":
+        "The catalog has no prerequisite text; that doesn't mean the course has none. Check on OBS.",
+    "Bunu seç": "Choose this",
+    "1. önerinin bu tercihlerle nasıl değişeceğini gösterir; hiçbir şey kaydedilmez.":
+        "Shows how suggestion 1 would change with these preferences; nothing is saved.",
+    "amacıyla kullanılır: araç önce uygulanabilir programları belirler, ardından tercihlerinize en uygun olanı öne alır. Tercihlere uymayan tek bir uygulanabilir program varsa bu program yine de gösterilir.":
+        ": the tool first finds the feasible timetables, then puts the one that best fits your preferences first. If the only feasible timetable doesn't fit your preferences, it is still shown.",
+    "Tercihler": "Preferences",
+    "Gelişmiş": "Advanced",
+    "Boş kalmasını istediğim günler": "Days I want free",
+    "Beş günün tamamı seçilemez.": "You can't choose all five days.",
+    "Şu saatten önce ders istemiyorum": "No classes before",
+    "Aynı gün içindeki toplam boşluk": "Total gap within a day",
+    "Ders arası bekleme": "Wait between classes",
+    "Aynı gün kampüs değiştirmek istemiyorum": "No campus changes on the same day",
+    "Kampüs değişimi": "Campus change",
+    "Çevrimiçi şubeyi yeğlerim": "I prefer online sections",
+    "En erken": "Earliest",
+    "En geç": "Latest",
+    "12:30'da ya da sonra başlayan şube yok": "No section starts at 12:30 or later",
+    "12:30'dan önce biten şube yok": "No section ends before 12:30",
+    "Pzt Sal Çar Per": "Mon Tue Wed Thu",
+    "Pzt Sal Çar Per Cum": "Mon Tue Wed Thu Fri",
+    "Ça": "We",
+    "Değişen dersler": "Changed courses",
+    "Son tazelemeden beri": "Since the last refresh",
+    "Ne değişti": "What changed",
+})
+TAM.update({
+    # ---- kredi ve not, GNO, eşikler
+    "Not ortalaması ve eşikler": "GPA and thresholds",
+    "Tahmini GNO, ÇAP'ın kendi ortalaması ve yönetmelikteki eşiklere (kredi yükü, ÇAP'a devam, mezuniyet) göre durumunuz.":
+        "Your estimated GPA, the double major's own average, and where you stand against the regulation thresholds (credit load, double major continuation, graduation).",
+    "Eşikler için gereken ortalama": "Average needed for thresholds",
+    "Hesap tahminidir: GNO transkriptten alınmıştır; tekrar alınan derste eski not yerine yeni not sayılır. Kredi sınırı İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 17'deki GNO bantlarından hesaplanır.":
+        "This is an estimate: GPA is taken from the transcript; for a retaken course the new grade replaces the old one. The credit limit comes from the GPA bands in Article 17 of the ITU Undergraduate Regulation.",
+    "Bu değerler gereken notun hesabıdır. GNO transkriptten alınmıştır (": "These values show the grade you need. GPA is from the transcript (",
+    ", tahmini). Tekrar alınan derste eski not yerine yeni not sayılmıştır (İTÜ'de son not geçerlidir); derslerin harf notlu olduğu varsayılmıştır. “Kalan tüm dersler” satırı, planlardaki henüz tamamlanmamış":
+        ", estimated). For a retaken course the new grade replaces the old (at ITU the last grade counts); courses are assumed to be letter-graded. The “All remaining courses” row shows the average at graduation over the plans' not yet completed",
+    "seçmeli havuz dahil; bu dönemin programı dahil) mezuniyet anındaki ortalamasını gösterir; daha önce başarılamayan":
+        "elective pools included; this term's timetable included); previously failed",
+    "tekrar sayılmıştır. ÇAP'a devam ve başvuru eşikleri ise her dönem ve başvuru anında ayrıca sağlanmalıdır.":
+        "courses count as retakes. The double major continuation and application thresholds must also be met each term and at application.",
+    "Bu dönem: tüm derslerden FF alınsa bile ortalama eşiğin üzerinde kalır.": "This term: even with FF in every course, the average stays above the threshold.",
+    "Bu dönem: her dersten en az": "This term: at least",
+    "Bu dönem, yalnız ÇAP dersleri (": "This term, double major courses only (",
+    "kredi): her dersten en az": "credits): at least",
+    "kredi): ortalama en az": "credits): an average of at least",
+    "(her dersten en az": "(at least",
+    "Mezuniyete kadar kalan tüm derslerde (": "In all remaining courses until graduation (",
+    "Nasıl hesaplanır?": "How is it calculated?",
+    "Dönem sonu not senaryosu": "End-of-term grade scenario",
+    "programdaki dersler için beklenen notları seçiniz; sonuç anında hesaplanır, hiçbir kayda yazılmaz":
+        "choose the grades you expect for the timetable's courses; the result updates instantly and nothing is saved",
+    "Sonucu görmek için en az bir ders için beklenen notu seçiniz.": "Choose an expected grade for at least one course to see the result.",
+    "Tüm derslere aynı notu uygula": "Apply the same grade to all courses",
+    "Tümüne uygula:": "Apply to all:",
+    "(GNO ve kredi sınırı gerçek notlardan hesaplanır).": "(GPA and the credit limit are calculated from real grades).",
+    "(başarılı) /": "(passed) /",
+    "(başarısız). Notu bilinmeyen ders": "(failed). A course without a known grade",
+    "Mezuniyet ≥ 2.00 ✓": "Graduation ≥ 2.00 ✓",
+    "ÇAP mezuniyeti — ikinci anadal ortalaması ≥ 2.00 ✓": "Double major graduation — second major average ≥ 2.00 ✓",
+    "ÇAP mezuniyeti — üniversite GNO ≥ 2.50 ✓": "Double major graduation — university GPA ≥ 2.50 ✓",
+    "ÇAP'a devam ≥ 2.50 ✓ ¹": "Double major continuation ≥ 2.50 ✓ ¹",
+    "— ÇAP mezuniyeti — ikinci anadal ortalaması": "— double major graduation — second major average",
+    "— ÇAP'a devam · ÇAP mezuniyeti — üniversite GNO": "— double major continuation · double major graduation — university GPA",
+    "— dönem sınırının 40 krediye çıkması": "— raising the term limit to 40 credits",
+    "— Mezuniyet": "— Graduation",
+    "Ağırlıklı genel not ortalamasını en az 2.00 düzeyine çıkarmış olmak. · İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 31/1":
+        "Weighted GPA of at least 2.00. · ITU Undergraduate Regulation, Article 31/1",
+    "Üniversite GNO'su bir kez 2.50 altına düşebilir; ikinci kez düşerse kayıt silinir. · ÇAP/Yandal Yönergesi Madde 19/k":
+        "University GPA may drop below 2.50 once; the second time, enrollment is cancelled. · Double Major/Minor Directive, Article 19/k",
+    "İkinci anadal diploması için üniversite genel not ortalaması en az 2.50. · ÇAP/Yandal Yönergesi Madde 18":
+        "A university GPA of at least 2.50 for the second major diploma. · Double Major/Minor Directive, Article 18",
+    "İkinci anadal programının kendi not ortalaması en az 2.00. · ÇAP/Yandal Yönergesi Madde 18":
+        "The second major program's own average of at least 2.00. · Double Major/Minor Directive, Article 18",
+    "— Bitirme çalışmasına başlamak için en az 95 kredi tamamlanmış olmalı.": "— At least 95 credits must be completed to start the graduation project.",
+    "2547 sayılı Kanun Madde 44/c (lisans: 7 yıl) — kullanıcı teyidi 24.09.2026 · Çoğu durumda geçerli; hazırlık sınıfı ve kayıt dondurma sayılmayabilir, süre dolunca ek sınav hakkı tanınabiliyor — kesin durum için İTÜ ÖİDB.":
+        "Law No. 2547, Article 44/c (undergraduate: 7 years) — confirmed by the user 24.09.2026 · Holds in most cases; the prep year and frozen terms may not count, and extra exam rights may be granted when time runs out — ask ITU Student Affairs for your exact case.",
+    "Bu kural, dönem kredi bandından (MADDE 17) ayrıdır; ÇAP öğrencisi kredi bandından muaftır, bu tabandan muaf değildir.":
+        "This rule is separate from the term credit band (Article 17); a double major student is exempt from the credit band but not from this minimum.",
+    "ÇAP/Yandal Yönergesi — ikinci anadal asgari yarıyıl kredisi": "Double Major/Minor Directive — second major minimum credits per semester",
+    "İkinci anadaldan yarıyıl tabanı.": "Semester minimum from the second major.",
+    "yarıyılda başlandığından her dönem ikinci anadaldan en az": "semester, so each term at least",
+    "kredilik dersi ikinci anadaldan almak zorunda. “Bilmiyorum” seçilirse araç hiçbir taban iddia etmez.":
+        "credits must come from the second major. If “I don't know” is chosen, the tool claims no minimum.",
+    "yarıyıldır. Yönerge, yarıyıl tabanını bu bilgiye bağlar: 3'te başlayan her dönem en az":
+        ". The directive ties the semester minimum to this: starting in semester 3 means at least",
+    ", 5'te başlayan en az": "each term, starting in semester 5 at least",
+    "kredilik ders alınması gerekmektedir.": "credits must be taken.",
+    "başlanan": "started",
+    "Credit limit": "Credit limit",
+    "Bu dönem alınması bitişi değiştirecek ders": "Courses that change your finish if taken this term",
+
+    # ---- ilerleme
+    "Plan dönemleri": "Plan semesters",
+    "Plan dönemleri · çubuk, dönemdeki yuvaların tamamlanan kısmını gösterir": "Plan semesters · the bar shows how many of the semester's slots are done",
+    "Başarılan dersler": "Passed courses",
+    "Kalan zorunlu dersler (": "Remaining required courses (",
+    "Seçmeli yuva · 5. dönem": "Elective slot · semester 5",
+    "Meslek Seçmeli (MT)": "Professional elective (MT)",
+    "Plan dışından önşart (anadalda alınmış olabilir)": "Prerequisite from outside the plan (may have been taken in the major)",
+    "Önceki yarıyılların zorunlu derslerini işaretle": "Tick required courses of earlier semesters",
+    "Engellerin çoğu önşarttan değil,": "Most blockers come not from prerequisites but",
+    "ders arzından": "from course offering",
+    "kaynaklanmaktadır: ders açılmamakta veya şubeler başka programlara ayrılmaktadır. Bu konuda bölüm veya danışman ile görüşülmesi önerilir.":
+        ": the course isn't offered or its sections are reserved for other programs. Talking to the department or your advisor is recommended.",
+    "şube bulunmaktadır. Dönem başlarında ilanlar kademeli olarak yayımlanır; \"açılmamış\" görünen dersler sonradan açılabilir.":
+        "sections. Listings are published gradually at the start of a term; courses shown as \"not offered\" may open later.",
+    "Darboğaz": "Bottleneck",
+
+    # ---- kademeler
+    "Çizgiler önşart bağlarını": "Lines show prerequisite links",
+    "gösterir. Bir dersin üzerine gelindiğinde yalnızca o dersin zinciri görüntülenir; tıklandığında sabitlenir, ikinci tıklamada serbest bırakılır.":
+        ". Hovering a course shows only its chain; a click pins it and a second click releases it.",
+    "Her kademe en az bir dönem sürer; dersin açıldığı yarıyıl bu tarihi geciktirebilir":
+        "Each tier takes at least one term; the semester a course is offered may delay this date",
+    "Her kademe en az bir dönem sürer; kademe sayısı ikinci programın tamamlanabileceği en kısa süreyi gösterir.":
+        "Each tier takes at least one term; the number of tiers is the shortest time the second program can be finished in.",
+    "En uzun önşart zinciri:": "Longest prerequisite chain:",
+    "— bu zincir en az": "— this chain takes at least",
+    "sürer.": ".",
+    "kritik yolda — ÇAP süresini bu zincir belirler": "on the critical path — this chain sets the double major's length",
+
+    # ---- yol haritası
+    "Kalan dersler; önşart sırası, dönemlik kredi sınırı ve dersin açıldığı yarıyıl dikkate alınarak dönemlere yerleştirilmiştir. Hesaplamanın dayandığı varsayımlar aşağıda listelenmiştir.":
+        "Remaining courses are placed into terms by prerequisite order, the term credit limit and the semester each course is offered. The assumptions behind it are listed below.",
+    "Her dersin ilk denemede geçileceği ve her dönem en çok": "It assumes every course is passed on the first try and at most",
+    "kredi alınacağı varsayılmıştır; kontenjan ve yaz okulu hesaba katılmamıştır.": "credits are taken each term; quota and summer school are not considered.",
+    "Tahmini bitiş": "Estimated finish",
+    "Bitişi değiştirebilecek durumlar": "What could change the finish",
+    "Kalma riski": "Risk of failing",
+    "— bu dönemin programındaki bir dersten kalınması durumunda mezuniyet ne kadar gecikir?":
+        "— how much is graduation delayed if you fail a course in this term's timetable?",
+    "dersten kalınması bitişi değiştirmemektedir.": "courses wouldn't change the finish if failed.",
+    "Yaz okulu seçeneği": "Summer school option",
+    "Dersin geçen yaz açılmış olması bu yaz da açılacağı anlamına gelmez; yaz okulunun ücreti, kontenjanı ve kredi sınırı bu hesaba dahil değildir.":
+        "A course offered last summer isn't guaranteed to be offered this summer; summer school fees, quota and credit limit aren't part of this calculation.",
+    "Yalnızca bütün şubeleri çakışan dersler (kesin çakışma) hesaplanmıştır; \"Programda dene\" seçeneği şubeleri ve çıkarılacak dersi gösterir.":
+        "Only courses whose every section clashes (a certain clash) are counted; \"Try in timetable\" shows the sections and the course to remove.",
+    "ile aynı saattedir": "at the same time",
+    "olası haftalık program": "possible weekly timetable",
+    "saatler bilinmiyor; yalnız haftalık saat denetlendi": "times unknown; only weekly hours were checked",
+    "bu dönemin şube saatleriyle çakışmasız program kurulabiliyor": "a clash-free timetable can be built with this term's section times",
+    "sa/hafta ders ·": "h/week of class ·",
+    "mevsimi bilinmiyor": "season unknown",
+    "mevsimi geçmiş dönemlerden": "season from past terms",
+    "Hiçbir planda ve geçmiş dağılımda bulunamadı; her dönem açıldığı varsayıldı":
+        "Not found in any plan or past distribution; assumed to be offered every term",
+    "Planlarda bulunmamaktadır; geçmiş not dağılımında sınıf açılan yarıyıl esas alındı":
+        "Not in the plans; the semester a class opened in past grade distributions was used",
+    "“geçmişte”: dersin OBS not dağılımında göründüğü dönemler (parantezde not alan öğrenci sayısı). Doğruluğu belirsizdir; dersin ileride aynı dönemlerde açılacağı kesin değildir.":
+        "“in the past”: terms the course appears in OBS grade distributions (number of graded students in brackets). Accuracy is uncertain; the course isn't certain to be offered in the same terms later.",
+    "⚠ 4 dersin açıldığı yarıyıl hiçbir planda ve geçmiş not dağılımında bulunamamıştır; bu derslerin her dönem açılacağı varsayılmıştır.":
+        "⚠ The offering semester of 4 courses wasn't found in any plan or past grade distribution; they are assumed to be offered every term.",
+    "Yol haritası önceliği": "Roadmap priority",
+    "Tahmini zorluğu 10 üzerinden 6 ve üstü olan dersler; fazlası sonraki uygun döneme bırakılır":
+        "Courses with estimated difficulty 6/10 or more; extras are moved to the next suitable term",
+    "Seçilen yaz okullarına en çok 9 kredi yerleştirilir; geçmişte yazın açıldığı bilinen dersler önceliklidir":
+        "At most 9 credits are placed in chosen summer terms; courses known to have been offered in summer come first",
+    "Vurgulu şeritler, taban programdan farklı derslerdir": "Highlighted rows are courses that differ from the baseline timetable",
+    "Öneri 1 programına göre": "Compared with suggestion 1",
+    "Öneri 1 = Izgaradaki": "Suggestion 1 = On the grid",
+    "Izgaradaki": "On the grid",
+    "Öneriler, ızgaradaki program, kaydedilen program ve alternatifler aynı ölçüyle karşılaştırılır.":
+        "Suggestions, the timetable on the grid, the saved timetable and alternatives are compared on the same scale.",
+    "Karşılaştırma": "Comparison",
+    "Gelecek": "Upcoming",
+    ", ÇAP aynı biter": ", double major finishes the same",
+    "— ÇAP bitişi": "— double major finish",
+    "— ÇAP tarafından": "— by the double major",
+    "— onun yerine alınırsa anadal": "— if taken instead, the major",
+    "döneminde alınırsa anadal": "term, the major",
+    ", ancak hiçbir plan şartını": ", but it doesn't satisfy any plan requirement",
+    ", ikinci anadala": ", for the second major",
+    "öğrenci);": "students);",
+    "öğrenci.": "students.",
+    "kişi, geçen": "people, passed",
+    "· geçmişte kalma oranı": "· past fail rate",
+    "· bu takas ÇAP yarıyıl kredi tabanının altına düşürmektedir": "· this swap drops below the double major semester credit minimum",
+    "· yüksek puan, dersin": "· a high score means",
+    "bu dönem alınmamasının maliyetinin yüksek": "the cost of not taking it this term is high",
+    "olduğunu gösterir; dersin niteliğine ilişkin bir değerlendirme değildir": "; it isn't a judgment of the course's quality",
+    "Yüksek puan, dersin bu dönem alınmamasının maliyetinin yüksek olduğunu gösterir":
+        "A high score means the cost of not taking the course this term is high",
+    "Puan; kritik yol, dersin önşartı olduğu ders sayısı, zorunluluk, kontenjan ve kademe dikkate alınarak hesaplanır. Bir satıra tıklanarak ders programa eklenebilir.":
+        "The score considers the critical path, how many courses it is a prerequisite for, whether it's required, quota and tier. Click a row to add the course to the timetable.",
+    "Boş kontenjanlı ve programına çakışmasız sığan seçmeli dersleri geçmiş not ortalamasına göre sıralar":
+        "Sorts electives with open quota that fit your timetable without a clash by past grade average",
+    "Tahmindir; bu bilgi öneri puanına": "It's an estimate; it is",
+    "Genel puan = geçme zorluğu × 0.7 + yüksek not alma zorluğu × 0.3, artı iş yükü düzeltmesi 0.1 × (AKTS − 5), en çok ±1: AKTS dersin gerektirdiği emeğin ölçüsüdür. Ölçek: geçme oranı %100 → 0, %85 → 5, %70 ve altı → 10; ortalama 4.00 → 0, 2.50 → 5, 1.00 ve altı → 10.":
+        "Overall score = passing difficulty × 0.7 + high-grade difficulty × 0.3, plus a workload adjustment of 0.1 × (ECTS − 5), at most ±1: ECTS measures the work a course needs. Scale: pass rate 100% → 0, 85% → 5, 70% or less → 10; average 4.00 → 0, 2.50 → 5, 1.00 or less → 10.",
+    "(vizeden kalan öğrenci finale giremediği için VF görünür). Kademe: 0–2 çok kolay · 2–4 kolay · 4–6 orta · 6–8.5 zor · 8.5–10 çok zor. Tahmindir: notlar dersin zorluğunun yanında öğretim üyesinin not verme eğilimini ve dersi alan öğrencilerin yapısını da yansıtır. Tekrar/bütünleme niteliğindeki küçük sınıflar hesaba katılmaz. Bu bilgi öneri puanına":
+        "(VF appears when a student failed the midterm and couldn't take the final). Scale: 0–2 very easy · 2–4 easy · 4–6 medium · 6–8.5 hard · 8.5–10 very hard. It's an estimate: grades reflect the instructor's grading habits and who takes the course, not only difficulty. Small retake/make-up classes are left out. This is",
+    "(önerilere dahil edilmemiştir).": "(not part of the suggestions).",
+    "Geçme zorluğu": "Passing difficulty",
+    "Yüksek not alma zorluğu": "High-grade difficulty",
+    "Tahmini zorluk": "Estimated difficulty",
+    "İş yükü:": "Workload:",
+    "AKTS (tipik ders 5) → genel puanı değiştirmez": "ECTS (typical course 5) → doesn't change the overall score",
+    "(geçme ve yüksek not alma zorluğu, 10 üzerinden) ve bir dersin hangi dersleri açtığı.":
+        "(passing and high-grade difficulty, out of 10) and which courses a course unlocks.",
+    "“Dönemlik + alttan” öneri kipi bu bilgiyi kullanır. Dönemlik: bu yarıyılın plan dersleri; alttan: önceki yarıyıllardan kalan dersler.":
+        "The “This semester + earlier” mode uses this. This semester: the plan's courses for this semester; earlier: courses left from earlier semesters.",
+    "(beyan). Otomatik seçimde yarıyıl, başarılan slotların en ileri döneminden çıkarılır; kayıt donduran veya yaz okuluna devam eden öğrencilerde sonuç farklı olabilir.":
+        "(declared). In automatic mode the semester is inferred from the furthest passed slot; it may differ for students who froze enrollment or attended summer school.",
+    "Çift anadal veya yandal programına kayıtlı değilseniz “Yok” seçeneğini bırakınız": "Leave “None” if you aren't enrolled in a double major or minor",
+    "Bir tek anadal yeter.": "A major alone is enough.",
+    "İsteğe bağlı.": "Optional.",
+    "plan HTAE öğrencileri için ilan edilmiştir; plan seçilmezse en güncel olanı kullanılır.":
+        "plan was published for HTAE students; if no plan is chosen, the newest one is used.",
+    "bölüm var. Bölümünüz listede yoksa o bölümün ders planı henüz alınmamıştır.":
+        "departments. If yours isn't listed, its course plan hasn't been fetched yet.",
+    "config/kurallar.toml": "config/kurallar.toml",
+    "dosyasında tanımlanır; mevzuat değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.":
+        "; when the regulation changes, only this file needs updating.",
+
+    # ---- başvuru
+    "Başvuru koşulları": "Application conditions",
+    "Listede": "The list has",
+    "Aşağıdaki": "The following",
+    "ders tüm programlarda ortaktır; aşağıda yalnızca": "courses are common to all programs; below, only",
+    "gösterilmektedir.": "are shown.",
+    "bir şart sağlanmamaktadır · 1 program açık": "one condition isn't met · 1 program open",
+    "denetlenebilen şartlar sağlanmaktadır · 1 şart bu araçla denetlenemez · OBS'de plan yayımlanmamıştır":
+        "checkable conditions are met · 1 condition can't be checked by this tool · no plan published on OBS",
+
+    # ---- danışman özeti, dilekçe
+    "Dilekçe gerektirenler": "Needs a petition",
+    ". Kesin değer için OBS'ye başvurunuz.": ". Check OBS for the exact value.",
+    ": transkriptten hesaplanmıştır;": ": calculated from the transcript;",
+    "transkript yapıştır": "paste transcript",
+    "Dersleri notlarıyla birlikte girmek için:": "To enter courses with their grades:",
+    "ders girilmiş": "courses entered",
+    "dersin (": "courses (",
+    "dersten biri için programda": "of the courses need",
+    "kredi eksik; bu dönemde alınabilecek yeterli ÇAP dersi bulunmamaktadır": "credits short; not enough double major courses can be taken this term",
+    "no open section fits; consider watching the quota": "no open section fits; consider watching the quota",
+    "Tap for details": "Tap for details",
+})
+TAM.update({
+    "tahmini bitiş": "estimated finish",
+    "tamamlandı": "completed",
+    "geride kalan yuva var": "slots left behind",
+    "bulunduğunuz dönem": "your current semester",
+    "yalnızca ilgili dersler": "relevant courses only",
+    "yer açılması gerekir": "room must be made",
+    "yarıyıl": "semester",
+    ". yarıyıl": "th semester",
+    ". yarıyıl ·": "th semester ·",
+    "kritik yolda": "on the critical path",
+    "ÇAP süresini bu zincir belirler": "this chain sets the double major's length",
+    "kademe 0: hemen alınabilir. Planların önşart zincirleri": "tier 0: can be taken now. The plans' prerequisite chains",
+    "· alt sınır uygulanmaz (ÇAP öğrencisi)": "· no lower limit (double major student)",
+    "alt sınır uygulanmaz (ÇAP öğrencisi)": "no lower limit (double major student)",
+    "zor ders yok": "no hard courses",
+    "Pre-registration check": "Pre-registration check",
+    "AKTS bilinmediğinden iş yükü hesaba katılmadı.": "ECTS unknown, so workload wasn't considered.",
+})
+
+# Önce gelsinler: genel `^(\d+) (\S+)$` gibi kalıplar sözcüğü çevirmeden yakalıyor.
+KALIPLAR[:0] = [
+    (r"^(\d+)\. dönem$", "Semester $1"),
+    (r"^(\d+)/(\d+) yuva tamamlandı$", "$1/$2 slots done"),
+    (r"^(\d+)\. dönemin \(bulunduğunuz dönem\) yuvaları$", "Semester $1 slots (your current semester)"),
+    (r"^1 dönem$", "1 term"),
+    (r"^(\d+) dönem$", "$1 terms"),
+    (r"^(\d+) dönem erken$", "$1 terms early"),
+    (r"^(\d+) dönem geç$", "$1 terms late"),
+    (r"^1 şube$", "1 section"),
+    (r"^(\d+) şube$", "$1 sections"),
+    (r"^1 seçenek$", "1 option"),
+    (r"^(\d+) seçenek$", "$1 options"),
+    (r"^1 dersin önşartı$", "prerequisite for 1 course"),
+    (r"^(\d+) dersin önşartı$", "prerequisite for $1 courses"),
+    (r"^(\d+) ders,$", "$1 courses,"),
+    (r"^(\d+) ders işaretli$", "$1 courses ticked"),
+    (r"^(\d+(?:[.,]\d+)?) kredi$", "$1 credits"),
+    (r"^(\d+(?:[.,]\d+)?) kredi ·$", "$1 credits ·"),
+    (r"^/ (\d+) kredi$", "/ $1 credits"),
+    (r"^/ (\d+) kredi ·$", "/ $1 credits ·"),
+    (r"^(\d+) AKTS$", "$1 ECTS"),
+    (r"^(\d+) kredi / (\d+) AKTS$", "$1 credits / $2 ECTS"),
+    (r"^puan (\d+(?:\.\d+)?)$", "score $1"),
+    (r"^çıkarılır: (\S+ \S+) \(aynı havuz\)$", "removes: $1 (same pool)"),
+    (r"^çıkarılır: (\S+ \S+)$", "removes: $1"),
+    (r"^Kademe (\d+)$", "Tier $1"),
+    (r"^([A-Z]{2}): (\d+) kişi$", "$1: $2 people"),
+    (r"^(\S+ \d\S*) için beklenen not$", "Expected grade for $1"),
+    (r"^(\S+ \d\S*) yerine dene$", "Try instead of $1"),
+    (r"^(\S+ \d\S*) dersinin dönemi$", "Term for $1"),
+    (r"^(Pzt|Sal|Çar|Per|Cum|Cmt|Paz) (\d\d:\d\d–\d\d:\d\d)$", "$1 $2"),
+    (r"^(\S+ \d\S*) (Pzt|Sal|Çar|Per|Cum|Cmt|Paz) (\d\d:\d\d–\d\d:\d\d)$", "$1 $2 $3"),
+    (r"^(Pzt|Sal|Çar|Per|Cum|Cmt|Paz) günü$", "on $1"),
+    (r"^(Pazartesi|Salı|Çarşamba|Perşembe|Cuma): 1 ders$", "$1: 1 class"),
+    (r"^(Pazartesi|Salı|Çarşamba|Perşembe|Cuma): (\d+) ders$", "$1: $2 classes"),
+    (r"^(Pazartesi|Salı|Çarşamba|Perşembe|Cuma): 1 ders, bugün$", "$1: 1 class, today"),
+    (r"^(Pazartesi|Salı|Çarşamba|Perşembe|Cuma): (\d+) ders, bugün$", "$1: $2 classes, today"),
+    (r"^(Pazartesi|Salı|Çarşamba|Perşembe|Cuma): boş$", "$1: free"),
+    (r"^: (.+) \((\d+)\. yarıyıl\)$", ": $1 (semester $2)"),
+    (r"^: (.+) \((\d+)\. yarıyıl\) — plandakinden (\d+) dönem geç$", ": $1 (semester $2) — $3 terms later than the plan"),
+    (r"^biter \((.+)\)$", "finishes ($1)"),
+    (r"^plandaki bitişten (\d+) dönem geç \((.+)\)$", "$1 terms later than the plan's finish ($2)"),
+    (r"^en erken (.+)$", "earliest $1"),
+    (r"^geçmişte: (.+)$", "in the past: $1"),
+    (r"^— (.+?)'(?:da|de|ta|te) açıldı \($", "— offered in $1 ("),
+    (r"^Hesaplama varsayımları \((\d+)\)$", "Calculation assumptions ($1)"),
+    (r"^AKTS · açılıştaki öneri (\d+) \((\d+) ders\)$", "ECTS · suggestion $1 on opening ($2 courses)"),
+    (r"^/ 10 \((çok kolay|kolay|orta|zor|çok zor); (\d+) ders, (\d+) AKTS; geçmiş not dağılımından\) · ders ortalaması$",
+     "/ 10 ($1; $2 courses, $3 ECTS; from past grade distributions) · course average"),
+    (r"^(\d\d\.\d\d\.\d{4} \d\d:\d\d) itibarıyla; güncel doluluk bilgisi OBS'dedir$", "as of $1; current numbers are on OBS"),
+    (r"^(\d+) ders plan içinden bir önşarta bağlıdır$", "$1 courses depend on a prerequisite within the plan"),
+    (r"^(\d+) önşart plan dışındandır \(anadalda alınmış olabilir\)$",
+     "$1 prerequisites are outside the plan (may have been taken in the major)"),
+    (r"^GNO (\d\.\d\d) → en fazla (\d+) kredi \((\d+) kredi dahil\)$", "GPA $1 → at most $2 credits ($3 included)"),
+    (r"^(\d+) krediye çıkmak için GNO ≥ (\d\.\d\d) gerekmektedir$", "raising it to $1 credits needs GPA ≥ $2"),
+    (r"^(\d+) ders için veri yok$", "no data for $1 courses"),
+    (r"^ÇAP (\S+)$", "Double major $1"),
+    (r"^hazırlandı (.+)$", "prepared $1"),
+    (r"^eksik: (.+)$", "missing: $1"),
+    (r"^↳ açtıkları: (.+)$", "↳ unlocks: $1"),
+    (r"^(\d+) dk$", "$1 min"),
+    (r"^\+(\d+) dış önşart$", "+$1 outside prerequisites"),
+    (r"^Olağan dönemler: (.+);$", "Regular terms: $1;"),
+    (r"^Seçmeli yuva · (\d+)\. dönem$", "Elective slot · semester $1"),
+]
+
+# Tahmini zorluk ipucu (ui.py → zorlukIpucu): iş yükü cümlesi ve "az veri"
+# eki değişkenli; her birleşim ayrı kalıp (yerine metni koşul taşıyamıyor).
+_Z_BAS = (r"^Tahmini zorluk: 10 üzerinden ([\d.]+) \((çok kolay|kolay|orta|zor|çok zor)\)\. "
+          r"Geçme zorluğu ([\d.]+)/10 \(geçme oranı %([\d.]+), VF dahil\); "
+          r"yüksek not alma zorluğu ([\d.]+)/10 \(ortalama ([\d.]+)\)\. ")
+_Z_EN = ("Estimated difficulty: $1 out of 10 ($2). Passing difficulty $3/10 (pass rate $4%, "
+         "VF included); high-grade difficulty $5/10 (average $6). ")
+for _is, _is_en in [
+        (r"İş yükü (\d+) AKTS \(tipik ders 5\): genel puanı değiştirmez\. ",
+         "Workload $7 ECTS (typical course 5): doesn't change the overall score. "),
+        (r"İş yükü (\d+) AKTS \(tipik ders 5\): ([+−±][\d.]+)\. ",
+         "Workload $7 ECTS (typical course 5): $8. "),
+        (r"AKTS bilinmediğinden iş yükü hesaba katılmadı\. ()",
+         "ECTS unknown, so workload wasn't considered. "),
+        (r"()", "")]:
+    _k = 8 if "([+−±]" in _is else 7
+    for _az, _az_en in [("", ""), (r" Az veriye dayanmaktadır\.", " Based on little data.")]:
+        KALIPLAR.insert(0, (
+            _Z_BAS + _is + rf"Olağan dönemler: (.+); (\d+) öğrenci\.{_az}$",
+            _Z_EN + _is_en + f"Regular terms: ${_k + 1}; ${_k + 2} students.{_az_en}"))
+        KALIPLAR.insert(0, (
+            _Z_BAS + _is + rf"Olağan dönemler; (\d+) öğrenci\.{_az}$",
+            _Z_EN + _is_en + f"${_k + 1} students.{_az_en}"))
+
+
+TAM.update({
+    "çok kolay": "very easy", "kolay": "easy", "orta": "medium", "zor": "hard", "çok zor": "very hard",
+    "; araç bu durumda yalnızca anadal için çalışır.": "; in that case the tool works for the major only.",
+    "Danışman görüşmesi": "Advisor meeting",
+    "alınması yeterlidir.": "is enough.",
+    "sayfasında da incelenebilir.": "page can also be checked.",
+    "çıkıyor": "comes out",
+})
+KALIPLAR[:0] = [
+    (r"^\(CRN (\d+)\) şubemin kontenjanı doludur ve programımla çakışmayan boş şube bulunmamaktadır; kontenjan açılması için dilekçe verilebilir\.$",
+     "(CRN $1) my section is full and there's no open section that fits my timetable; a petition can be filed to open quota."),
+    (r"^GNO ve bitiş bilgileri tahminidir \(transkript ve yol haritası varsayımlarına dayanır\)\. "
+     r"Kesin bilgi için OBS esas alınmalıdır\. ⚠️ Bu sayfa GNO bilgisini içerir; yalnızca danışmanınızla "
+     r"paylaşınız\. __AD_TAM__ ile hazırlanmıştır; şube/kontenjan verisi bugün tazelendi \((.+)\)\.$",
+     "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
+     "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
+     "__AD_TAM__; section/quota data refreshed today ($1)."),
+    (r"^Taban: programdaki (\d+) dersin geçildiği varsayımı — anadal (.+?), ÇAP (.+?)\. Kalınan ders "
+     r"sonraki uygun döneme yerleştirilmiştir; önşart zinciri, dersin açıldığı yarıyıl ve dönem kredi "
+     r"sınırı yol haritasındaki kurallarla hesaplanmıştır\. Kalma oranı OBS not dağılımının olağan "
+     r'dönemlerinden alınmıştır; kişisel bir tahmin değildir\. GNO etkisi için "Kredi ve not" '
+     r"bölümündeki not senaryosu kullanılabilir\.$",
+     "Baseline: assuming the timetable's $1 courses are passed — major $2, double major $3. A failed "
+     "course is placed in the next suitable term; prerequisite chains, offering semesters and the term "
+     "credit limit follow the roadmap's rules. Fail rates come from the regular terms of OBS grade "
+     "distributions; this is not a personal prediction. For the GPA effect use the grade scenario under "
+     "\"Credits and grades\"."),
+    (r"^Taban: programdaki (\d+) dersin geçildiği varsayımı — anadal (.+?)\. (Kalınan ders.+)$",
+     "Baseline: assuming the timetable's $1 courses are passed — major $2. $3"),
+    (r"^gecikir \((.+)\), ancak anadal bitişini aşmadığından iki programın birlikte tamamlanacağı dönem değişmez$",
+     "is delayed ($1), but since it doesn't pass the major's finish, the term both programs finish together doesn't change"),
+    (r"^gecikir \((.+)\)$", "is delayed ($1)"),
+]
+
+# ---- Faz 162: DOM dışı çıktılar (takvim dosyası, program resmi) ve takvim durumu
+TAM.update({
+    "Haftalık ders programı": "Weekly timetable",
+    "CRN'leri kayıttan önce OBS'de doğrulayınız": "Check the CRNs on OBS before registering",
+    "meşgul": "busy",
+    "anadal": "Major",
+    "yandal": "Minor",
+    "Yer bölümce duyurulacak": "Room to be announced by the department",
+    "Kaynak: İTÜ OBS final sınav takvimi. Sınav öncesinde OBS'den doğrulayınız.":
+        "Source: ITU OBS final exam calendar. Check on OBS before the exam.",
+    "Tarihler tahminidir: akademik takvim bu araçta bulunmadığından başlangıç olarak önümüzdeki pazartesi alınmıştır. Lütfen dönem başına göre düzenleyiniz.":
+        "Dates are estimates: this tool has no academic calendar for this term, so next Monday was used as the start. Please adjust to the start of term.",
+    "Dönem sona erdi": "The term has ended",
+})
+SOZCUK.update({
+    "Ara tatil": "Midterm break", "ara tatil": "midterm break",
+    "Bahar tatili": "Spring break", "bahar tatili": "spring break",
+    "Cumhuriyet Bayramı": "Republic Day",
+    "Ulusal Egemenlik ve Çocuk Bayramı": "National Sovereignty and Children's Day",
+})
+KALIPLAR[:0] = [
+    (r"^Saati olmayan: (.+)$", "Without a time: $1"),
+    (r"^Oluşturuldu: (.+) · kontenjan ve saatler değişebilir$", "Created: $1 · quotas and times may change"),
+    (r"^Ek sınav: (.+)$", "Extra exam: $1"),
+    (r"^İTÜ akademik takvimine göre (.+); (.+) hariç\. Telafi dersleri ve değişiklikler için akademik takvim esastır\.$",
+     "According to the ITU academic calendar: $1, except $2. For make-up classes and changes the academic calendar is authoritative."),
+    (r"^Dönem (\d+ \S+?)'(?:de|da|te|ta)(?: başlıyor)$", "Term starts on $1"),
+    (r"^(Ara tatil|Bahar tatili|Cumhuriyet Bayramı|Ulusal Egemenlik ve Çocuk Bayramı) \((.+)\): ders yok$", "$1 ($2): no classes"),
+    (r"^Dersler bitti; finaller (.+)$", "Classes are over; finals $1"),
+    (r"^Final dönemi \((.+)\): haftalık ders yok$", "Finals period ($1): no weekly classes"),
+]
+
+# ---- Faz 162: geçici yükleniyor/kaydediliyor metinleri. Yavaş makinede
+# (CI) ölçüm bunları ekranda yakalayabiliyor; o anda da İngilizce olmalı.
+TAM.update({
+    "hesaplanıyor…": "calculating…",
+    "hesaplanıyor… (her ders için yol haritası yeniden kurulmaktadır)":
+        "calculating… (the roadmap is being rebuilt for each course)",
+    "kaydediliyor…": "saving…",
+    "kaydedildi ✓": "saved ✓",
+    "Siliniyor…": "Deleting…",
+    "Tazeleniyor… (1–2 dk)": "Refreshing… (1–2 min)",
+    "aranıyor…": "searching…",
+    "kaldırılıyor…": "removing…",
+    "uygulanıyor…": "applying…",
+    "yükleniyor…": "loading…",
+    "başka döneme taşı…": "move to another term…",
+})
+KALIPLAR[:0] = [
+    (r"^kaydediliyor… (\d+) sn — plan yeniden hesaplanıyor, lütfen pencereyi kapatmayınız$",
+     "saving… $1 s — the plan is being recalculated, please keep this window open"),
 ]
 
 
