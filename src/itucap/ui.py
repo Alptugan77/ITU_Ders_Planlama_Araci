@@ -479,6 +479,34 @@ def _tekrar_notlari(con: sqlite3.Connection, graded: dict[str, str],
     return out
 
 
+def _yukseltilebilir_notlar(con: sqlite3.Connection, graded: dict[str, str],
+                            names: dict[str, str]) -> list[dict]:
+    """Faz 162 — transkriptteki AA altındaki tüm notlu dersler (GNO simülatörü için).
+
+    Öğrencinin 'geçmişte DD/DC/CC aldığım bir dersi tekrar alıp yükseltirsem GNO
+    ne olur' sorusunu anında yanıtlamak için en düşük not + en yüksek kredi sırayla."""
+    out = []
+    for code, raw_g in graded.items():
+        g = str(raw_g or "").upper()
+        if g in POL.GPA_EXCLUDED or g not in PRQ.GRADE_POINTS:
+            continue
+        p = PRQ.GRADE_POINTS[g]
+        if p >= 4.0 - 1e-9:
+            continue
+        row = con.execute("SELECT credits FROM course WHERE code=?", (code,)).fetchone()
+        kredi = float((row[0] if row else 0) or 0)
+        if kredi > 0:
+            out.append({
+                "course": code,
+                "name": names.get(code, ""),
+                "grade": g,
+                "credits": kredi,
+                "points": round(p * kredi, 4),
+            })
+    out.sort(key=lambda x: (PRQ.GRADE_POINTS[x["grade"]], -x["credits"], x["course"]))
+    return out
+
+
 def _ikinci_gno_tabani(con: sqlite3.Connection, ucon: sqlite3.Connection,
                        student_id: int, seconds: list[dict]) -> list[dict]:
     """Faz 58 — ÇAP'ın KENDİ ortalamasının hedef hesabı için tabanı.
@@ -1061,6 +1089,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "points": gpa.points,
         "retake": _tekrar_notlari(con, S.graded(ucon, student_id),
                                   {c.course for c in [*cands, *term_cands]}),
+        "improvable": _yukseltilebilir_notlar(con, S.graded(ucon, student_id), names),
         "secondGpa": _ikinci_gno_tabani(con, ucon, student_id, seconds),
         # ★ Faz 69 — mezuniyete kadar kalan bütün dersler.
         "remaining": _kalan_gno_tabani(con, ucon, student_id, grades, equivalences,
@@ -4475,8 +4504,10 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
   #grid{width:100%}
   #grid td,#grid th{border-color:var(--kagit-cizgi)}
   .blk{border:1px solid var(--kagit-blok);background:var(--ground) !important;
-    color:var(--kagit-murekkep) !important}
+    color:var(--kagit-murekkep) !important;box-shadow:none !important;
+    print-color-adjust:economy;-webkit-print-color-adjust:economy}
   .blk .mono{color:var(--kagit-murekkep)}
+  .eforbutce,#kisiselTarihlerBar,.ozetlejant button,#hizliAraBtn{display:none !important}
   /* ★ CRN listesi kâğıtta ASIL İŞ — ızgaranın altına basılıyor.
      Ekranda pencerede duruyor; yazdırırken pencere açık olmayabilir. */
   #printCrn{display:block !important}
@@ -4966,6 +4997,50 @@ h1 .kurum{color:var(--seal)}
 .tierchip[data-st="DONE"]{border-color:var(--ok);color:var(--ok)}
 .tierchip[data-st="READY"]{border-color:var(--seal);color:var(--seal)}
 .tierchip[data-st="BLOCKED"]{color:var(--ink-2)}
+/* ★ FAZ 162 — GNO tekrar simülatörü, haftalık efor bütçesi, vize/teslim takvimi, hızlı arama (Ctrl+K). */
+.nstekrarbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);
+  margin:var(--sp-3) 0;font-size:var(--fs-sm);color:var(--ink-2)}
+.nstekrarbar select{max-width:320px}
+.nsdelta{font-family:var(--font-mono);font-size:var(--fs-xs);margin-left:var(--sp-2);font-weight:600}
+.nsdelta.arti{color:var(--ok)}
+.nsdelta.eksi{color:var(--danger)}
+.nsbantlar{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2)}
+.eforbutce{border-top:var(--line-hair) solid var(--border);padding-top:var(--sp-3);margin-top:var(--sp-2);
+  font-size:var(--fs-xs);color:var(--ink-2)}
+.eforbutce summary{cursor:pointer;display:flex;align-items:baseline;justify-content:space-between;
+  gap:var(--sp-2);list-style:none}
+.eforbutce summary::-webkit-details-marker{display:none}
+.eforbar{display:flex;height:6px;border-radius:var(--r-round);overflow:hidden;
+  background:var(--surface-2);margin:var(--sp-2) 0}
+.eforbar .ef-ders{background:var(--anadal)}
+.eforbar .ef-bireysel{background:var(--seal)}
+.eforbar .ef-mesgul{background:var(--ink-3)}
+.eforlej{display:grid;gap:var(--sp-1);margin-top:var(--sp-2)}
+.eforlej span{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.eforuyari{margin-top:var(--sp-2);color:var(--danger);font-size:var(--fs-xs)}
+.takvimsec{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;margin:var(--sp-3) 0;
+  padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
+  background:var(--surface-2);font-size:var(--fs-xs)}
+.takvimform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--sp-2);
+  margin:var(--sp-3) 0}
+.takvimlist{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
+.takvimsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface);font-size:var(--fs-xs)}
+.kisayol{display:inline-block;padding:0 var(--sp-1);margin-left:var(--sp-1);
+  border:var(--line-hair) solid var(--border-strong);border-radius:var(--r-sm);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--ink-3)}
+@media (max-width:700px){.kisayol{display:none}}
+.paletara{width:100%;margin:var(--sp-2) 0 var(--sp-3)}
+.paletlist{display:grid;gap:var(--sp-1);max-height:360px;overflow:auto}
+.paletgrup{font-size:var(--fs-xs);color:var(--ink-3);text-transform:uppercase;
+  letter-spacing:var(--ls-eyebrow);margin:var(--sp-2) 0 var(--sp-1)}
+.paletoge{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
+  width:100%;padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--ink);text-align:left;
+  font-size:var(--fs-sm);cursor:pointer}
+.paletoge:hover,.paletoge.etkin{border-color:var(--seal);background:var(--seal-soft)}
+.resimonizleme[data-bicim="duvar"] img{max-height:460px;width:auto;margin:0 auto}
 </style>
 </head>
 <body>
@@ -4988,6 +5063,9 @@ h1 .kurum{color:var(--seal)}
       <div class="acilim">__AD_ACILIM__</div>
     </div>
     <div class="basdugme">
+      <!-- Faz 162: hızlı arama komut paleti (Ctrl+K / ⌘K). -->
+      <button class="ghost" id="hizliAraBtn" type="button"
+        aria-label="Hızlı arama (Ctrl+K)">Ara <kbd class="kisayol">⌘K</kbd></button>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
       <button class="ghost" id="kilavuzBtn" type="button">Kılavuz</button>
@@ -7795,28 +7873,52 @@ function notSenaryo(){
   catch(e){ NOT_SENARYO = {}; }
   return NOT_SENARYO;
 }
+let NOT_SENARYO_TEKRAR = null;
+function notSenaryoTekrar(){
+  if(NOT_SENARYO_TEKRAR) return NOT_SENARYO_TEKRAR;
+  try{ NOT_SENARYO_TEKRAR = JSON.parse(localStorage_get("notSenaryoTekrar") || "{}") || {}; }
+  catch(e){ NOT_SENARYO_TEKRAR = {}; }
+  return NOT_SENARYO_TEKRAR;
+}
+function notSenaryoTekrarKaydet(m){
+  NOT_SENARYO_TEKRAR = m;
+  localStorage_set("notSenaryoTekrar", JSON.stringify(m));
+}
 const NS_PUAN = Object.fromEntries(HARF_PUAN);
 const yuvarla2 = (x) => Math.round(x * 100 + 1e-9) / 100;
-function senaryoHesapla(secili, notlar){
+function senaryoHesapla(secili, notlar, ekstraListe){
   const g = DATA.gpa || {};
   const notlu = secili.filter(p => notlar[p.cand.course] in NS_PUAN);
+  const ekstra = (ekstraListe || []).filter(e => e.hedef in NS_PUAN);
   const kr = (l) => l.reduce((a, p) => a + p.cand.credits, 0);
   const pu = (l) => l.reduce((a, p) => a + p.cand.credits * NS_PUAN[notlar[p.cand.course]], 0);
-  const T = kr(notlu);
-  const r = {notlu, eksik: secili.length - notlu.length, T, donem: T ? pu(notlu) / T : null,
+  const ekKredi = ekstra.reduce((a, e) => a + e.credits, 0);
+  const ekYeniPuan = ekstra.reduce((a, e) => a + e.credits * NS_PUAN[e.hedef], 0);
+  const ekEskiKredi = ekstra.reduce((a, e) => a + e.credits, 0);
+  const ekEskiPuan = ekstra.reduce((a, e) => a + e.points, 0);
+  const T = kr(notlu) + ekKredi;
+  const r = {notlu, ekstra, eksik: secili.length - notlu.length, T, toplamT: T,
+             donem: T ? (pu(notlu) + ekYeniPuan) / T : null,
              gno: null, ikinci: null};
   if(g.counted && T){
     const b = gnoTabani(g.credits, g.points, notlu);
-    r.gno = (b.P + pu(notlu)) / (b.C + T);
+    const C = b.C - ekEskiKredi;
+    const P = b.P - ekEskiPuan;
+    r.gno = (C + T) ? (P + pu(notlu) + ekYeniPuan) / (C + T) : null;
   }
   const ik = (g.secondGpa || [])[0];
   if(ik){
     const kod = new Set(ik.codes);
     const l = notlu.filter(p => kod.has(p.cand.course));
+    const ekIk = ekstra.filter(e => kod.has(e.course));
     const b = gnoTabani(ik.credits, ik.points, l);
+    const C = b.C - ekIk.reduce((a, e) => a + e.credits, 0);
+    const P = b.P - ekIk.reduce((a, e) => a + e.points, 0);
+    const Ti = kr(l) + ekIk.reduce((a, e) => a + e.credits, 0);
+    const Pi = pu(l) + ekIk.reduce((a, e) => a + e.credits * NS_PUAN[e.hedef], 0);
     r.ikinciAd = ik.label;
     r.ikinciSimdi = ik.credits ? ik.points / ik.credits : null;
-    r.ikinci = (b.C + kr(l)) ? (b.P + pu(l)) / (b.C + kr(l)) : r.ikinciSimdi;
+    r.ikinci = (C + Ti) ? (P + Pi) / (C + Ti) : r.ikinciSimdi;
   }
   return r;
 }
@@ -7842,7 +7944,14 @@ function renderNotSenaryo(odak){
   const secili = picks().filter(p => (p.cand.credits || 0) > 0);
   if(!g || !secili.length){ kutu.innerHTML = ""; return; }
   const notlar = notSenaryo();
-  const r = senaryoHesapla(secili, notlar);
+  const seciliKod = new Set(secili.map(p => p.cand.course));
+  const yukselt = (g.improvable || []).filter(x => !seciliKod.has(x.course));
+  const yukseltHarita = Object.fromEntries(yukselt.map(x => [x.course, x]));
+  const ekstraMap = notSenaryoTekrar();
+  const ekstraListe = Object.keys(ekstraMap)
+    .filter(k => yukseltHarita[k])
+    .map(k => Object.assign({hedef: ekstraMap[k]}, yukseltHarita[k]));
+  const r = senaryoHesapla(secili, notlar, ekstraListe);
   const secim = (c) => `<select class="nssec" data-ns="${esc(c)}"
       aria-label="${esc(c)} için beklenen not"><option value="">—</option>${
       HARF_PUAN.slice().reverse().map(([h]) =>
@@ -7854,26 +7963,52 @@ function renderNotSenaryo(odak){
         title="Eski not ortalamadan düşülür; son alınan not geçerlidir">tekrar · eski ${
         esc(rt.grade)}</span>` : ""}</td>
       <td class="mono sayi">${p.cand.credits}</td><td>${secim(p.cand.course)}${ortancaIpucu(p.cand)}</td></tr>`;
+  }).join("") + ekstraListe.map(e => {
+    const sec = `<select class="nssec-ek" data-nsek="${esc(e.course)}"
+      aria-label="${esc(e.course)} için hedeflenen tekrar notu">${
+      HARF_PUAN.slice().reverse().map(([h]) =>
+        `<option${e.hedef === h ? " selected" : ""}>${h}</option>`).join("")}</select>`;
+    return `<tr><td class="mono">${esc(e.course)}</td>
+      <td>${esc(e.name || "")} <span class="chip unknown"
+        title="Transkriptten simüle edilen tekrar; eski not yerine yeni not sayılır">tekrar simülasyonu · eski ${
+        esc(e.grade)}</span></td>
+      <td class="mono sayi">${e.credits}</td>
+      <td>${sec} <button type="button" class="ghost mini" data-nstekrar-sil="${esc(e.course)}"
+        aria-label="${esc(e.course)} tekrar simülasyonunu kaldır">×</button></td></tr>`;
   }).join("");
+  const eklenebilir = yukselt.filter(x => !(x.course in ekstraMap));
   const ok = (v, min) => yuvarla2(v) + 1e-9 >= min;
-  const esikler = !r.T ? [] : (g.thresholds || [])
+  const esikler = !r.toplamT ? [] : (g.thresholds || [])
     .filter(t => t.min > 0 && !kayitliBasvuru(t))
     .map(t => {
       const v = t.basis === "ikinci anadal" ? r.ikinci : r.gno;
       return v === null ? "" : `<span class="cat ${ok(v, t.min) ? "ok" : "no"}">${
         esc(t.label)} ≥ ${t.min.toFixed(2)} ${ok(v, t.min) ? "✓" : "✗"}</span>`;
     }).join("");
+  const ituBantlar = (!r.toplamT || r.gno === null) ? "" : [
+    [1.80, "Akademik yetersizlik sınırı"],
+    [2.00, "Mezuniyet tabanı"],
+    [3.00, "Onur"],
+    [3.50, "Yüksek onur"],
+  ].map(([min, ad]) => `<span class="cat ${ok(r.gno, min) ? "ok" : "no"}">${
+    esc(ad)} ≥ ${min.toFixed(2)} ${ok(r.gno, min) ? "✓" : "✗"}</span>`).join("");
   const L = DATA.load || {};
   const simdiSinir = L.max || null;
   const sonraSinir = r.gno !== null && DATA.unit === "kredi" ? bantSiniri(yuvarla2(r.gno)) : null;
   const ok2 = (a, b) => `<b class="mono">${a}</b>${b !== undefined && b !== null
     ? ` <span aria-hidden="true">→</span> <b class="mono">${b}</b>` : ""}`;
-  const sonuc = !r.T
+  const deltaBadge = (g.counted && r.gno !== null) ? (() => {
+    const fark = +(yuvarla2(r.gno) - yuvarla2(g.value)).toFixed(2);
+    if(!fark) return `<span class="nsdelta">(±0.00)</span>`;
+    return `<span class="nsdelta ${fark > 0 ? "arti" : "eksi"}">(${fark > 0 ? "+" : ""}${fark.toFixed(2)})</span>`;
+  })() : "";
+  const sonuc = !r.toplamT
     ? `<div class="meta">Sonucu görmek için en az bir ders için beklenen notu seçiniz.</div>`
     : `<div class="nssonuc">
         <div>Dönem ortalaması: <b class="mono">${r.donem.toFixed(2)}</b>
-          <span class="meta">(${r.notlu.length} ders, ${r.T} kredi)</span></div>
-        <div>GNO (tahmini): ${g.counted ? ok2(g.value.toFixed(2), yuvarla2(r.gno).toFixed(2))
+          <span class="meta">(${r.notlu.length + r.ekstra.length} ders, ${r.toplamT} kredi${
+            r.ekstra.length ? `, ${r.ekstra.length} tekrar simülasyonu dahil` : ""})</span></div>
+        <div>GNO (tahmini): ${g.counted ? ok2(g.value.toFixed(2), yuvarla2(r.gno).toFixed(2)) + deltaBadge
           : `<span class="meta">bilinmemektedir; harf notu girilmiş ders bulunmadığından
              yalnızca dönem ortalaması hesaplanmıştır.</span>`}</div>
         ${r.ikinciAd ? `<div>${esc(r.ikinciAd)} ortalaması: ${r.ikinciSimdi === null
@@ -7883,6 +8018,7 @@ function renderNotSenaryo(odak){
         ${sonraSinir ? `<div>Gelecek dönem kredi sınırı (yönetmelik): ${
           ok2(simdiSinir || "—", sonraSinir)} kredi</div>` : ""}
         ${esikler ? `<div class="nsesik">${esikler}</div>` : ""}
+        ${ituBantlar ? `<div class="nsbantlar">${ituBantlar}</div>` : ""}
         ${r.eksik ? `<div class="meta">${r.eksik} ders için not seçilmediğinden hesaba
           katılmamıştır.</div>` : ""}
         <div class="nskalma" data-kalma="ns">${kalmaNsIcerik()}</div>
@@ -7896,6 +8032,12 @@ function renderNotSenaryo(odak){
         ${HARF_PUAN.slice().reverse().map(([h]) => `<option>${h}</option>`).join("")}
         ${secili.some(p => ortancaNot(p.cand)) ? `<option value="ortanca">geçmişteki ortanca not</option>` : ""}
         <option value="temizle">temizle</option></select></label></div>
+    ${eklenebilir.length ? `<div class="nstekrarbar"><label>Geçmişten ders yükseltme simüle et:
+      <select id="nsTekrarEkle" aria-label="Geçmişte alınan bir dersi tekrar simülasyonuna ekle">
+        <option value="">ders seçiniz (AA altı ${eklenebilir.length} ders)</option>
+        ${eklenebilir.map(x => `<option value="${esc(x.course)}">${esc(x.course)} · eski ${
+          esc(x.grade)} (${x.credits} kr)${x.name ? " — " + esc(x.name) : ""}</option>`).join("")}
+      </select></label></div>` : ""}
     ${NS_ORTANCA ? `<div class="meta nsortancanot" role="status">${NS_ORTANCA.uygulanan} derse
       geçmişteki ortanca harf notu yazılmıştır${NS_ORTANCA.eksik ? `; <b>${NS_ORTANCA.eksik}</b>
       ders için geçmiş veri bulunmadığından notu elle seçiniz` : ""}. Ortanca not, dersi
@@ -7915,8 +8057,26 @@ function renderNotSenaryo(odak){
     localStorage_set("notSenaryo", JSON.stringify(notlar));
     renderNotSenaryo(s.dataset.ns);        // yeniden çizim odağı kaybettirmesin
   }));
+  kutu.querySelectorAll(".nssec-ek").forEach(s => s.addEventListener("change", () => {
+    ekstraMap[s.dataset.nsek] = s.value;
+    notSenaryoTekrarKaydet(ekstraMap);
+    renderNotSenaryo(s.dataset.nsek);
+  }));
+  kutu.querySelectorAll("[data-nstekrar-sil]").forEach(b => b.addEventListener("click", () => {
+    delete ekstraMap[b.dataset.nstekrarSil];
+    notSenaryoTekrarKaydet(ekstraMap);
+    renderNotSenaryo();
+  }));
+  const ekSec = $("#nsTekrarEkle");
+  if(ekSec) ekSec.addEventListener("change", () => {
+    if(!ekSec.value) return;
+    ekstraMap[ekSec.value] = "BA";
+    notSenaryoTekrarKaydet(ekstraMap);
+    renderNotSenaryo(ekSec.value);
+  });
   if(odak){
-    const hedef = [...kutu.querySelectorAll(".nssec")].find(x => x.dataset.ns === odak)
+    const hedef = [...kutu.querySelectorAll(".nssec,.nssec-ek")].find(
+      x => (x.dataset.ns || x.dataset.nsek) === odak)
       || (odak === "*" ? $("#nsHepsi") : null);
     if(hedef) hedef.focus();
   }
@@ -7931,8 +8091,11 @@ function renderNotSenaryo(odak){
       secili.forEach(p => { const m = ortancaNot(p.cand);
         if(m){ notlar[p.cand.course] = m; NS_ORTANCA.uygulanan++; } else NS_ORTANCA.eksik++; });
     }
-    else secili.forEach(p => { if(hep.value === "temizle") delete notlar[p.cand.course];
-                               else if(hep.value) notlar[p.cand.course] = hep.value; });
+    else {
+      secili.forEach(p => { if(hep.value === "temizle") delete notlar[p.cand.course];
+                            else if(hep.value) notlar[p.cand.course] = hep.value; });
+      if(hep.value === "temizle") notSenaryoTekrarKaydet({});
+    }
     localStorage_set("notSenaryo", JSON.stringify(notlar));
     renderNotSenaryo("*");
   });
@@ -8646,7 +8809,7 @@ function wirePicks(){
   const yukle = $("#crnLoad");
   if(yukle) yukle.onclick = crnLoadDialog;
   const ics = $("#icsBtn");
-  if(ics) ics.onclick = icsIndir;
+  if(ics) ics.onclick = takvimDialog;
   const png = $("#pngBtn");
   if(png) png.onclick = resimDialog;                  // Faz 135: önizlemeli pencere
   const dan = $("#danismanBtn");
@@ -9129,7 +9292,30 @@ function icsDamga(d, dakika){
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(Math.floor(dakika / 60))}${p(dakika % 60)}00`;
 }
 
+/* ★ FAZ 162 — Kişisel vize, ödev, proje ve lab tarihleri (yalnız bu cihazda saklanır). */
+const KISISEL_TUR = {vize: "Vize", odev: "Ödev", proje: "Proje", lab: "Lab", diger: "Diğer"};
+function kisiselTarihler(){
+  try{
+    const arr = JSON.parse(localStorage_get("kisiselTarihler") || "[]");
+    return Array.isArray(arr) ? arr.filter(x => x && x.date && x.title) : [];
+  }catch(e){ return []; }
+}
+function kisiselTarihKaydet(liste){
+  const sirali = [...liste].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  localStorage_set("kisiselTarihler", JSON.stringify(sirali));
+  return sirali;
+}
+function icsAlarm(trigger, metin){
+  return ["BEGIN:VALARM", `TRIGGER:${trigger}`, "ACTION:DISPLAY",
+          `DESCRIPTION:${icsKacis(metin)}`, "END:VALARM"];
+}
+
 function icsMetni(){
+  const opt = arguments[0] || {};
+  const alarmDk = Number(opt.alarmDk || 0);
+  const sinavAlarm = !!opt.sinavAlarm;
+  const finalDahil = opt.finalDahil !== false;
+  const kisiselDahil = opt.kisiselDahil !== false;
   const donem = icsDonemi(new Date());
   const sat = ["BEGIN:VCALENDAR", "VERSION:2.0",
                "PRODID:-//itucap//__AD_ASCII__//TR",
@@ -9139,6 +9325,7 @@ function icsMetni(){
     if(!p.sec.meetings.length){ p.sec.sinav ? sinavli++ : saatsiz++; return; }
     p.sec.meetings.forEach((m, i) => {
       const ad = `${p.cand.course}${p.cand.name ? " — " + p.cand.name : ""}`;
+      const alarm = alarmDk > 0 ? icsAlarm(`-PT${alarmDk}M`, `${p.cand.course} ${alarmDk} dk sonra`) : [];
       if(donem){
         const ilk = new Date(donem.bas); ilk.setDate(ilk.getDate() + m.day - 1);
         if(ilk < tarihG(donem.t.bas)) ilk.setDate(ilk.getDate() + 7);
@@ -9157,6 +9344,7 @@ function icsMetni(){
             `İTÜ akademik takvimine göre ${aralikYazi(donem.t.bas, donem.t.son)}; ` +
             `${donem.t.tatil.map(x => x[2]).join(", ")} hariç. ` +
             `Telafi dersleri ve değişiklikler için akademik takvim esastır.`)}`,
+          ...alarm,
           "END:VEVENT");
         return;
       }
@@ -9175,6 +9363,7 @@ function icsMetni(){
           "\n" +
           `Tarihler tahminidir: akademik takvim bu araçta bulunmadığından ` +
           `başlangıç olarak önümüzdeki pazartesi alınmıştır. Lütfen dönem başına göre düzenleyiniz.`)}`,
+        ...alarm,
         "END:VEVENT");
     });
   });
@@ -9184,8 +9373,9 @@ function icsMetni(){
   const p2 = (n) => String(n).padStart(2, "0");
   const anTarih = (iso, dk) => `${iso.replace(/-/g, "")}T${p2(Math.floor(dk / 60))}${p2(dk % 60)}00`;
   let finalSay = 0;
-  finalSatirlari().forEach(({p, f}) => {
+  if(finalDahil) finalSatirlari().forEach(({p, f}) => {
     finalSay++;
+    const sAlarm = sinavAlarm ? icsAlarm("-P1D", `Yarın sınav: ${p.cand.course}`) : [];
     sat.push("BEGIN:VEVENT",
       `UID:final-${p.sec.crn}-${f.date}-${f.start}@itucap`,
       `DTSTART:${anTarih(f.date, f.start)}`,
@@ -9195,18 +9385,51 @@ function icsMetni(){
       `LOCATION:${icsKacis(f.place || "Yer bölümce duyurulacak")}`,
       `DESCRIPTION:${icsKacis(`CRN ${p.sec.crn}\nKaynak: İTÜ OBS final sınav takvimi. ` +
         `Sınav öncesinde OBS'den doğrulayınız.`)}`,
+      ...sAlarm,
       "END:VEVENT");
   });
+  let kisiselSay = 0;
+  if(kisiselDahil) kisiselTarihler().forEach((k, idx) => {
+    kisiselSay++;
+    const turAd = KISISEL_TUR[k.kind] || "Etkinlik";
+    const ozet = `${turAd}${k.course ? " (" + k.course + ")" : ""}: ${k.title}`;
+    const gunIso = String(k.date).replace(/-/g, "");
+    const kAlarm = sinavAlarm ? icsAlarm("-P1D", `Yarın: ${ozet}`) : [];
+    if(k.time && /^\d\d:\d\d$/.test(k.time)){
+      const [h, m] = k.time.split(":").map(Number);
+      const basDk = h * 60 + m, bitDk = Math.min(23 * 60 + 59, basDk + 90);
+      sat.push("BEGIN:VEVENT",
+        `UID:kisisel-${k.id || idx}-${gunIso}@itucap`,
+        `DTSTART:${anTarih(k.date, basDk)}`,
+        `DTEND:${anTarih(k.date, bitDk)}`,
+        `SUMMARY:${icsKacis(ozet)}`,
+        `DESCRIPTION:${icsKacis("__AD_KISA__ kişisel vize/teslim takviminden eklendi.")}`,
+        ...kAlarm,
+        "END:VEVENT");
+    }else{
+      const ert = new Date(k.date + "T00:00:00");
+      ert.setDate(ert.getDate() + 1);
+      const ertIso = `${ert.getFullYear()}${p2(ert.getMonth() + 1)}${p2(ert.getDate())}`;
+      sat.push("BEGIN:VEVENT",
+        `UID:kisisel-${k.id || idx}-${gunIso}@itucap`,
+        `DTSTART;VALUE=DATE:${gunIso}`,
+        `DTEND;VALUE=DATE:${ertIso}`,
+        `SUMMARY:${icsKacis(ozet)}`,
+        `DESCRIPTION:${icsKacis("__AD_KISA__ kişisel vize/teslim takviminden eklendi.")}`,
+        ...kAlarm,
+        "END:VEVENT");
+    }
+  });
   sat.push("END:VCALENDAR");
-  return {metin: sat.join("\r\n"), saatsiz, sinavli, finalSay};
+  return {metin: sat.join("\r\n"), saatsiz, sinavli, finalSay, kisiselSay};
 }
 
 const icsKacis = (s) => String(s ?? "")
   .replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,")
   .replace(/\n/g, "\\n");
 
-function icsIndir(){
-  const {metin, saatsiz, sinavli} = icsMetni();
+function icsIndir(opt){
+  const {metin, saatsiz, sinavli} = icsMetni(opt);
   const blob = new Blob([metin], {type: "text/calendar;charset=utf-8"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -9218,6 +9441,103 @@ function icsIndir(){
   /* Faz 111 — ek sınav şubesinin ders saati yok; sınav tarihi OBS'de ilan edilir. */
   if(sinavli) alertLine(
     `${sinavli} ek sınav şubesinin ders saati olmadığından takvim dosyasına eklenmemiştir.`);
+}
+
+let TAKVIM_AYAR = {alarmDk: 15, sinavAlarm: true, finalDahil: true, kisiselDahil: true};
+function takvimDialog(){
+  const dersSec = picks().map(p => p.cand.course);
+  const liste = kisiselTarihler();
+  const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+  const kalanGun = (iso) => {
+    const fark = Math.round((new Date(iso + "T00:00:00") - bugun) / 86400000);
+    if(fark < 0) return "geçti";
+    if(fark === 0) return "bugün";
+    return `${fark} gün kaldı`;
+  };
+  const satirlar = liste.length ? `<div class="takvimlist">${liste.map(k => `
+    <div class="takvimsatir">
+      <div>
+        <span class="chip">${esc(KISISEL_TUR[k.kind] || "Etkinlik")}</span>
+        ${k.course ? `<b class="mono">${esc(k.course)}</b> · ` : ""}
+        <span>${esc(k.title)}</span>
+      </div>
+      <div>
+        <span class="mono">${esc(k.date)}${k.time ? " " + esc(k.time) : ""}</span>
+        <span class="meta">(${esc(kalanGun(k.date))})</span>
+        <button type="button" class="ghost mini" data-kt-sil="${esc(k.id)}"
+          aria-label="${esc(k.title)} tarihini sil">×</button>
+      </div>
+    </div>`).join("")}</div>`
+    : `<div class="meta">Henüz kişisel vize, ödev veya teslim tarihi eklenmemiştir.</div>`;
+  const donem = icsDonemi(new Date());
+  openDialog(`
+    <div class="eyebrow">Takvim ve kişisel tarihler</div>
+    <h2 style="margin-bottom:4px">Takvime aktar (.ics)</h2>
+    <p class="modenote">Haftalık dersler${donem ? " (İTÜ akademik takvimindeki resmî tatiller otomatik hariç tutulur)" : ""},
+      final sınavları ve aşağıda eklediğiniz kişisel vize/teslim tarihleri tek <code>.ics</code> dosyasına aktarılır.</p>
+    <div class="takvimsec">
+      <label>Ders hatırlatıcısı:
+        <select id="icsAlarmSec">
+          ${[[0, "Yok"], [15, "15 dk önce"], [30, "30 dk önce"], [60, "1 saat önce"]].map(([v, ad]) =>
+            `<option value="${v}"${TAKVIM_AYAR.alarmDk === v ? " selected" : ""}>${ad}</option>`).join("")}
+        </select>
+      </label>
+      <label><input type="checkbox" id="icsSinavAlarm"${TAKVIM_AYAR.sinavAlarm ? " checked" : ""}> Sınav ve teslimlerde 1 gün önce hatırlat</label>
+      <label><input type="checkbox" id="icsFinalDahil"${TAKVIM_AYAR.finalDahil ? " checked" : ""}> Finalleri ekle</label>
+      <label><input type="checkbox" id="icsKisiselDahil"${TAKVIM_AYAR.kisiselDahil ? " checked" : ""}> Kişisel tarihleri ekle (${liste.length})</label>
+    </div>
+    <div style="margin-bottom:var(--sp-4)">
+      <button type="button" class="ghost primary" id="icsIndirBtn">Takvimi indir (.ics)</button>
+    </div>
+    <div class="dlgbolum">Vize, ödev ve teslim tarihleri (bu cihazda saklanır)</div>
+    <form class="takvimform" id="kisiselTarihForm">
+      <select id="ktDers" aria-label="Ders">
+        <option value="">Genel</option>
+        ${dersSec.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+      </select>
+      <select id="ktTur" aria-label="Tür">
+        ${Object.entries(KISISEL_TUR).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}
+      </select>
+      <input type="text" id="ktBaslik" placeholder="Başlık (örn. 1. Vize)" required aria-label="Etkinlik başlığı">
+      <input type="date" id="ktTarih" required aria-label="Tarih">
+      <input type="time" id="ktSaat" aria-label="Saat (isteğe bağlı)">
+      <button type="submit" class="ghost">Ekle</button>
+    </form>
+    ${satirlar}`);
+  const okuAyar = () => {
+    TAKVIM_AYAR = {
+      alarmDk: Number(($("#icsAlarmSec") && $("#icsAlarmSec").value) || 0),
+      sinavAlarm: !!($("#icsSinavAlarm") && $("#icsSinavAlarm").checked),
+      finalDahil: !!($("#icsFinalDahil") && $("#icsFinalDahil").checked),
+      kisiselDahil: !!($("#icsKisiselDahil") && $("#icsKisiselDahil").checked),
+    };
+    return TAKVIM_AYAR;
+  };
+  const indirBtn = $("#icsIndirBtn");
+  if(indirBtn) indirBtn.addEventListener("click", () => icsIndir(okuAyar()));
+  const form = $("#kisiselTarihForm");
+  if(form) form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    okuAyar();
+    const baslik = ($("#ktBaslik").value || "").trim();
+    const tarih = ($("#ktTarih").value || "").trim();
+    if(!baslik || !tarih) return;
+    const yeni = {
+      id: "kt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      course: $("#ktDers").value || "",
+      kind: $("#ktTur").value || "vize",
+      title: baslik,
+      date: tarih,
+      time: ($("#ktSaat").value || "").trim(),
+    };
+    kisiselTarihKaydet([...kisiselTarihler(), yeni]);
+    takvimDialog();
+  });
+  $("#detailBody").querySelectorAll("[data-kt-sil]").forEach(b => b.addEventListener("click", () => {
+    okuAyar();
+    kisiselTarihKaydet(kisiselTarihler().filter(x => x.id !== b.dataset.ktSil));
+    takvimDialog();
+  }));
 }
 
 /* ---------- ★★ FAZ 61 — DANIŞMAN ÖZETİ ----------
@@ -9400,13 +9720,19 @@ async function resimIndir(opt = {}){
   const dk = [...saatli.flatMap(p => p.sec.meetings), ...mesgul];
   const bas = Math.floor(Math.min(...dk.map(m => m.start), 8 * 60 + 30) / 60) * 60;
   const son = Math.ceil(Math.max(...dk.map(m => m.end), 12 * 60) / 60) * 60;
-  /* ★ Faz 135 — iki biçim. "dikey" telefonda paylaşmak için: dar ve uzun
-     (yaklaşık 9:16), saat ölçeği büyük, blokta kod ve saat önde. */
+  /* ★ Faz 135 / 162 — üç biçim: "yatay" geniş, "dikey" telefonda paylaşım (9:16),
+     "duvar" kilit ekranı duvar kâğıdı (9:19.5 — üstte saat boşluğu, altta düğme payı). */
+  const duvar = opt.bicim === "duvar";
   const dikey = opt.bicim === "dikey";
-  const O = 2, G = dikey ? 540 : 1100, SOL = dikey ? 44 : 56, PAY = dikey ? 14 : 16;
-  const UST = 104, GUN_UST = 30, DK = dikey ? 1.45 : 1.1, KOSE = 6;
+  const dar = dikey || duvar;
+  const O = 2, G = dar ? 540 : 1100, SOL = dar ? 44 : 56, PAY = dar ? 14 : 16;
+  const SAAT_PAY = duvar ? 250 : 0;
+  const UST = duvar ? SAAT_PAY + 76 : 104, GUN_UST = 30, KOSE = 6;
   const altSatir = (saatsiz.length ? 22 : 0) + 64;
-  const Y = UST + GUN_UST + (son - bas) * DK + altSatir;
+  const DK = duvar
+    ? Math.min(1.45, Math.max(0.72, (1170 - UST - GUN_UST - altSatir - 84) / Math.max(240, son - bas)))
+    : (dikey ? 1.45 : 1.1);
+  const Y = duvar ? 1170 : UST + GUN_UST + (son - bas) * DK + altSatir;
   const tuval = document.createElement("canvas");
   tuval.width = G * O; tuval.height = Math.ceil(Y) * O;
   const c = tuval.getContext("2d");
@@ -9423,14 +9749,15 @@ async function resimIndir(opt = {}){
     if(c.roundRect) c.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2)); else c.rect(x, y, w, h);
   };
   const t = totals();
-  /* Üst bant: başlık solda, uygulamanın işareti ve adı sağda. */
-  yaz("Haftalık ders programı", PAY, 36, `700 ${dikey ? 18 : 22}px ${SANS}`, j("ink"));
+  /* Üst bant: duvar kâğıdında kilit ekranı saati için üst 250px boş bırakılır. */
+  const basY = duvar ? SAAT_PAY + 24 : 36;
+  yaz("Haftalık ders programı", PAY, basY, `700 ${dar ? 18 : 22}px ${SANS}`, j("ink"));
   yaz(`${DATA.termLabel || ""} · ${t.n} ders · ${t.load}${DATA.maxLoad ? " / " + DATA.maxLoad : ""} ${
-      DATA.unitLabel || ""}`, PAY, 60, `500 13px ${SANS}`, j("ink-2"));
+      DATA.unitLabel || ""}`, PAY, basY + 24, `500 13px ${SANS}`, j("ink-2"));
   /* Ad yer tutucudan (bkz. test_ad.py — ad değişince sayfada eski ad kalmasın). */
-  yaz(`${dikey ? "__AD_TAM__ — " : ""}CRN'leri kayıttan önce OBS'de doğrulayınız`, PAY, 80,
+  if(!duvar) yaz(`${dikey ? "__AD_TAM__ — " : ""}CRN'leri kayıttan önce OBS'de doğrulayınız`, PAY, 80,
       `400 11px ${SANS}`, j("ink-3"), G - 2 * PAY);
-  if(!dikey){
+  if(!dar){
     /* Uygulama simgesi, küçük: geometri itucap/simge_sekli.py'de (üreteçle
        aynı liste). Zemin her temada simgenin kendi lacivert mürekkebi. */
     const ix = G - PAY - 32, iy = 16, k = 32 / 512;
@@ -9464,7 +9791,7 @@ async function resimIndir(opt = {}){
     c.beginPath(); c.moveTo(SOL, y0(m) + .5); c.lineTo(G - PAY, y0(m) + .5); c.stroke();
   }
   for(let m = bas; m < son; m += 60)
-    yaz(hhmm(m), PAY, y0(m) + 12, `400 ${dikey ? 10 : 11}px ${MONO}`, j("ink-3"));
+    yaz(hhmm(m), PAY, y0(m) + 12, `400 ${dar ? 10 : 11}px ${MONO}`, j("ink-3"));
   const BOS = 2;                                 // blok arası: arka arkaya iki ders ayrışsın
   mesgul.forEach(b => {
     const x = x0(b.day) + BOS, y = y0(b.start) + BOS, w = sw - 2 * BOS, h = (b.end - b.start) * DK - 2 * BOS;
@@ -9506,12 +9833,12 @@ async function resimIndir(opt = {}){
       }
       c.fillStyle = serit; c.fillRect(x, y, 4, h);
       const ic = w - 16;
-      yaz(p.cand.course, x + 10, y + 17, `700 ${dikey ? 11 : 12}px ${MONO}`, yazi, ic);
+      yaz(p.cand.course, x + 10, y + 17, `700 ${dar ? 11 : 12}px ${MONO}`, yazi, ic);
       /* ★ Faz 127 (kullanıcı isteği 29.09.2026: "ders bloklarının içine saat
          aralığını yazar mısın") — ızgaradaki blokta vardı, resimde yoktu.
          Ders adından ÖNCE: en kısa (1 saatlik) blokta da görünsün. */
       if(h > 24) yaz(`${hhmm(m.start)}–${hhmm(m.end)}`, x + 10, y + 31,
-                     `600 ${dikey ? 10 : 11}px ${MONO}`, yazi, ic);
+                     `600 ${dar ? 10 : 11}px ${MONO}`, yazi, ic);
       if(h > 42) yaz(p.cand.name || "", x + 10, y + 46, `400 11px ${SANS}`, yazi, ic);
       if(h > 58) yaz(`CRN ${p.sec.crn} · ${p.sec.online ? "çevrimiçi" : yerYazi(m)}`,
                      x + 10, y + 61, `400 10px ${MONO}`, yazi, ic);
@@ -9546,7 +9873,8 @@ async function resimIndir(opt = {}){
   if(opt.onizleme) return tuval;
   const blob = await new Promise(r => tuval.toBlob(r, "image/png"));
   if(!blob) throw new Error("tarayıcı resmi oluşturamadı");
-  const dosyaAdi = dikey ? "ders-programi-telefon.png" : "ders-programi.png";
+  const dosyaAdi = duvar ? "ders-programi-duvar-kagidi.png"
+    : (dikey ? "ders-programi-telefon.png" : "ders-programi.png");
   /* ★ Faz 135 — telefonda "Paylaş": dosya doğrudan paylaşım sayfasına
      (WhatsApp, galeriye kaydet). Yalnız kullanıcı Paylaş'a bastığında. */
   if(opt.paylas && navigator.canShare){
@@ -9585,12 +9913,14 @@ function resimDialog(){
   openDialog(`<div class="eyebrow">Program resmi</div>
     <h2 style="margin-bottom:4px">Resim olarak kaydet</h2>
     <p class="modenote" style="margin:2px 0 10px">Resimde yalnızca dersler, şubeler, saatler
-      ve derslikler bulunur; notlarınız ve transkriptiniz <b>eklenmez</b>.</p>
+      ve derslikler bulunur; notlarınız ve transkriptiniz <b>eklenmez</b>. Duvar kâğıdı
+      biçimi (9:19.5) kilit ekranı saati için üstte boşluk bırakır.</p>
     <div class="resimayar">${grup("tema", "Tema", [["light", "Açık"], ["dark", "Koyu"]])}
-      ${grup("bicim", "Biçim", [["yatay", "Geniş"], ["dikey", "Telefon"]])}</div>
+      ${grup("bicim", "Biçim", [["yatay", "Geniş"], ["dikey", "Telefon"], ["duvar", "Duvar kâğıdı (9:19.5)"]])}</div>
     <div class="resimonizleme" id="resimOnizleme" aria-live="polite"></div>
     <div class="resimeylem">
       <button class="ghost primary" id="resimKaydet">PNG indir</button>
+      <button class="ghost" id="resimYazdir" type="button">Yazdır (A4)</button>
       ${paylasVar ? `<button class="ghost" id="resimPaylas">Paylaş</button>` : ""}
     </div>`);
   const ciz = async () => {
@@ -9600,8 +9930,9 @@ function resimDialog(){
     if(!tuval) return;
     const img = new Image();
     img.src = tuval.toDataURL("image/png");
-    img.alt = `Program resminin önizlemesi (${RESIM_SECIM.tema === "dark" ? "koyu" : "açık"} tema, ${
-      RESIM_SECIM.bicim === "dikey" ? "telefon için dikey" : "geniş"})`;
+    const bicimAd = RESIM_SECIM.bicim === "duvar" ? "kilit ekranı duvar kâğıdı"
+      : RESIM_SECIM.bicim === "dikey" ? "telefon için dikey" : "geniş";
+    img.alt = `Program resminin önizlemesi (${RESIM_SECIM.tema === "dark" ? "koyu" : "açık"} tema, ${bicimAd})`;
     kutu.dataset.bicim = RESIM_SECIM.bicim;
     kutu.replaceChildren(img);
   };
@@ -9616,6 +9947,12 @@ function resimDialog(){
   const kaydet = $("#resimKaydet");
   kaydet.addEventListener("click", () =>
     resimIndir({...RESIM_SECIM}).catch(err => hataBildir(kaydet, err)));
+  const yazdir = $("#resimYazdir");
+  if(yazdir) yazdir.addEventListener("click", () => {
+    const dlg = $("#detail");
+    if(dlg && dlg.open) dlg.close();
+    setTimeout(() => window.print(), 60);
+  });
   const pay = $("#resimPaylas");
   if(pay) pay.addEventListener("click", () =>
     resimIndir({...RESIM_SECIM, paylas: true}).catch(err => {
@@ -11325,6 +11662,38 @@ function renderFinaller(){
       “Takvime aktar” sınavları da ekler.</div>`;
 }
 
+/* ★ FAZ 162 — Haftalık efor ve ders dışı zaman bütçesi (ders + AKTS tahmini bireysel çalışma + meşgul). */
+function eforButcesi(){
+  const ps = picks();
+  if(!ps.length) return "";
+  const dersDk = ps.reduce((a, p) => a + (p.sec.meetings || []).reduce(
+    (b, m) => b + Math.max(0, (m.end || 0) - (m.start || 0)), 0), 0);
+  const dersSa = +(dersDk / 60).toFixed(1);
+  const akts = ps.reduce((a, p) => a + (p.cand.ects || (p.cand.credits || 0) * 1.75), 0);
+  /* Bologna 1 AKTS ≈ 25–30 sa / 14 hafta ≈ 1.8 sa/hafta toplam emek; ders saati düşülür. */
+  const bireyselSa = Math.max(0, +(akts * 1.8 - dersSa).toFixed(1));
+  const mesgulDk = (DATA.busy || []).filter(b => b.ok)
+    .reduce((a, b) => a + Math.max(0, (b.end || 0) - (b.start || 0)), 0);
+  const mesgulSa = +(mesgulDk / 60).toFixed(1);
+  const toplamSa = +(dersSa + bireyselSa + mesgulSa).toFixed(1);
+  const tavan = Math.max(56, toplamSa);
+  const yuzde = (x) => ((x / tavan) * 100).toFixed(1);
+  return `<details class="eforbutce">
+    <summary><span>Haftalık efor bütçesi</span><b class="mono">≈ ${toplamSa} sa/hf</b></summary>
+    <div class="eforbar" role="img" aria-label="Haftalık efor: ${dersSa} saat ders, yaklaşık ${bireyselSa} saat bireysel çalışma, ${mesgulSa} saat meşgul">
+      <i class="ef-ders" style="width:${yuzde(dersSa)}%"></i>
+      <i class="ef-bireysel" style="width:${yuzde(bireyselSa)}%"></i>
+      <i class="ef-mesgul" style="width:${yuzde(mesgulSa)}%"></i>
+    </div>
+    <div class="eforlej">
+      <span><span>Ders saati (programdan)</span><b class="mono">${dersSa} sa</b></span>
+      <span><span title="Bologna 1 AKTS ≈ 25 saat / 14 hafta hesabından tahmindir">Bireysel çalışma (≈ AKTS)</span><b class="mono">≈ ${bireyselSa} sa</b></span>
+      ${mesgulSa ? `<span><span>Meşgul saatler (iş / staj)</span><b class="mono">${mesgulSa} sa</b></span>` : ""}
+    </div>
+    ${toplamSa > 55 ? `<div class="eforuyari">Haftalık toplam yük 55 saati aşmaktadır; dönem yoğun geçebilir.</div>` : ""}
+  </details>`;
+}
+
 function render(){
   /* ★ FAZ 40 — ton dağıtımı HER ŞEYDEN ÖNCE. Haftalık program ve kaydedilen
      program aynı haritayı kullanmalı, yoksa aynı ders iki yerde iki tonda
@@ -11378,6 +11747,7 @@ function render(){
       cevrimici ? ` · <span class="mono">${cevrimici}</span> çevrimiçi` : ""}</div>
     ${haftaSekli()}
     ${zorlukOzeti()}
+    ${eforButcesi()}
     ${disKredi ? `<div class="planout">bunun <b class="mono">${disKredi}</b>
       kredisi <b>plan dışıdır</b>; yüke sayılır, şart karşılamaz</div>` : ""}
     ${doluSube.length ? `<div class="ozetdolu">${doluSube.map(p => {
@@ -15374,6 +15744,149 @@ $("#dilBtn").addEventListener("click", () => {
   dilUygula();
 });
 dilUygula();
+
+/* ★ FAZ 162 — Hızlı arama komut paleti (Ctrl+K / ⌘K). Ders kodu, ad, CRN,
+   hoca, bina, görünüm ve hızlı işlemler tek pencerede aranır. */
+function paletVerisi(){
+  const ogeler = [];
+  const gorulduDers = new Set();
+  const selSet = new Set(sel.map(x => x.course));
+  const adayKaynak = Object.values(ALL_CAND || {});
+  adayKaynak.forEach(c => {
+    if(!c || !c.course || gorulduDers.has(c.course)) return;
+    gorulduDers.add(c.course);
+    const crnler = (c.sections || []).map(s => s.crn).filter(Boolean);
+    const hocalar = [...new Set((c.sections || []).map(s => s.instructor).filter(Boolean))];
+    const yerler = [...new Set((c.sections || []).flatMap(s =>
+      (s.meetings || []).map(m => [m.building, m.room].filter(Boolean).join(" "))).filter(Boolean))];
+    const programda = selSet.has(c.course);
+    ogeler.push({
+      grup: programda ? "Programdaki dersler" : "Alınabilecek dersler",
+      baslik: c.course,
+      alt: [c.name, hocalar.slice(0, 2).join(", "), programda ? "programda" : `${crnler.length} şube`].filter(Boolean).join(" · "),
+      ara: [c.course, c.name, ...crnler, ...hocalar, ...yerler].join(" ").toLocaleLowerCase("tr"),
+      eylem: () => { if(selSet.has(c.course)) courseDialog(c.course); else addDialog(c.course); },
+    });
+  });
+  acikGorunumler().forEach(([id, ad, grp]) => {
+    ogeler.push({
+      grup: "Bölümler",
+      baslik: ad,
+      alt: grp,
+      ara: [ad, grp, id].join(" ").toLocaleLowerCase("tr"),
+      eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc(id, true); },
+    });
+  });
+  [
+    ["Kayıt günü CRN listesi", "crn kayıt kepler yedek", crnDialog],
+    ["Takvime aktar & Vize/teslim tarihleri", "ics takvim vize ödev proje teslim", takvimDialog],
+    ["Resim / Duvar kâğıdı (PNG) & Yazdır", "png resim duvar kağıdı telefon yazdır", resimDialog],
+    ["Programları karşılaştır", "kıyas karşılaştır alternatif plan", () => karsilastirDialog()],
+    ["Danışman özeti", "danışman özet dilekçe", danismanDialog],
+  ].forEach(([ad, anahtar, fn]) => {
+    ogeler.push({
+      grup: "Hızlı işlemler",
+      baslik: ad,
+      alt: "eylem",
+      ara: (ad + " " + anahtar).toLocaleLowerCase("tr"),
+      eylem: fn,
+    });
+  });
+  (DATA.blockers || []).forEach(b => {
+    if(!b.course || gorulduDers.has(b.course)) return;
+    gorulduDers.add(b.course);
+    ogeler.push({
+      grup: "Alınamayan dersler",
+      baslik: b.course,
+      alt: [b.name, (LABELS[b.reason] || [b.reason])[0]].filter(Boolean).join(" · "),
+      ara: [b.course, b.name, b.reason].join(" ").toLocaleLowerCase("tr"),
+      eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("blockSection", true); },
+    });
+  });
+  (DATA.tierGroups || []).forEach(g => (g.tiers || []).forEach(t => (t.courses || []).forEach(c => {
+    if(!c.course || gorulduDers.has(c.course)) return;
+    gorulduDers.add(c.course);
+    ogeler.push({
+      grup: "Önşart grafı (Kademeler)",
+      baslik: c.course,
+      alt: [c.name, `Kademe ${t.tier}`].filter(Boolean).join(" · "),
+      ara: [c.course, c.name, "kademe önşart"].join(" ").toLocaleLowerCase("tr"),
+      eylem: () => {
+        const d = $("#detail"); if(d && d.open) d.close();
+        gorunumAc("tierSection", true);
+        setTimeout(() => tierFocusSec(c.course, true), 40);
+      },
+    });
+  })));
+  return ogeler;
+}
+
+function hizliAraDialog(){
+  const tum = paletVerisi();
+  let secIdx = 0, gorunen = [];
+  openDialog(`
+    <div class="eyebrow">Hızlı arama (Ctrl+K)</div>
+    <h2 style="margin-bottom:4px">Ders, CRN, hoca veya bölüm ara</h2>
+    <input type="search" id="paletAra" class="paletara" autocomplete="off" autofocus
+      placeholder="Örn. MAT 103E, 21456, hoca adı, yol haritası, duvar kâğıdı…"
+      aria-label="Ders, CRN, hoca veya bölüm ara">
+    <div id="paletSonuc" class="paletlist" role="listbox" aria-label="Arama sonuçları"></div>`);
+  const inp = $("#paletAra"), kutu = $("#paletSonuc");
+  const ciz = () => {
+    const q = (inp.value || "").trim().toLocaleLowerCase("tr");
+    const parcalar = q ? q.split(/\s+/).filter(Boolean) : [];
+    const eslesen = parcalar.length
+      ? tum.filter(o => parcalar.every(p => o.ara.includes(p))).slice(0, 24)
+      : tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler").slice(0, 16);
+    gorunen = eslesen;
+    if(secIdx >= gorunen.length) secIdx = 0;
+    if(!gorunen.length){
+      kutu.innerHTML = `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>`;
+      return;
+    }
+    let sonGrup = "";
+    kutu.innerHTML = gorunen.map((o, idx) => {
+      const bas = o.grup !== sonGrup ? `<div class="paletgrup">${esc(o.grup)}</div>` : "";
+      sonGrup = o.grup;
+      return bas + `<button type="button" class="paletoge${idx === secIdx ? " etkin" : ""}"
+        role="option" aria-selected="${idx === secIdx}" data-pidx="${idx}">
+        <span><b class="mono">${esc(o.baslik)}</b></span>
+        <span class="meta">${esc(o.alt)}</span>
+      </button>`;
+    }).join("");
+    kutu.querySelectorAll("[data-pidx]").forEach(b => b.addEventListener("click", () => {
+      const o = gorunen[Number(b.dataset.pidx)];
+      if(o && o.eylem) o.eylem();
+    }));
+  };
+  if(inp){
+    inp.addEventListener("input", () => { secIdx = 0; ciz(); });
+    inp.addEventListener("keydown", (e) => {
+      if(e.key === "ArrowDown"){
+        e.preventDefault();
+        if(gorunen.length){ secIdx = (secIdx + 1) % gorunen.length; ciz(); }
+      }else if(e.key === "ArrowUp"){
+        e.preventDefault();
+        if(gorunen.length){ secIdx = (secIdx - 1 + gorunen.length) % gorunen.length; ciz(); }
+      }else if(e.key === "Enter"){
+        e.preventDefault();
+        const o = gorunen[secIdx];
+        if(o && o.eylem) o.eylem();
+      }
+    });
+  }
+  ciz();
+  setTimeout(() => inp && inp.focus(), 10);
+}
+
+const hizliAraDugme = $("#hizliAraBtn");
+if(hizliAraDugme) hizliAraDugme.addEventListener("click", hizliAraDialog);
+document.addEventListener("keydown", (e) => {
+  if((e.metaKey || e.ctrlKey) && e.key && e.key.toLowerCase() === "k"){
+    e.preventDefault();
+    hizliAraDialog();
+  }
+});
 
 boot();
 </script>
