@@ -10946,7 +10946,10 @@ function gunAtlaBagla(box){
     const hedef = box.querySelector("#gun" + b.dataset.gun);
     if(!hedef) return;
     sec(+b.dataset.gun);
-    hedef.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+    /* ⚠️ `scrollIntoView` değil (Faz 48 sınıf testi): hedef bu açık
+       görünümün içinde, konumu şeridin yüksekliği kadar yukarıdan. */
+    scrollTo({top: hedef.getBoundingClientRect().top + scrollY - serit.offsetHeight,
+              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
   }));
   /* Kaydırdıkça: şeridin hemen altındaki gün seçili. */
   if(gunGozcu) gunGozcu.disconnect();

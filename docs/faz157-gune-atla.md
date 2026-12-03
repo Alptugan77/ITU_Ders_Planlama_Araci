@@ -14,7 +14,7 @@ kayboluyor).
 * Gün listesinin üstünde **yapışkan bir gün şeridi**: Pzt…Cum, altında o
   günkü ders sayısı (boş gün "–"; meşgul saat ders sayılmıyor).
 * Bir güne dokununca liste o güne kayıyor; gün başlığı şeridin hemen altında
-  kalıyor (`scroll-margin-top`).
+  kalıyor (şerit yüksekliği kadar yukarıya; `scrollIntoView` değil — Faz 48 sınıf testi).
 * Kaydırdıkça bulunduğun gün seçili (IntersectionObserver). Gözcü yalnız
   durumu değişen bölümleri bildirdiği için görünen bölümler bir kümede
   tutuluyor; seçim en üsttekinden.
