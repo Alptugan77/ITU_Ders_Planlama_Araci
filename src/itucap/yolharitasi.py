@@ -83,6 +83,18 @@ class Birim:
     yukseklik: int = 0             # arkasından gelen en uzun zincir
     yer: int | None = None         # yerleştirildiği dönem indeksi
     notlar: list[str] = field(default_factory=list)
+    akts: float | None = None      # Faz 156 — planın ya da kataloğun AKTS'si; yoksa None
+
+
+def _akts_toplamlari(donemler: list[dict]) -> list[dict]:
+    """★ Faz 156 — dönemin AKTS toplamı. AKTS'si bilinmeyen ders (havuz
+    yuvası, katalogda AKTS'siz ders) toplamı tahmin ettirmiyor: `ectsUnknown`
+    kaç dersin sayılmadığını söylüyor, arayüz "en az" diye yazıyor."""
+    for d in donemler:
+        bilinen = [float(i["ects"]) for i in d.get("items") or [] if i.get("ects")]
+        d["ects"] = round(sum(bilinen), 1)
+        d["ectsUnknown"] = len(d.get("items") or []) - len(bilinen)
+    return donemler
 
 
 def sonraki_donem(kod: str) -> str:
@@ -278,6 +290,17 @@ def gecmis_mevsimleri(con: sqlite3.Connection, kodlar: Iterable[str]) -> dict | 
     return {"seasons": mevsimler, "summer": yaz, "terms": sayilar}
 
 
+def havuz_aktsleri(con) -> dict[int, float]:
+    """★ Faz 156 — seçmeli havuz yuvası → AKTS, yalnız AKTS'si bilinen bütün
+    seçenekleri AYNI AKTS'deyse (tahmin yok; farklıysa yuva sözlükte yok)."""
+    from . import istek as IST
+    return IST.bellek(("havuz_aktsleri", id(con)), lambda: {
+        r[0]: float(r[1]) for r in con.execute(
+            """SELECT po.slot_id, MIN(c.ects) FROM pool_option po
+               JOIN course c ON c.code = po.course_code AND c.ects > 0
+               GROUP BY po.slot_id HAVING COUNT(DISTINCT c.ects) = 1""")})
+
+
 def _birimler(con, planlar, grades, equivalences, names) -> list[Birim]:
     """Planların HENÜZ KARŞILANMAMIŞ slotları — aynı ders iki planda tek birim."""
     out: dict[str, Birim] = {}
@@ -286,7 +309,8 @@ def _birimler(con, planlar, grades, equivalences, names) -> list[Birim]:
         rows = con.execute(
             """SELECT ps.id, ps.slot_kind, ps.course_code, ps.alt_course_codes,
                       ps.pool_label_raw, ps.pool_category, ps.term_no,
-                      COALESCE(ps.credits, ps.credits_min, c.credits) AS kredi
+                      COALESCE(ps.credits, ps.credits_min, c.credits) AS kredi,
+                      COALESCE(ps.ects, c.ects) AS akts
                FROM plan_slot ps LEFT JOIN course c ON c.code = ps.course_code
                WHERE ps.plan_id=? ORDER BY ps.position""", (plan["planId"],)).fetchall()
         for row in rows:
@@ -317,6 +341,11 @@ def _birimler(con, planlar, grades, equivalences, names) -> list[Birim]:
                 # kullanan hesap (kalan derslerde gereken ortalama) söylüyor.
                 b._kredi_varsayildi = not kredi   # type: ignore[attr-defined]
             b._plan = plan                     # type: ignore[attr-defined]
+            # Faz 156 — AKTS: plan satırı ya da katalog. Havuz yuvasında plan
+            # çoğu zaman yazmıyor; seçeneklerin HEPSİ aynı AKTS'deyse o.
+            akts = row["akts"] or (havuz_aktsleri(con).get(row["id"])
+                                   if row["slot_kind"] != "REQUIRED" else None)
+            b.akts = float(akts) if akts else None
             out[b.anahtar] = b
     return list(out.values())
 
@@ -513,6 +542,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     # ★ Faz 91 — istek boyunca bir kez (harita bir istekte 12 kez kuruluyor).
     names = IST.bellek(("ders_adlari", id(con)), lambda: {
         r[0]: r[1] for r in con.execute("SELECT code, name FROM course")})
+    aktsler = IST.bellek(("ders_aktsleri", id(con)), lambda: {         # Faz 156
+        r[0]: float(r[1]) for r in con.execute(
+            "SELECT code, ects FROM course WHERE ects IS NOT NULL AND ects > 0")})
     # ★ Faz 118 — bunlar da istek boyunca bir kez: öncelik ayarı haritayı
     # birkaç sırayla kuruyor (`SIRALAR`), her kurulum aynı tabloları okuyordu.
     siniflama = IST.bellek(("sinif_kisiti", id(con)), lambda: {
@@ -794,6 +826,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                      float(p.get("credits") or 0) for p in bu_donem), 1),
                  "items": [{"course": p["course"], "name": names.get(p["course"], ""),
                             "credits": p.get("credits") or 0,
+                            "ects": aktsler.get(p["course"]),          # Faz 156
                             "roles": [p.get("role") or ""], "pool": "",
                             # Faz 79 — havuz yuvası; istek üzerine kurulan
                             # haritalar (senaryo, ÇAP seçenekleri) geri gönderiyor.
@@ -836,7 +869,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         donemler.append({
             "code": kod_yaz, "label": yaz_sonuc["label"], "index": t, "current": False,
             "summer": True, "credits": b.kredi, "floorGap": None,
-            "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi,
+            "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi, "ects": b.akts,
                        "roles": sorted(b.roller), "pool": "", "season": "30",
                        "seasonSource": "yaz", "chain": b.yukseklik,
                        "unparsed": b.ders in okunamayan}]})
@@ -1114,7 +1147,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         donemler.append({
             "code": kod, "label": config.donem_adi(kod) or kod, "index": t,
             "current": False, "credits": round(toplam, 1),
-            "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi,
+            "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi, "ects": b.akts,
                        "roles": sorted(b.roller), "pool": b.havuz,
                        "season": b.mevsim, "seasonSource": b.mevsim_kaynagi,
                        "alsoSeason": b.ek_mevsim,
@@ -1233,6 +1266,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             "nominal": None if ortak else nominal,
             "program": plan.get("program", ""),
             "remaining": len(onun), "remainingCredits": round(sum(b.kredi for b in onun), 1),
+            # Faz 156 — kalan AKTS; bilinmeyen tahmin edilmiyor, sayısı ayrı.
+            "remainingEcts": round(sum(b.akts or 0 for b in onun), 1),
+            "remainingEctsUnknown": sum(1 for b in onun if not b.akts),
             "finish": None if ortak or kalmayan or son is None else etiket(son),
             "jointDegree": ortak,
             # Faz 59 — bitişin öğrencinin kaçıncı yarıyılı olduğu (yaz sayılmıyor;
@@ -1330,7 +1366,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         # ⚠️ Boş dönem ATILMIYOR (yalnız sondakiler): Bahar'da açılan bir dersi
         # bekleyen Güz dönemi planın bir parçası — atmak takvimi olduğundan
         # kısa gösterirdi.
-        "terms": _sondaki_boslari_at(donemler),
+        "terms": _akts_toplamlari(_sondaki_boslari_at(donemler)),
         "programs": programlar, "unplaced": yerlesmeyen,
         "chain": zincir, "longest": en_uzun, "heads": baslar,
         "unknownSeason": bilinmeyen_mevsim,
