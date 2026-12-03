@@ -1206,7 +1206,7 @@ TAM.update({
 })
 KALIPLAR[:0] = [
     (r"^kaydediliyor… (\d+) sn — plan yeniden hesaplanıyor, lütfen pencereyi kapatmayınız$",
-     r"saving… \1 s — the plan is being recalculated, please keep this window open"),
+     "saving… $1 s — the plan is being recalculated, please keep this window open"),
 ]
 
 
