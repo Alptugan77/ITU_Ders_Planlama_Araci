@@ -176,6 +176,12 @@ that take you to the relevant view.
 * **ECTS in the roadmap.** Each course shows its ECTS next to its credits,
   and each term shows its ECTS total. A course whose ECTS is unknown is not
   guessed; the total then reads "at least".
+* **Possible weekly timetable for a future term.** A future term in the
+  roadmap has a "possible weekly timetable" button. It places that term's
+  courses on a week grid using this term's sections if the term is in the
+  same season, otherwise last year's archived sections for that season.
+  Busy hours are respected; courses with no clash-free section or no known
+  times are listed separately. It is an estimate: sections and CRNs change.
 * **Pinning a course to a term.** Any course in the roadmap can be moved to
   a chosen future term from the menu beside it. The pin is saved, the rest
   of the plan is rebuilt around it, and anything the move breaks (the course

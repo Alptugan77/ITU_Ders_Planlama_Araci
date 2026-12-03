@@ -1977,6 +1977,28 @@ def _senaryo_planlari(con, settings, g: dict) -> tuple[list[dict], object]:
 
 
 @_sube_onbellekli
+def olasi_program(con: sqlite3.Connection, settings, kod: str, dersler) -> dict:
+    """★★ Faz 158 — yol haritasındaki bir dönemin olası haftalık programı
+    (`YH.olasi_program`). Şubeler, öğrencinin programlarına açık olanlar;
+    meşgul saatler sayılıyor. Salt okunur."""
+    term = _aktif_donem(con, settings)
+    kod = str(kod or "")
+    if not term or not re.fullmatch(r"\d{4}(10|20)", kod) or kod <= term:
+        raise ValueError("dönem geçersiz")
+    if not isinstance(dersler, list) or not 1 <= len(dersler) <= 15:
+        raise ValueError("ders listesi geçersiz")
+    from .plans import resolve_seconds
+    izinli = {str(settings.anadal_program or "").upper()} | {
+        str(x.get("program") or "").upper() for x in resolve_seconds(con, settings)}
+    izinli.discard("")
+    sonuc = YH.olasi_program(con, term, kod, [str(d).strip().upper() for d in dersler],
+                             izinli, REC.busy_sections(settings.mesgul))
+    sonuc["term"], sonuc["label"] = kod, config.donem_adi(kod) or kod
+    sonuc["refLabel"] = config.donem_adi(sonuc["refTerm"]) if sonuc["refTerm"] else ""
+    return sonuc
+
+
+@_sube_onbellekli
 def kalma_riski(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                 settings, bu_donem: list[dict], max_load) -> dict:
     """★★ Faz 75 — "Bu dersten kalırsam mezuniyetim ne kadar gecikir?"
@@ -3598,6 +3620,28 @@ table.list tr:hover td{background:var(--surface-2)}
 .yhsabit{font-size:var(--fs-xs);min-height:0;padding:2px 6px;color:var(--ink-3);
   background:transparent;border:1px solid var(--border-control);border-radius:var(--r-sm)}
 .yhsabitnot{color:var(--ok);font-weight:600}
+/* ★ Faz 158 — dönemin olası haftalık programı. */
+.yholasi{margin-top:var(--sp-2)}
+.olasihafta{--olasi-saat:10;display:grid;grid-template-columns:3.2em repeat(5,minmax(0,1fr));column-gap:var(--sp-1);
+  height:calc(var(--olasi-saat) * 2.6em);min-height:18em;margin-top:var(--sp-2)}
+.olasisaatler{position:relative;margin-top:1.6em;font-size:var(--fs-xs);color:var(--ink-3)}
+.olasisaatler span{position:absolute;transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.olasigun{display:flex;flex-direction:column;min-width:0}
+.olasigunad{height:1.6em;text-align:center;font-size:var(--fs-xs);color:var(--ink-2);font-weight:600}
+.olasialan{position:relative;flex:1;background:var(--surface-2);border-radius:var(--r-sm)}
+.olasiblok{position:absolute;left:2px;right:2px;overflow:hidden;padding:2px 4px;border-radius:var(--r-sm);
+  border-left:3px solid var(--olasi-c);background:var(--olasi-soft);color:var(--olasi-ink);
+  font-size:var(--fs-xs);line-height:var(--lh-tight);display:flex;flex-direction:column}
+.olasiblok b{font-size:var(--fs-sm)}
+.olasi-r0{--olasi-c:var(--dr-soguk-0);--olasi-soft:var(--dr-soguk-0-soft);--olasi-ink:var(--dr-soguk-0-ink)}
+.olasi-r1{--olasi-c:var(--dr-sicak-0);--olasi-soft:var(--dr-sicak-0-soft);--olasi-ink:var(--dr-sicak-0-ink)}
+.olasi-r2{--olasi-c:var(--dr-soguk-2);--olasi-soft:var(--dr-soguk-2-soft);--olasi-ink:var(--dr-soguk-2-ink)}
+.olasi-r3{--olasi-c:var(--dr-mor-0);--olasi-soft:var(--dr-mor-0-soft);--olasi-ink:var(--dr-mor-0-ink)}
+.olasi-r4{--olasi-c:var(--dr-sicak-2);--olasi-soft:var(--dr-sicak-2-soft);--olasi-ink:var(--dr-sicak-2-ink)}
+.olasi-r5{--olasi-c:var(--dr-soguk-4);--olasi-soft:var(--dr-soguk-4-soft);--olasi-ink:var(--dr-soguk-4-ink)}
+.olasiliste{width:100%;font-size:var(--fs-sm);margin-top:var(--sp-2)}
+@media (max-width:600px){.olasihafta{grid-template-columns:2.6em repeat(5,minmax(0,1fr))}
+  .olasiblok span{display:none}}
 /* Faz 148 — alınamayan kaynak: kendi satırında, telefonda da sarıyor. */
 .veriyasi .kaynakuyari{flex-basis:100%;font-weight:400}
 body:not(.kurulum) header .veriyasi:has(.kaynakuyari){flex-wrap:wrap}
@@ -13639,6 +13683,85 @@ function yhZorluk(t){
       d.donem >= 8.5 || d.zor >= 3 ? " — yük yoğun olabilir" : ""}</div>`;
 }
 
+/* ★★ FAZ 158 — YOL HARİTASINDAKİ DÖNEMİN OLASI HAFTALIK PROGRAMI (kullanıcı
+   03.12.2026: "can you also add the ability to click in roadmap for a
+   possible weekly schedule for next semesters"). Harita bir dönemin
+   derslerine çakışmasız şube bulunabildiğini zaten söylüyordu; düğme o
+   kombinasyonu bir hafta ızgarasında gösteriyor. Kaynak haritanınkiyle aynı
+   (aynı mevsim: bu dönemin şubeleri; öbür mevsim: geçen yılın arşivi). Bu
+   bir TAHMİN; pencere bunu ilk satırda söylüyor. Saat bilinmeyen dönemde
+   (arşiv yok) düğme çıkmıyor. */
+function yhOlasiDugme(t){
+  if(t.current || t.summer || !(LIVE || window.__ITUCAP_API__)) return "";
+  if(!(t.timeCheck === "var" || t.timeCheck === "onceki")) return "";
+  if(!(t.items || []).some(i => i.course)) return "";
+  return `<button class="ghost mini yholasi" type="button" data-olasi="${esc(t.code)}"
+    aria-haspopup="dialog">olası haftalık program</button>`;
+}
+async function olasiProgramDialog(t, dugme){
+  const geri = dugmeMesgul(dugme, "hesaplanıyor…");
+  let o;
+  try{
+    o = (await api("/api/olasiprogram", {term: t.code,
+      courses: t.items.filter(i => i.course).map(i => i.course)})).olasi;
+  }catch(err){ say2(err.message, true); return; }
+  finally{ geri(); }
+  const ad = {};
+  (t.items || []).forEach(i => { if(i.course) ad[i.course] = i.name || ""; });
+  const kaynak = o.source === "bu"
+    ? "bu dönemin şube saatleriyle"
+    : `${esc(o.refLabel || "geçen yılın")} şube saatleriyle (bu yarıyılın şubeleri henüz ilan edilmedi)`;
+  const bloklar = [];
+  (o.sections || []).forEach((s, k) => s.meetings.forEach(m => {
+    if(m.day >= 1 && m.day <= 5) bloklar.push({...m, course: s.course, crn: s.crn,
+                                               online: /online|virtual/i.test(s.method || ""), k});
+  }));
+  const bas = Math.min(510, ...bloklar.map(b => b.start)), son = Math.max(1050, ...bloklar.map(b => b.end));
+  const bas30 = Math.floor(bas / 60) * 60, son30 = Math.ceil(son / 60) * 60;
+  const yuzde = (dk) => ((dk - bas30) / (son30 - bas30) * 100).toFixed(2);
+  const saatler = [];
+  for(let h = bas30; h < son30; h += 60) saatler.push(h);
+  const gunler = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"];
+  const izgara = bloklar.length ? `<div class="olasihafta" style="--olasi-saat:${saatler.length}">
+      <div class="olasisaatler" aria-hidden="true">${saatler.map(h =>
+        `<span style="top:${yuzde(h)}%">${hhmm(h)}</span>`).join("")}</div>
+      ${gunler.map((g, i) => `<div class="olasigun">
+        <div class="olasigunad">${GUNAD[i]}<span class="sr-only"> (${g})</span></div>
+        <div class="olasialan">${bloklar.filter(b => b.day === i + 1).map(b => `
+          <div class="olasiblok olasi-r${b.k % 6}" style="top:${yuzde(b.start)}%;height:${
+            (yuzde(b.end) - yuzde(b.start)).toFixed(2)}%"
+            title="${esc(b.course)}${ad[b.course] ? " · " + esc(ad[b.course]) : ""} · ${GUNAD[i]} ${
+              hhmm(b.start)}–${hhmm(b.end)}">
+            <b class="mono">${esc(b.course)}</b>
+            <span class="mono">${hhmm(b.start)}–${hhmm(b.end)}</span>
+            ${b.online ? `<span>çevrimiçi</span>`
+              : b.building || b.room ? `<span class="mono">${esc([b.building, b.room].filter(Boolean).join(" "))}</span>` : ""}
+          </div>`).join("")}</div>
+      </div>`).join("")}
+    </div>` : `<div class="empty">Bu dönemin derslerinin şube saatleri bilinmemektedir.</div>`;
+  const liste = (o.sections || []).map(s => `<tr><td class="mono">${esc(s.crn)}</td>
+    <td><b class="mono">${esc(s.course)}</b> ${ad[s.course] ? `<span class="meta">${esc(ad[s.course])}</span>` : ""}</td>
+    <td class="mono">${s.meetings.map(m => `${GUNAD[m.day - 1] || "?"} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ")}</td></tr>`).join("");
+  openDialog(`
+    <div class="eyebrow">Yol haritası · olası program</div>
+    <h2 style="margin-bottom:4px">${esc(o.label || t.label)}</h2>
+    <p class="modenote" style="margin:2px 0 10px">Bu bir tahmindir: ${kaynak} kurulmuştur.
+      Ders saatlerinin yıldan yıla çoğunlukla korunduğu varsayılmıştır; kesin program
+      dönemin şubeleri ilan edildiğinde kurulabilir.${o.complete ? "" : " Aşağıda listelenen dersler programa yerleştirilememiştir."}</p>
+    ${izgara}
+    ${(o.clash || []).length ? `<div class="yhuyari" style="margin-top:10px">Diğer derslerle
+      ya da meşgul saatlerinizle çakışmayan şubesi bulunamadı:
+      <span class="mono">${o.clash.map(esc).join(", ")}</span></div>` : ""}
+    ${(o.noTime || []).length ? `<div class="meta" style="margin-top:6px">Şube saati
+      bilinmeyen: <span class="mono">${o.noTime.map(esc).join(", ")}</span></div>` : ""}
+    ${liste ? `<details class="ipucu" style="margin-top:10px"><summary>Şube listesi
+      (${(o.sections || []).length} ders)</summary>
+      <table class="olasiliste"><thead><tr><th>CRN</th><th>Ders</th><th>Gün / saat</th></tr></thead>
+      <tbody>${liste}</tbody></table>
+      <div class="meta">CRN'ler ${o.source === "bu" ? "bu dönemindir" : "geçen yılındır"};
+        kayıtta kullanılamaz.</div></details>` : ""}`);
+}
+
 function renderRoadmap(){
   const sec = $("#roadmapSection"), T = DATA.roadmap;
   if(!sec) return;
@@ -13764,6 +13887,7 @@ function renderRoadmap(){
                 esc(t.timeSource || "geçen yılın")} şube saatleriyle çakışmasız program kurulabiliyor</span>`
             : ` · <span title="Bu yarıyılın ders saatleri henüz bilinmemektedir">saatler bilinmiyor; yalnız haftalık saat denetlendi</span>`)
         : ""}</div>` : ""}
+      ${yhOlasiDugme(t)}
       ${yhZorluk(t)}
       ${(t.timeDeferred || []).length ? `<div class="yhuyari">Saat çakışması nedeniyle bu döneme
         konamadı: ${t.timeDeferred.map(k => {
@@ -13859,6 +13983,11 @@ function renderRoadmap(){
   });
   const zorSec = $("#yhZor");
   if(zorSec) zorSec.addEventListener("change", () => { yhAyar().zor = +zorSec.value; yhSenaryoKur(); });
+  /* ★ Faz 158 — dönemin olası haftalık programı. */
+  body.querySelectorAll("[data-olasi]").forEach(b => b.addEventListener("click", () => {
+    const t = (R.terms || []).find(x => x.code === b.dataset.olasi);
+    if(t) olasiProgramDialog(t, b);
+  }));
   /* ★ Faz 149 — dersi bir döneme sabitle / sabiti kaldır. */
   body.querySelectorAll("select.yhsabit").forEach(sec => sec.addEventListener("change",
     () => yhSabitKaydet(sec.dataset.sabit, sec.value, sec)));

@@ -1382,3 +1382,85 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                   if taban else None),
         "assumptions": varsayimlar,
     }
+
+
+# ★★ FAZ 158 — YOL HARİTASINDAKİ BİR DÖNEMİN OLASI HAFTALIK PROGRAMI.
+# Kullanıcı 03.12.2026: "can you also add the ability to click in roadmap for
+# a possible weekly schedule for next semesters". Harita bir dönemin dersleri
+# için çakışmasız bir şube kombinasyonu olup olmadığına zaten bakıyor (Faz 82,
+# 147); bu işlev o kombinasyonun KENDİSİNİ döndürüyor. Kaynak haritanınkiyle
+# aynı: aynı mevsimse bu dönemin şubeleri, öbür mevsimse geçen yılın arşivi.
+# Bu bir TAHMİN — şubeler o dönem yeniden ilan edilecek; ekranda yazıyor.
+OLASI_BUTCE = 20000
+
+
+def olasi_program(con: sqlite3.Connection, term: str, kod: str, dersler: Iterable[str],
+                  izinli: set[str], mesgul: Iterable = ()) -> dict:
+    """`kod` döneminde `dersler` için çakışmasız (ya da en çok dersi
+    yerleştiren) bir şube kombinasyonu.
+
+    Dönüş: `{"source": "bu" | "onceki" | None, "refTerm", "sections":
+    [{course, crn, method, meetings: [{day, start, end, room, building}]}],
+    "noTime": [saati bilinmeyen dersler], "clash": [sığmayan dersler],
+    "complete": bool}`. Meşgul saatlerle çakışan şube kullanılmıyor.
+    """
+    dersler = list(dict.fromkeys(d for d in dersler if d))
+    mesgul = list(mesgul)
+    if kod[4:] == term[4:]:
+        kaynak, rk = "bu", None
+    else:
+        rk = REC.ref_donemleri(con).get(kod[4:])
+        kaynak = "onceki" if rk else None
+    out = {"source": kaynak, "refTerm": rk, "sections": [], "noTime": [], "clash": [],
+           "complete": False}
+    if kaynak is None:
+        out["noTime"] = dersler
+        return out
+
+    def subeler(ders):
+        ham = (REC.load_sections(con, ders, izinli) if rk is None
+               else REC.load_ref_sections(con, ders, izinli, rk))
+        return [s for s in ham if s.meetings
+                and not any(REC.section_conflict(s, m) for m in mesgul)], bool(
+            [s for s in ham if s.meetings])
+
+    adaylar = []
+    for d in dersler:
+        liste, saatli = subeler(d)
+        if liste:
+            adaylar.append((d, liste))
+        elif saatli:
+            out["clash"].append(d)               # yalnız meşgul saatlerle çakışan şubeler
+        else:
+            out["noTime"].append(d)
+    adaylar.sort(key=lambda x: len(x[1]))
+    en_iyi: list = []
+    butce = [OLASI_BUTCE]
+
+    def ara(i: int, secili: list) -> None:
+        """En çok dersi yerleştiren kombinasyon; hepsi sığınca durur."""
+        if len(secili) > len(en_iyi):
+            en_iyi[:] = list(secili)
+        if (i == len(adaylar) or butce[0] <= 0 or len(en_iyi) == len(adaylar)
+                or len(secili) + (len(adaylar) - i) <= len(en_iyi)):
+            return
+        for s in adaylar[i][1]:
+            butce[0] -= 1
+            if not any(REC.section_conflict(s, x) for x in secili):
+                secili.append(s)
+                ara(i + 1, secili)
+                secili.pop()
+                if len(en_iyi) == len(adaylar):
+                    return
+        ara(i + 1, secili)                       # bu ders sığmıyor: onsuz dene
+
+    ara(0, [])
+    yer = {s.course for s in en_iyi}
+    out["clash"] += [d for d, _ in adaylar if d not in yer]
+    out["complete"] = not out["clash"] and not out["noTime"]
+    out["sections"] = [{
+        "course": s.course, "crn": s.crn, "method": s.method,
+        "meetings": [{"day": m.day, "start": m.start, "end": m.end,
+                      "room": m.room, "building": m.building} for m in s.meetings],
+    } for s in sorted(en_iyi, key=lambda s: s.course)]
+    return out
