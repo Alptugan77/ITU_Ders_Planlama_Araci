@@ -4272,6 +4272,15 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .note.yenidonem{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
   padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;display:grid;gap:var(--sp-4)}
 .yenidonem .ydbaslik{font-size:var(--fs-lg);margin:0}
+/* ★ Faz 163 — kaydedilen program denetimi */
+.note.kayitdenetim{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
+  padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;
+  display:grid;gap:var(--sp-2)}
+.kayitdenetim .kdbaslik{font-size:var(--fs-lg);margin:0}
+.kayitdenetim .kdmetin{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
+.kayitdenetim .kdliste{margin:0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}
+.kayitdenetim .kdsorun{color:var(--ink-2);font-size:var(--fs-sm)}
+.kayitdenetim .kdyerine{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin-top:var(--sp-1)}
 .yenidonem .ydmetin{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
 .yenidonem .ydblok{display:grid;gap:var(--sp-3)}
 .yenidonem .ydliste{display:grid;gap:var(--sp-2)}
@@ -5020,6 +5029,8 @@ h1 .kurum{color:var(--seal)}
 <div class="note sonraki" id="sonraki" hidden></div>
 <!-- ★ Faz 140 — yeni dönem: geçen dönemin notları ve bulunulan dönem. -->
 <section class="note yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
+<!-- ★ Faz 163 — kaydedilen programda veri tazelenince değişen dersler. -->
+<section class="note kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
 
 <!-- ★★ FAZ 46 — KABUK (kullanıcı isteği 18.09.2026: "bütün düzeltmeleri ve
      yeni tasarımı uygular mısın").
@@ -8402,7 +8413,93 @@ function modeIndexFor(picks){
   return -1;
 }
 
+/* ★★ FAZ 163 — KAYDEDİLEN PROGRAMIN DENETİMİ (sıralı listenin 2. maddesi).
+   Sunucu (`kayit_denetimi.denetle`) kaydedilen programı güncel katalogla
+   karşılaştırıyor: şube kaldırıldı mı, CRN başka derse mi geçti, saat
+   değişti mi (kayıt anındaki saatlerle), kontenjan doldu mu, güncel
+   saatlerle çakışma var mı. Burada yalnız gösterim ve YERİNE GEÇEBİLECEK
+   şube: adayların şubeleri program kısıtından zaten geçmiş; aynı dersin
+   boş yeri olan, programın kalanıyla ve meşgul saatlerle çakışmayan şubesi.
+   Değiştir tek tık; kaydedilen program güncellenir (eski CRN geri
+   yazılabilir, ızgaraya dokunulmaz). */
+const GUN_KISA = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const saatListesi = sl => (sl || []).map(([d, b, e]) =>
+  `${GUN_KISA[d - 1] || "?"} ${hhmm(b)}–${hhmm(e)}`).join(", ") || "saat yok";
+function kayitSorunlari(){
+  return ((DATA.savedCheck && DATA.savedCheck.main) || []);
+}
+function altSaatDegisen(ad){
+  const a = DATA.savedCheck && DATA.savedCheck.alts && DATA.savedCheck.alts[ad];
+  return (a || []).filter(x => x.tur === "saat").map(x => x.course);
+}
+function kayitSorunMetni(x){
+  if(x.tur === "yok") return "artık veride yok; şube kaldırılmış olabilir";
+  if(x.tur === "baska_ders") return `bu CRN artık ${x.simdiki} dersine ait`;
+  if(x.tur === "saat") return `saati değişti: ${saatListesi(x.eski)} → ${saatListesi(x.yeni)}`;
+  if(x.tur === "dolu") return `kontenjan dolu (${x.enrolled}/${x.capacity})`;
+  if(x.tur === "cakisma") return `${x.ile} ile çakışıyor`;
+  return "";
+}
+/** Kaydedilen programda `course`un yerine geçebilecek şubeler (en çok 3). */
+function kayitYerine(course, crn){
+  const saved = (DATA.savedPicks && DATA.savedPicks.picks) || [];
+  const digerleri = saved.filter(p => p.course !== course)
+    .map(p => findSection(p.course, p.crn)).filter(Boolean)
+    .filter(h => !kayitSorunlari().some(x => x.course === h.cand.course
+      && (x.tur === "yok" || x.tur === "baska_ders")));
+  const adaylar = new Map();
+  for(const m of MODES){
+    const c = (m.candidates || []).find(x => x.course === course);
+    (c && c.sections || []).forEach(sb => { if(sb.crn !== crn) adaylar.set(sb.crn, sb); });
+  }
+  return [...adaylar.values()]
+    .filter(sb => (sb.meetings || []).length && !sb.sinav)
+    .filter(sb => !sb.capacity || yerSayisi(sb) > 0)
+    .filter(sb => !digerleri.some(h => clash(sb, h.sec)) && !mesgulCakisir(sb))
+    .sort((a, b) => yerSayisi(b) - yerSayisi(a))
+    .slice(0, 3);
+}
+async function kayitDegistir(course, eski, yeni, dugme){
+  const saved = (DATA.savedPicks && DATA.savedPicks.picks) || [];
+  const liste = saved.map(p => ({course: p.course, crn: p.course === course && p.crn === eski ? yeni : p.crn}));
+  const geri = dugmeMesgul(dugme, "Kaydediliyor…");
+  await bekleBoyansin();
+  try{
+    applyState(await api("/api/picks", {picks: liste, saatleriKoru: true}), {koru: true});
+    alertLine(`${course}: kaydedilen programda CRN ${eski} yerine ${yeni} yazıldı.`);
+  }catch(err){ geri(); hataBildir(dugme, err); }
+}
+function renderKayitDenetim(){
+  const el = $("#kayitDenetim");
+  if(!el) return;
+  const sorunlar = kayitSorunlari();
+  if(!sorunlar.length || !LIVE){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const dersler = [...new Set(sorunlar.map(x => x.course))];
+  el.innerHTML = `<h2 class="kdbaslik" id="kdBaslik">Kaydedilen programda ${dersler.length === 1
+      ? "1 ders" : dersler.length + " ders"} değişti</h2>
+    <p class="kdmetin">Veri kaydettiğiniz tarihten bu yana tazelendi. Kayıttan önce bu dersleri gözden geçiriniz.</p>
+    <ul class="kdliste">${dersler.map(course => {
+      const ilk = sorunlar.find(x => x.course === course);
+      const yer = ["yok", "baska_ders", "dolu", "cakisma", "saat"].some(t =>
+        sorunlar.some(x => x.course === course && x.tur === t)) ? kayitYerine(course, ilk.crn) : [];
+      return `<li><b class="mono">${esc(course)}</b> <span class="mono meta">CRN ${esc(ilk.crn)}</span>
+        <span class="kdsorun">${sorunlar.filter(x => x.course === course)
+          .map(x => esc(kayitSorunMetni(x))).join(" · ")}</span>${yer.length
+          ? `<div class="kdyerine"><span class="meta">Programınıza sığan şube:</span>${yer.map(sb =>
+              `<button type="button" class="ghost mini" data-kdders="${esc(course)}" data-kdeski="${esc(ilk.crn)}"
+                data-kdyeni="${esc(sb.crn)}">CRN ${esc(sb.crn)} · ${esc(saatListesi(
+                  (sb.meetings || []).map(m => [m.day, m.start, m.end])))}${sb.capacity
+                  ? ` · ${yerSayisi(sb)} yer` : ""}</button>`).join("")}</div>`
+          : ["yok", "baska_ders", "dolu", "cakisma"].some(t => sorunlar.some(x => x.course === course && x.tur === t))
+            ? `<div class="kdyerine kdsorun">Aynı dersin programınıza sığan boş şubesi bulunmamaktadır.</div>` : ""}</li>`;
+    }).join("")}</ul>`;
+  el.querySelectorAll("[data-kdyeni]").forEach(b => b.addEventListener("click", () =>
+    kayitDegistir(b.dataset.kdders, b.dataset.kdeski, b.dataset.kdyeni, b)));
+}
+
 function renderSaved(){
+  renderKayitDenetim();                     // Faz 163
   const sec = $("#savedSection");
   if(!sec) return;
   const saved = (DATA.savedPicks && DATA.savedPicks.picks) || [];
@@ -8419,11 +8516,14 @@ function renderSaved(){
     + (donemYazi() ? " · " + donemYazi() : "");
 
   let kredi = 0, akts = 0, eksik = 0;
+  const sorunlu = kayitSorunlari();                        // Faz 163
+  const sorunSatiri = p => sorunlu.filter(x => x.course === p.course)
+    .map(x => `<div class="miss">${esc(kayitSorunMetni(x))}</div>`).join("");
   const kart = saved.map(p => {
     const hit = findSection(p.course, p.crn);
     if(!hit){ eksik++; return `<div class="savedcard">
       <b class="mono">${esc(p.course)}</b><span class="crn mono">${esc(p.crn)}</span>
-      <div class="miss">şube bu dönemin verisinde bulunmamaktadır</div></div>`; }
+      ${sorunSatiri(p) || `<div class="miss">şube bu dönemin verisinde bulunmamaktadır</div>`}</div>`; }
     kredi += hit.cand.credits || 0; akts += hit.cand.ects || 0;
     const saat = (hit.sec.meetings || []).map(m =>
       `${DAYS[m.day-1] || "?"} ${hhmm(m.start)}`).join(" · ") || saatsizYazi(hit.sec);
@@ -8431,7 +8531,7 @@ function renderSaved(){
       style="${tonStil(p.course, hit.cand.role)}" ${drOz(p.course, hit.cand.role)}>
       <b class="mono">${esc(p.course)}</b><span class="crn mono">${esc(p.crn)}</span>
       <div class="when">${esc(hit.cand.name || "")}</div>
-      <div class="when mono">${esc(saat)}</div></div>`;
+      <div class="when mono">${esc(saat)}</div>${sorunSatiri(p)}</div>`;
   }).join("");
 
   $("#savedList").innerHTML = `<div class="savedgrid">${kart}</div>
@@ -8530,7 +8630,9 @@ function renderAlternatifler(){
              · <span class="mono">${hhmm(o.ilk)}–${hhmm(o.son)}</span>` : ""}${o.carpisan.length
           ? ` · <span class="uyari">çakışma: ${o.carpisan.map(esc).join(", ")}</span>` : ""}${o.dolu.length
           ? ` · <span class="uyari">dolu: ${o.dolu.map(esc).join(", ")}</span>` : ""}${o.eksik
-          ? ` · <span class="uyari">${o.eksik} şube bu dönemin verisinde bulunamadı</span>` : ""}</div>
+          ? ` · <span class="uyari">${o.eksik} şube bu dönemin verisinde bulunamadı</span>` : ""}${
+          altSaatDegisen(a.name).length
+          ? ` · <span class="uyari">saati değişen: ${altSaatDegisen(a.name).map(esc).join(", ")}</span>` : ""}</div>
         <div class="altdugmeler">
           <button class="ghost mini" data-altyukle="${i}">Programa yükle</button>
           <button class="ghost mini" data-altcrn="${i}">CRN'ler</button>
