@@ -165,6 +165,12 @@ götüren düğmelerle birlikte anlatır.
   Mevcut sınırın üzerindeki bir kredi değeri için yönetmeliğin aradığı GNO
   belirtilir. Boş dönemler de kaydedilebilir; harita, "bu dönem alınırsa"
   hesabı ve ÇAP seçenekleri o dönemlere İTÜ dersi koymaz.
+* **Dersi döneme sabitleme.** Yol haritasındaki her ders, yanındaki
+  menüden ileriki bir döneme taşınabilir. Sabit kaydedilir, planın geri
+  kalanı ona göre yeniden kurulur; taşımanın bozduğu her şey (ders o
+  mevsimde açılmıyor, önşart ya da kredi eşiği henüz sağlanmıyor, dönem
+  kredi sınırını aşıyor, sabit dersler çakışıyor) dersin ve dönemin altında
+  listelenir.
 * **Karar desteği.** "Bu dönem alınırsa bitişi öne çekecek dersler" (gerekirse
   programdaki hangi dersle yer değiştireceğiyle), "yaz okulunda alınırsa"
   hesabı ve "bu dersten kalınırsa mezuniyet ne kadar gecikir" (kalma riski)
@@ -330,6 +336,7 @@ değişiklikler dosyadaki açıklama satırlarını korur.
 | `mesgul` | Ders konulmayacak saatler (örneğin `"PZT 12:30-14:30 iş"`) |
 | `kilitli` | Belirli şubeye ya da saate kilitlenen dersler |
 | `yol_onceligi` | Yol haritası önceliği: `birlikte` veya `anadal` |
+| `yol_sabit` | Yol haritasında döneme sabitlenen dersler, `"DERS@DÖNEM"` biçiminde (ör. `"GEO 401E@202720"`) |
 
 Mevzuatta bir değişiklik olduğunda yalnızca `kurallar.toml` güncellenir;
 kodun değiştirilmesi gerekmez. Her eşik, dayandığı madde ve doğrulanma

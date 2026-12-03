@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -341,6 +342,9 @@ class Settings:
     # değil kod saklanıyor: sıra her dönem bir kayar, kod kaymaz. Geçmişte
     # kalan kodlar haritaya girmiyor (yol_haritasi.bos_siralari).
     bos_donemler: list[str] = field(default_factory=list)
+    # ★★ Faz 149 — yol haritasında elle sabitlenen dersler: "GEO 401E@202720"
+    # (ders@dönem kodu). Kod saklanıyor, sıra değil (bkz. bos_donemler).
+    yol_sabit: list[str] = field(default_factory=list)
     # ★★ SAATE KİLİT (Faz 45, kullanıcı isteği 17.09.2026: *"dersleri saate
     # kitleme ve önerilerin onun etrafında şekillenmesi"*).
     # Biçim: "DERS@CRN"  →  "GEO 315E@13601"
@@ -456,6 +460,7 @@ class Settings:
         obj.bos_donemler = sorted({str(k) for k in (obj.bos_donemler or [])
                                    if len(str(k)) == 6 and str(k).isdigit()
                                    and str(k)[4:] in ("10", "20")})[:6]
+        obj.yol_sabit = sabit_temizle(obj.yol_sabit or [])
         # ⚠️ Buradaki "beyan yoksa kendi kodlarına düş" satırı KALDIRILDI:
         # türetme artık `allowed_programs`'ta, her seferinde. Alanı doldurmak,
         # türetilmiş kodları kullanıcının ELLE YAZDIĞI kodlardan ayırt
@@ -591,7 +596,7 @@ _EDITABLE = {
     "anadal_program", "anadal_plan_id", "second_kind",
     "cap_program", "cap_plan_id", "yandal_program", "yandal_plan_id",
     "donem", "donem_donemi", "yeni_donem_kapali", "term", "unit", "max_load", "max_load_auto", "program_codes", "watch_courses",
-    "cap_baslangic_yariyili", "mesgul", "kilitli", "yol_onceligi", "yol_yuk", "bos_donemler",
+    "cap_baslangic_yariyili", "mesgul", "kilitli", "yol_onceligi", "yol_yuk", "bos_donemler", "yol_sabit",
     "tercih_en_erken", "tercih_bos_gunler", "tercih_kampus_degisimi",
     "tercih_cevrimici", "tercih_istenen_hocalar", "tercih_istenmeyen_hocalar",
 }
@@ -714,3 +719,17 @@ def update_settings(values: dict, path: Path | None = None) -> Path:
                 "ayar yazıcısı geçersiz TOML üretti; dosya değiştirilmedi")
     path.write_text(metin, encoding="utf-8")
     return path
+
+
+_SABIT_RE = re.compile(r"^[A-ZÇĞİÖŞÜ]{2,4} \d{3,4}[A-Z]*@\d{4}(10|20)$")
+
+
+def sabit_temizle(girdiler) -> list[str]:
+    """★ Faz 149 — "DERS@DÖNEM" listesi: geçersizler düşer, ders başına tek
+    kayıt (sonuncusu), en çok 20."""
+    son: dict[str, str] = {}
+    for g in girdiler if isinstance(girdiler, list) else []:
+        g = " ".join(str(g).split()).upper()
+        if _SABIT_RE.match(g):
+            son[g.rpartition("@")[0]] = g
+    return sorted(son.values())[:20]

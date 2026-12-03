@@ -105,6 +105,19 @@ def bos_siralari(term: str, kodlar, ufuk: int = 0) -> list[int]:
     return out
 
 
+def sabit_siralari(term: str, girdiler, ufuk: int = 0) -> dict[str, int]:
+    """★ Faz 149 — kaydedilen sabitler (`"GEO 401E@202720"`) → ders kodu →
+    harita sırası. Geçmişte kalan ya da ufkun dışındaki dönem düşer."""
+    out: dict[str, int] = {}
+    for g in girdiler or []:
+        ders, _, kod = str(g).rpartition("@")
+        if ders and kod:
+            sira = bos_siralari(term, [kod], ufuk)
+            if sira:
+                out[ders] = sira[0]
+    return out
+
+
 def _mevsim(donem_no: int | None) -> str | None:
     if not donem_no:
         return None
@@ -412,7 +425,7 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
         taban: POL.SecondFloor | None = None, ufuk: int = UFUK,
         yaz: str | None = None, bos: Iterable[int] = (), mesgul: Iterable = (),
         zor_siniri: int | None = None, oncelik: str = "birlikte",
-        yuk_notu: str = "mevcut sınır") -> dict:
+        yuk_notu: str = "mevcut sınır", sabit: Mapping[str, int] | None = None) -> dict:
     """Yol haritası.
 
     `planlar`: `[{"planId", "role", "label", "program"}]` — anadal önce.
@@ -431,6 +444,10 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
     dönüyor; `SIRALAR`'dan biri verilirse YALNIZ o sıra (türetilen
     haritalar ana haritanın seçtiği sırayı böyle tekrar kullanıyor — aynı
     kıyas tabanı, üç kat maliyet yok).
+    `sabit` (Faz 149): öğrencinin elle sabitlediği dersler, ders kodu → dönem
+    sırası (1 = gelecek dönem). Ders o döneme KONUYOR (önşart, mevsim, kredi
+    sınırı tutmasa da) ve tutmayan her şey `pinIssues` olarak yazılıyor —
+    "GEO 401E'yi Bahar'da alırsam ne bozulur" sorusu.
 
     ⚠️ Bağlantının `row_factory`si çağıranın; burada geçici değişip geri
     konuyor (sunucu `Row`, testler düz demet kullanıyor).
@@ -448,7 +465,8 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
                         equivalences=equivalences, taban=taban, ufuk=ufuk, yaz=yaz,
                         bos=frozenset(int(x) for x in bos), mesgul=tuple(mesgul),
                         zor_siniri=zor_siniri, sira=sira, yuk_notu=yuk_notu,
-                        taban_saatli=taban_saatli)
+                        taban_saatli=taban_saatli,
+                        sabit={str(k): int(v) for k, v in (sabit or {}).items()})
         if oncelik in SIRALAR:
             h = tek(oncelik)
             h["priority"] = {"setting": None, "order": oncelik, "options": None}
@@ -483,8 +501,9 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
 
 def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kaynagi,
          mesgul=(), zor_siniri=None, sira="kritik", yuk_notu="mevcut sınır",
-         taban_saatli=False,
+         taban_saatli=False, sabit=None,
          equivalences, taban, ufuk, yaz=None, bos=frozenset()) -> dict:
+    sabit = dict(sabit or {})
     # ★ Faz 118 — liste KOPYALANMIYOR (yalnız okunuyor): `rules` denklik
     # dizinini liste nesnesine göre önbelleğe alıyor; her kurulumda yeni bir
     # kopya, 3183 denkliğin dizinini her seferinde baştan kurduruyordu
@@ -936,6 +955,23 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     hep_saat, hep_butce = set(), set()          # Faz 82 — gerekçe için
     hep_zor: set = set()                        # Faz 89
 
+    def sabit_sorunlari(b: Birim, t: int, kod: str, kredi_var: float) -> list[str]:
+        """★ Faz 149 — sabitlenen ders bu dönemde neden normalde konmazdı."""
+        out = []
+        if b.mevsim and kod[4:] not in (b.mevsim, b.ek_mevsim):
+            out.append(f"ders {'Güz' if b.mevsim == '10' else 'Bahar'} yarıyılında açılmaktadır")
+        if t < b.en_erken:
+            out.append("planındaki yarıyıldan önceye konmuştur")
+        agac = agaclar.get(b.ders)
+        if b.ders not in okunamayan and agac is not None and not onsart_tamam(b, agac):
+            eksik = sorted({n.course for n in agac.missing(gorunum(varsayilan))})
+            out.append("önşartı bu döneme kadar tamamlanmamaktadır"
+                       + (": " + ", ".join(eksik[:3]) if eksik else ""))
+        if not POL.check(b.ders, kredi_var, kurallar, names.get(b.ders, ""),
+                         siniflama.get(b.ders), katalog_kurali).ok:
+            out.append("kredi eşiği bu döneme kadar sağlanmamaktadır")
+        return out
+
     def zor_mu(ders) -> bool:
         z = zorluk_ozeti(ders) if ders else None
         return bool(z and z["level"] >= 4)
@@ -955,7 +991,10 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                 yaz_yerlestir(t, kod)
                 kalan = [b for b in kalan if b.yer is None]
             continue
-        uygun = [b for b in kalan if alinabilir(b, t, kod, kazanilan)]
+        # ★★ Faz 149 — elle sabitlenen ders yalnız kendi dönemine konuyor.
+        sabit_burada = [b for b in kalan if b.ders and sabit.get(b.ders) == t]
+        uygun = [b for b in kalan if not (b.ders and b.ders in sabit)
+                 and alinabilir(b, t, kod, kazanilan)]
         saat_bilinir = kod[4:] == term[4:]          # Faz 82 — aynı mevsim
         # ★★ Faz 147 — öbür mevsimde geçen yılın şubeleri varsa onlarla.
         rk = None if saat_bilinir else ref_kodu.get(kod[4:])
@@ -1011,6 +1050,19 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                             for p in subeler(b.ders, rk) for q in subeler(x.ders, rk)))
             return ok
 
+        # ★★ Faz 149 — sabitlenenler ÖNCE ve koşulsuz; tutmayanlar yazılıyor.
+        sabit_sorun: dict = {}
+        for b in sabit_burada:
+            sabit_sorun[b.ders] = sabit_sorunlari(b, t, kod, kazanilan)
+            al(b)
+        donem_sorun = []
+        if sabit_burada and toplam > max_load + 1e-9:
+            donem_sorun.append(f"sabitlenen derslerle dönem {toplam:g} kredi; "
+                               f"sınır {max_load:g} kredidir")
+        if sabit_burada and saat_bilinir:
+            saatliler = [b.ders for b in sabit_burada if saatli(b.ders, rk)]
+            if len(saatliler) > 1 and not cakismasiz(saatliler, rk):
+                donem_sorun.append("sabitlenen dersler arasında çakışmasız şube kombinasyonu yoktur")
         # İki geçiş: ÇAP yarıyıl tabanı varsa önce ÇAP dersleri TABAN
         # DOLANA KADAR (öncelik sırasıyla), sonra herkes öncelik sırasıyla.
         # Hepsini ÇAP'a vermek anadalın kritik yolunu gereksiz geciktirirdi.
@@ -1072,8 +1124,11 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                        "externalPrereq": b.dis_onsart,
                        "past": gecmis_donemleri(b.gecmis),                 # Faz 83
                        "ects": akts_of(b.ders, getattr(b, "_slot", None)),  # Faz 102
-                       "difficulty": zorluk_ozeti(b.ders)}                 # Faz 85
+                       "difficulty": zorluk_ozeti(b.ders),                 # Faz 85
+                       "pinned": b.ders in sabit_sorun,                    # Faz 149
+                       "pinIssues": sabit_sorun.get(b.ders) or []}
                       for b in secilen],
+            "pinIssues": donem_sorun,                                     # Faz 149
             # Faz 82 — saat denetimi: "var" (aynı mevsim, çakışmasız program
             # bulundu) / "yok" (öbür mevsim, saat bilinmiyor).
             # Faz 147 — "onceki": öbür mevsim, geçen yılın şube saatleriyle.
@@ -1136,6 +1191,10 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         elif b.ders and b.ders in hep_zor:
             sebep = (f"dönem başına en çok {zor_siniri} zor ders senaryosunda "
                      f"{ufuk} dönem içinde yerleştirilememiştir")
+        if b.ders and b.ders in sabit:
+            # ★ Faz 149 — sabitlenen dönem boşsa ya da ufkun dışındaysa.
+            sebep = ("sabitlediğiniz dönem boş bırakılmıştır" if sabit[b.ders] in bos
+                     else "sabitlediğiniz dönem planlama ufkunun dışındadır")
         yerlesmeyen.append({"course": b.ders, "name": b.ad, "pool": b.havuz,
                             "credits": b.kredi, "roles": sorted(b.roller),
                             "reason": sebep})
