@@ -1,4 +1,4 @@
-"""★★ FAZ 157 — İngilizce arayüz (denetim N4), ilk adım.
+"""★★ FAZ 159 — İngilizce arayüz (denetim N4), ilk adım.
 
 Kullanıcı 03.12.2026: "can you continue to develop" → denetim listesinde N4
 ("Many İTÜ courses are taught in English and there are international
@@ -241,7 +241,7 @@ TAM = {
     "değiştirir.":
         "Preferences such as start time or a free day. They never rule out a course; "
         "they only change the order.",
-    # ---- dil düğmesi (Faz 157)
+    # ---- dil düğmesi (Faz 159)
     "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız":
         "Interface language: Turkish. Click to switch to English",
 }

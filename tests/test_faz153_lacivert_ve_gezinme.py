@@ -38,7 +38,8 @@ def test_YAPI_rengi_lacivert_veri_renkleri_ayni():
     # Veri renkleri Faz 133'teki gibi.
     assert _renk("anadal") == ("#6FCDB3", "#0A6B58")
     assert _renk("cap") == ("#E3AE6C", "#8A5210")
-    assert _renk("yandal") == ("#8EC1D8", "#1F5C77")
+    # Faz 155: yandal maviden mora geçti (kullanıcı: program ailesi).
+    assert _renk("yandal") == ("#C1ABED", "#634E87")
 
 
 def test_KONTRAST_ve_MERDIVEN_tabanlari():

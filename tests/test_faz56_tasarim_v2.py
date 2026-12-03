@@ -309,7 +309,8 @@ with sync_playwright() as p:
     # Yandal öğrencisi: lejant noktası yandal renginde.
     print("LEJANT:" + pg.evaluate("""() => { const e = DATA.seconds; DATA.seconds = [{kind:'yandal',
         role:'YANDAL', label:'yandal', program:'X'}]; render();
-        const h = document.querySelector('.ozetlejant').innerHTML; DATA.seconds = e; render(); return h.includes('var(--yandal)') && !h.includes('var(--cap)') ? 'yandal' : h; }"""))
+        const h = document.querySelector('.ozetlejant').innerHTML; DATA.seconds = e; render(); return (h.includes('var(--yandal)') || h.includes('var(--dr-mor-')) && !h.includes('var(--cap)')
+          && !h.includes('var(--dr-sicak-') ? 'yandal' : h; }"""))
     pg.evaluate("() => gorunumAc('tierSection')"); pg.wait_for_timeout(200)
     print("ACIKLAMA:" + pg.evaluate("""() => { const d = document.querySelector('#tierSection .aciklama');
         return d ? getComputedStyle(d).display : '-'; }"""))

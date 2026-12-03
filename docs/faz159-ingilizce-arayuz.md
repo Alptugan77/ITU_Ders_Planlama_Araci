@@ -1,4 +1,4 @@
-# Faz 157 — İngilizce arayüz, ilk adım (denetim N4)
+# Faz 159 — İngilizce arayüz, ilk adım (denetim N4)
 
 **Tarih:** 03.12.2026
 **İstek:** "can you continue to develop and then merge everything" — denetim
@@ -39,7 +39,7 @@ yol haritası, ilerleme, ayarlar.
 
 ## Doğrulama
 
-* `tests/test_faz157_ingilizce.py` (5 test): kalıplar baştan sona ve
+* `tests/test_faz159_ingilizce.py` (5 test): kalıplar baştan sona ve
   derleniyor, paket, şablona güvenli gömme, site motoru listesi, tarayıcıda
   geçiş → İngilizce → yeniden açılışta korunma → Türkçeye dönüş.
-* Ekran: `Claude outputs/f157-ingilizce.png`, `Claude outputs/f157-ingilizce-kayit.png`.
+* Ekran: `Claude outputs/f159-ingilizce.png`, `Claude outputs/f159-ingilizce-kayit.png`.

@@ -39,8 +39,10 @@ def _blok():
 def test_UC_PENCERENIN_hepsine_bagli():
     b = _blok()
     assert 'document.querySelectorAll("dialog").forEach(d =>' in b
-    # Sayfadaki kipli pencereler bu üçü; yenisi eklenirse de kapsanıyor.
-    assert set(re.findall(r'<dialog id="(\w+)"', KAYNAK)) == {"detail", "setup", "basvuruDlg"}
+    # Sayfadaki kipli pencereler bunlar (Faz 155: ders renkleri `renkDlg`);
+    # yenisi eklenirse de kapsanıyor.
+    assert set(re.findall(r'<dialog id="(\w+)"', KAYNAK)) == {"detail", "setup", "basvuruDlg",
+                                                             "renkDlg"}
 
 
 def test_SURUKLEME_ve_KENAR_kapatmiyor():

@@ -96,15 +96,16 @@ def test_PENCERE_ADI_tek_yerden():
 
     ⚠️ Üç ayrı pencere açıcı var (`openDialog`, `openSetup`, `openBasvuru`);
     testin tuttuğu şey ÜÇÜNÜN DE aynı yardımcıdan geçmesi — yenisi
-    eklenirse burada görünür."""
+    eklenirse burada görünür. Faz 155: dördüncüsü `renkPenceresi` (ders
+    renkleri ayarı); o da aynı yardımcıdan geçiyor."""
     assert "function pencereAdiVer(" in KAYNAK
-    for fn in ("openDialog", "openSetup", "openBasvuru"):
+    for fn in ("openDialog", "openSetup", "openBasvuru", "renkPenceresi"):
         govde = re.search(r"function " + fn + r"\(.*?\n\}", KAYNAK, re.S).group(0)
         kod = re.sub(r"/\*.*?\*/", " ", govde, flags=re.S)
         assert "pencereAdiVer(" in kod, f"{fn} pencereye ad vermiyor"
     # Kaynakta showModal çağıran BAŞKA bir yer kalmadı mı?
     kod = re.sub(r"/\*.*?\*/", " ", KAYNAK, flags=re.S)
-    assert kod.count(".showModal()") == 3, "yeni bir pencere açıcı var"
+    assert kod.count(".showModal()") == 4, "yeni bir pencere açıcı var"
 
 
 def test_CANLI_BOLGE_acilista_kuruluyor():

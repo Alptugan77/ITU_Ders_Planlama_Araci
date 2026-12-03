@@ -1,4 +1,4 @@
-"""Faz 157 — İngilizce arayüz (denetim N4), ilk adım.
+"""Faz 159 — İngilizce arayüz (denetim N4), ilk adım.
 
 Türkçe kaynak metin + tarayıcıda sözlük katmanı (`ceviri.py`). Sözlükte
 olmayan metin Türkçe kalır; Türkçeye dönünce özgün metin geri gelir.
