@@ -85,7 +85,7 @@ def can_refresh() -> bool:
 READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/capbitis",
                              "/api/tercih/onizle", "/api/yolharitasi",
-                             "/api/kalmariski"})
+                             "/api/kalmariski", "/api/olasiprogram"})
 
 
 class State:
@@ -257,6 +257,10 @@ class State:
             return {"capBitis": UI.cap_bitisleri(
                 self.con, self.ucon, self.student_id, self.settings(),
                 b.get("plans") or [], b.get("bu") or [], b.get("maxLoad") or 0)}
+        if path == "/api/olasiprogram":
+            # Faz 158 — yol haritasındaki dönemin olası haftalık programı.
+            return {"olasi": UI.olasi_program(self.con, self.settings(),
+                                              b.get("term"), b.get("courses"))}
         if path == "/api/yolharitasi":
             # Faz 61 — yol haritası senaryosu (daha hafif yük, boş dönemler).
             return {"senaryo": UI.yol_senaryosu(
