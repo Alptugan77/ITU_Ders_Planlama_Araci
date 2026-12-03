@@ -181,10 +181,17 @@ that take you to the relevant view.
   requires is stated. Empty terms can be saved too: the roadmap, the "if
   taken this term" estimate and double-major options then leave those terms
   without ITU courses.
-* **English interface (first step).** An EN / TR button in the header switches
-  the header, menu, weekly timetable and registration-day window to English.
-  Text without a translation yet stays in Turkish. The choice is kept in the
-  browser.
+* **Saved timetable check.** When the data is refreshed (daily during
+  registration week, or when a new term's sections come out), the saved
+  timetable is compared with the new data: removed sections, changed times,
+  full sections, new clashes and CRNs that now belong to another course are
+  listed at the top, with sections of the same course that still fit your
+  timetable. One tap swaps the CRN.
+* **English interface.** An EN / TR button in the header switches the whole
+  interface to English: every view (timetable, courses, roadmap, progress,
+  credits, tiers, applications, guide), the dialogs, the advisor summary, and
+  the calendar file and timetable image you download. Course, instructor and
+  building names stay as they are. The choice is kept in the browser.
 * **ECTS in the roadmap.** Each course shows its ECTS next to its credits,
   and each term shows its ECTS total. A course whose ECTS is unknown is not
   guessed; the total then reads "at least".

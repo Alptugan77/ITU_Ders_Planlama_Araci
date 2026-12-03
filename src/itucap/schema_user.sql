@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS saved_pick (
     crn         TEXT,
     position    INTEGER,
     saved_at    TEXT,
+    slots       TEXT,            -- ★ Faz 163: kayıt anındaki saatler (JSON)
     PRIMARY KEY (student_id, term, course_code)
 );
 
@@ -69,6 +70,7 @@ CREATE TABLE IF NOT EXISTS saved_alt (
     crn         TEXT,
     position    INTEGER,
     saved_at    TEXT,
+    slots       TEXT,            -- ★ Faz 163
     PRIMARY KEY (student_id, term, name, course_code)
 );
 
