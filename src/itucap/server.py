@@ -241,6 +241,9 @@ class State:
         if path == "/api/yolyuk":
             # Faz 121 — yol haritasının planlama yükü (0 = yönetmelik sınırı).
             return {"yolYuk": self.save_roadmap_load(b.get("kredi"))}
+        if path == "/api/yolsabit":
+            # Faz 149 — yol haritasında elle sabitlenen dersler.
+            return {"yolSabit": self.save_pins(b.get("sabit") or [])}
         if path == "/api/bosdonem":
             # Faz 146 — Erasmus/staj için boş bırakılacak dönemler (kodlarla).
             return {"bosDonemler": self.save_empty_terms(b.get("kodlar") or [])}
@@ -1192,6 +1195,16 @@ class State:
             raise ValueError("planlama yükü 1 ile 60 arasında, tam ya da buçuklu olmalıdır")
         config.update_settings({"yol_yuk": v})
         return v
+
+    def save_pins(self, girdiler) -> list[str]:
+        """Faz 149 — "DERS@DÖNEM" listesinin TAMAMI (boş liste: hepsini kaldır)."""
+        if not isinstance(girdiler, list) or len(girdiler) > 20:
+            raise ValueError("sabit ders listesi geçersiz")
+        temiz = config.sabit_temizle(girdiler)
+        if len(temiz) != len({str(g).rpartition("@")[0] for g in girdiler}):
+            raise ValueError("sabit ders girdisi geçersiz")
+        config.update_settings({"yol_sabit": temiz})
+        return temiz
 
     def save_empty_terms(self, kodlar) -> list[str]:
         """Faz 146 — boş dönemler. Yalnız güz/bahar kodları, en çok 6."""

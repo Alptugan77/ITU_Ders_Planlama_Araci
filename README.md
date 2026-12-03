@@ -173,6 +173,12 @@ that take you to the relevant view.
   requires is stated. Empty terms can be saved too: the roadmap, the "if
   taken this term" estimate and double-major options then leave those terms
   without ITU courses.
+* **Pinning a course to a term.** Any course in the roadmap can be moved to
+  a chosen future term from the menu beside it. The pin is saved, the rest
+  of the plan is rebuilt around it, and anything the move breaks (the course
+  is not offered that season, a prerequisite or credit threshold is not met
+  yet, the term goes over the credit limit, the pinned courses clash) is
+  listed under the course and the term.
 * **Decision support.** "Courses that would bring graduation forward if
   taken this term" (including which course in the timetable they would
   replace), a "taken in summer school" estimate and "how much graduation is
@@ -339,6 +345,7 @@ Main settings in `settings.toml`:
 | `mesgul` | Hours to keep free (e.g. `"PZT 12:30-14:30 iş"`) |
 | `kilitli` | Courses locked to a section or time |
 | `yol_onceligi` | Roadmap priority: `birlikte` (together) or `anadal` (major first) |
+| `yol_sabit` | Courses pinned to a term in the roadmap, as `"COURSE@TERM"` (e.g. `"GEO 401E@202720"`) |
 
 When the regulations change, only `kurallar.toml` needs updating; no code
 changes. Every threshold is defined with the article it relies on and
