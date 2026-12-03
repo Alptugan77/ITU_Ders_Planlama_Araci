@@ -4813,6 +4813,23 @@ h1 .kurum{color:var(--seal)}
   .renksatir .radios button{flex:1 1 0;justify-content:center}
   #renkKip button{flex:1 1 0}
 }
+/* ★★ FAZ 157 — TELEFONDA GÜNE ATLA (gün listesi yalnız telefonda var).
+   Şerit kartın üstüne yapışıyor; gün başlığı şeridin altında kalmasın diye
+   bölümler o kadar aşağıda duruyor. Her hedef telefonda 44px. */
+.gunatla{position:sticky;top:0;z-index:var(--z-links);display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2);
+  margin:0 calc(-1 * var(--sp-2));padding:var(--sp-2);
+  background:var(--surface);border-bottom:var(--line-hair) solid var(--border)}
+.gunatla button{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:calc(var(--sp-11) + var(--sp-6));padding:0;gap:0;
+  border:var(--line-hair) solid transparent;border-radius:var(--r);
+  background:transparent;color:var(--ink-2);font-size:var(--fs-sm);font-weight:600}
+.gunatla button small{font-size:var(--fs-xs);font-weight:400;color:var(--ink-3);
+  font-variant-numeric:tabular-nums}
+.gunatla button[data-bugun] span{color:var(--seal)}
+.gunatla button[aria-current]{background:var(--seal-soft);border-color:var(--seal);color:var(--seal)}
+.gunatla button[aria-current] small{color:var(--seal)}
+.daylist section[id^="gun"]{scroll-margin-top:calc(var(--sp-13) + var(--sp-4))}
 </style>
 </head>
 <body>
@@ -10905,6 +10922,47 @@ setInterval(() => {
   if(el) el.outerHTML = siradakiHTML(SIMDI());
 }, 60000);
 
+/* ★★ FAZ 157 — TELEFONDA GÜNE ATLA. Gün listesi telefonda alt alta beş
+   gün; dolu bir haftada sayfa ~4000px ve perşembeye inmek için uzun bir
+   kaydırma gerekiyordu, nerede olduğunu gösteren bir şey de yoktu. Listenin
+   üstünde yapışkan bir gün şeridi: her gün ders sayısıyla, bugün işaretli,
+   kaydırdıkça bulunduğun gün seçili. Masaüstünde ızgara var, şerit yok. */
+function gunAtlaHTML(byDay){
+  const bugun = SIMDI().gun;
+  return `<nav class="gunatla" aria-label="Güne git">${DAYS.map((g, i) => {
+    const n = (byDay[i + 1] || []).filter(x => !x.busy).length;
+    return `<button type="button" data-gun="${i + 1}"${i + 1 === bugun ? " data-bugun" : ""}
+      aria-label="${GUN_TAM[i]}: ${n ? n + " ders" : "boş"}${i + 1 === bugun ? ", bugün" : ""}">
+      <span>${g}</span><small>${n || "–"}</small></button>`;
+  }).join("")}</nav>`;
+}
+let gunGozcu = null;
+function gunAtlaBagla(box){
+  const serit = box.querySelector(".gunatla");
+  if(!serit) return;
+  const sec = gun => serit.querySelectorAll("[data-gun]").forEach(b =>
+    b.toggleAttribute("aria-current", +b.dataset.gun === gun));
+  serit.querySelectorAll("[data-gun]").forEach(b => b.addEventListener("click", () => {
+    const hedef = box.querySelector("#gun" + b.dataset.gun);
+    if(!hedef) return;
+    sec(+b.dataset.gun);
+    hedef.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+  }));
+  /* Kaydırdıkça: şeridin hemen altındaki gün seçili. */
+  if(gunGozcu) gunGozcu.disconnect();
+  if(!("IntersectionObserver" in window)) return;
+  /* ⚠️ Gözcü yalnız DURUMU DEĞİŞEN bölümleri bildiriyor; seçim, şu an
+     bantta olanların en üsttekinden (yoksa son girenden değil). */
+  const bantta = new Set();
+  gunGozcu = new IntersectionObserver(girdiler => {
+    girdiler.forEach(g => g.isIntersecting ? bantta.add(g.target) : bantta.delete(g.target));
+    const ust = [...bantta].sort((a, b) =>
+      a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    if(ust) sec(+ust.id.slice(3));
+  }, {rootMargin: "-80px 0px -60% 0px"});
+  box.querySelectorAll("section[id^='gun']").forEach(s => gunGozcu.observe(s));
+}
+
 function renderDayList(){
   const box = $("#daylist");
   if(!box) return;
@@ -10933,7 +10991,7 @@ function renderDayList(){
         clash.add(i); clash.add(j);
       }
     }
-    out += `<section><h3>${DAYS[d-1]}${d === SIMDI().gun ? ` <span class="bugun">bugün</span>` : ""}</h3>`;
+    out += `<section id="gun${d}"><h3>${DAYS[d-1]}${d === SIMDI().gun ? ` <span class="bugun">bugün</span>` : ""}</h3>`;
     out += items.length ? items.map((it,i) => it.busy
       ? `<button class="row mesgul${clash.has(i) ? " clash" : ""}"
            data-busy="${esc(it.busy.raw)}" title="Kaldırmak için dokununuz">
@@ -10964,7 +11022,8 @@ function renderDayList(){
       : `<div class="none">boş</div>`;
     out += `</section>`;
   }
-  box.innerHTML = siradakiHTML(SIMDI()) + out;
+  box.innerHTML = siradakiHTML(SIMDI()) + gunAtlaHTML(byDay) + out;
+  gunAtlaBagla(box);
   box.querySelectorAll(".row[data-course]").forEach(el =>
     bind(el, () => courseDialog(el.dataset.course)));
   box.querySelectorAll(".row[data-busy]").forEach(el =>
