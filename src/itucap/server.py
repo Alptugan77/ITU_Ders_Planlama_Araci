@@ -43,6 +43,8 @@ from typing import Iterable
 from urllib.parse import parse_qs, urlparse
 
 from . import changes as CH
+from . import kayit_denetimi as KD
+from . import not_sonrasi as NS
 from . import config, db, declared
 from . import policy as POL
 from . import recommend as REC
@@ -164,6 +166,7 @@ class State:
         data["savedPicks"] = self.saved()   # ★ "saved" DEĞİL: uç
         data["alternatives"] = S.load_alts(self.ucon, self.student_id,
                                            self.kayit_donemi())   # Faz 77/140
+        data["savedCheck"] = self.saved_check(data["savedPicks"], data["alternatives"])
         data["alternativesMax"] = S.ALT_MAX
         # cevaplarındaki kayıt sayacıyla çakışıyordu (test yakaladı).
         return data
@@ -176,7 +179,20 @@ class State:
     # `do_POST` içinde kalsaydı web sürümü onu KOPYALAMAK zorunda kalırdı ve
     # iki kopya zamanla ayrışırdı: bir uç burada düzelir, orada düzelmez.
     # Tek yerde durunca iki taşıyıcı da aynı davranışı alıyor.
+    # ★ Faz 164 — transkript YAZAN uçlar. Önce/sonra özetinin farkı
+    # (`notFarki`) yanıta ekleniyor; arayüz "notlar işlendi" notunu çiziyor.
+    NOT_UCLARI = frozenset({"/api/transcript", "/api/transcript/paste",
+                            "/api/transcript/remove", "/api/transcript/restore"})
+
     def _route(self, path: str, b: dict) -> dict | None:
+        if path in self.NOT_UCLARI:
+            once = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            out = self._route_not(path, b)
+            sonra = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            return {**out, "notFarki": NS.fark(self.con, once, sonra)}
+        return self._route_diger(path, b)
+
+    def _route_not(self, path: str, b: dict) -> dict:
         if path == "/api/transcript":
             return self.save_transcript(b.get("items") or [],
                                         bool(b.get("replace")),
@@ -189,6 +205,9 @@ class State:
             return {}
         if path == "/api/transcript/restore":
             return {"restored": self.restore_backup(b.get("file") or "")}
+        raise AssertionError(path)
+
+    def _route_diger(self, path: str, b: dict) -> dict | None:
         if path == "/api/programs":
             self.save_programs(b)
             return {}
@@ -201,7 +220,7 @@ class State:
         if path == "/api/equivalence/remove":
             return {"applied": self.remove_equivalence(str(b.get("target") or ""))}
         if path == "/api/picks":
-            self.save_picks(b.get("picks") or [])
+            self.save_picks(b.get("picks") or [], bool(b.get("saatleriKoru")))
             return {}
         if path == "/api/picks/clear":
             self.clear_picks()
@@ -210,9 +229,10 @@ class State:
             # Faz 77 — adlı alternatif program (Plan B…). Ana program değişmez.
             pairs = [(str(p.get("course", "")), str(p.get("crn", "")))
                      for p in (b.get("picks") or [])]
-            return {"alternatifAdi": S.save_alt(self.ucon, self.student_id,
-                                                self.kayit_donemi(),
-                                                str(b.get("name") or ""), pairs)}
+            return {"alternatifAdi": S.save_alt(
+                self.ucon, self.student_id, self.kayit_donemi(),
+                str(b.get("name") or ""), pairs,
+                KD.anlik_goruntu(self.con, [c for _, c in pairs]))}
         if path == "/api/alternatif/sil":
             S.delete_alt(self.ucon, self.student_id, self.kayit_donemi(),
                          str(b.get("name") or ""))
@@ -889,9 +909,25 @@ class State:
     def saved(self) -> dict:
         return S.load_picks(self.ucon, self.student_id, self.kayit_donemi())
 
-    def save_picks(self, picks: list[dict]) -> int:
+    def save_picks(self, picks: list[dict], saatleri_koru: bool = False) -> int:
+        """`saatleri_koru`: CRN'i değişmeyen dersin KAYIT ANINDAKİ saati kalsın
+        (Faz 163 — denetimden tek bir şube değiştirilince öbür derslerin
+        "saati değişti" uyarısı sessizce silinmesin)."""
         pairs = [(str(p.get("course", "")), str(p.get("crn", ""))) for p in picks]
-        return S.save_picks(self.ucon, self.student_id, self.kayit_donemi(), pairs)
+        slots = KD.anlik_goruntu(self.con, [c for _, c in pairs])
+        if saatleri_koru:
+            for crn, eski in (self.saved().get("slots") or {}).items():
+                if str(crn) in slots:
+                    slots[str(crn)] = eski
+        return S.save_picks(self.ucon, self.student_id, self.kayit_donemi(), pairs, slots)
+
+    def saved_check(self, saved: dict, alts: list[dict]) -> dict:
+        """★ Faz 163 — kaydedilen program ve alternatifler güncel katalogla."""
+        def ile(kayit):
+            sl = kayit.get("slots") or {}
+            return [{**p, "slots": sl.get(p["crn"])} for p in kayit.get("picks") or []]
+        return {"main": KD.denetle(self.con, ile(saved)),
+                "alts": {a["name"]: KD.denetle(self.con, ile(a)) for a in alts}}
 
     def clear_picks(self) -> int:
         return S.clear_picks(self.ucon, self.student_id, self.kayit_donemi())

@@ -495,7 +495,7 @@ def _eski_satirlari_sil(ucon: sqlite3.Connection, tablo: str, student_id: int,
 
 
 def save_picks(ucon: sqlite3.Connection, student_id: int, term: str,
-               picks: list[tuple[str, str]]) -> int:
+               picks: list[tuple[str, str]], slots: dict[str, str] | None = None) -> int:
     """Arayüzde kurduğun programı saklar. `picks` = [(ders, crn), ...]
 
     Motorun ÖNERİSİ ile SENİN seçimin ayrı şeyler: öneri her `refresh`'te
@@ -509,24 +509,29 @@ def save_picks(ucon: sqlite3.Connection, student_id: int, term: str,
         code = normalize_course_code(course)
         if not code or not crn:
             continue
+        # ★ Faz 163 — kayıt anındaki saatler: veri tazelenince "saati değişti"
+        # diyebilmek için (kayit_denetimi).
         ucon.execute(
             """INSERT OR REPLACE INTO saved_pick
-               (student_id, term, course_code, crn, position, saved_at)
-               VALUES (?,?,?,?,?,?)""", (student_id, term, code, str(crn), i, now))
+               (student_id, term, course_code, crn, position, saved_at, slots)
+               VALUES (?,?,?,?,?,?,?)""",
+            (student_id, term, code, str(crn), i, now, (slots or {}).get(str(crn))))
     ucon.commit()
     return len(picks)
 
 
 def load_picks(ucon: sqlite3.Connection, student_id: int, term: str) -> dict:
     rows = [r for r in ucon.execute(
-        """SELECT course_code, crn, saved_at, term FROM saved_pick
+        """SELECT course_code, crn, saved_at, term, slots FROM saved_pick
            WHERE student_id=? ORDER BY term DESC, position""",
         (student_id,)).fetchall() if kayit_eslesir(r[3], r[2], term)]
     # Hem dönemli hem dönemsiz satır eşleşirse dönemli olan (yeni kayıt) geçerli.
     if any(r[3] for r in rows):
         rows = [r for r in rows if r[3]]
+    # ★ Faz 163 — kayıt anındaki saatler ayrı: `picks` biçimi değişmesin.
     return {"savedAt": rows[0][2] if rows else "",
-            "picks": [{"course": r[0], "crn": r[1]} for r in rows]}
+            "picks": [{"course": r[0], "crn": r[1]} for r in rows],
+            "slots": {r[1]: r[4] for r in rows if r[4]}}
 
 
 def onceki_program(ucon: sqlite3.Connection, student_id: int, term: str) -> dict | None:
@@ -557,7 +562,7 @@ ALT_AD_UZUNLUK = 40
 
 
 def save_alt(ucon: sqlite3.Connection, student_id: int, term: str, name: str,
-             picks: list[tuple[str, str]]) -> str:
+             picks: list[tuple[str, str]], slots: dict[str, str] | None = None) -> str:
     """Faz 77 — adıyla bir ALTERNATİF program saklar (aynı ad varsa üzerine).
 
     Ana program (`save_picks`) ayrı ve dokunulmuyor. Boş ad, boş program ve
@@ -582,8 +587,9 @@ def save_alt(ucon: sqlite3.Connection, student_id: int, term: str, name: str,
     for i, (course, crn) in enumerate(ciftler):
         ucon.execute(
             """INSERT OR REPLACE INTO saved_alt
-               (student_id, term, name, course_code, crn, position, saved_at)
-               VALUES (?,?,?,?,?,?,?)""", (student_id, term, ad, course, crn, i, now))
+               (student_id, term, name, course_code, crn, position, saved_at, slots)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (student_id, term, ad, course, crn, i, now, (slots or {}).get(crn)))
     ucon.commit()
     return ad
 
@@ -591,14 +597,16 @@ def save_alt(ucon: sqlite3.Connection, student_id: int, term: str, name: str,
 def load_alts(ucon: sqlite3.Connection, student_id: int, term: str) -> list[dict]:
     """Faz 77 — alternatif programlar, kaydedildikleri sırayla."""
     out: dict[str, dict] = {}
-    for ad, course, crn, when, satir_donemi in ucon.execute(
-            """SELECT name, course_code, crn, saved_at, term FROM saved_alt
+    for ad, course, crn, when, satir_donemi, slots in ucon.execute(
+            """SELECT name, course_code, crn, saved_at, term, slots FROM saved_alt
                WHERE student_id=? ORDER BY saved_at, name, position""",
             (student_id,)):
         if not kayit_eslesir(satir_donemi, when, term):
             continue
-        a = out.setdefault(ad, {"name": ad, "savedAt": when, "picks": []})
+        a = out.setdefault(ad, {"name": ad, "savedAt": when, "picks": [], "slots": {}})
         a["picks"].append({"course": course, "crn": crn})
+        if slots:
+            a["slots"][crn] = slots
     return list(out.values())
 
 

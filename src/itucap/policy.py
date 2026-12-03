@@ -551,9 +551,59 @@ def load_bands(path: Path | None = None) -> tuple[list[LoadBand], dict]:
     return bands, raw.get("kredi_yuku_bant") or {}
 
 
+# ------------------------------------------------- gözetim listesi (MADDE 21)
+@dataclass(frozen=True)
+class Gozetim:
+    esik: dict             # {sınıf: GNO eşiği}
+    max_kredi: float
+    verified: bool
+    source: str
+
+
+def load_gozetim(path: Path | None = None) -> Gozetim | None:
+    """`[gozetim]` — beyan edilmemişse None (eşik uydurulmuyor)."""
+    path = DEFAULT_PATH if path is None else path
+    if not path.exists():
+        return None
+    b = _toml_oku(path).get("gozetim") or {}
+    try:
+        esik = {int(k): float(v) for k, v in (b.get("esik") or {}).items()}
+    except (TypeError, ValueError):
+        return None
+    if not esik:
+        return None
+    return Gozetim(esik, float(b.get("max_kredi") or 0), bool(b.get("dogrulandi")),
+                   str(b.get("kaynak") or ""))
+
+
+def sinif(yariyil: int) -> int:
+    """Beyan edilen yarıyıldan sınıf: 1–2 → 1, 3–4 → 2, 5–6 → 3, 7+ → 4."""
+    return max(1, min(4, (int(yariyil or 0) + 1) // 2))
+
+
+def gozetim_durumu(gpa_value: float, counted: float, yariyil: int,
+                   path: Path | None = None) -> dict | None:
+    """★ Faz 166 — akademik durum (MADDE 21). Not girilmemişse ya da
+    yarıyıl bilinmiyorsa None: GNO 0.00 bir ölçüm değil."""
+    g = load_gozetim(path)
+    if g is None or not counted or not yariyil:
+        return None
+    s = sinif(yariyil)
+    esik = g.esik.get(s, max(g.esik.values()))
+    sonraki = g.esik.get(s + 1)
+    return {
+        "sinif": s, "yariyil": int(yariyil), "esik": esik, "gpa": round(gpa_value, 2),
+        "gozetim": gpa_value + 1e-9 < esik,
+        "pay": round(gpa_value - esik, 2),
+        "sonrakiEsik": sonraki if sonraki is not None and sonraki != esik else None,
+        "maxKredi": g.max_kredi, "verified": g.verified, "source": g.source,
+    }
+
+
 def load_limit(gpa_value: float, second_kind: str = "cap",
                first_term: bool = False, final_year: bool = False,
-               path: Path | None = None) -> LoadLimit | None:
+               path: Path | None = None, gozetim: bool = False,
+               gozetim_max: float = 0) -> LoadLimit | None:
     """Yönetmeliğe göre bu dönem alabileceğin en az / en çok kredi.
 
     `None` dönerse kural beyan edilmemiş demektir — arayüz hiçbir şey iddia
@@ -600,10 +650,18 @@ def load_limit(gpa_value: float, second_kind: str = "cap",
     band_max = float(band_cfg.get("max_kredi") or 0)
     if band_max and not allowed:
         allowed = band_max
+    # ★ Faz 166 — gözetim listesi (MADDE 21/2): en çok 18 kredi; MADDE 17/1
+    # bandı "gözetim listesinde bulunmayan" öğrenciler için, alt sınır yok.
+    if gozetim and gozetim_max:
+        allowed = min(allowed or band_max, gozetim_max)
+        nxt = None
+        reasons[:] = [f"gözetim listesi → en fazla {gozetim_max:g} kredi (MADDE 21/2)"]
+        minimum, exempt = 0.0, True
     return LoadLimit(minimum=minimum, maximum=allowed or band_max,
                      reasons=reasons, exempt_from_minimum=exempt,
                      verified=bool(band_cfg.get("dogrulandi")),
-                     source=str(band_cfg.get("kaynak") or ""),
+                     source=("İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 21/2"
+                             if gozetim and gozetim_max else str(band_cfg.get("kaynak") or "")),
                      next_band=nxt)
 
 

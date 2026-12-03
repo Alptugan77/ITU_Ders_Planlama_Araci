@@ -27,7 +27,11 @@ def test_old_db_gets_new_columns(tmp_path):
     con.close()
 
     con = db.connect(path, "schema.sql")
+    tablolar = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     for table, column, _ in db.ADDED_COLUMNS:
+        if table in ("saved_pick", "saved_alt"):     # Faz 163: kullanıcı veritabanının tabloları
+            assert table not in tablolar
+            continue
         cols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
         assert column in cols, f"{table}.{column} eklenmedi"
 

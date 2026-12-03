@@ -113,7 +113,10 @@ götüren düğmelerle birlikte anlatır.
   gösterilir; **Takvime aktar** sınavları gerçek tarihleriyle ekler.
 * **Kayıt ve paylaşım.** Program Plan A, B, C olarak kaydedilebilir.
   **Kayıt günü** listesi Kepler'e girilecek CRN'leri toplar ve çevrimdışı da
-  açılır. Program takvim dosyası (`.ics`), görüntü (PNG; tema ve telefon
+  açılır. Program takvim dosyası (`.ics`; yaklaşan akademik takvim günleri
+  de içindedir: derslerin başı ve sonu, tatiller, finaller, kayıt,
+  ekle-bırak ve dersten çekilme; kayıt tarihlerinden bir gün önce
+  hatırlatma), görüntü (PNG; tema ve telefon
   biçimi seçilebilir), danışman özeti ya da paylaşılabilir bağlantı olarak
   dışa aktarılabilir. Kepler'de yapılan kayıt **CRN'den yükle** ile geri
   getirilebilir.
@@ -134,6 +137,12 @@ götüren düğmelerle birlikte anlatır.
   önerilir. Onay verilmeden hiçbir şey değişmez. Kaydedilen programlar
   dönemiyle saklanır; geçen dönemin CRN'leri bu dönemin programı olarak
   açılmaz.
+* **Devam takibi.** Kaydedilen programın (yoksa haftalık programın) her
+  dersi akademik takvimden, tatiller düşülerek tarih tarih listelenir. Her
+  oturumu geldim, gelmedim ya da yapılmadı olarak işaretleyin (ya da "bugün"
+  şeridini kullanın); her ders için devam oranı ve İTÜ sınırına (derslerde
+  %70, laboratuvar ve atölyede %80; ders başına değiştirilebilir) kadar kalan
+  devamsızlık hakkı gösterilir. Kayıtlar tarayıcınızda kalır.
 
 ### İlerleme ve mezuniyet planı
 
@@ -165,9 +174,21 @@ götüren düğmelerle birlikte anlatır.
   Mevcut sınırın üzerindeki bir kredi değeri için yönetmeliğin aradığı GNO
   belirtilir. Boş dönemler de kaydedilebilir; harita, "bu dönem alınırsa"
   hesabı ve ÇAP seçenekleri o dönemlere İTÜ dersi koymaz.
-* **İngilizce arayüz (ilk adım).** Üst çubuktaki EN / TR düğmesi üst çubuğu,
-  menüyü, haftalık programı ve kayıt günü penceresini İngilizceye çevirir.
-  Henüz çevirisi olmayan metin Türkçe kalır. Seçim tarayıcıda saklanır.
+* **Kaydedilen program denetimi.** Veri tazelenince (kayıt haftasında her
+  gün ya da yeni dönemin şubeleri gelince) kaydedilen program yeni veriyle
+  karşılaştırılır: kaldırılan şube, değişen saat, dolan kontenjan, yeni
+  çakışma ve başka derse geçen CRN sayfanın üstünde listelenir; aynı dersin
+  programa hâlâ sığan şubeleri tek dokunuşla CRN'i değiştirir.
+* **Notlar gelince.** Notlar girilince (elle, yapıştırarak ya da PDF
+  transkriptle) ne değiştiği tek notta görünür: yeni geçilen ve kalınan
+  dersler, değişen notlar, tahmini GNO, tamamlanan kredi, dönem kredi sınırı
+  ve her program için tahmini bitiş dönemi. Kalınan dersler önerilere geri
+  döner, yol haritası yeniden kurulur.
+* **İngilizce arayüz.** Üst çubuktaki EN / TR düğmesi bütün arayüzü
+  İngilizceye çevirir: her görünüm (program, dersler, yol haritası, ilerleme,
+  kredi, kademeler, başvuru, kılavuz), pencereler, danışman özeti ve indirilen
+  takvim dosyası ile program resmi. Ders, öğretim üyesi ve bina adları olduğu
+  gibi kalır. Seçim tarayıcıda saklanır.
 * **Yol haritasında AKTS.** Her dersin kredisinin yanında AKTS'si, her
   dönemin başında AKTS toplamı yazılır. AKTS'si bilinmeyen ders tahmin
   edilmez; toplam o durumda "en az" diye yazılır.
@@ -196,7 +217,9 @@ götüren düğmelerle birlikte anlatır.
 ### Mevzuat ve başvuru
 
 * **Mevzuat denetimleri.** Dönem kredi yükü (Lisans Yönetmeliği MADDE 17),
-  GNO eşikleri, bitirme çalışması kredi şartı ve ÇAP yarıyıl kredi tabanı
+  akademik durum (MADDE 21 gözetim listesi: 1.–2. sınıfta 1.80, 3. sınıfta
+  1.90, 4. sınıfta 2.00 altı GNO; listedeyken en çok 18 kredi), GNO
+  eşikleri, bitirme çalışması kredi şartı ve ÇAP yarıyıl kredi tabanı
   denetlenir. Eşikler koda gömülü değildir; kaynaklarıyla birlikte
   `config/kurallar.toml` dosyasında tanımlıdır.
 * **Başvuru uygunluğu.** Başvurulabilecek ÇAP ve yandal programları, her

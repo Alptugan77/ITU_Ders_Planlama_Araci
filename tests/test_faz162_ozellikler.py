@@ -116,12 +116,14 @@ def test_KISISEL_TARIHLER_VE_GELISMIS_ICS_node_ve_ui():
 
     if not shutil.which("node"):
         return
+    m_ham = re.search(r"const icsKacisHam = .*?;\n", KAYNAK, re.S)
     m_kac = re.search(r"const icsKacis = .*?;\n", KAYNAK, re.S)
     m_al = re.search(r"function icsAlarm\(trigger, metin\)\{.*?\n\}", KAYNAK, re.S)
     m_ics = re.search(r"function icsMetni\(\)\{.*?\n\}", KAYNAK, re.S)
     assert m_kac and m_al and m_ics
     js = (
         "const DATA = {term: '209910'};\n"
+        "const dilde = s => s;\n"
         "const ICS_HAFTA = 15, ICS_GUN = ['MO','TU','WE','TH','FR'];\n"
         "const KISISEL_TUR = {vize: 'Vize', odev: 'Ödev'};\n"
         "const icsDonemi = () => null;\n"
@@ -133,7 +135,7 @@ def test_KISISEL_TARIHLER_VE_GELISMIS_ICS_node_ve_ui():
         "  {id: '1', course: 'MAT 103E', kind: 'vize', title: '1. Vize', date: '2026-11-10', time: '14:30'},\n"
         "  {id: '2', course: 'BLG 101E', kind: 'odev', title: 'Rapor teslim', date: '2026-11-20', time: ''},\n"
         "];\n"
-        + m_kac.group(0) + "\n" + m_al.group(0) + "\n" + m_ics.group(0) + "\n"
+        + (m_ham.group(0) if m_ham else "") + "\n" + m_kac.group(0) + "\n" + m_al.group(0) + "\n" + m_ics.group(0) + "\n"
         "const varsayilan = icsMetni();\n"
         "const alarmli = icsMetni({alarmDk: 15, sinavAlarm: true, finalDahil: true, kisiselDahil: true});\n"
         "console.log(JSON.stringify({v: varsayilan, a: alarmli}));\n"
