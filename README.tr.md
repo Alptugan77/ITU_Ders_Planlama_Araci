@@ -146,7 +146,12 @@ götüren düğmelerle birlikte anlatır.
   sınırı, dersin açıldığı yarıyıl, haftalık saat uygunluğu ve ÇAP yarıyıl
   kredi tabanı dikkate alınarak dönemlere yerleştirilir. Her programın
   tahmini bitiş yarıyılı, plandaki bitişle ve azami öğrenim süresiyle
-  karşılaştırılır. En uzun önşart zinciri ayrıca gösterilir.
+  karşılaştırılır. En uzun önşart zinciri ayrıca gösterilir. Saat
+  çakışması her dönemde denetlenir: aynı mevsimdeki dönemlerde bu dönemin
+  şubeleri, öbür mevsimde geçen yılın arşivlenmiş şubeleri esas alınır
+  (örneğin Bahar programı ilan edilmeden önce 2025-2026 Bahar şubeleri).
+  Aynı şubeler, planlarda yarıyılı yazmayan dersin hangi yarıyılda
+  açıldığını da gösterir.
 * **Yol haritası önceliği.** İkinci program bulunan öğrenciler için iki
   ayar sunulur: *"Programları birlikte en kısa sürede bitir"* ve *"Anadala
   öncelik ver"*. Harita birkaç yerleştirme sırasıyla kurulur ve seçilen
@@ -338,6 +343,7 @@ durumuyla birlikte tanımlanır.
 | OBS resmî ders denklikleri | Dersler arası resmî denklikler |
 | OBS not dağılımları | Geçme oranı ve tahmini zorluk |
 | OBS final sınav takvimi | Şubelerin sınav günü, saati ve dersliği |
+| [İTÜ ders programı arşivi](https://github.com/keepdying/itu-web-archive) (MIT) | Öbür mevsimin geçen yılki şubeleri (yol haritasında saat çakışması) |
 
 Veriler herkese açık kaynaklardan, istekler arasında bekleme süresi
 bırakılarak çekilir. Kayıt döneminde `make refresh` komutunun gün içinde

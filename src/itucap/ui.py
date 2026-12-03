@@ -13285,6 +13285,10 @@ function renderRoadmap(){
         Math.round((t.weeklyMinutes || 0) / 60)}</span> sa/hafta ders${t.items.length
         ? (t.timeCheck === "var"
             ? ` · <span class="ok">bu dönemin şube saatleriyle çakışmasız program kurulabiliyor</span>`
+            : t.timeCheck === "onceki"
+            /* ★ Faz 147 — öbür mevsim: geçen yılın arşivlenmiş şube saatleri. */
+            ? ` · <span class="ok" title="Bu yarıyılın şubeleri henüz ilan edilmedi; ders saatlerinin yıldan yıla korunduğu varsayıldı">${
+                esc(t.timeSource || "geçen yılın")} şube saatleriyle çakışmasız program kurulabiliyor</span>`
             : ` · <span title="Bu yarıyılın ders saatleri henüz bilinmemektedir">saatler bilinmiyor; yalnız haftalık saat denetlendi</span>`)
         : ""}</div>` : ""}
       ${yhZorluk(t)}
@@ -13316,6 +13320,12 @@ function renderRoadmap(){
           ${i.seasonSource === "gecmis" ? `<span class="yhad"
             title="Planlarda bulunmamaktadır; geçmiş not dağılımında sınıf açılan yarıyıl esas alındı"
             >mevsimi geçmiş dönemlerden</span>` : ""}
+          ${i.seasonSource === "onceki" ? `<span class="yhad"
+            title="Planlarda bulunmamaktadır; bu dönemin ve geçen yılın öbür yarıyılının şubelerine bakıldı"
+            >${i.season ? `yalnız ${i.season === "10" ? "Güz'de" : "Bahar'da"} açılıyor` : "iki yarıyılda da açılıyor"} (şubelerden)</span>` : ""}
+          ${i.alsoSeasonSource === "onceki" ? `<span class="yhad"
+            title="Plan farklı bir yarıyıl belirtmektedir; geçen yıl bu yarıyılda da şubesi vardı"
+            >geçen yıl ${i.alsoSeason === "10" ? "Güz'de" : "Bahar'da"} da açıldı</span>` : ""}
           ${i.alsoSeasonSource === "gecmis" ? `<span class="yhad"
             title="Plan farklı bir yarıyıl belirtmektedir; ders geçmişte bu yarıyılda da açılmıştır"
             >geçmişte ${i.alsoSeason === "10" ? "Güz'de" : "Bahar'da"} da verildi</span>` : ""}

@@ -152,7 +152,12 @@ that take you to the relevant view.
   each course is offered, weekly hour availability and the double-major
   per-term credit floor. Each program's estimated graduation term is
   compared with the planned one and with the maximum study period. The
-  longest prerequisite chain is shown as well.
+  longest prerequisite chain is shown as well. Time clashes are checked in
+  every term: same-season terms use this term's sections, and the other
+  season uses last year's sections from the archive (for example the
+  2025-2026 spring sections while the spring schedule is not out yet). The
+  same sections also tell which semester a course is offered in when no
+  curriculum says so.
 * **Roadmap priority.** Students with a second program get two settings:
   *"Programları birlikte en kısa sürede bitir"* (finish both programs as
   soon as possible) and *"Anadala öncelik ver"* (prioritise the major). The
@@ -346,6 +351,7 @@ whether it has been verified.
 | OBS official course equivalences | Official equivalences between courses |
 | OBS grade distributions | Pass rates and estimated difficulty |
 | OBS final exam schedule | Exam date, time and room of each section |
+| [ITU course schedule archive](https://github.com/keepdying/itu-web-archive) (MIT) | Last year's sections for the other season (roadmap time clashes) |
 
 Data is fetched from public sources, with a pause between requests. During
 registration week, running `make refresh` a few times a day makes the change

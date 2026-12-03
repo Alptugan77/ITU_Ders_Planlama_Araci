@@ -465,6 +465,13 @@ def cmd_refresh(args) -> int:
                   f"yayınlanmamış, {st['hata']} hata)")
         except Exception as exc:  # noqa: BLE001
             print(f"⚠️  Final takvimi adımı başarısız: {exc}", file=sys.stderr)
+        # ★★ Faz 147 — öbür mevsimin geçen yılki şube saatleri (yol haritası).
+        try:
+            st = step_onceki_donem(con, settings)
+            print(f"🕘 öbür mevsim saatleri: {st['donem'] or 'yok'} "
+                  f"({st['sube']} şube, arşiv {st['tarih'] or '-'})")
+        except Exception as exc:  # noqa: BLE001
+            print(f"⚠️  Öbür mevsim saatleri adımı başarısız: {exc}", file=sys.stderr)
         eq_all = getattr(args, "all_equivalences", False) or settings.eq_all_programs
         eq_ids = args.equivalence_program_id or settings.eq_program_ids
         if eq_all or eq_ids:
@@ -1191,6 +1198,27 @@ def _finaller_kaydi(con, st: dict) -> None:
                    st["satir"], f"{st['ok']} branş, {st['yok']} yayınlanmamış, {st['hata']} hata")
 
 
+def step_onceki_donem(con, settings) -> dict:
+    """FAZ 147 — katalogdaki dönemin ÖBÜR mevsiminin geçen yılki şubeleri."""
+    from .sources import onceki_donem
+    satir = con.execute("SELECT term FROM lesson WHERE term IS NOT NULL LIMIT 1").fetchone()
+    term = (satir[0] if satir else "") or settings.term
+    try:
+        return onceki_donem.fetch_and_store(con, settings, term)
+    except Exception as exc:
+        # ★ Faz 148 — indirme `run_step`ten önce düşerse de kaynak durumu bilsin.
+        db.adim_kaydet(con, "onceki_donem", "fail", 0, f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def cmd_onceki_donem(args) -> int:
+    """FAZ 147 — `python -m itucap.pipeline onceki-donem`."""
+    st = step_onceki_donem(db.reference_db(), config.Settings.load())
+    print(f"✅ {st['donem'] or 'uygun görüntü yok'}: {st['sube']} şube, "
+          f"{st['brans']} branş (arşiv {st['tarih'] or '-'})")
+    return 0
+
+
 def cmd_finaller(args) -> int:
     """FAZ 150 — final sınav takvimi (OBS, herkese açık)."""
     st = step_finaller(db.reference_db(), config.Settings.load(),
@@ -1398,6 +1426,10 @@ def main(argv=None) -> int:
                     help="OBS'nin listelediği bütün branşlar (lisansüstü dahil)")
     fn.add_argument("--verbose", action="store_true")
     fn.set_defaults(func=cmd_finaller)
+
+    od = sub.add_parser("onceki-donem",
+                        help="öbür mevsimin geçen yılki şube saatleri (Faz 147)")
+    od.set_defaults(func=cmd_onceki_donem)
 
     pi = sub.add_parser("plan-info", help="bir planın ham durumu (neden boş?)")
     pi.add_argument("plan_id", type=int)

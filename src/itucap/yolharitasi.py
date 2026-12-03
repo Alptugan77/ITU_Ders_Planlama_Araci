@@ -198,6 +198,17 @@ def bu_donem_okutulan(con: sqlite3.Connection) -> set[str]:
             if r[0] and not REC.sinav_turu(r[1])}
 
 
+def ref_okutulan(con: sqlite3.Connection, ref_term: str) -> set[str]:
+    """★ Faz 147 — geçen yılın öbür mevsiminde şubesi olan dersler (sınav
+    hakkı şubesi sayılmıyor, bkz. `bu_donem_okutulan`)."""
+    try:
+        return {r[0] for r in con.execute(
+            "SELECT course_code, teaching_method FROM ref_lesson WHERE term=?", (ref_term,))
+            if r[0] and not REC.sinav_turu(r[1])}
+    except sqlite3.OperationalError:
+        return set()
+
+
 def gecmis_mevsimleri(con: sqlite3.Connection, kodlar: Iterable[str]) -> dict | None:
     """Faz 58 — dersin geçmiş not dağılımından GERÇEKTEN verildiği yarıyıllar.
 
@@ -496,6 +507,13 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     # ders Güz'de de açılıyor (vitrinde MAT 210E: plan 4. dönem, bu Güz iki
     # şube). Yalnız plana bakmak onu gereksiz yere bir dönem kaydırıyordu.
     acik = IST.bellek(("bu_donem_okutulan", id(con)), lambda: bu_donem_okutulan(con))
+    # Faz 147 — öbür mevsimin geçen yılki şubeleri (yalnız ÖBÜR mevsim).
+    _obur = {"10": "20", "20": "10"}.get(term[4:], "")
+    ref_term = REC.ref_donemleri(con).get(_obur)
+    ref_mevsim = _obur if ref_term else ""
+    acik_ref = IST.bellek(("ref_okutulan", id(con), ref_term),
+                          lambda: ref_okutulan(con, ref_term)) if ref_term else set()
+    ref_brans = {k.split(" ")[0] for k in acik_ref}
     bilinmeyen_mevsim = gecmisten = 0
     for b in birimler:
         plan = b._plan                                  # type: ignore[attr-defined]
@@ -517,12 +535,27 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                 b.mevsim, b.mevsim_kaynagi = m, "lisans"
         if b.mevsim and b.kodlar & acik and term[4:] != b.mevsim:
             b.ek_mevsim, b.ek_mevsim_kaynagi = term[4:], "sube"
+        # ★★ Faz 147 — geçen yılın öbür mevsim şubeleri: planlar susarken
+        # dersin hangi yarıyılda açıldığını söylüyor (ÇAP dersi BLG 311E gibi).
+        # Bu dönem şubesi + geçen yılın öbür mevsimi = iki yarıyılı da bilen tek
+        # kaynak; ikisinde de varsa "her iki dönem", birinde varsa o dönem.
+        if ref_mevsim and b.ders:
+            bu_var, ref_var = bool(b.kodlar & acik), bool(b.kodlar & acik_ref)
+            # Yokluktan sonuç yalnız branşı arşivde VARSA (arşivde olmayan
+            # branşın dersi "yalnız Güz" sayılmasın).
+            if bu_var and not ref_var and not any(k.split(" ")[0] in ref_brans for k in b.kodlar):
+                bu_var = False
+            if b.mevsim is None and not b.mevsim_kaynagi and (bu_var or ref_var):
+                b.mevsim_kaynagi = "onceki"
+                b.mevsim = None if (bu_var and ref_var) else (ref_mevsim if ref_var else term[4:])
+            elif b.mevsim and b.mevsim != ref_mevsim and ref_var and not b.ek_mevsim:
+                b.ek_mevsim, b.ek_mevsim_kaynagi = ref_mevsim, "onceki"
         # ★ Faz 58 — geçmiş: planlar susuyorsa mevsim, konuşuyorsa ek mevsim.
         # Plan ile geçmiş çelişirse ikisi de açık sayılıyor ve NOT düşülüyor —
         # hangisinin doğru olduğunu bilmiyoruz, birini seçmek uydurmak olurdu.
         b.gecmis = gecmis_mevsimleri(con, b.kodlar) if b.ders else None
         g = (b.gecmis or {}).get("seasons") or set()
-        if g and b.yer is None:
+        if g and b.yer is None and b.mevsim_kaynagi != "onceki":
             if b.mevsim is None:
                 b.mevsim_kaynagi = "gecmis"
                 b.mevsim = next(iter(g)) if len(g) == 1 else None
@@ -790,18 +823,26 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     # bilinmeyen, bilinen gibi gösterilmez — kısıt da uydurulmaz.
     izinli = {str(p.get("program") or "").upper() for p in planlar if p.get("program")}
     _subeler: dict = {}
+    # ★★ Faz 147 — öbür mevsim: geçen yılın şube saatleri (katalogda varsa).
+    # Kaynak `rk`: None → bu dönemin şubeleri; dönem kodu → o dönemin arşivi.
+    ref_kodu = REC.ref_donemleri(con)
 
-    def subeler(ders: str) -> list:
+    def _ham(ders: str, rk) -> list:
+        if rk is None:
+            return [s for s in REC.load_sections(con, ders, izinli) if s.meetings]
+        return [s for s in REC.load_ref_sections(con, ders, izinli, rk) if s.meetings]
+
+    def subeler(ders: str, rk=None) -> list:
         """Saatli şubeler; MEŞGUL saatlerinle çakışanlar sayılmıyor."""
-        if ders not in _subeler:
-            hepsi = [s for s in REC.load_sections(con, ders, izinli) if s.meetings]
-            _subeler[ders] = (hepsi, [s for s in hepsi if not any(
+        if (ders, rk) not in _subeler:
+            hepsi = _ham(ders, rk)
+            _subeler[(ders, rk)] = (hepsi, [s for s in hepsi if not any(
                 REC.section_conflict(s, m) for m in mesgul)])
-        return _subeler[ders][1] if _subeler[ders][0] else []
+        return _subeler[(ders, rk)][1] if _subeler[(ders, rk)][0] else []
 
-    def saatli(ders: str) -> bool:
-        subeler(ders)
-        return bool(_subeler[ders][0])
+    def saatli(ders: str, rk=None) -> bool:
+        subeler(ders, rk)
+        return bool(_subeler[(ders, rk)][0])
 
     # ★ Haftalık saat bütçesi — BÜTÜN dönemlerde (öbür mevsimde de). Ders
     # penceresi Pzt–Cum 08:30–17:30 (2700 dk) eksi meşgul saatlerin bu
@@ -819,6 +860,8 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         if ders not in _dk:
             hepsi = [s for s in REC.load_sections(con, ders, izinli) if s.meetings] \
                 if ders else []
+            if ders and not hepsi:                 # Faz 147 — bu dönem yoksa geçen yıl
+                hepsi = [s for rk in ref_kodu.values() for s in _ham(ders, rk)]
             _dk[ders] = min((sum(m.end - m.start for m in s.meetings) for s in hepsi),
                             default=None)
         return _dk[ders]
@@ -833,15 +876,15 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
 
     _sigar: dict = {}
 
-    def cakismasiz(dersler: list) -> bool:
-        anahtar = frozenset(dersler)
+    def cakismasiz(dersler: list, rk=None) -> bool:
+        anahtar = (frozenset(dersler), rk)
         if anahtar in _sigar:
             return _sigar[anahtar]
         # Saatli ama meşgul saatler yüzünden HİÇ şubesi kalmayan ders: sığmaz.
-        if any(saatli(d) and not subeler(d) for d in dersler):
+        if any(saatli(d, rk) and not subeler(d, rk) for d in dersler):
             _sigar[anahtar] = False
             return False
-        listeler = sorted((subeler(d) for d in dersler if subeler(d)), key=len)
+        listeler = sorted((subeler(d, rk) for d in dersler if subeler(d, rk)), key=len)
         butce = [20000]
 
         def ara(i: int, secili: list) -> bool:
@@ -900,6 +943,10 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             continue
         uygun = [b for b in kalan if alinabilir(b, t, kod, kazanilan)]
         saat_bilinir = kod[4:] == term[4:]          # Faz 82 — aynı mevsim
+        # ★★ Faz 147 — öbür mevsimde geçen yılın şubeleri varsa onlarla.
+        rk = None if saat_bilinir else ref_kodu.get(kod[4:])
+        if rk:
+            saat_bilinir = True
         ertelenen_saat: list = []
         saat_rakip: dict = {}                   # Faz 121 — neyle çakıştı
         ertelenen_butce: list = []
@@ -933,9 +980,10 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             if sum(haftalik_dk(x) for x in secilen) + haftalik_dk(b) > bos_dk + 1e-9:
                 ertelenen_butce.append(b.ders or b.havuz)
                 return False
-            if not saat_bilinir or not b.ders or not saatli(b.ders):
+            if not saat_bilinir or not b.ders or not saatli(b.ders, rk):
                 return True
-            ok = cakismasiz([x.ders for x in secilen if x.ders and saatli(x.ders)] + [b.ders])
+            ok = cakismasiz([x.ders for x in secilen if x.ders and saatli(x.ders, rk)]
+                            + [b.ders], rk)
             if not ok:
                 ertelenen_saat.append(b.ders)
                 # ★ Faz 121 — "neyle?" (kullanıcı: "GEO 307E ... ile ne
@@ -944,9 +992,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                 # başına zorunlu çakışma yoksa (üçlü kombinasyon) liste boş
                 # kalıyor ve kart yalnız "saat çakışması" diyor.
                 saat_rakip[b.ders] = sorted(
-                    x.ders for x in secilen if x.ders and saatli(x.ders)
+                    x.ders for x in secilen if x.ders and saatli(x.ders, rk)
                     and all(REC.section_conflict(p, q)
-                            for p in subeler(b.ders) for q in subeler(x.ders)))
+                            for p in subeler(b.ders, rk) for q in subeler(x.ders, rk)))
             return ok
 
         # İki geçiş: ÇAP yarıyıl tabanı varsa önce ÇAP dersleri TABAN
@@ -962,14 +1010,14 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             # dersle kesin çakışmayan ÇAP dersleri; taban yine dolmuyorsa eski
             # kural (taban yönergeden, önce o).
             def one_engel(b: Birim) -> bool:
-                if not saat_bilinir or not b.ders or not saatli(b.ders):
+                if not saat_bilinir or not b.ders or not saatli(b.ders, rk):
                     return False
                 for x in uygun:
                     if x is b:
                         return False
-                    if ("CAP" not in x.roller and x.ders and saatli(x.ders)
-                            and all(REC.section_conflict(p, q) for p in subeler(b.ders)
-                                    for q in subeler(x.ders))):
+                    if ("CAP" not in x.roller and x.ders and saatli(x.ders, rk)
+                            and all(REC.section_conflict(p, q) for p in subeler(b.ders, rk)
+                                    for q in subeler(x.ders, rk))):
                         return True
                 return False
             for gecis in ((True, False) if taban_saatli else (False,)):
@@ -1014,7 +1062,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                       for b in secilen],
             # Faz 82 — saat denetimi: "var" (aynı mevsim, çakışmasız program
             # bulundu) / "yok" (öbür mevsim, saat bilinmiyor).
-            "timeCheck": "var" if saat_bilinir else "yok",
+            # Faz 147 — "onceki": öbür mevsim, geçen yılın şube saatleriyle.
+            "timeCheck": ("onceki" if rk else "var") if saat_bilinir else "yok",
+            "timeSource": (config.donem_adi(rk) or rk) if rk else None,
             "timeDeferred": sorted(set(ertelenen_saat)),
             "timeDeferredWith": {k: v for k, v in saat_rakip.items() if v},   # Faz 121
             "hourDeferred": sorted(set(x for x in ertelenen_butce if x)),
@@ -1148,8 +1198,12 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         f"Saat çakışması: {config.donem_adi(term).split()[-1] if config.donem_adi(term) else 'bu'} "
         "dönemlerinde bu dönemin şube saatleri esas alınarak her döneme çakışmasız bir "
         "programın kurulabileceği dersler konmuştur (ders saatlerinin yıldan yıla korunduğu "
-        "varsayılmıştır); öbür yarıyılın saatleri bilinmediğinden orada denetlenmemiştir. "
-        "Kontenjan dikkate alınmamıştır. Yaz okulu hesaba katılmamıştır.",
+        "varsayılmıştır); " + (
+            f"öbür yarıyılda geçen yılın şube saatleri ({config.donem_adi(ref_kodu[obur]) or ref_kodu[obur]}) "
+            "esas alınmıştır; bu şubeler yeni dönemde değişebilir. "
+            if (obur := ("20" if term[4:] == "10" else "10")) in ref_kodu
+            else "öbür yarıyılın saatleri bilinmediğinden orada denetlenmemiştir. ")
+        + "Kontenjan dikkate alınmamıştır. Yaz okulu hesaba katılmamıştır.",
         *([f"Meşgul saatleriniz (haftada {round((2700 - bos_dk) / 60)} saat, "
            "Pzt–Cum 08:30–17:30 içinde) dikkate alınmıştır: bu saatlerle çakışan şubeler "
            "sayılmamış, her dönemin ders saati kalan boş saatlere sığdırılmıştır."]
