@@ -1188,6 +1188,28 @@ KALIPLAR[:0] = [
     (r"^Final dönemi \((.+)\): haftalık ders yok$", "Finals period ($1): no weekly classes"),
 ]
 
+# ---- Faz 162: geçici yükleniyor/kaydediliyor metinleri. Yavaş makinede
+# (CI) ölçüm bunları ekranda yakalayabiliyor; o anda da İngilizce olmalı.
+TAM.update({
+    "hesaplanıyor…": "calculating…",
+    "hesaplanıyor… (her ders için yol haritası yeniden kurulmaktadır)":
+        "calculating… (the roadmap is being rebuilt for each course)",
+    "kaydediliyor…": "saving…",
+    "kaydedildi ✓": "saved ✓",
+    "Siliniyor…": "Deleting…",
+    "Tazeleniyor… (1–2 dk)": "Refreshing… (1–2 min)",
+    "aranıyor…": "searching…",
+    "kaldırılıyor…": "removing…",
+    "uygulanıyor…": "applying…",
+    "yükleniyor…": "loading…",
+    "başka döneme taşı…": "move to another term…",
+})
+KALIPLAR[:0] = [
+    (r"^kaydediliyor… (\d+) sn — plan yeniden hesaplanıyor, lütfen pencereyi kapatmayınız$",
+     r"saving… \1 s — the plan is being recalculated, please keep this window open"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 
