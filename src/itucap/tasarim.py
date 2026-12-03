@@ -156,33 +156,36 @@ KAGIT_EK: list[tuple[str, str, str]] = [
 # Kullanıcı (03.12.2026): "use another system than shading to show different
 # courses maybe coloring them by hot or cold colors to differentiate the
 # majors". Her derse AYRI bir renk; programı rengin AİLESİ söylüyor: anadal
-# soğuk (yeşil → mavi), ÇAP sıcak (turuncu → altın), yandal mor (çivit →
+# soğuk (yeşil → mavi), ÇAP sıcak (mercan → hardal), yandal mor (çivit →
 # eflatun). Kırmızı yok (tehlike/çakışma rengi), lacivert yok (yapı rengi).
 #
-# Renkler OKLCH'de üretildi: tema başına sabit açıklık ve doygunluk, yalnız
-# ton (hue) değişiyor — böylece her renk aynı kontrastı veriyor. Her biri
+# Renkler OKLCH'de üretildi: tema başına sabit renk/yazı açıklığı; ZEMİN iki
+# katta (açık/koyu) ve liste ATAMA sırasında: ilk dersler hem uzak tonlara
+# hem farklı kata düşüyor. Kullanıcı ilk sürüme "colors are too similar" dedi
+# (aile içi zemin ΔE en az 0.017 idi); şimdi en az 0.031, ilk iki derste
+# 0.056+. Kırmızı (tehlike) ve lacivert (yapı) dışarıda. Her biri
 # `tools/ton_merdiveni.py`nin tabanlarıyla ölçüldü (yazı ≥4.5, zemin ΔE
 # ≥0.035, Faz 40 merdiveninin bütün basamaklarında) ve şerit/yazı olarak
 # kart üstünde ≥4.5; `tests/test_faz155_ders_renkleri.py` yeniden ölçüyor.
 # (ton°, gece (renk, zemin, yazı), gündüz (renk, zemin, yazı))
 DERS_AILELERI: dict[str, tuple[str, list[tuple[int, tuple[str, str, str], tuple[str, str, str]]]]] = {
     "soguk": ("Soğuk", [
-        (155, ("#86CB9E", "#153C25", "#B6E3C4"), ("#276A43", "#D0F0D9", "#1C4A2F")),
-        (180, ("#6DCCBB", "#003C34", "#A9E4D7"), ("#056A5D", "#C7F1E7", "#034B41")),
-        (205, ("#66CAD5", "#013B40", "#A6E2E9"), ("#016770", "#C4F0F5", "#03494F")),
-        (230, ("#74C4EA", "#06384B", "#ACDEF7"), ("#056484", "#C9EDFF", "#08465D")),
+        (145, ("#8BD28D", "#123214", "#D7F5D7"), ("#1E6626", "#D1F5D1", "#0D3811")),
+        (220, ("#52CFF3", "#034352", "#CDF2FF"), ("#005F75", "#89DEF8", "#013440")),
+        (245, ("#80C5FF", "#062C48", "#DBEEFE"), ("#03598F", "#D9ECFE", "#013050")),
+        (170, ("#61D7B2", "#034736", "#CBF7E6"), ("#03654E", "#91E3C6", "#023729")),
+        (195, ("#44D6D6", "#023131", "#C5F6F5"), ("#036262", "#BBF7F6", "#023536")),
     ]),
-    # Sıcak aile 90°'de bitiyor: 105°+ zeytin, gündüzde soğuk yeşile karışıyordu
-    # (ölçüldü, vitrin). Soğuk 155°'de başlıyor: iki aile arası ≥65°.
     "sicak": ("Sıcak", [
-        (45, ("#ECA585", "#4C2817", "#FACAB5"), ("#85482C", "#FFDED0", "#5E331E")),
-        (68, ("#E1AD75", "#472C0B", "#F2CFAB"), ("#7C5016", "#FBE1C7", "#583810")),
-        (90, ("#D0B66F", "#3F3106", "#E6D5A8"), ("#6F580A", "#F2E6C5", "#4E3E09")),
+        (35, ("#FFA28A", "#451C12", "#FFE5DE"), ("#8B3722", "#FEE3DB", "#4E1B0F")),
+        (80, ("#E6B55D", "#503701", "#FDE8C6"), ("#704E03", "#EFC98B", "#3E2A00")),
+        (105, ("#C9C261", "#2F2B01", "#F0EEC7"), ("#5D5803", "#EFECBE", "#332F02")),
+        (55, ("#F9A870", "#59300F", "#FEE6D6"), ("#824103", "#FEC097", "#492200")),
     ]),
     "mor": ("Mor", [
-        (280, ("#ACB2F5", "#2D2F51", "#CDD2FF"), ("#51548D", "#E1E4FE", "#393B64")),
-        (310, ("#CBA8E6", "#3C2A4A", "#E2CBF5"), ("#6B4B81", "#EFDEFD", "#4B355B")),
-        (340, ("#E2A1CC", "#47263C", "#F3C7E3"), ("#7C456B", "#FCDBF0", "#58304B")),
+        (285, ("#B6B4FE", "#272449", "#E9E9FE"), ("#504994", "#E7E7FF", "#2B2654")),
+        (325, ("#E5A3E8", "#4F2D51", "#FDE0FE"), ("#753A79", "#EEBCF0", "#411D44")),
+        (345, ("#F59ECF", "#401B31", "#FEE2F1"), ("#823564", "#FEDFF0", "#481A37")),
     ]),
 }
 # Program → varsayılan aile. Kullanıcı ayarlardan değiştirebiliyor.

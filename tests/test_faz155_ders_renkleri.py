@@ -34,9 +34,9 @@ import ton_merdiveni as M  # noqa: E402
 def test_AILELER_ayrik_ve_kirmizi_lacivert_yok():
     tonlar = {a: [h for h, *_ in t] for a, (_, t) in T.DERS_AILELERI.items()}
     assert set(tonlar) == {"soguk", "sicak", "mor"}
-    assert all(155 <= h <= 230 for h in tonlar["soguk"])
-    assert all(40 <= h <= 90 for h in tonlar["sicak"])      # kırmızı (tehlike) yok
-    assert all(275 <= h <= 345 for h in tonlar["mor"])      # lacivert (yapı) yok
+    assert all(140 <= h <= 250 for h in tonlar["soguk"])
+    assert all(30 <= h <= 110 for h in tonlar["sicak"])     # kırmızı (tehlike) yok
+    assert all(280 <= h <= 350 for h in tonlar["mor"])      # lacivert (yapı) yok
     assert T.DERS_AILE_VARSAYILAN == {"ANADAL": "soguk", "CAP": "sicak", "YANDAL": "mor"}
 
 
@@ -57,10 +57,12 @@ def test_HER_RENK_OLCULDU(tema):
             assert M.kontrast(c(ink), c(P["ground"])) >= 4.5      # çevrimiçi blok
             assert M.kontrast(c(acc), c(P["surface"])) >= 4.5
             assert M.kontrast(c(acc), c(soft)) >= 4.5
-        # Aile içinde iki ton ayırt edilebilir (Faz 40 basamaklarının en
-        # küçük farkı 0.0167; tonlar en az o kadar ayrı).
+        # Aile içinde iki ders AYIRT EDİLEBİLİR. Kullanıcı ilk sürüme "colors
+        # are too similar" dedi (en az ΔE 0.017 idi); zemin iki katta ve
+        # atama sırasında: her çift ≥0.03, ilk iki ders ≥0.05.
         zem = [c(P[f"dr-{aile}-{n}-soft"]) for n in range(len(tonlar))]
-        assert min(M.dE(a, b) for a, b in itertools.combinations(zem, 2)) >= 0.017
+        assert min(M.dE(a, b) for a, b in itertools.combinations(zem, 2)) >= 0.03, (tema, aile)
+        assert min(M.dE(a, b) for a, b in itertools.combinations(zem[:2], 2)) >= 0.05, (tema, aile)
 
 
 def test_JETONLAR_CSSte_ve_JSte():
@@ -138,14 +140,14 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     anadal, cap = rol["ANADAL"], rol["CAP"]
     # Her ders kendi tonunda: aynı roldeki farklı dersler farklı renk (şerit;
     # çevrimiçi bloğun zemini bilerek saydam).
-    # Ailedeki tonlar önce dolar (anadal 4 ton, ÇAP 3); fazlası bir açıklık
+    # Ailedeki tonlar önce dolar (anadal 5 ton, ÇAP 4); fazlası bir açıklık
     # basamağıyla ayrılır — iki ders aynı renk + aynı açıklıkta olmaz.
-    for grup, n in ((anadal, 4), (cap, 3)):
+    for grup, n in ((anadal, 5), (cap, 4)):
         assert len({d for _, d, _ in grup.values()}) == min(len(grup), n) >= 2, grup
         assert len({(d, t) for _, d, t in grup.values()}) == len(grup), grup
     # Aile: anadal soğuk (yeşil-mavi), ÇAP sıcak (turuncu-altın).
-    assert all(120 <= ton(z) <= 220 for z, _, _ in anadal.values()), anadal
-    assert all(15 <= ton(z) <= 70 for z, _, _ in cap.values()), cap
+    assert all(100 <= ton(z) <= 215 for z, _, _ in anadal.values()), anadal
+    assert all(5 <= ton(z) <= 70 for z, _, _ in cap.values()), cap
     assert all(d.startswith("soguk-") for _, d, _ in anadal.values())
     # Lejant program adıyla.
     assert "HTAE anadal" in json.loads(c["LEJANT"]).replace("\n", " ")

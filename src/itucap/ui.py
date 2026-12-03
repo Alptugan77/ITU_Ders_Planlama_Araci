@@ -5457,7 +5457,10 @@ function tonHaritaKur(kodRolCiftleri){
     /* Faz 155 — "ders" kipinde önce ailenin TONLARI dolsun (ilk n yuva),
        sonra açıklık basamakları: tercih ilk katta. */
     const ilk = RENK.mod === "ders" && RENK.aile[rol] ? DERS_AILELERI[RENK.aile[rol]].n : kap;
-    const tercih = tonTercihi(kod, ilk);
+    /* Faz 155 — "ders" kipinde SIRAYLA: aile listesi atama sırasında
+       dizildi (ilk dersler en uzak tonlar + farklı zemin katı). Hash
+       tercihi ilk üç dersi yan yana iki tona düşürebiliyordu. */
+    const tercih = ilk !== kap ? alinan.size % ilk : tonTercihi(kod, ilk);
     /* Sondalama önce AYNI KATTA boş ton arar, kat dolunca bir sonrakine
        geçer — üç ÇAP dersi üç ayrı tona düşsün, ikisi aynı tonun iki
        açıklığına değil (ölçüldü: ilk sürümde öyle oluyordu). */

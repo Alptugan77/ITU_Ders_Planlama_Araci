@@ -16,13 +16,17 @@ yeşil-mavisine yakındı; lejant "anadal" diyordu, programın adını değil.
 ## Sonra
 
 * **Her ders kendi renginde (ton/hue).** Program rengin AİLESİNDEN okunuyor:
-  anadal **soğuk** (155°–230°: yeşil → gök mavisi), ÇAP **sıcak** (45°–90°:
-  turuncu → altın), yandal **mor** (280°–340°). Kırmızı yok (tehlike,
-  çakışma), lacivert yok (Faz 153 yapı rengi). Sıcak aile 90°'de bitiyor:
-  105°+ zeytin gündüzde soğuk yeşile karışıyordu (vitrinde görüldü).
-* Ailedeki ton sayısını aşan derslere (5. anadal dersi gibi) Faz 40
-  merdiveninden bir açıklık basamağı ekleniyor; iki ders aynı renk + aynı
-  açıklıkta olmuyor. Sondalama önce aynı katta boş ton arıyor.
+  anadal **soğuk** (145°–245°: yeşil → gök mavisi, 5 ton), ÇAP **sıcak**
+  (35°–105°: mercan → hardal, 4 ton), yandal **mor** (285°–345°, 3 ton).
+  Kırmızı yok (tehlike, çakışma), lacivert yok (Faz 153 yapı rengi).
+* **İkinci tur — "colors are too similar"** (kullanıcı, ilk sürümü görünce).
+  İlk sürümde aile içi tonlar 25° aralıklı ve zeminler aynı açıklıktaydı
+  (aile içi zemin ΔE en az 0.017). Şimdi tonlar daha geniş aralıkta, daha
+  doygun ve zemin İKİ KATTA (açık/koyu); liste ATAMA sırasında dizili ve
+  dersler sırayla atanıyor: ilk iki ders hem uzak tona hem farklı kata düşüyor.
+  Aile içi her çift ≥0.03, ilk iki ders ≥0.05.
+* Ailedeki ton sayısını aşan derslere Faz 40 merdiveninden bir açıklık
+  basamağı ekleniyor; iki ders aynı renk + aynı açıklıkta olmuyor.
 * **Yandal jetonu maviden mora** (`tasarim.RENKLER`): aday listesi, rozetler
   ve yol haritası da aileyle uyumlu.
 * **"Renkler" penceresi** (özetteki lejantın yanında): "Her derse ayrı renk"
@@ -45,7 +49,7 @@ yeşil-mavisine yakındı; lejant "anadal" diyordu, programın adını değil.
 * Ölçüm (`tests/test_faz155_ders_renkleri.py`): her renk, Faz 40
   merdiveninin bütün basamaklarında blok yazısı ≥4.5, zemin ΔE ≥0.035;
   çevrimiçi blok yazısı ≥4.5; şerit/yazı kart üstünde ≥4.5; aile içinde iki
-  zemin arası ΔE ≥0.017. `kontrast_olcumu.py` (80 çift) ve `ton_merdiveni.py`
+  zemin arası ΔE ≥0.03 (ilk iki ders ≥0.05). `kontrast_olcumu.py` (80 çift) ve `ton_merdiveni.py`
   geçiyor.
 * Faz 56 lejant testi: yandal noktası artık `var(--yandal)` ya da mor aile
   şeridi olabilir; ÇAP rengi/şeridi olmamalı (testin amacı aynı).
