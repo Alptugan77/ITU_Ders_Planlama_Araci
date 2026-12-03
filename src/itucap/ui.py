@@ -1419,6 +1419,27 @@ def simge_renkleri() -> dict[str, str]:
     return SIMGE.renkler()
 
 
+def simge_svg_inline() -> str:
+    """Üst çubuk için tek-kaynak gömülü SVG simge (`make ui` dahil dış dosya gerektirmez)."""
+    renk = simge_renkleri()
+    parca = [f'<rect width="512" height="512" rx="102.4" fill="{renk["zemin"]}"/>']
+    for s in SIMGE_SEKILLER:
+        if s[0] == "rect":
+            _, x, y, g, h, k, r = s
+            parca.append(f'<rect x="{x:g}" y="{y:g}" width="{g:g}" height="{h:g}" '
+                         f'rx="{k:g}" fill="{renk[r]}"/>')
+        elif s[0] == "poly":
+            nok = " ".join(f"{x:g},{y:g}" for x, y in s[1])
+            parca.append(f'<polygon points="{nok}" fill="{renk[s[2]]}"/>')
+        elif s[0] == "cizgi":
+            nok = " ".join(f"{x:g},{y:g}" for x, y in s[1])
+            parca.append(f'<polyline points="{nok}" fill="none" stroke="{renk[s[3]]}" '
+                         f'stroke-width="{s[2]:g}" stroke-linecap="round" stroke-linejoin="round"/>')
+        else:
+            parca.append(f'<circle cx="{s[1]:g}" cy="{s[2]:g}" r="{s[3]:g}" fill="{renk[s[4]]}"/>')
+    return '<svg viewBox="0 0 512 512" aria-hidden="true">' + "".join(parca) + "</svg>"
+
+
 def web_manifest() -> dict:
     """Ana ekrana eklenince tarayıcının okuduğu tanım (W3C Web App Manifest).
 
@@ -2477,6 +2498,7 @@ def render(data: dict, *, deferred: bool = False,
                            ("__SIMGE_BLOK__", json.dumps(SIMGE_SEKILLER)),
                            ("__SIMGE_RENK__", json.dumps(simge_renkleri())),
                            ("__SIMGE_ZEMIN__", simge_renkleri()["zemin"]),
+                           ("__SIMGE_SVG__", simge_svg_inline()),
                            ("__DERS_AILELERI__", json.dumps(
                                {k: {"ad": ad, "n": len(t)} for k, (ad, t)
                                 in TASARIM.DERS_AILELERI.items()}, ensure_ascii=False)),
@@ -2566,6 +2588,12 @@ _TEMPLATE = r"""<!doctype html>
 <meta name="theme-color" content="__TEMA_GUNDUZ__" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="__TEMA_GECE__" media="(prefers-color-scheme: dark)">
 <meta name="application-name" content="__AD_TAM__">
+<meta name="description" content="İTÜ öğrencileri için çakışmasız haftalık ders programı ve mezuniyet yol haritası aracı (anadal, ÇAP ve yandal destekli).">
+<meta property="og:type" content="website">
+<meta property="og:title" content="__AD_TAM__ — __AD_ACILIM_DUZ__">
+<meta property="og:description" content="İTÜ öğrencileri için çakışmasız haftalık ders programı ve mezuniyet yol haritası aracı (anadal, ÇAP ve yandal destekli).">
+<meta property="og:image" content="icon-512.png">
+<meta name="twitter:card" content="summary">
 <meta name="apple-mobile-web-app-title" content="__AD_KISA__">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2722,6 +2750,9 @@ body:not(.kurulum) header .masthead>div{display:flex;align-items:baseline;
   gap:10px;flex-wrap:wrap;min-width:0}
 /* ★ Faz 47 — kullanıcı: "itü depar yazısı biraz daha büyük olabilir".
    Faz 46'da 29 → 20px inmişti; 25px üst çubuğu büyütmeden okunuyor. */
+.adkutu{display:inline-flex;align-items:center;gap:8px;order:1}
+.adsimge{display:inline-flex;width:28px;height:28px;flex:none}
+.adsimge svg{width:100%;height:100%;display:block}
 body:not(.kurulum) header h1{font-size:var(--fs-3xl);letter-spacing:var(--ls-tight);order:1}
 /* Tek satırda ad ÖNCE okunmalı; eyebrow (program listesi) onu izler. */
 body:not(.kurulum) header .eyebrow{order:2}
@@ -4891,7 +4922,10 @@ h1 .kurum{color:var(--seal)}
       <!-- ★ Kısaltma UYDURMA değil, açılımın kendisi: DErs Planlama ARacı.
            Vurgulu harfler `ui.acilim_html()` ile TÜRETİLİYOR — elle
            boyansaydı ad değişince ikisi ayrışırdı. -->
-      <h1 id="doctitle"><span class="kurum">__AD_KURUM__</span> __AD_KISA__</h1>
+      <div class="adkutu">
+        <span class="adsimge" aria-hidden="true">__SIMGE_SVG__</span>
+        <h1 id="doctitle"><span class="kurum">__AD_KURUM__</span> __AD_KISA__</h1>
+      </div>
       <div class="acilim">__AD_ACILIM__</div>
     </div>
     <div class="basdugme">
@@ -14887,12 +14921,21 @@ function dilGeriAl(){
     if(kayit) Object.entries(kayit).forEach(([a, v]) => e.setAttribute(a, v));
   });
 }
+const DIL_GOZCU_SEC = {childList: true, subtree: true, characterData: true,
+                       attributes: true, attributeFilter: DIL_NITELIKLER};
 const DIL_GOZCU = new MutationObserver(kayitlar => {
   if(DIL !== "en") return;
+  const hedefler = new Set();
   for(const k of kayitlar){
-    if(k.type === "characterData") dilDugum(k.target);
-    else if(k.type === "attributes") dilDugum(k.target);
-    else k.addedNodes.forEach(dilDugum);
+    if(k.type === "characterData" || k.type === "attributes") hedefler.add(k.target);
+    else k.addedNodes.forEach(n => hedefler.add(n));
+  }
+  if(!hedefler.size) return;
+  DIL_GOZCU.disconnect();
+  try{
+    hedefler.forEach(dilDugum);
+  }finally{
+    if(DIL === "en") DIL_GOZCU.observe(document.body, DIL_GOZCU_SEC);
   }
 });
 function dilUygula(){
@@ -14905,12 +14948,11 @@ function dilUygula(){
       ? "Interface language: English. Türkçeye geçmek için tıklayınız"
       : "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız");
   }
+  DIL_GOZCU.disconnect();
   if(DIL === "en"){
     dilDugum(document.body);
-    DIL_GOZCU.observe(document.body, {childList: true, subtree: true, characterData: true,
-                                      attributes: true, attributeFilter: DIL_NITELIKLER});
+    DIL_GOZCU.observe(document.body, DIL_GOZCU_SEC);
   }else{
-    DIL_GOZCU.disconnect();
     dilGeriAl();
   }
 }

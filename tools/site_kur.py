@@ -282,6 +282,27 @@ def _check_pyodide(d: Path) -> None:
                     "pakete ekle.")
 
 
+def _ui_sablonunu_soy(kaynak: str) -> str:
+    """Statik sitede Pyodide'a giden `ui.py`'den `_TEMPLATE` gövdesini çıkarır.
+
+    `index.html` kurulum sırasında zaten üretildi; tarayıcıdaki Python yalnız
+    `UI.collect()`i çağırıyor, `UI.render()`ı asla çağırmıyor. ~728 KB'lık
+    HTML/CSS/JS dizgesini `site/itucap/ui.py` içinde ikinci kez indirip WASM
+    belleğinde tutmaya gerek yok.
+    """
+    isaret = '\n_TEMPLATE = r"""'
+    bas = kaynak.find(isaret)
+    if bas == -1:
+        return kaynak
+    son = kaynak.rfind('"""')
+    if son <= bas + len(isaret):
+        return kaynak
+    return (kaynak[:bas]
+            + '\n# Statik sitede index.html önden üretildi; şablon Pyodide paketine girmiyor.\n'
+            + '_TEMPLATE = ""'
+            + kaynak[son + 3:])
+
+
 def build(pyodide_dir: Path | None = None) -> Path:
     sys.path.insert(0, str(ROOT / "src"))
     from itucap import ui as UI
@@ -296,8 +317,13 @@ def build(pyodide_dir: Path | None = None) -> Path:
     (SITE / "config").mkdir()
 
     for name in ENGINE:
-        shutil.copy(ROOT / "src" / "itucap" / f"{name}.py",
-                    SITE / "itucap" / f"{name}.py")
+        src_py = ROOT / "src" / "itucap" / f"{name}.py"
+        dst_py = SITE / "itucap" / f"{name}.py"
+        if name == "ui":
+            dst_py.write_text(_ui_sablonunu_soy(src_py.read_text(encoding="utf-8")),
+                              encoding="utf-8")
+        else:
+            shutil.copy(src_py, dst_py)
     for name in SCHEMA:
         shutil.copy(ROOT / "src" / "itucap" / name, SITE / "itucap" / name)
     for name in CONFIG:

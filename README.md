@@ -8,7 +8,8 @@ term's timetable** and a **plan all the way to graduation**. Alongside the
 major, it supports **double major (ÇAP)** and **minor (yandal)** programs.
 
 **Web version:** <https://alptugan77.github.io/ITU_Ders_Planlama_Araci/>
-(nothing to install, works on phones too). The interface is in Turkish.
+(nothing to install, works on phones too). Supports **Turkish** and **English**
+via the top-bar language switch (`EN` / `TR`).
 
 ![Weekly timetable view: a suggested clash-free timetable, the term summary and the registration buttons](docs/ekran/haftalik-program.png)
 

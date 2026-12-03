@@ -83,6 +83,8 @@ def test_KOPYA_TEMIZLIGI_obs_dusse_de_calisir(tmp_path, monkeypatch, skip_obs):
     def obs_500(*_a):
         raise RuntimeError("500 Internal Server Error")
     monkeypatch.setattr(PL, "step_obs_plans", obs_500)
+    monkeypatch.setattr(PL, "step_finaller", lambda *a, **k: {"ok": 0, "hata": 0, "yok": 0})
+    monkeypatch.setattr(PL, "step_onceki_donem", lambda *a, **k: {"eklenen": 0, "hata": 0})
 
     def dur(_con):
         raise _Dur

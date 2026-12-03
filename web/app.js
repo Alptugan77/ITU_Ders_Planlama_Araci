@@ -57,13 +57,29 @@ const el = (id) => document.getElementById(id);
    ⚠️ Beklenen boylar bilinmiyorsa (eski kurulum, CDN'den Pyodide) uydurma
    bir sayı gösterilmiyor: o zaman çubuk adım sayar, eskisi gibi.
    ================================================================== */
+const DIL_EN = (() => {
+  try{ return localStorage.getItem("itucap.dil") === "en"; }catch(e){ return false; }
+})();
 const ASAMALAR = ["python", "motor", "katalog", "veri", "hesap"];
-const ETIKET = {
+const ETIKET = DIL_EN ? {
+  python:  "Downloading Python runtime",
+  motor:   "Loading planner engine",
+  katalog: "Downloading course catalog",
+  veri:    "Restoring saved data",
+  hesap:   "Calculating timetable",
+} : {
   python:  "Python çalışma ortamı indiriliyor",
   motor:   "Motor dosyaları yükleniyor",
   katalog: "Ders kataloğu indiriliyor",
   veri:    "Kayıtlı veriler geri yükleniyor",
   hesap:   "Program hesaplanıyor",
+};
+const LISTE_AD_EN = {
+  python:  "Python runtime",
+  motor:   "Planner engine",
+  katalog: "Course catalog",
+  veri:    "Saved data",
+  hesap:   "Calculating timetable",
 };
 const PYODIDE_ADLARI = ["pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm",
                         "python_stdlib.zip", "pyodide-lock.json"];
@@ -75,14 +91,31 @@ const IZ = {
 };
 
 function mb(n){
-  return (n / 1e6).toLocaleString("tr-TR",
+  return (n / 1e6).toLocaleString(DIL_EN ? "en-US" : "tr-TR",
     {minimumFractionDigits: 1, maximumFractionDigits: 1});
 }
 function sn(ms){
   const s = ms / 1000;
+  const birim = DIL_EN ? " s" : " sn";
   return s < 10
-    ? s.toLocaleString("tr-TR", {maximumFractionDigits: 1}) + " sn"
-    : Math.round(s) + " sn";
+    ? s.toLocaleString(DIL_EN ? "en-US" : "tr-TR", {maximumFractionDigits: 1}) + birim
+    : Math.round(s) + birim;
+}
+function yukleyiciyiCevir(){
+  if(!DIL_EN) return;
+  document.documentElement.lang = "en";
+  const kap = el("yukCubukKap");
+  if(kap) kap.setAttribute("aria-label", "Loading progress");
+  for(const [k, ad] of Object.entries(LISTE_AD_EN)){
+    const li = document.querySelector(`#yukListe li[data-a="${k}"]`);
+    if(li && li.firstChild && li.firstChild.nodeType === 3) li.firstChild.nodeValue = ad;
+  }
+  const giz = document.querySelector("#yukleniyor .gizlilik");
+  if(giz) giz.innerHTML = "<b>Your grades never leave your browser.</b> " +
+    "This site has no server: everything runs locally on your device and saved data stays " +
+    "in this browser. Only the public course catalog is published.";
+  const ac = document.querySelector("#yukleniyor .acilim");
+  if(ac) ac.textContent = "Course Planning Tool";
 }
 
 /* İsteğin yolu hangi beklenen dosya? Pyodide CDN'den gelirse yolu farklı
@@ -192,7 +225,7 @@ function ciz(){
   // Python bitti mi, yoksa derleniyor mu? (bayt tamam, ortam hazır değil)
   if(IZ.asama === "python" && IZ.toplam > 0 && pyodideIndi() && !IZ.pyHazirlaniyor){
     IZ.pyHazirlaniyor = true;
-    durumYaz("Python çalışma ortamı hazırlanıyor…");
+    durumYaz(DIL_EN ? "Preparing Python runtime…" : "Python çalışma ortamı hazırlanıyor…");
   }
   const indiriyor = (IZ.asama === "python" && !pyodideIndi()) ||
                     (IZ.asama === "katalog" && IZ.toplam > 0);
@@ -210,8 +243,11 @@ function ciz(){
   if(uyari){
     const takildi = indiriyor && simdi - IZ.sonDegisim > 12000;
     if(takildi && uyari.hidden){
-      uyari.textContent = "Bağlantı yavaş görünmektedir; indirme devam ettiğinden " +
-        "lütfen sayfayı kapatmayınız. İlk açılıştan sonra büyük dosyalar önbellekten yüklenir.";
+      uyari.textContent = DIL_EN
+        ? "Connection appears slow; download is still running, so please don't close the page. " +
+          "After the first load, large files are served from cache."
+        : "Bağlantı yavaş görünmektedir; indirme devam ettiğinden " +
+          "lütfen sayfayı kapatmayınız. İlk açılıştan sonra büyük dosyalar önbellekten yüklenir.";
       uyari.hidden = false;
     }else if(!takildi && !uyari.hidden){
       uyari.hidden = true;
@@ -240,16 +276,23 @@ function hataGoster(err){
   if(li) li.dataset.durum = "hata";
   const kap = el("yukCubukKap");
   if(kap) kap.classList.remove("calisiyor");
-  durumYaz("Yüklenemedi");
+  durumYaz(DIL_EN ? "Failed to load" : "Yüklenemedi");
   const kutu = el("yukHata");
   if(!kutu) return;
-  const ad = li ? li.firstChild.textContent.trim() : "yükleme";
-  kutu.innerHTML = `<h2>Site açılamadı</h2>
-    <p>Yükleme <b></b> adımında durdu. Bu durum genellikle bir bağlantı
-      kesintisinden kaynaklanır; yeniden denenmesi çoğunlukla yeterlidir. Sorun
-      devam ederse aşağıdaki hata iletisini GitHub üzerinden bildiriniz.</p>
-    <code></code>
-    <button type="button" id="yukTekrar">Yeniden dene</button>`;
+  const ad = li ? li.firstChild.textContent.trim() : (DIL_EN ? "loading" : "yükleme");
+  kutu.innerHTML = DIL_EN
+    ? `<h2>Could not open the site</h2>
+       <p>Loading stopped at the <b></b> step. This is usually caused by a dropped
+         connection; retrying is often enough. If the issue persists, please report
+         the error below on GitHub.</p>
+       <code></code>
+       <button type="button" id="yukTekrar">Try again</button>`
+    : `<h2>Site açılamadı</h2>
+       <p>Yükleme <b></b> adımında durdu. Bu durum genellikle bir bağlantı
+         kesintisinden kaynaklanır; yeniden denenmesi çoğunlukla yeterlidir. Sorun
+         devam ederse aşağıdaki hata iletisini GitHub üzerinden bildiriniz.</p>
+       <code></code>
+       <button type="button" id="yukTekrar">Yeniden dene</button>`;
   kutu.querySelector("b").textContent = ad;             // innerHTML'e değil
   kutu.querySelector("code").textContent = String((err && err.message) || err);
   kutu.hidden = false;
@@ -368,15 +411,55 @@ function domHazir(){
    kaydediliyor: ilk ziyarette büyük indirmeyle yarışmasın, önbelleğe alma
    tarayıcının HTTP önbelleğinden beslensin. Yalnız güvenli bağlamda
    (https ya da localhost) — tarayıcı başka türlü izin vermiyor zaten. */
+function guncellemeBildir(){
+  if(el("swGuncelle")) return;
+  const en = document.documentElement.lang === "en";
+  const bar = document.createElement("div");
+  bar.id = "swGuncelle";
+  bar.setAttribute("role", "status");
+  bar.style.cssText =
+    "position:fixed;right:16px;bottom:16px;z-index:90;display:flex;align-items:center;" +
+    "gap:10px;padding:10px 14px;background:var(--seal);color:var(--on-seal);" +
+    "border-radius:var(--r,8px);box-shadow:var(--shadow-toast);font-size:13px;font-weight:500";
+  const txt = document.createElement("span");
+  txt.textContent = en ? "Updated catalog or version ready." : "Güncel katalog veya yeni sürüm hazır.";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = en ? "Reload" : "Yenile";
+  btn.style.cssText =
+    "font:inherit;font-weight:600;padding:4px 10px;border:1px solid currentColor;" +
+    "border-radius:var(--r-sm,6px);background:transparent;color:inherit;cursor:pointer";
+  btn.addEventListener("click", () => location.reload());
+  const kapat = document.createElement("button");
+  kapat.type = "button";
+  kapat.setAttribute("aria-label", en ? "Dismiss" : "Kapat");
+  kapat.textContent = "×";
+  kapat.style.cssText =
+    "font:inherit;font-size:16px;line-height:1;padding:2px 6px;border:0;" +
+    "background:transparent;color:inherit;cursor:pointer;opacity:.85";
+  kapat.addEventListener("click", () => bar.remove());
+  bar.append(txt, btn, kapat);
+  document.body.appendChild(bar);
+}
 function cevrimdisiKatmanKur(){
   if(!("serviceWorker" in navigator) || !window.isSecureContext) return;
-  navigator.serviceWorker.register("./sw.js").catch(() => {
+  const oncekiKontrol = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("./sw.js").then((reg) => {
+    reg.addEventListener("updatefound", () => {
+      const yeni = reg.installing;
+      if(!yeni) return;
+      yeni.addEventListener("statechange", () => {
+        if(yeni.state === "installed" && oncekiKontrol) guncellemeBildir();
+      });
+    });
+  }).catch(() => {
     /* Kayıt olmazsa site yine çalışıyor; yalnız çevrimdışı açılmıyor. */
   });
 }
 
 /* ------------------------------------------------------------------ boot */
 async function calistir(){
+  yukleyiciyiCevir();
   const t0 = performance.now();
   const manifest = await (await _asilFetch("./manifest.json")).json();
   izlemeyiBaslat(manifest);
@@ -406,7 +489,7 @@ async function calistir(){
   try{
     py.runPython("import sqlite3");
   }catch(e){
-    durumYaz("Veritabanı desteği yükleniyor…");
+    durumYaz(DIL_EN ? "Loading database support…" : "Veritabanı desteği yükleniyor…");
     try{
       await py.loadPackage("sqlite3");
       py.runPython("import sqlite3");
@@ -429,7 +512,9 @@ async function calistir(){
   ]);
 
   asama("katalog");
-  durumYaz(`Ders kataloğu indiriliyor (${mb(manifest.catalog.bytes)} MB)…`);
+  durumYaz(DIL_EN
+    ? `Downloading course catalog (${mb(manifest.catalog.bytes)} MB)…`
+    : `Ders kataloğu indiriliyor (${mb(manifest.catalog.bytes)} MB)…`);
   await katalogYukle(py, manifest);
 
   asama("veri");
@@ -461,6 +546,10 @@ _state = SRV.State(label="ben", n_schedules=3)
 def _durum():
     import json
     return json.dumps(_state.snapshot(), ensure_ascii=False)
+
+def _salt_okunur():
+    import json
+    return json.dumps(sorted(SRV.READ_ONLY_PATHS))
 
 def _yedek_ozet(db_yolu, ayar_metni):
     """Yedek dosyasının İÇİNİ doğrula ve özetle — uygulamadan önce (Faz 54)."""
@@ -495,12 +584,20 @@ def _cagir(path, govde):
 `);
 
   // Arayüzün api() çağrılarını Python'a yönlendir.
+  // Salt-okunur uçlarda (arama, önizleme, yol haritası) IndexedDB'ye yazmaya gerek yok.
   const cagir = py.globals.get("_cagir");
+  let saltOkunur = new Set();
+  try{
+    const so = py.globals.get("_salt_okunur");
+    if(so) saltOkunur = new Set(JSON.parse(so()));
+  }catch(e){ /* sahte Pyodide testi */ }
   window.__ITUCAP_API__ = async (path, payload) => {
+    // Eşzamanlı Python hesaplaması başlamadan tarayıcıya bir kare boyama fırsatı ver.
+    await new Promise(ok => setTimeout(ok, 0));
     const ham = cagir(path, JSON.stringify(payload || {}));
     const cevap = JSON.parse(ham);
     if(cevap.error) throw new Error(cevap.error);
-    await kullaniciKaydet(py);           // her yazmadan sonra kalıcı yap
+    if(!saltOkunur.has(path)) await kullaniciKaydet(py);
     return cevap;
   };
 

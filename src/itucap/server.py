@@ -121,8 +121,8 @@ class State:
             declared.temizle_referans(self.con)
             if declared.DEFAULT_PATH.exists():
                 declared.apply(self.ucon)
-        except Exception:                                   # noqa: BLE001
-            pass          # göç başarısızsa sunucu yine açılmalı
+        except Exception as exc:                            # noqa: BLE001
+            print(f"⚠️  denklik göçü atlandı: {exc}", file=sys.stderr)
 
     # ------------------------------------------------------------- okuma
     def settings(self) -> config.Settings:
@@ -1424,15 +1424,29 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     # ------------------------------------------------------------ yardımcı
+    _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+    _CSP = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; "
+        "font-src 'self' data:; "
+        "connect-src 'self'; "
+        "object-src 'none'; "
+        "base-uri 'none'; "
+        "frame-ancestors 'none'"
+    )
+
     def _send(self, code: int, payload: bytes, ctype: str) -> None:
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(payload)))
-        # Kişisel veri: ara belleklenmesin, gömülmesin, referrer sızmasın.
+        # Kişisel veri: ara belleklenmesin, gömülmesin, referrer sızmasın, dış kaynak yüklenmesin.
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", self._CSP)
         self.end_headers()
         self.wfile.write(payload)
 
@@ -1443,17 +1457,27 @@ class Handler(BaseHTTPRequestHandler):
     def _error(self, code: int, message: str) -> None:
         self._json({"error": message}, code)
 
+    def _valid_host(self) -> bool:
+        """DNS rebinding savunması: Host başlığı yalnız yerel makine olabilir."""
+        host = (self.headers.get("Host") or "").strip()
+        if not host:
+            return True
+        parsed = urlparse(f"//{host}")
+        return (parsed.hostname or "").lower() in self._LOCAL_HOSTS
+
     def _authorized(self) -> bool:
         """Yazma isteği bu sayfadan mı geliyor?
 
         Jeton her çalıştırmada yeniden üretiliyor ve yalnız sunulan sayfada
-        var. Origin denetimi de ikinci kat: başka bir sitenin sekmesi
-        127.0.0.1'e istek atsa bile jetonu bilmiyor."""
+        var. Origin ve Host denetimleri ek katmanlar: başka bir sitenin
+        sekmesi ya da DNS rebinding 127.0.0.1'e ulaşamaz."""
+        if not self._valid_host():
+            return False
         if not secrets.compare_digest(
                 self.headers.get("X-Itucap-Token", ""), self.state.token):
             return False
         origin = self.headers.get("Origin")
-        if origin and urlparse(origin).hostname not in ("127.0.0.1", "localhost"):
+        if origin and (urlparse(origin).hostname or "").lower() not in self._LOCAL_HOSTS:
             return False
         return True
 
@@ -1475,6 +1499,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ----------------------------------------------------------------- GET
     def do_GET(self) -> None:
+        if not self._valid_host():
+            return self._error(403, "geçersiz Host başlığı")
         url = urlparse(self.path)
         query = parse_qs(url.query)
         try:

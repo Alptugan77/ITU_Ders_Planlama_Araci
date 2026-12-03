@@ -30,6 +30,33 @@ jobs:
         # proje bağımlılığı değil, CI'da da kurmuyoruz.
         run: python -m pytest -q
 
+      - name: Tasarım sistemi ve kontrast denetimi
+        run: |
+          python tools/tasarim_envanteri.py --denetle
+          python tools/kontrast_olcumu.py
+
+  playwright:
+    # ★ 84 tarayıcı test dosyası (erişilebilirlik, gece teması, telefon düzeni,
+    # İngilizce geçişi, çevrimdışı katman). Ayrı işte yalnız Python 3.12 ile
+    # koşar — matrisi yavaşlatmadan arayüz gerilemelerini yakalar.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bağımlılıklar ve Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,browser]"
+          python -m playwright install --with-deps chromium
+
+      - name: Tarayıcı testleri
+        run: python -m pytest -q -k "UCTAN_UCA or canli or tarayici or playwright"
+
   gizlilik:
     # ★ Ayrı iş: bu araç öğrenci notları tutuyor. Repoya bir transkript ya da
     # veritabanı sızarsa geri almak zor (geçmişten temizlemek gerekir), o
