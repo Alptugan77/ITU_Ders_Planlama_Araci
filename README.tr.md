@@ -113,7 +113,10 @@ götüren düğmelerle birlikte anlatır.
   gösterilir; **Takvime aktar** sınavları gerçek tarihleriyle ekler.
 * **Kayıt ve paylaşım.** Program Plan A, B, C olarak kaydedilebilir.
   **Kayıt günü** listesi Kepler'e girilecek CRN'leri toplar ve çevrimdışı da
-  açılır. Program takvim dosyası (`.ics`), görüntü (PNG; tema ve telefon
+  açılır. Program takvim dosyası (`.ics`; yaklaşan akademik takvim günleri
+  de içindedir: derslerin başı ve sonu, tatiller, finaller, kayıt,
+  ekle-bırak ve dersten çekilme; kayıt tarihlerinden bir gün önce
+  hatırlatma), görüntü (PNG; tema ve telefon
   biçimi seçilebilir), danışman özeti ya da paylaşılabilir bağlantı olarak
   dışa aktarılabilir. Kepler'de yapılan kayıt **CRN'den yükle** ile geri
   getirilebilir.

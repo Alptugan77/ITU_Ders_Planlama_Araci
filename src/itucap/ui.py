@@ -9319,8 +9319,48 @@ function icsMetni(){
         `Sınav öncesinde OBS'den doğrulayınız.`)}`,
       "END:VEVENT");
   });
+  const takvimSay = icsTakvimOlaylari(new Date(), sat);
   sat.push("END:VCALENDAR");
-  return {metin: sat.join("\r\n"), saatsiz, sinavli, finalSay};
+  return {metin: sat.join("\r\n"), saatsiz, sinavli, finalSay, takvimSay};
+}
+
+/* ★ Faz 165 — AKADEMİK TAKVİM DE DOSYADA. Faz 143 haftalık dersleri dönem
+   tarihlerine bağladı, ama kaydın, ekle-bırakın ve dersten çekilmenin
+   SON GÜNLERİ yalnız "Kayıt günü" penceresinde yazıyordu; telefonun
+   takviminde yoktu. Bugünden sonraki takvim günleri tüm gün olayı olarak
+   ekleniyor; kayıt tarihleri bir gün önce 09:00'da hatırlatılıyor.
+   Kaynak `AKADEMIK_TAKVIM` / `KAYIT_TAKVIMI` — uydurulan tarih yok. */
+const SEZON_AD = {"10": "Güz", "20": "Bahar", "30": "Yaz"};
+
+function icsTakvimOlaylari(bugun, sat){
+  const k = gunKodu(bugun);
+  const gun = iso => iso.replace(/-/g, "");
+  const ertesi = iso => { const d = tarihG(iso); d.setDate(d.getDate() + 1); return gunKodu(d).replace(/-/g, ""); };
+  const aciklama = "İTÜ akademik takviminden. Değişiklikler için akademik takvim esastır.";
+  let n = 0;
+  const ekle = (uid, a, b, ad, hatirlat) => {
+    n++;
+    sat.push("BEGIN:VEVENT", `UID:takvim-${uid}-${gun(a)}@itucap`,
+      `DTSTART;VALUE=DATE:${gun(a)}`, `DTEND;VALUE=DATE:${ertesi(b)}`,
+      `SUMMARY:${icsKacis(ad)}`, "TRANSP:TRANSPARENT",
+      `DESCRIPTION:${icsKacis(aciklama)}`,
+      ...(hatirlat ? ["BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT15H",
+                      `DESCRIPTION:${icsKacis(ad)}`, "END:VALARM"] : []),
+      "END:VEVENT");
+  };
+  Object.keys(AKADEMIK_TAKVIM).sort().forEach(term => {
+    const t = AKADEMIK_TAKVIM[term], sezon = SEZON_AD[term.slice(4)] || "";
+    if(t.bas >= k) ekle(`bas-${term}`, t.bas, t.bas, `${sezon} dönemi: derslerin ilk günü`, false);
+    t.tatil.forEach(([a, b, ad], i) => {
+      if(b >= k) ekle(`tatil-${term}-${i}`, a, b, `${buyukBas(ad)} (ders yok)`, false);
+    });
+    if(t.son >= k) ekle(`son-${term}`, t.son, t.son, `${sezon} dönemi: son ders günü`, false);
+    if(t.final[1] >= k) ekle(`final-${term}`, t.final[0], t.final[1], `${sezon} dönemi: final sınavları`, false);
+  });
+  KAYIT_TAKVIMI.forEach(([a, b, ad], i) => {
+    if(b >= k) ekle(`kayit-${i}`, a, b, ad, true);
+  });
+  return n;
 }
 
 const icsKacisHam = (s) => String(s ?? "")

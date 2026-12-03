@@ -1257,6 +1257,25 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 165: takvim dosyasında akademik takvim günleri
+TAM.update({
+    "İTÜ akademik takviminden. Değişiklikler için akademik takvim esastır.":
+        "From the ITU academic calendar. The academic calendar is authoritative for changes.",    "Bahar kaydı herkese yeniden açık": "Spring registration reopens for everyone",
+    "Bahar ekle-bırak": "Spring add/drop",
+    "Bahar dersten çekilme (transkriptte T)": "Spring course withdrawal (T on the transcript)",
+})
+for _tr, _en in (("Güz", "Fall"), ("Bahar", "Spring"), ("Yaz", "Summer")):
+    TAM.update({
+        f"{_tr} dönemi: derslerin ilk günü": f"{_en} term: first day of classes",
+        f"{_tr} dönemi: son ders günü": f"{_en} term: last day of classes",
+        f"{_tr} dönemi: final sınavları": f"{_en} term: final exams",
+    })
+KALIPLAR[:0] = [
+    (r"^(Ara tatil|Bahar tatili|Cumhuriyet Bayramı|Ulusal Egemenlik ve Çocuk Bayramı) \(ders yok\)$",
+     "$1 (no classes)"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 
