@@ -4713,6 +4713,67 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 @media (max-width:700px){
   .raydaha{font-size:var(--fs-md);letter-spacing:var(--ls-0)}
 }
+/* ★★ FAZ 153 — İTÜ LACİVERTİ VE TELEFONDA GEZİNME.
+   Kullanıcı 03.12.2026: "look into the theme and colors also make it easier
+   to navigate in phones" — ve kartta "ITÜ navy accent"i seçti. Renk
+   jetonlarda (tasarim.py `seal`): bağlantı, seçili sekme, birincil düğme,
+   odak halkası ve cetveller lacivert; veri renkleri (anadal/ÇAP/yandal,
+   uyarı, tehlike) olduğu gibi. Burada yalnız jetonun kendiliğinden
+   ulaşmadığı yerler:
+   1. Ray ve alt çubuk SİMGELİ. Ölçüldü: alt çubuk yalnız yazıydı; "Daha"
+      altındaki on bölüm aynı boyda gri sözcüklerdi ve aranan yer okunarak
+      bulunuyordu. Simge göz ucuyla tanınıyor; ad yine altında.
+   2. Sayılar ikinci satır değil, simgenin köşesinde küçük bir rozet.
+   3. "Daha" açılınca arkada bir perde: dokununca ya da Esc ile kapanıyor
+      (eskiden tek yol düğmeye yeniden basmaktı) ve sayfa geride kalıyor.
+      Izgara en çok 5 sütun, satırlar yukarıdan aşağı DOĞAL sırada
+      (wrap-reverse satırları ters diziyordu: "Kılavuz" en üstte tek başına).
+   4. Bulunduğun bölüm "Daha" altındaysa "Daha" sekmesi seçili görünüyor —
+      eskiden alt çubukta hiçbir şey seçili değildi. */
+h1 .kurum{color:var(--seal)}
+.ray .raysimge{flex:none;width:calc(var(--sp-8) + var(--sp-1));
+  height:calc(var(--sp-8) + var(--sp-1));fill:currentColor;color:var(--ink-3)}
+.ray a:hover .raysimge{color:var(--ink-2)}
+.ray a[aria-current="page"] .raysimge{color:var(--seal)}
+.rayperde,.raysatirkes{display:none}
+/* Varsayılanlar; asıl değerleri `renderSecNav` satır içi yazıyor. */
+.ray{--sutun:5}
+.ray a[data-alt],.raysatirkes{--sira:2}
+@media (min-width:701px){
+  .ray a[aria-current="page"]{color:var(--seal)}
+}
+@media (max-width:700px){
+  .ray a,.raydaha{position:relative;gap:var(--sp-1);font-size:var(--fs-sm);
+    letter-spacing:var(--ls-0);color:var(--ink-2);border-top:0;
+    padding:var(--sp-3) var(--sp-1) var(--sp-2)}
+  .ray a:hover{background:transparent}
+  .ray .raysimge{width:var(--sp-10);height:var(--sp-10);
+    box-sizing:content-box;padding:var(--sp-1) var(--sp-7);border-radius:var(--r-lg);color:currentColor;
+    transition:background-color var(--dur-fast) ease}
+  .ray a[aria-current="page"],.raydaha[data-icinde],.raydaha[aria-expanded="true"]{
+    color:var(--seal);font-weight:600;background:transparent;box-shadow:none}
+  .ray a[aria-current="page"] .raysimge,.raydaha[data-icinde] .raysimge,
+  .raydaha[aria-expanded="true"] .raysimge{background:var(--seal-soft);color:var(--seal)}
+  /* Sayı rozeti simgenin sağ üst köşesinde. */
+  .ray .raysayi{position:absolute;top:var(--sp-1);left:calc(50% + var(--sp-6));
+    min-width:var(--sp-8);padding:0 var(--sp-2);border-radius:var(--r-sm);
+    background:var(--ink-3);color:var(--surface);font-size:var(--fs-xs);
+    height:var(--sp-8);line-height:var(--lh-none);display:flex;align-items:center;
+    justify-content:center;font-weight:600}
+  /* Açılan yaprak: üst kenarı yuvarlak, sayfanın üstünde. */
+  .ray[data-acik]{border-start-start-radius:var(--r-lg);border-start-end-radius:var(--r-lg);
+    padding-top:var(--sp-4);box-shadow:var(--shadow)}
+  .ray[data-acik] a[data-alt]{flex:0 0 calc(100% / var(--sutun));order:var(--sira);
+    min-height:calc(var(--sp-13) + var(--sp-4));border-bottom:0}
+  /* Satır kırıcı: kısa satıra bir üstteki satırın ilk öğesi sızmasın. */
+  .ray[data-acik] .raysatirkes{display:block;flex:0 0 100%;height:0;order:var(--sira)}
+  .rayperde{display:block;position:fixed;inset:0;z-index:var(--z-perde);
+    background:var(--scrim)}
+  .rayperde[hidden]{display:none}
+}
+@media (max-width:700px) and (prefers-reduced-motion:reduce){
+  .ray .raysimge{transition:none}
+}
 </style>
 </head>
 <body>
@@ -12917,6 +12978,10 @@ function gorunumAc(id, odakla){
   const nav = $("#secnav");
   if(nav) nav.querySelectorAll("a[data-gorunum]").forEach(a =>
     a.setAttribute("aria-current", a.dataset.gorunum === id ? "page" : "false"));
+  /* Faz 153 — bulunduğun bölüm "Daha" altındaysa alt çubukta "Daha" seçili. */
+  const dahaBtn = $("#rayDaha");
+  if(dahaBtn) dahaBtn.toggleAttribute("data-icinde",
+    SECTIONS.some(([x, , , , alt]) => x === id && alt));
   /* ⚠️⚠️ ÖLÇÜLERİNİ ÇİZİM ANINDA ALAN ŞEYLER YENİDEN ÇİZİLMELİ.
      Testte yakalandı: kademe diyagramının bağ çizgileri `getBoundingClientRect`
      ile kuruluyor; bölüm kapalıyken hepsi 0 çıkıyor ve görünüm açılınca
@@ -12936,6 +13001,58 @@ function gorunumAc(id, odakla){
   return id;
 }
 
+/* ★ Faz 153 — ray ve alt çubuk simgeleri. Phosphor Icons "regular"
+   (phosphoricons), yalnız yol verisi; satır içi, ağ isteği yok.
+   MIT License — Copyright (c) 2023 Phosphor Icons.
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions: The above copyright
+   notice and this permission notice shall be included in all copies or
+   substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+   WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+   TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+   FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+   THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
+const RAY_SIMGE = {
+  schedSection: "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z", /* calendar-blank */
+  candSection: "M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z", /* list-checks */
+  blockSection: "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z", /* prohibit */
+  savedSection: "M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z", /* bookmark-simple */
+  panels: "M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z", /* graduation-cap */
+  roadmapSection: "M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z", /* map-trifold */
+  creditSection: "M207.06,72.67A111.24,111.24,0,0,0,128,40h-.4C66.07,40.21,16,91,16,153.13V176a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V152A111.25,111.25,0,0,0,207.06,72.67ZM224,176H119.71l54.76-75.3a8,8,0,0,0-12.94-9.42L99.92,176H32V153.13c0-3.08.15-6.12.43-9.13H56a8,8,0,0,0,0-16H35.27c10.32-38.86,44-68.24,84.73-71.66V80a8,8,0,0,0,16,0V56.33A96.14,96.14,0,0,1,221,128H200a8,8,0,0,0,0,16h23.67c.21,2.65.33,5.31.33,8Z", /* gauge */
+  suggestSection: "M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z", /* stack */
+  denklikSection: "M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z", /* arrows-left-right */
+  changeSection: "M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z", /* clock-counter-clockwise */
+  basvuruSection: "M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z", /* file-text */
+  tierSection: "M248,56a8,8,0,0,1-8,8H192v40a8,8,0,0,1-8,8H136v40a8,8,0,0,1-8,8H80v40a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H64V152a8,8,0,0,1,8-8h48V104a8,8,0,0,1,8-8h48V56a8,8,0,0,1,8-8h56A8,8,0,0,1,248,56Z", /* steps */
+  setupbar: "M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z", /* gear-six */
+  yardimSection: "M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z", /* question */
+  daha: "M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z", /* squares-four */
+};
+/* Süs: ekran okuyucu adı okuyor, simgeyi değil. */
+const raySimge = id => RAY_SIMGE[id] ? `<svg class="raysimge" viewBox="0 0 256 256"
+  aria-hidden="true" focusable="false"><path d="${RAY_SIMGE[id]}"/></svg>` : "";
+
+/* Faz 153 — "Daha" yaprağını kapat; odak düğmeye dönsün (Esc, perde). */
+function dahaKapat(odakla){
+  const nav = $("#secnav"), d = $("#rayDaha"), perde = $("#rayPerde");
+  if(!nav || !nav.hasAttribute("data-acik")) return false;
+  nav.removeAttribute("data-acik");
+  if(d) d.setAttribute("aria-expanded", "false");
+  if(perde) perde.hidden = true;
+  if(odakla && d) d.focus();
+  return true;
+}
+document.addEventListener("keydown", ev => {
+  if(ev.key === "Escape" && dahaKapat(true)) ev.preventDefault();
+});
+
 function renderSecNav(){
   const nav = $("#secnav");
   if(!nav) return;
@@ -12951,11 +13068,12 @@ function renderSecNav(){
     return;
   }
   let grup = "";
+  dahaKapat(false);
   nav.innerHTML = acik.map(([id, lbl, g, kisa, alt]) => {
     const bas = g !== grup ? `<div class="raybaslik">${g}</div>` : "";
     grup = g;
     return bas + `<a href="#${id}" data-gorunum="${id}"${alt ? ' data-alt="1"' : ""}
-      ><span class="rayad uzun">${lbl}</span><span class="rayad kisa">${kisa}</span
+      >${raySimge(id)}<span class="rayad uzun">${lbl}</span><span class="rayad kisa">${kisa}</span
       ><span class="raysayi" data-sayi="${id}"></span></a>`;
   }).join("");
   /* ★ Telefonda dört sekme yazılı, gerisi "Daha"da. Kaydırmaya bırakmak
@@ -12967,21 +13085,46 @@ function renderSecNav(){
        sekmeyi 26px'e eziyordu. Boyu 0, ekran okuyucuda yok. */
     nav.insertAdjacentHTML("beforeend",
       `<button type="button" class="raydaha" id="rayDaha" aria-expanded="false"
-        ><span class="rayad kisa">Daha</span></button>
+        >${raySimge("daha")}<span class="rayad kisa">Daha</span></button>
        <span class="raykesme" aria-hidden="true"></span>`);
+  /* ★ Faz 153 — "Daha" ızgarası en çok 5 sütun ve satırlar YUKARIDAN
+     AŞAĞI doğal sırada. `wrap-reverse` (Faz 46: birincil satır en altta
+     kalsın diye) satırları da ters diziyordu; her satıra ters `order`
+     vererek görünen sıra kaynaktaki sıraya dönüyor. */
+  const altlar = [...nav.querySelectorAll("a[data-alt]")];
+  if(altlar.length){
+    const sutun = Math.min(5, Math.ceil(altlar.length / Math.ceil(altlar.length / 5)));
+    const satir = Math.ceil(altlar.length / sutun);
+    nav.style.setProperty("--sutun", sutun);
+    altlar.forEach((a, i) => { a.style.setProperty("--sira", 2 + satir - 1 - Math.floor(i / sutun)); });
+    /* ⚠️ Her satırın SONUNA bir kırıcı: aynı `order` içinde DOM sırası
+       geçerli, kırıcı en sonda olduğu için o satırı kapatıyor. Ölçüldü:
+       7 öğede (4+3) alt satır kısa kalınca üst satırın ilk öğesi oraya
+       sızıyordu. */
+    for(let r = 0; r < satir; r++)
+      nav.insertAdjacentHTML("beforeend",
+        `<span class="raysatirkes" aria-hidden="true" style="--sira:${2 + r}"></span>`);
+  }
   nav.querySelectorAll("a[data-gorunum]").forEach(a =>
     a.addEventListener("click", ev => {
       ev.preventDefault();
-      nav.removeAttribute("data-acik");
-      const d = $("#rayDaha");
-      if(d) d.setAttribute("aria-expanded", "false");
+      dahaKapat(false);
       gorunumAc(a.dataset.gorunum, true);
     }));
   const daha = $("#rayDaha");
+  let perde = $("#rayPerde");
+  if(daha && !perde){
+    perde = document.createElement("div");
+    perde.id = "rayPerde"; perde.className = "rayperde"; perde.hidden = true;
+    perde.setAttribute("aria-hidden", "true");
+    perde.addEventListener("click", () => dahaKapat(true));
+    document.body.appendChild(perde);
+  }
   if(daha) daha.addEventListener("click", () => {
-    const acikMi = nav.hasAttribute("data-acik");
-    if(acikMi) nav.removeAttribute("data-acik"); else nav.setAttribute("data-acik", "");
-    daha.setAttribute("aria-expanded", String(!acikMi));
+    if(dahaKapat(false)) return;
+    nav.setAttribute("data-acik", "");
+    daha.setAttribute("aria-expanded", "true");
+    if(perde) perde.hidden = false;
   });
   raySayilari();
   gorunumAc(GORUNUM || acik[0][0]);
