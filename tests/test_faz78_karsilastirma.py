@@ -57,9 +57,10 @@ with sync_playwright() as p:
     pg.click("#altKaydetOk"); pg.wait_for_timeout(3000)
     print("SONRA:" + json.dumps(pg.evaluate("() => karsilastirmaSutunlari().map(s => s.adlar)"), ensure_ascii=False))
     pg.evaluate("() => karsilastirDialog()"); pg.wait_for_timeout(300)
-    print("BASLIK:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#detail .cmp thead th')].map(e => e.textContent.trim())"), ensure_ascii=False))
+    # Faz 161: başlıkta "taban"/"taban yap" de duruyor; ad ilk metin düğümünde.
+    print("BASLIK:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#detail .cmp thead th')].map(e => (e.firstChild ? e.firstChild.textContent : '').trim())"), ensure_ascii=False))
     print("SATIR:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#detail .cmp tbody th')].map(e => e.textContent.trim())"), ensure_ascii=False))
-    print("SECILI:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#detail .cmp thead th.secili')].map(e => e.textContent.trim())"), ensure_ascii=False))
+    print("SECILI:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#detail .cmp thead th.secili')].map(e => (e.firstChild ? e.firstChild.textContent : '').trim())"), ensure_ascii=False))
     # Öneri 1'e dön, sonra karşılaştırmadan alternatifi yükle.
     pg.evaluate("() => { document.querySelector('#detail').close(); resetTo(0); }"); pg.wait_for_timeout(200)
     pg.evaluate("() => karsilastirDialog()"); pg.wait_for_timeout(300)
