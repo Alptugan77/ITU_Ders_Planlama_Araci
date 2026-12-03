@@ -415,6 +415,8 @@ TAM = {
     "Programdaki dersler": "Courses in timetable",
     "Duvar kâğıdı (9:19.5)": "Wallpaper (9:19.5)",
     "Yazdır (A4)": "Print (A4)",
+    "Uyarıyı kapat": "Dismiss alert",
+    "Değişiklik uyarısını göster": "Show change alert",
     # ---- dil düğmesi (Faz 159)
     "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız":
         "Interface language: Turkish. Click to switch to English",

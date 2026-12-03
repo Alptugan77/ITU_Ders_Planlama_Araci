@@ -4328,6 +4328,7 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .note.kayitdenetim{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
   padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;
   display:grid;gap:var(--sp-2)}
+.kayitdenetim .kdust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3)}
 .kayitdenetim .kdbaslik{font-size:var(--fs-lg);margin:0}
 .kayitdenetim .kdmetin{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
 .kayitdenetim .kdliste{margin:0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}
@@ -8798,15 +8799,27 @@ async function kayitDegistir(course, eski, yeni, dugme){
     alertLine(`${course}: kaydedilen programda CRN ${eski} yerine ${yeni} yazıldı.`);
   }catch(err){ geri(); hataBildir(dugme, err); }
 }
+function kayitDenetimImza(sorunlar){
+  return (DATA.term || "") + "|" + (sorunlar || [])
+    .map(x => [x.tur || "", x.course || "", x.crn || "", x.ile || ""].join(":"))
+    .sort().join(",");
+}
+function kayitDenetimKapaliMi(sorunlar){
+  if(!sorunlar || !sorunlar.length) return false;
+  return localStorage_get("kayitDenetimKapali") === kayitDenetimImza(sorunlar);
+}
 function renderKayitDenetim(){
   const el = $("#kayitDenetim");
   if(!el) return;
   const sorunlar = kayitSorunlari();
-  if(!sorunlar.length || !LIVE){ el.hidden = true; el.innerHTML = ""; return; }
+  if(!sorunlar.length || !LIVE || kayitDenetimKapaliMi(sorunlar)){
+    el.hidden = true; el.innerHTML = ""; return;
+  }
   el.hidden = false;
   const dersler = [...new Set(sorunlar.map(x => x.course))];
-  el.innerHTML = `<h2 class="kdbaslik" id="kdBaslik">Kaydedilen programda ${dersler.length === 1
+  el.innerHTML = `<div class="kdust"><h2 class="kdbaslik" id="kdBaslik">Kaydedilen programda ${dersler.length === 1
       ? "1 ders" : dersler.length + " ders"} değişti</h2>
+      <button type="button" class="ghost mini" id="kdKapat" aria-label="Uyarıyı kapat">Kapat</button></div>
     <p class="kdmetin">Veri kaydettiğiniz tarihten bu yana tazelendi. Kayıttan önce bu dersleri gözden geçiriniz.</p>
     <ul class="kdliste">${dersler.map(course => {
       const ilk = sorunlar.find(x => x.course === course);
@@ -8825,6 +8838,11 @@ function renderKayitDenetim(){
     }).join("")}</ul>`;
   el.querySelectorAll("[data-kdyeni]").forEach(b => b.addEventListener("click", () =>
     kayitDegistir(b.dataset.kdders, b.dataset.kdeski, b.dataset.kdyeni, b)));
+  const kapat = $("#kdKapat");
+  if(kapat) kapat.addEventListener("click", () => {
+    localStorage_set("kayitDenetimKapali", kayitDenetimImza(sorunlar));
+    renderSaved();
+  });
 }
 
 function renderSaved(){
@@ -8869,9 +8887,11 @@ function renderSaved(){
       ${eksik ? ` · <b style="color:var(--warn)">${eksik} şube bulunamadı</b>` : ""}</div>`;
 
   const i = modeIndexFor(saved);
+  const uyariKapali = !!(sorunlu.length && LIVE && kayitDenetimKapaliMi(sorunlu));
   $("#savedActions").innerHTML =
     `<button class="ghost primary" id="savedOpen">Programa yükle</button>
-     <button class="ghost" id="savedCrn">CRN listesi</button>`;
+     <button class="ghost" id="savedCrn">CRN listesi</button>${
+       uyariKapali ? `<button type="button" class="ghost" id="kdGoster">Değişiklik uyarısını göster</button>` : ""}`;
   $("#savedOpen").addEventListener("click", () => {
     if(i >= 0 && i !== mode) useMode(i);       /* dersin bulunduğu kipe geç */
     sel = saved.map(p => ({course: p.course, crn: p.crn}))
@@ -8895,6 +8915,11 @@ function renderSaved(){
       <label class="field"><span>Tümü (kopyala)</span>
         <input type="text" class="mono" readonly value="${esc(line)}"></label>
       `);
+  });
+  const goster = $("#kdGoster");
+  if(goster) goster.addEventListener("click", () => {
+    localStorage_set("kayitDenetimKapali", "");
+    renderSaved();
   });
 }
 

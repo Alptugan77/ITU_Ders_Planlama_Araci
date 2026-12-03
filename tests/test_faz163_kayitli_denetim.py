@@ -71,6 +71,8 @@ def test_sema_gocu_ve_site_motoru():
 def test_arayuz_kaynakta():
     assert 'id="kayitDenetim"' in KAYNAK
     assert "function kayitYerine(" in KAYNAK and "function renderKayitDenetim(" in KAYNAK
+    assert 'id="kdKapat"' in KAYNAK and 'id="kdGoster"' in KAYNAK
+    assert "function kayitDenetimImza(" in KAYNAK and 'kayitDenetimKapali' in KAYNAK
 
 
 _ARKA = r'''
