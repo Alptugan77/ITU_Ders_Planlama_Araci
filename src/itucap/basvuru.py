@@ -298,8 +298,8 @@ def survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # Tek seviyeye bakmak, yandal taramasında hiçbir program bulamamak
     # demekti — arayüz "yandal yok" diyordu, oysa vardı.
     seviye = "YD" if kind == "yandal" else "LS"
-    names = {r[0]: r[1] for r in con.execute(
-        "SELECT code, name FROM program WHERE level=?", (seviye,))}
+    from .plans import program_adlari
+    names = program_adlari(con, seviye)          # Faz 151: dil eşinin adı da
     if not names and kind == "yandal":
         # Program tablosu henüz doldurulmamışsa planların kendisinden türet;
         # ad yoksa kod gösterilir — boş liste göstermekten iyi.

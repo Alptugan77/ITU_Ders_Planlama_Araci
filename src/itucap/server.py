@@ -241,6 +241,9 @@ class State:
         if path == "/api/yolyuk":
             # Faz 121 — yol haritasının planlama yükü (0 = yönetmelik sınırı).
             return {"yolYuk": self.save_roadmap_load(b.get("kredi"))}
+        if path == "/api/yolsabit":
+            # Faz 149 — yol haritasında elle sabitlenen dersler.
+            return {"yolSabit": self.save_pins(b.get("sabit") or [])}
         if path == "/api/bosdonem":
             # Faz 146 — Erasmus/staj için boş bırakılacak dönemler (kodlarla).
             return {"bosDonemler": self.save_empty_terms(b.get("kodlar") or [])}
@@ -311,6 +314,8 @@ class State:
         """Düzenleme panellerini besleyen veri: programlar, planlar, transkript."""
         settings = self.settings()
         anadal_id, second_id = self.plan_ids()
+        from .plans import program_adlari
+        adlar = program_adlari(self.con)                  # Faz 151
         return {
             "anadalProgram": settings.anadal_program,
             "anadalPlanId": anadal_id,
@@ -357,12 +362,12 @@ class State:
             # (ECN, SEC, VBA, YZV) `program` tablosunda satırı yok — adları
             # veride hiç yok, uydurulamaz. Artık `name` NULL geliyor ve
             # arayüz "adı katalogda yok" yazıyor.
-            "programs": [dict(r) for r in self.con.execute(
-                """SELECT DISTINCT p.program_code AS code,
-                          pr.name AS name, p.plan_type
-                   FROM plan p LEFT JOIN program pr ON pr.code = p.program_code
-                   WHERE p.program_code IS NOT NULL
-                   ORDER BY p.program_code""")],
+            # ★ Faz 151 — ad, `program` tablosunda yoksa kodun dil eşinden
+            # (ECN → ECNE "Ekonomi (İngilizce) Lisans"); o da yoksa NULL.
+            "programs": [{"code": r[0], "name": adlar.get(r[0]), "plan_type": r[1]}
+                         for r in self.con.execute(
+                """SELECT DISTINCT program_code, plan_type FROM plan
+                   WHERE program_code IS NOT NULL ORDER BY program_code""")],
             # ★ Faz 54: `hosts` — planın geçerli olduğu anadal programları.
             # Pencere planları "bölümüne uygun" / "başka bölümlerin" diye
             # ayırıyor; eskiden 38 BLG ÇAP planı tek listedeydi ve hangisinin
@@ -853,11 +858,12 @@ class State:
         """{'cap': [{code,name}], 'yandal': [...]} — planı OLAN bölümler."""
         from .normalize import merge_language_variants
 
+        from .plans import program_adlari
+        adlar = program_adlari(self.con)                  # Faz 151
         out: dict[str, list] = {}
         for kind in ("cap", "yandal"):
-            rows = {r[0]: r[1] for r in self.con.execute(
-                """SELECT DISTINCT p.program_code, COALESCE(pr.name, p.program_code)
-                   FROM plan p LEFT JOIN program pr ON pr.code = p.program_code
+            rows = {r[0]: adlar.get(r[0]) or r[0] for r in self.con.execute(
+                """SELECT DISTINCT p.program_code FROM plan p
                    WHERE p.plan_type=? AND p.program_code IS NOT NULL
                      AND EXISTS (SELECT 1 FROM plan_slot s WHERE s.plan_id = p.id)""",
                 (kind,))}
@@ -1192,6 +1198,16 @@ class State:
             raise ValueError("planlama yükü 1 ile 60 arasında, tam ya da buçuklu olmalıdır")
         config.update_settings({"yol_yuk": v})
         return v
+
+    def save_pins(self, girdiler) -> list[str]:
+        """Faz 149 — "DERS@DÖNEM" listesinin TAMAMI (boş liste: hepsini kaldır)."""
+        if not isinstance(girdiler, list) or len(girdiler) > 20:
+            raise ValueError("sabit ders listesi geçersiz")
+        temiz = config.sabit_temizle(girdiler)
+        if len(temiz) != len({str(g).rpartition("@")[0] for g in girdiler}):
+            raise ValueError("sabit ders girdisi geçersiz")
+        config.update_settings({"yol_sabit": temiz})
+        return temiz
 
     def save_empty_terms(self, kodlar) -> list[str]:
         """Faz 146 — boş dönemler. Yalnız güz/bahar kodları, en çok 6."""

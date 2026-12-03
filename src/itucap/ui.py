@@ -1757,10 +1757,12 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
 
     # ★★ Faz 146 — kaydedilen boş dönemler (Erasmus/staj) haritaya giriyor.
     bos_kayitli = YH.bos_siralari(term, settings.bos_donemler)
+    sabit_kayitli = YH.sabit_siralari(term, settings.yol_sabit)            # Faz 149
 
     def kur(bu_donem, yaz=None):
         return YH.kur(con, grades, planlar, term=term, donem=donem or 0,
                       max_load=planlama, yuk_notu=yuk_notu, bos=bos_kayitli,
+                      sabit=sabit_kayitli,
                       bu_donem=bu_donem, bu_donem_kaynagi=kaynak,
                       equivalences=equivalences, taban=taban, yaz=yaz,
                       mesgul=REC.busy_sections(settings.mesgul),          # Faz 82
@@ -1905,6 +1907,8 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
         sonuc["loadLimit"] = float(sinir)
         sonuc["emptyTerms"] = {"saved": list(settings.bos_donemler or []),     # Faz 146
                                "applied": bos_kayitli}
+        sonuc["pins"] = {"saved": list(settings.yol_sabit or []),              # Faz 149
+                         "applied": sabit_kayitli}
         sonuc["planLoad"] = {"saved": float(settings.yol_yuk or 0), "applied": planlama,
                              "clamped": bool(settings.yol_yuk
                                              and settings.yol_yuk > float(sinir) + 1e-9)}
@@ -2002,6 +2006,7 @@ def kalma_riski(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: i
                       max_load=g["max_load"], bu_donem=bu, bu_donem_kaynagi="senaryo",
                       equivalences=g["equivalences"], taban=taban,
                       bos=YH.bos_siralari(g["term"], settings.bos_donemler),   # Faz 146
+                      sabit=YH.sabit_siralari(g["term"], settings.yol_sabit),  # Faz 149
                       mesgul=REC.busy_sections(settings.mesgul),
                       oncelik=settings.yol_onceligi)                      # Faz 118
 
@@ -2059,7 +2064,8 @@ def yol_senaryosu(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id:
                max_load=g["max_load"], bu_donem=g["bu"],
                bu_donem_kaynagi="senaryo", equivalences=g["equivalences"],
                taban=taban, bos=bos, mesgul=REC.busy_sections(settings.mesgul),
-               zor_siniri=zor, oncelik=settings.yol_onceligi)             # Faz 118
+               zor_siniri=zor, oncelik=settings.yol_onceligi,             # Faz 118
+               sabit=YH.sabit_siralari(g["term"], settings.yol_sabit))    # Faz 149
     az = POL.load_max_duration()
     h["maxDuration"] = ({"semesters": az.semesters, "verified": az.verified,
                          "source": az.source, "note": az.note} if az else None)
@@ -2116,6 +2122,7 @@ def cap_bitisleri(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id:
         return YH.kur(con, grades, planlar, term=term, donem=donem, max_load=max_load,
                       bu_donem=bu, equivalences=equivalences, taban=taban,
                       bos=YH.bos_siralari(term, settings.bos_donemler),        # Faz 146
+                      sabit=YH.sabit_siralari(term, settings.yol_sabit),       # Faz 149
                       mesgul=REC.busy_sections(settings.mesgul),
                       oncelik=settings.yol_onceligi)                      # Faz 118
 
@@ -3588,6 +3595,11 @@ table.list tr:hover td{background:var(--surface-2)}
 .veriyasi{font-size:var(--fs-sm);color:var(--ink-3);margin-top:2px}
 .veriyasi.stale{color:var(--warn);font-weight:600}
 .veriyasi .sitenot{margin-left:.6em;font-weight:400}
+/* Faz 149 — dersi döneme sabitleme seçimi: küçük, satırın sonunda. */
+.yhsabitsec{display:inline-block}
+.yhsabit{font-size:var(--fs-xs);min-height:0;padding:2px 6px;color:var(--ink-3);
+  background:transparent;border:1px solid var(--border-control);border-radius:var(--r-sm)}
+.yhsabitnot{color:var(--ok);font-weight:600}
 /* Faz 148 — alınamayan kaynak: kendi satırında, telefonda da sarıyor. */
 .veriyasi .kaynakuyari{flex-basis:100%;font-weight:400}
 body:not(.kurulum) header .veriyasi:has(.kaynakuyari){flex-wrap:wrap}
@@ -13257,6 +13269,41 @@ function yhBosKaydi(T, A, donemler){
       yol haritası, “bu dönem alırsanız” hesabı ve ÇAP seçenekleri bu dönemlere İTÜ dersi koymaz.</span>`);
   return parca.join(" ");
 }
+/* ★★ FAZ 149 — DERSİ DÖNEME SABİTLE (denetim I3). Harita yalnız hesaplanıyordu;
+   öğrenci "GEO 401E'yi Bahar'da alacağım" deyip neyin bozulduğunu göremiyordu.
+   Her dersin yanında küçük bir dönem seçimi; seçilen dönem kaydediliyor ve
+   motor dersi oraya koşulsuz koyup tutmayanları (önşart, mevsim, kredi,
+   çakışma) yazıyor. "otomatik" sabiti kaldırıyor. */
+function yhSabitler(T){
+  const out = {};
+  ((T.pins || {}).saved || []).forEach(g => {
+    const i = g.lastIndexOf("@");
+    if(i > 0) out[g.slice(0, i)] = g.slice(i + 1);
+  });
+  return out;
+}
+function yhSabitSecimi(T, ders){
+  const secili = yhSabitler(T)[ders] || "";
+  const donemler = (T.terms || []).filter(t => !t.current && !t.summer && !t.skipped && t.code);
+  return `<label class="yhsabitsec"><span class="sr-only">${esc(ders)} dersinin dönemi</span>
+    <select class="yhsabit" data-sabit="${esc(ders)}">
+      <option value=""${secili ? "" : " selected"}>${secili ? "otomatik yerleştir" : "başka döneme taşı…"}</option>
+      ${donemler.map(t => `<option value="${esc(t.code)}"${t.code === secili ? " selected" : ""}>${
+        t.code === secili ? "📌 " : ""}${esc(t.label)}</option>`).join("")}
+    </select></label>`;
+}
+async function yhSabitKaydet(ders, kod, el){
+  const s = yhSabitler(DATA.roadmap);
+  if(kod) s[ders] = kod; else delete s[ders];
+  const sabit = Object.entries(s).map(([d, k]) => `${d}@${k}`);
+  const geri = el && el.tagName === "BUTTON" ? dugmeMesgul(el, "kaldırılıyor…") : () => {};
+  try{
+    YH_AYAR = null; YH_SENARYO = null;
+    applyState(await api("/api/yolsabit", {sabit}));
+    say2(kod ? `${ders} seçilen döneme sabitlendi; harita yeniden kuruldu`
+             : `${ders} için sabit kaldırıldı`);
+  }catch(err){ geri(); hataBildir(el, err); }
+}
 /** Sıra → dönem kodu (haritanın kendi dönem listesinden). */
 function yhBosKodlari(T, siralar){
   return [...siralar].map(i => ((T.terms || []).find(t => t.index === i) || {}).code).filter(Boolean);
@@ -13513,6 +13560,7 @@ function renderRoadmap(){
       ${(t.hourDeferred || []).length ? `<div class="yhuyari">Haftalık boş saat
         (meşgul saatler dışında) yetmediğinden bu döneme konamadı:
         <span class="mono">${t.hourDeferred.map(esc).join(", ")}</span></div>` : ""}
+      ${(t.pinIssues || []).map(m => `<div class="yhuyari">${esc(m)}</div>`).join("")}
       ${t.floorGap ? `<div class="yhuyari">ÇAP yarıyıl tabanına
         <span class="mono">${t.floorGap}</span> kredi eksik; bu dönemde alınabilecek
         yeterli ÇAP dersi bulunmamaktadır</div>` : ""}
@@ -13541,6 +13589,10 @@ function renderRoadmap(){
           ${(i.externalPrereq || []).length ? `<span class="yhad uyari"
             title="Bu dersin önşartı planlarda bulunmamaktadır; önşartın sağlandığı veya muafiyet olduğu varsayıldı"
             >önşart varsayıldı: ${i.externalPrereq.slice(0, 2).map(esc).join(", ")}</span>` : ""}
+          ${i.pinned ? `<span class="yhad yhsabitnot">elle bu döneme sabitlendi${
+            (i.pinIssues || []).length ? "" : "; koşulları sağlanmaktadır"}</span>` : ""}
+          ${(i.pinIssues || []).map(m => `<span class="yhad uyari">${esc(m)}</span>`).join("")}
+          ${!t.current && !t.summer && i.course ? yhSabitSecimi(T, i.course) : ""}
           ${!t.current && (i.past || []).length ? `<span class="yhad gecmis"
             title="OBS not dağılımına göre; kesin değildir">geçmişte: ${i.past.slice(0, 4).map(g =>
               `${esc(kisaDonem(g.label))} <span class="mono">(${g.n})</span>`).join(" · ")}</span>` : ""}
@@ -13553,7 +13605,9 @@ function renderRoadmap(){
   const kalan = (R.unplaced || []).length ? `<div class="note" style="margin-top:14px">
       <b>${R.unplaced.length} ders yerleştirilemedi</b>; bu nedenle bitiş hesaplanamamıştır:
       ${R.unplaced.map(u => `<div><b class="mono">${esc(u.course || u.pool)}</b>
-        <span class="meta">${esc(u.reason)}</span></div>`).join("")}</div>` : "";
+        <span class="meta">${esc(u.reason)}</span>${u.course && yhSabitler(T)[u.course]
+          ? ` <button class="ghost mini" data-sabit-kaldir="${esc(u.course)}">sabiti kaldır</button>`
+          : ""}</div>`).join("")}</div>` : "";
   const serit = R === T ? "" : `<div class="note yhseritsenaryo" role="status">
       <b>Senaryo görüntülenmektedir (kaydedilmedi).</b> ${[
         R.scenario.maxLoad !== T.maxLoad ? `dönem başına en çok <b class="mono">${
@@ -13586,6 +13640,11 @@ function renderRoadmap(){
   });
   const zorSec = $("#yhZor");
   if(zorSec) zorSec.addEventListener("change", () => { yhAyar().zor = +zorSec.value; yhSenaryoKur(); });
+  /* ★ Faz 149 — dersi bir döneme sabitle / sabiti kaldır. */
+  body.querySelectorAll("select.yhsabit").forEach(sec => sec.addEventListener("change",
+    () => yhSabitKaydet(sec.dataset.sabit, sec.value, sec)));
+  body.querySelectorAll("[data-sabit-kaldir]").forEach(b => b.addEventListener("click",
+    () => yhSabitKaydet(b.dataset.sabitKaldir, "", b)));
   const bosKaydet = $("#yhBosKaydet");
   if(bosKaydet) bosKaydet.addEventListener("click", async () => {
     const geri = dugmeMesgul(bosKaydet, "kaydediliyor…");

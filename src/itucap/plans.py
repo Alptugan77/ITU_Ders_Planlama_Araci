@@ -235,3 +235,33 @@ def watch_codes(con, ucon, settings) -> set[str]:
            *(s["planId"] for s in resolve_seconds(con, settings))]
     codes = R.plan_codes(con, *ids, pools=True)
     return {c for c in codes if c and c not in grades}
+
+
+def program_adlari(con: sqlite3.Connection, seviye: str | None = None) -> dict[str, str]:
+    """★ Faz 151 (denetim W7) — program kodu → ad.
+
+    `program` tablosu OBS'nin program listesinden doluyor; ÇAP planlarının
+    dört kodu (ECN, SEC, VBA, YZV) orada YOK, çünkü bu bölümler yalnız
+    İngilizce programla (ECNE, SECE, VBAE, YZVE) listeleniyor. Arayüz bu
+    yüzden "adı katalogda yok" yazıyordu. Ad UYDURULMUYOR: kodun dil eşi
+    (sonuna E eklenmiş ya da E'si düşmüş kod) tabloda varsa ONUN adı
+    kullanılıyor — katalogdaki 37 X/XE çiftinin 37'si aynı bölüm (Faz 92).
+    Eşi de yoksa kod sözlükte yok; arayüz yine "adı katalogda yok" der.
+
+    `seviye` verilirse (LS/YD) yalnız o seviyedeki programlar ve eşleri.
+    """
+    try:
+        tablo = {r[0]: (r[1], r[2]) for r in con.execute(
+            "SELECT code, name, level FROM program WHERE code IS NOT NULL")}
+        plan_kodlari = {r[0] for r in con.execute(
+            "SELECT DISTINCT program_code FROM plan WHERE program_code IS NOT NULL")}
+    except sqlite3.Error:
+        return {}
+    out = {k: ad for k, (ad, sev) in tablo.items()
+           if ad and (seviye is None or sev == seviye)}
+    for kod in sorted(plan_kodlari - set(tablo)):
+        es = kod[:-1] if kod.endswith("E") else kod + "E"
+        ad, sev = tablo.get(es, (None, None))
+        if ad and (seviye is None or sev == seviye):
+            out[kod] = ad
+    return out
