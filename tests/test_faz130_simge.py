@@ -69,15 +69,36 @@ def test_RENKLER_tasarim_sisteminden():
     assert UI.tema_renkleri() == {"gece": renk["ground"][0], "gunduz": renk["ground"][1]}
 
 
+def _noktalar(sekiller):
+    """Her şeklin dış noktaları (dikdörtgen köşesi, çokgen köşesi, çizgi ve
+    dairenin kalınlığı dahil uç noktaları). Zemin renkli şekiller görünmüyor
+    (rozetin çevresindeki boşluk) — sayılmıyor."""
+    for s in sekiller:
+        if s[-1] == "zemin" and s[0] == "daire":
+            continue
+        if s[0] == "rect":
+            _, x, y, g, h, *_ = s
+            yield from ((x, y), (x + g, y), (x, y + h), (x + g, y + h))
+        elif s[0] == "poly":
+            yield from s[1]
+        elif s[0] == "cizgi":
+            k = s[2] / 2
+            yield from ((x + a, y + b) for x, y in s[1] for a in (-k, k) for b in (-k, k))
+        else:
+            _, cx, cy, r, _ = s
+            yield from ((cx + a, cy + b) for a in (-r, r) for b in (-r, r))
+
+
 def test_MASKABLE_icerik_guvenli_bolgede():
     """Android simgeyi daireye kırpıyor; güvenli bölge merkezdeki %80'lik
-    daire (yarıçap 0,4·boy). Her köşe onun içinde olmalı."""
+    daire (yarıçap 0,4·boy). Her nokta onun içinde olmalı."""
     U = _uretici()
-    for x, y, g, h, _ in U.sekiller(512, U.MASKABLE):
-        for kx, ky in ((x, y), (x + g, y), (x, y + h), (x + g, y + h)):
-            assert ((kx - 256) ** 2 + (ky - 256) ** 2) ** 0.5 <= 0.4 * 512, (kx, ky)
+    for kx, ky in _noktalar(U.S.sekiller(U.MASKABLE)):
+        assert ((kx - 256) ** 2 + (ky - 256) ** 2) ** 0.5 <= 0.4 * 512, (kx, ky)
     # `any` simge kırpılmıyor ama içerik yine de kenara yapışık değil.
-    assert min(min(x, y) for x, y, *_ in U.sekiller()) >= 0.18 * 512
+    n = list(_noktalar(U.S.sekiller()))
+    assert min(min(x, y) for x, y in n) >= 0.13 * 512
+    assert max(max(x, y) for x, y in n) <= 0.87 * 512
 
 
 def test_MANIFEST():

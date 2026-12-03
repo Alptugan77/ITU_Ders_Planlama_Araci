@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 
 from . import config
+from . import simge_sekli as SIMGE
 from . import policy as POL
 from . import prereq as PRQ
 from . import recommend as REC
@@ -1407,21 +1408,14 @@ def tema_renkleri() -> dict[str, str]:
     return {"gece": gece, "gunduz": gunduz}
 
 
-# ★ Faz 135 — program resminin köşesindeki küçük simge, uygulama simgesinin
-# AYNI geometrisi: (sütun, üst, alt, renk) 512 tabanında. Kaynağı
-# tools/simge_uret.py `BLOKLAR`; test_faz135 ikisinin ayrışmadığını denetliyor.
-SIMGE_BLOKLAR = [
-    (0, 108, 268, "anadal"), (0, 292, 404, "bos"),
-    (1, 108, 172, "bos"), (1, 196, 404, "beyaz"),
-    (2, 108, 236, "cap"), (2, 260, 404, "anadal"),
-]
+# ★ Faz 135/154 — program resminin köşesindeki küçük simge, uygulama
+# simgesinin AYNI geometrisi; tek kaynak `simge_sekli` (üreteç de oradan).
+SIMGE_SEKILLER = SIMGE.sekiller()
 
 
 def simge_renkleri() -> dict[str, str]:
     """Simgenin renkleri — temadan bağımsız (simge her yerde aynı)."""
-    r = {ad: (g, d) for ad, g, d, _ in TASARIM.RENKLER}
-    return {"zemin": r["seal"][1], "anadal": r["anadal"][0], "cap": r["cap"][0],
-            "beyaz": "#FFFFFF", "bos": "#474749"}
+    return SIMGE.renkler()
 
 
 def web_manifest() -> dict:
@@ -2457,7 +2451,7 @@ def render(data: dict, *, deferred: bool = False,
                            ("__AD_ACILIM__", acilim_html()),
                            ("__TEMA_GUNDUZ__", tema_renkleri()["gunduz"]),
                            ("__TEMA_GECE__", tema_renkleri()["gece"]),
-                           ("__SIMGE_BLOK__", json.dumps(SIMGE_BLOKLAR)),
+                           ("__SIMGE_BLOK__", json.dumps(SIMGE_SEKILLER)),
                            ("__SIMGE_RENK__", json.dumps(simge_renkleri())),
                            ("__SIMGE_ZEMIN__", simge_renkleri()["zemin"])):
         html = html.replace(anahtar, deger)
@@ -9035,15 +9029,21 @@ async function resimIndir(opt = {}){
   yaz(`${dikey ? "__AD_TAM__ — " : ""}CRN'leri kayıttan önce OBS'de doğrulayınız`, PAY, 80,
       `400 11px ${SANS}`, j("ink-3"), G - 2 * PAY);
   if(!dikey){
-    /* Uygulama simgesi, küçük: geometri tools/simge_uret.py'deki BLOKLAR
-       (test_faz135 ikisinin aynı olduğunu denetliyor). Zemin her temada
-       simgenin kendi mürekkebi. */
+    /* Uygulama simgesi, küçük: geometri itucap/simge_sekli.py'de (üreteçle
+       aynı liste). Zemin her temada simgenin kendi lacivert mürekkebi. */
     const ix = G - PAY - 32, iy = 16, k = 32 / 512;
-    c.fillStyle = "__SIMGE_ZEMIN__"; yuvarlak(ix, iy, 32, 32, 8); c.fill();
-    SIMGE_BLOK.forEach(([s, ust, alt, renk]) => {
-      c.fillStyle = SIMGE_RENK[renk];
-      yuvarlak(ix + (108 + s * (296 - 48) / 3 + s * 24) * k, iy + ust * k,
-               (296 - 48) / 3 * k, (alt - ust) * k, 22 * k); c.fill();
+    const P = ([x, y]) => [ix + x * k, iy + y * k];
+    c.fillStyle = "__SIMGE_ZEMIN__"; yuvarlak(ix, iy, 32, 32, 7); c.fill();
+    SIMGE_BLOK.forEach((s) => {
+      const renk = SIMGE_RENK[s[s.length - 1]];
+      c.fillStyle = renk; c.strokeStyle = renk;
+      if(s[0] === "rect"){ yuvarlak(...P([s[1], s[2]]), s[3] * k, s[4] * k, s[5] * k); c.fill(); }
+      else if(s[0] === "daire"){ c.beginPath(); c.arc(...P([s[1], s[2]]), s[3] * k, 0, 7); c.fill(); }
+      else {
+        c.beginPath(); s[1].forEach((n, i) => c[i ? "lineTo" : "moveTo"](...P(n)));
+        if(s[0] === "poly"){ c.closePath(); c.fill(); }
+        else { c.save(); c.lineWidth = s[2] * k; c.lineCap = c.lineJoin = "round"; c.stroke(); c.restore(); }
+      }
     });
     c.textAlign = "right";
     yaz("__AD_TAM__", ix - 10, iy + 21, `600 13px ${SANS}`, j("ink-2"));
