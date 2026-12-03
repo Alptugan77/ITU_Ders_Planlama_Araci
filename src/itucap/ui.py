@@ -2013,8 +2013,16 @@ def olasi_program(con: sqlite3.Connection, settings, kod: str, dersler) -> dict:
     izinli = {str(settings.anadal_program or "").upper()} | {
         str(x.get("program") or "").upper() for x in resolve_seconds(con, settings)}
     izinli.discard("")
+    # ★ Faz 160 — saati bilinmeyen dersin yerine resmî, tek kaynaklı denki
+    # (recommend.py'deki "denk ders açık" ile aynı ölçüt; dil korunuyor).
+    from . import rules as R
+    denkler: dict[str, list[str]] = {}
+    for e in R.load_equivalences(con):
+        if e.confidence == "official" and len(e.sources) == 1:
+            for hedef, kaynaklar in R._dil_yazimlari(e):
+                denkler.setdefault(hedef, []).append(kaynaklar[0][0])
     sonuc = YH.olasi_program(con, term, kod, [str(d).strip().upper() for d in dersler],
-                             izinli, REC.busy_sections(settings.mesgul))
+                             izinli, REC.busy_sections(settings.mesgul), denkler)
     sonuc["term"], sonuc["label"] = kod, config.donem_adi(kod) or kod
     sonuc["refLabel"] = config.donem_adi(sonuc["refTerm"]) if sonuc["refTerm"] else ""
     return sonuc
@@ -3679,6 +3687,8 @@ table.list tr:hover td{background:var(--surface-2)}
   border-left:3px solid var(--olasi-c);background:var(--olasi-soft);color:var(--olasi-ink);
   font-size:var(--fs-xs);line-height:var(--lh-tight);display:flex;flex-direction:column}
 .olasiblok b{font-size:var(--fs-sm)}
+.olasiblok.olasidenk{border-left-style:dashed}
+.olasidenknot .mono{white-space:nowrap}
 .olasi-r0{--olasi-c:var(--dr-soguk-0);--olasi-soft:var(--dr-soguk-0-soft);--olasi-ink:var(--dr-soguk-0-ink)}
 .olasi-r1{--olasi-c:var(--dr-sicak-0);--olasi-soft:var(--dr-sicak-0-soft);--olasi-ink:var(--dr-sicak-0-ink)}
 .olasi-r2{--olasi-c:var(--dr-soguk-2);--olasi-soft:var(--dr-soguk-2-soft);--olasi-ink:var(--dr-soguk-2-ink)}
@@ -14023,7 +14033,7 @@ async function olasiProgramDialog(t, dugme){
     : `${esc(o.refLabel || "geçen yılın")} şube saatleriyle (bu yarıyılın şubeleri henüz ilan edilmedi)`;
   const bloklar = [];
   (o.sections || []).forEach((s, k) => s.meetings.forEach(m => {
-    if(m.day >= 1 && m.day <= 5) bloklar.push({...m, course: s.course, crn: s.crn,
+    if(m.day >= 1 && m.day <= 5) bloklar.push({...m, course: s.course, crn: s.crn, yerine: s.for || "",
                                                online: /online|virtual/i.test(s.method || ""), k});
   }));
   const bas = Math.min(510, ...bloklar.map(b => b.start)), son = Math.max(1050, ...bloklar.map(b => b.end));
@@ -14038,11 +14048,13 @@ async function olasiProgramDialog(t, dugme){
       ${gunler.map((g, i) => `<div class="olasigun">
         <div class="olasigunad">${GUNAD[i]}<span class="sr-only"> (${g})</span></div>
         <div class="olasialan">${bloklar.filter(b => b.day === i + 1).map(b => `
-          <div class="olasiblok olasi-r${b.k % 6}" style="top:${yuzde(b.start)}%;height:${
+          <div class="olasiblok olasi-r${b.k % 6}${b.yerine ? " olasidenk" : ""}" style="top:${yuzde(b.start)}%;height:${
             (yuzde(b.end) - yuzde(b.start)).toFixed(2)}%"
-            title="${esc(b.course)}${ad[b.course] ? " · " + esc(ad[b.course]) : ""} · ${GUNAD[i]} ${
+            title="${esc(b.course)}${b.yerine ? ` · ${esc(b.yerine)} yerine (resmî denk)` : ""}${
+              ad[b.yerine || b.course] ? " · " + esc(ad[b.yerine || b.course]) : ""} · ${GUNAD[i]} ${
               hhmm(b.start)}–${hhmm(b.end)}">
             <b class="mono">${esc(b.course)}</b>
+            ${b.yerine ? `<span class="mono">${esc(b.yerine)} yerine</span>` : ""}
             <span class="mono">${hhmm(b.start)}–${hhmm(b.end)}</span>
             ${b.online ? `<span>çevrimiçi</span>`
               : b.building || b.room ? `<span class="mono">${esc([b.building, b.room].filter(Boolean).join(" "))}</span>` : ""}
@@ -14050,7 +14062,9 @@ async function olasiProgramDialog(t, dugme){
       </div>`).join("")}
     </div>` : `<div class="empty">Bu dönemin derslerinin şube saatleri bilinmemektedir.</div>`;
   const liste = (o.sections || []).map(s => `<tr><td class="mono">${esc(s.crn)}</td>
-    <td><b class="mono">${esc(s.course)}</b> ${ad[s.course] ? `<span class="meta">${esc(ad[s.course])}</span>` : ""}</td>
+    <td><b class="mono">${esc(s.course)}</b>${s.for ? ` <span class="meta"><span class="mono">${
+      esc(s.for)}</span> yerine (resmî denk)</span>` : ""} ${ad[s.for || s.course]
+      ? `<span class="meta">${esc(ad[s.for || s.course])}</span>` : ""}</td>
     <td class="mono">${s.meetings.map(m => `${GUNAD[m.day - 1] || "?"} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ")}</td></tr>`).join("");
   openDialog(`
     <div class="eyebrow">Yol haritası · olası program</div>
@@ -14059,9 +14073,15 @@ async function olasiProgramDialog(t, dugme){
       Ders saatlerinin yıldan yıla çoğunlukla korunduğu varsayılmıştır; kesin program
       dönemin şubeleri ilan edildiğinde kurulabilir.${o.complete ? "" : " Aşağıda listelenen dersler programa yerleştirilememiştir."}</p>
     ${izgara}
+    ${(o.substitutes || []).length ? `<div class="meta olasidenknot" style="margin-top:8px">Şube
+      saati bilinmeyen ${o.substitutes.length > 1 ? "derslerin" : "dersin"} yerine resmî
+      ${o.substitutes.length > 1 ? "denkleri" : "denki"} yerleştirildi:
+      ${o.substitutes.map(x => `<span class="mono">${esc(x.course)} → ${esc(x.with)}</span>`).join(", ")}.
+      Denk dersin önşartları ayrıca kontrol edilmelidir.</div>` : ""}
     ${(o.clash || []).length ? `<div class="yhuyari" style="margin-top:10px">Diğer derslerle
       ya da meşgul saatlerinizle çakışmayan şubesi bulunamadı:
-      <span class="mono">${o.clash.map(esc).join(", ")}</span></div>` : ""}
+      <span class="mono">${o.clash.map(c => esc(c) + ((o.triedEquivalents || {})[c]
+        ? ` (denk: ${o.triedEquivalents[c].map(esc).join(", ")})` : "")).join(", ")}</span></div>` : ""}
     ${(o.noTime || []).length ? `<div class="meta" style="margin-top:6px">Şube saati
       bilinmeyen: <span class="mono">${o.noTime.map(esc).join(", ")}</span></div>` : ""}
     ${liste ? `<details class="ipucu" style="margin-top:10px"><summary>Şube listesi

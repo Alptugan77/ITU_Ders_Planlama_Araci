@@ -187,6 +187,9 @@ that take you to the relevant view.
   same season, otherwise last year's archived sections for that season.
   Busy hours are respected; courses with no clash-free section or no known
   times are listed separately. It is an estimate: sections and CRNs change.
+  A course with no known times is replaced by an official equivalent that
+  has known times, if one fits; the grid and the note show which course it
+  stands in for.
 * **Pinning a course to a term.** Any course in the roadmap can be moved to
   a chosen future term from the menu beside it. The pin is saved, the rest
   of the plan is rebuilt around it, and anything the move breaks (the course
