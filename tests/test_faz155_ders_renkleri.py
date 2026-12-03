@@ -178,4 +178,8 @@ def test_SITE_CSS_yorumlari_atiliyor():
     assert "/*" not in css and "[data-dr=\"soguk-0\"]" in css
     kaynak_css = K[K.index("<style>", K.index('_TEMPLATE = r"""')):]
     kaynak_css = kaynak_css[:kaynak_css.index("</style>")]
-    assert not _re.search(r"""["'][^"'\n]*/\*[^"'\n]*["']""", kaynak_css)
+    # Her yorum kapanıyor ve yorumsuz CSS'teki hiçbir dizgede yorum işareti
+    # yok: en kısa eşleşme bir dizgeyi bölmüyor.
+    assert kaynak_css.count("/*") == kaynak_css.count("*/")
+    yorumsuz = _re.sub(r"/\*.*?\*/", "", kaynak_css, flags=_re.S)
+    assert not [s for s in _re.findall(r'"[^"\n]*"', yorumsuz) if "/*" in s or "*/" in s]
