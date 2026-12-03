@@ -95,10 +95,13 @@ RENKLER: list[tuple[str, str, str, str]] = [
     ("cap", "#E3AE6C", "#8A5210", "VERİ: ÇAP dersi."),
     ("cap-soft", "#3A2E1A", "#F6E7D2", "ÇAP blok/rozet zemini."),
     ("cap-ink", "#F4D2A4", "#633B08", "cap-soft üstünde yazı."),
-    ("yandal", "#8EC1D8", "#1F5C77",
+    # ★ Faz 155: yandal maviden MORA. Kullanıcı (03.12.2026) programları
+    # sıcak/soğuk aileyle ayırmak istedi; anadal soğuk (yeşil-mavi), ÇAP
+    # sıcak, yandal mor. Mavi yandal anadalın soğuk ailesine karışıyordu.
+    ("yandal", "#C1ABED", "#634E87",
      "VERİ: yandal dersi. ÇAP ile aynı anda olabildiği için ayrı renk."),
-    ("yandal-soft", "#1C323C", "#DCECF4", "Yandal blok/rozet zemini."),
-    ("yandal-ink", "#BCDDEC", "#154457", "yandal-soft üstünde yazı."),
+    ("yandal-soft", "#332C41", "#EAE4F7", "Yandal blok/rozet zemini."),
+    ("yandal-ink", "#DCCDF9", "#46375F", "yandal-soft üstünde yazı."),
     # --- durum
     ("danger", "#F0957F", "#C02D18",
      "DURUM: kaybedilen/çelişen şey — dolu kontenjan, çakışma, kredi aşımı, "
@@ -149,11 +152,62 @@ KAGIT_EK: list[tuple[str, str, str]] = [
 ]
 
 
+# ★★ FAZ 155 — DERS RENK AİLELERİ.
+# Kullanıcı (03.12.2026): "use another system than shading to show different
+# courses maybe coloring them by hot or cold colors to differentiate the
+# majors". Her derse AYRI bir renk; programı rengin AİLESİ söylüyor: anadal
+# soğuk (yeşil → mavi), ÇAP sıcak (turuncu → altın), yandal mor (çivit →
+# eflatun). Kırmızı yok (tehlike/çakışma rengi), lacivert yok (yapı rengi).
+#
+# Renkler OKLCH'de üretildi: tema başına sabit açıklık ve doygunluk, yalnız
+# ton (hue) değişiyor — böylece her renk aynı kontrastı veriyor. Her biri
+# `tools/ton_merdiveni.py`nin tabanlarıyla ölçüldü (yazı ≥4.5, zemin ΔE
+# ≥0.035, Faz 40 merdiveninin bütün basamaklarında) ve şerit/yazı olarak
+# kart üstünde ≥4.5; `tests/test_faz155_ders_renkleri.py` yeniden ölçüyor.
+# (ton°, gece (renk, zemin, yazı), gündüz (renk, zemin, yazı))
+DERS_AILELERI: dict[str, tuple[str, list[tuple[int, tuple[str, str, str], tuple[str, str, str]]]]] = {
+    "soguk": ("Soğuk", [
+        (155, ("#86CB9E", "#153C25", "#B6E3C4"), ("#276A43", "#D0F0D9", "#1C4A2F")),
+        (180, ("#6DCCBB", "#003C34", "#A9E4D7"), ("#056A5D", "#C7F1E7", "#034B41")),
+        (205, ("#66CAD5", "#013B40", "#A6E2E9"), ("#016770", "#C4F0F5", "#03494F")),
+        (230, ("#74C4EA", "#06384B", "#ACDEF7"), ("#056484", "#C9EDFF", "#08465D")),
+    ]),
+    # Sıcak aile 90°'de bitiyor: 105°+ zeytin, gündüzde soğuk yeşile karışıyordu
+    # (ölçüldü, vitrin). Soğuk 155°'de başlıyor: iki aile arası ≥65°.
+    "sicak": ("Sıcak", [
+        (45, ("#ECA585", "#4C2817", "#FACAB5"), ("#85482C", "#FFDED0", "#5E331E")),
+        (68, ("#E1AD75", "#472C0B", "#F2CFAB"), ("#7C5016", "#FBE1C7", "#583810")),
+        (90, ("#D0B66F", "#3F3106", "#E6D5A8"), ("#6F580A", "#F2E6C5", "#4E3E09")),
+    ]),
+    "mor": ("Mor", [
+        (280, ("#ACB2F5", "#2D2F51", "#CDD2FF"), ("#51548D", "#E1E4FE", "#393B64")),
+        (310, ("#CBA8E6", "#3C2A4A", "#E2CBF5"), ("#6B4B81", "#EFDEFD", "#4B355B")),
+        (340, ("#E2A1CC", "#47263C", "#F3C7E3"), ("#7C456B", "#FCDBF0", "#58304B")),
+    ]),
+}
+# Program → varsayılan aile. Kullanıcı ayarlardan değiştirebiliyor.
+DERS_AILE_VARSAYILAN = {"ANADAL": "soguk", "CAP": "sicak", "YANDAL": "mor"}
+
+
+def ders_renk_jetonlari(tema: str) -> dict[str, str]:
+    """`dr-<aile>-<i>`, `dr-<aile>-<i>-soft`, `dr-<aile>-<i>-ink`."""
+    i = {"gece": 1, "gunduz": 2}[tema]
+    out = {}
+    for aile, (_, tonlar) in DERS_AILELERI.items():
+        for n, t in enumerate(tonlar):
+            acc, soft, ink = t[i]
+            out[f"dr-{aile}-{n}"] = acc
+            out[f"dr-{aile}-{n}-soft"] = soft
+            out[f"dr-{aile}-{n}-ink"] = ink
+    return out
+
+
 def palet(tema: str) -> dict[str, str]:
     """`{'ground': '#10141B', …}` — tema 'gece' ya da 'gunduz'."""
     i = {"gece": 1, "gunduz": 2}[tema]
     out = {ad: r[i] for r in RENKLER for ad in [r[0]]}
     out.update({r[0]: r[i] for r in TEMA_DIGER})
+    out.update(ders_renk_jetonlari(tema))
     return out
 
 
