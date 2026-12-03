@@ -81,12 +81,12 @@ RENKLER: list[tuple[str, str, str, str]] = [
      "Meta, ipucu, CRN, saat sütunu — en fazla fs-md boyunda; ground, "
      "surface, surface-2 üstünde."),
     # --- yapı (tek aksan)
-    ("seal", "#F2F2F4", "#26262B",
+    ("seal", "#9EBBF2", "#1D4A8C",
      "YAPI: cetvel, eyebrow, bağlantı, seçili sekme zemini, odak halkası, "
      "önşart bağı. Veri taşımaz."),
-    ("seal-soft", "#38383F", "#E7E7EA",
+    ("seal-soft", "#2A3350", "#E3EBF7",
      "Seçili kip/seçim zemini, üzerine gelme zemini; üstünde yazı seal."),
-    ("seal-hover", "#FFFFFF", "#3A3A42",
+    ("seal-hover", "#C2D5F8", "#2A5CA6",
      "Birincil düğmenin üzerine gelme rengi (opaklık değil — zemini de soldururdu)."),
     # --- veri: program rolü
     ("anadal", "#6FCDB3", "#0A6B58", "VERİ: anadal dersi — şerit, panel üst çizgisi, ölçek."),
@@ -255,6 +255,7 @@ DENETIM: list[tuple[str, str, str]] = [
 KATMAN: list[tuple[str, str, str]] = [
     ("z-lift", "1", "Üzerine gelinen/vurgulanan blok."),
     ("z-links", "2", "Kademe bağ çizgileri (kutuların üstünde)."),
+    ("z-perde", "39", "Telefonda \"Daha\" yaprağının arkasındaki perde (çubuğun hemen altında)."),
     ("z-nav", "40", "Telefonda alt sekme çubuğu."),
     ("z-toast", "60", "Kısa bildirim."),
     ("z-skip", "70", "İçeriğe atla bağlantısı (odakta)."),

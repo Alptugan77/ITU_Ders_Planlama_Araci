@@ -25,9 +25,9 @@ HEDEF = ROOT / "src" / "itucap" / "simge"
 
 # tasarim.RENKLER'den (gündüz seal; veri renkleri gece tonları — koyu
 # zeminde gündüz tonları kararıyor, gece tonları seçiliyor).
-SEAL = "#26262B"
+SEAL = "#1D4A8C"         # Faz 153: ITÜ laciverti
 BEYAZ = "#FFFFFF"
-SOLUK = "#474749"        # beyazın seal üstünde %15'i — boş saat
+SOLUK = "#3F659D"        # beyazın seal üstünde %15'i — boş saat
 ANADAL = "#6FCDB3"
 CAP = "#E3AE6C"
 
