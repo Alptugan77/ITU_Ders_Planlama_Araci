@@ -4724,6 +4724,9 @@ h1 .kurum{color:var(--seal)}
 .ray a:hover .raysimge{color:var(--ink-2)}
 .ray a[aria-current="page"] .raysimge{color:var(--seal)}
 .rayperde,.raysatirkes{display:none}
+/* Varsayılanlar; asıl değerleri `renderSecNav` satır içi yazıyor. */
+.ray{--sutun:5}
+.ray a[data-alt],.raysatirkes{--sira:2}
 @media (min-width:701px){
   .ray a[aria-current="page"]{color:var(--seal)}
 }
@@ -4748,7 +4751,7 @@ h1 .kurum{color:var(--seal)}
   /* Açılan yaprak: üst kenarı yuvarlak, sayfanın üstünde. */
   .ray[data-acik]{border-start-start-radius:var(--r-lg);border-start-end-radius:var(--r-lg);
     padding-top:var(--sp-4);box-shadow:var(--shadow)}
-  .ray[data-acik] a[data-alt]{flex:0 0 calc(100% / var(--sutun,5));order:var(--sira,2);
+  .ray[data-acik] a[data-alt]{flex:0 0 calc(100% / var(--sutun));order:var(--sira);
     min-height:calc(var(--sp-13) + var(--sp-4));border-bottom:0}
   /* Satır kırıcı: kısa satıra bir üstteki satırın ilk öğesi sızmasın. */
   .ray[data-acik] .raysatirkes{display:block;flex:0 0 100%;height:0;order:var(--sira)}
@@ -12987,7 +12990,7 @@ function gorunumAc(id, odakla){
 }
 
 /* ★ Faz 153 — ray ve alt çubuk simgeleri. Phosphor Icons "regular"
-   (https://phosphoricons.com), yalnız yol verisi; satır içi, ağ isteği yok.
+   (phosphoricons), yalnız yol verisi; satır içi, ağ isteği yok.
    MIT License — Copyright (c) 2023 Phosphor Icons.
    Permission is hereby granted, free of charge, to any person obtaining a copy
    of this software and associated documentation files (the "Software"), to deal
