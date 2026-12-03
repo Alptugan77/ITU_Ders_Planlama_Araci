@@ -4675,6 +4675,32 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
   .candbar>.tickbox:not(.secim) select{flex:1 1 auto}
 }
 @media (prefers-reduced-motion:reduce){.candbar .tickbox.secim:active{transform:none}}
+/* ★★ FAZ 152 — TEK SÜTUNDA ÖZET VE KAYDET PROGRAMIN HEMEN ALTINDA.
+   Faz 150 final listesini ızgaranın altına ekledi; tek sütunda (≤1100px)
+   sağ sütun (kredi özeti, "Programı kaydet", kayıt günü) onun da altına
+   düştü. Ölçüldü (390px, vitrin): kaydet düğmesi ~3000px aşağıdaydı; arada
+   yedi sınavlık bir başvuru listesi vardı. Program → özet ve eylemler →
+   sınavlar → açıklamalar. Faz 46'nın kuralı korunuyor: özet ızgaranın
+   ÜSTÜNE çıkmıyor. `.prgorta` tek sütunda kutu değil (display:contents),
+   çocukları doğrudan düzenin sırasına giriyor. */
+@media (max-width:1100px){
+  .prgduzen{row-gap:0}
+  .prgorta{display:contents}
+  .prgorta>*{min-width:0}
+  .prgorta>.gridwrap,.prgorta>#gridAralik,.prgorta>#daylist,.prgorta>#notime{order:1}
+  .prgduzen>.prgyan{order:2;margin-top:var(--sp-9)}
+  .prgorta>#finalBody,.prgorta>#printCrn,.prgorta>.ipucu{order:3}
+  .prgorta>#finalBody:not([hidden]){margin-top:var(--sp-11)}
+}
+/* Faz 152 — ilerleme kartındaki tahmin cümlesi esnek kutuydu: her metin
+   parçası ayrı öğe oldu, boşluklar yutuldu ve "slot (15 AKTS)" ekranda
+   "slot( 15 AKTS)" diye çıkıyordu. Düz satır akışı; boşluklar kaynakta var. */
+.proj{display:block}
+/* Faz 152 — alt çubukta "Daha" öbür sekmelerden küçük ve geniş aralıklıydı
+   (`.ray a` 701px+ kuralı onları büyütmüş, düğmeyi unutmuştu). */
+@media (max-width:700px){
+  .raydaha{font-size:var(--fs-md);letter-spacing:var(--ls-0)}
+}
 </style>
 </head>
 <body>
