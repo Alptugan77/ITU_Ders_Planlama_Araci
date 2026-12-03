@@ -165,9 +165,11 @@ götüren düğmelerle birlikte anlatır.
   Mevcut sınırın üzerindeki bir kredi değeri için yönetmeliğin aradığı GNO
   belirtilir. Boş dönemler de kaydedilebilir; harita, "bu dönem alınırsa"
   hesabı ve ÇAP seçenekleri o dönemlere İTÜ dersi koymaz.
-* **İngilizce arayüz (ilk adım).** Üst çubuktaki EN / TR düğmesi üst çubuğu,
-  menüyü, haftalık programı ve kayıt günü penceresini İngilizceye çevirir.
-  Henüz çevirisi olmayan metin Türkçe kalır. Seçim tarayıcıda saklanır.
+* **İngilizce arayüz.** Üst çubuktaki EN / TR düğmesi bütün arayüzü
+  İngilizceye çevirir: her görünüm (program, dersler, yol haritası, ilerleme,
+  kredi, kademeler, başvuru, kılavuz), pencereler, danışman özeti ve indirilen
+  takvim dosyası ile program resmi. Ders, öğretim üyesi ve bina adları olduğu
+  gibi kalır. Seçim tarayıcıda saklanır.
 * **Yol haritasında AKTS.** Her dersin kredisinin yanında AKTS'si, her
   dönemin başında AKTS toplamı yazılır. AKTS'si bilinmeyen ders tahmin
   edilmez; toplam o durumda "en az" diye yazılır.
