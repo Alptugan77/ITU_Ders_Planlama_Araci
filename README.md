@@ -222,7 +222,9 @@ that take you to the relevant view.
 ### Regulations and applications
 
 * **Regulation checks.** Term credit load (Undergraduate Regulation,
-  Article 17), GPA thresholds, the credit requirement for the graduation
+  Article 17), academic standing (the watch list of Article 21: GPA below
+  1.80 in years 1–2, 1.90 in year 3, 2.00 in year 4; at most 18 credits
+  while on it), GPA thresholds, the credit requirement for the graduation
   project and the double-major per-term credit floor are checked. Thresholds
   are not hard-coded; they are defined with their sources in
   `config/kurallar.toml`.

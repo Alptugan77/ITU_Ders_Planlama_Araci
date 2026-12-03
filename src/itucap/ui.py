@@ -741,9 +741,12 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                            S.uncertain_grades(ucon, student_id))
         # ★ MADDE 17/1 muafiyeti ÇAP öğrencisine ait. İki program birden
         # varsa muafiyet yine geçerli — belirleyici olan ÇAP'ın varlığı.
+        _gz = POL.gozetim_durumu(_gpa_now.value, _gpa_now.counted, donem)   # Faz 166
         _rule = POL.load_limit(_gpa_now.value,
                                second_kind=("cap" if "cap" in settings.second_kinds
-                                            else settings.second_kind))
+                                            else settings.second_kind),
+                               gozetim=bool(_gz and _gz["gozetim"]),
+                               gozetim_max=(_gz or {}).get("maxKredi") or 0)
         if _rule and _rule.maximum:
             limit, limit_source = _rule.maximum, "yönetmelik"
     limit_credits = limit if settings.unit == "kredi" else 0.0
@@ -1079,9 +1082,13 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
 
     # ★ Yönetmelik MADDE 17 — dönem kredi yükü. Beyan edilen tavan ile
     # yönetmelik hesabı ÇELİŞEBİLİR; sessizce ezmiyoruz, ikisini de gösteriyoruz.
+    # ★ Faz 166 — akademik durum (gözetim listesi, MADDE 21).
+    gozetim = POL.gozetim_durumu(gpa.value, gpa.counted, donem)
     load_rule = POL.load_limit(gpa.value,
                                second_kind=("cap" if "cap" in settings.second_kinds
-                                            else settings.second_kind))
+                                            else settings.second_kind),
+                               gozetim=bool(gozetim and gozetim["gozetim"]),
+                               gozetim_max=(gozetim or {}).get("maxKredi") or 0)
     load_info = None
     if load_rule:
         load_info = {
@@ -1307,6 +1314,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "donemSource": term_source,
         "credits": credit_info,
         "gpa": gpa_info,
+        "standing": gozetim,                                         # Faz 166
         "load": load_info,
         "secondFloor": floor_info,
         # Ders konulamayacak saatler — ızgarada gösteriliyor ve motor
@@ -4281,6 +4289,12 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .notsonrasi .nsetiket{font-weight:600;color:var(--ink);margin-right:var(--sp-2)}
 .notsonrasi .nsders{white-space:nowrap}
 .notsonrasi .nseylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+/* ★ Faz 166 — akademik durum */
+.note.akademikdurum{margin-top:var(--sp-4);display:grid;gap:var(--sp-1)}
+.akademikdurum p{margin:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.akademikdurum .addurum{font-size:var(--fs-md);color:var(--ink)}
+.note.akademikdurum.gozetimde{border-left:var(--line-accent) solid var(--danger)}
+.note.akademikdurum.yakin{border-left:var(--line-accent) solid var(--warn)}
 /* ★ Faz 163 — kaydedilen program denetimi */
 .note.kayitdenetim{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
   padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;
@@ -5885,8 +5899,9 @@ function renderHeader(){
              ayarıyla çelişen bir sayıyı açıklamasız bırakıyordu. Dönem
              etiketindeki "(beyan)/(tahmin)" ile aynı desen. */
           : `dönem yükü sınırı ${DATA.maxLoad} ${DATA.unitLabel}`
-            + ({yönetmelik: " (yönetmelik)", ayar: "", çağrı: ""}[
-                 (DATA.load || {}).limitSource] || ""),
+            + ({yönetmelik: DATA.standing && DATA.standing.gozetim
+                  ? " (gözetim listesi)" : " (yönetmelik)",              // Faz 166
+                ayar: "", çağrı: ""}[(DATA.load || {}).limitSource] || ""),
         DATA.donem ? `${DATA.donem}. dönem (${DATA.donemSource})` : "",
       ].filter(Boolean).join(" · ");
 }
@@ -7568,7 +7583,8 @@ function renderLoad(){
       (${L.max}) yüksektir.</b> ${L.next ? `${L.next.max} krediye çıkmak için GNO ≥
       ${L.next.minGpa.toFixed(2)} gerekmektedir; mevcut GNO ${DATA.gpa.value.toFixed(2)}.` : ""}
       Program <b>${L.declared}</b> krediye kadar oluşturulmaktadır; bu durum
-      kayıt sırasında reddedilebilir. ${fix}</div>` : ""}`;
+      kayıt sırasında reddedilebilir. ${fix}</div>` : ""}
+    ${akademikDurumHTML()}`;
   $("#loadBody").querySelectorAll("[data-setup]").forEach(b =>
     b.addEventListener("click", () => ({program: programDialog, donem: termDialog,
                                         plan: checklistDialog, tercih: tercihDialog,
@@ -7579,6 +7595,36 @@ function renderLoad(){
     try{ applyState(await api("/api/maxload", {maxLoad: L.max})); }
     catch(err){ hataBildir(btn, err); }
   });
+}
+
+/* ---------- ★ Faz 166 — akademik durum (gözetim listesi, MADDE 21) ----------
+   MADDE 17'nin 13–22 bandı "gözetim listesinde bulunmayan" öğrenciler için;
+   listedekinin tavanı 18. Araç bu ayrımı hiç yapmıyordu: 1. sınıfta GNO'su
+   1.80'in altındaki öğrenciye 22 kredilik program öneriyordu. Sınıf
+   yönetmelikte tanımlı değil; beyan edilen yarıyıldan çıkarılıyor ve bu
+   yazılıyor. Her cümle ayrı öğe: çeviri katmanı cümleyi bütün görüyor. */
+function akademikDurumHTML(){
+  const S = DATA.standing;
+  if(!S) return "";
+  const f2 = v => Number(v).toFixed(2);
+  const yakin = !S.gozetim && S.pay < 0.2;
+  const satir = [];
+  satir.push(`<p class="addurum"><b>${S.gozetim ? "Gözetim listesindesiniz" : "Akademik durum: normal"}</b></p>`);
+  satir.push(`<p>${S.sinif}. sınıf için gözetim eşiği ${f2(S.esik)}; tahmini GNO ${f2(S.gpa)}.</p>`);
+  if(S.gozetim){
+    satir.push(`<p>Dönem kredi yükü en çok ${S.maxKredi} kredidir.</p>`);
+    satir.push(`<p>Daha önce kalınan, şartlı geçilen ve önşartı sağlanan dersler yarıyıl gözetmeksizin alınabilir.</p>`);
+    satir.push(`<p>GNO ${f2(S.esik)} üstüne çıkınca normal statüye dönülür.</p>`);
+  }else{
+    satir.push(`<p>Eşiğin ${f2(S.pay)} üstündesiniz.</p>`);
+    if(yakin) satir.push(`<p>Eşiğe yakınsınız; bu dönemin notları durumu değiştirebilir.</p>`);
+  }
+  if(S.sonrakiEsik && S.gpa < S.sonrakiEsik) satir.push(
+    `<p>${S.sinif + 1}. sınıfta eşik ${f2(S.sonrakiEsik)}; mevcut GNO bunun altındadır.</p>`);
+  satir.push(`<p class="meta">Sınıf, beyan edilen ${S.yariyil}. yarıyıldan çıkarılmıştır. GNO transkriptten hesaplanan tahmindir.</p>`);
+  if(S.source) satir.push(`<p class="meta">${esc(S.source)}</p>`);
+  return `<div class="note akademikdurum${S.gozetim ? " gozetimde" : yakin ? " yakin" : ""}"
+    id="akademikDurum">${satir.join("")}</div>`;
 }
 
 /* ---------- GNO ---------- */
@@ -13517,6 +13563,8 @@ function renderNotSonrasi(){
     <span class="mono">${sayi(f.credits.old, 1)}</span> → <b class="mono">${sayi(f.credits.new, 1)}</b></li>`);
   if(f.maxLoad) satirlar.push(`<li><span class="nsetiket">Dönem kredi sınırı</span>
     <span class="mono">${sayi(f.maxLoad.old, 0)}</span> → <b class="mono">${sayi(f.maxLoad.new, 0)}</b></li>`);
+  if(f.gozetim && f.gozetim.new !== null && f.gozetim.old !== null) satirlar.push(`<li><span class="nsetiket">${
+    f.gozetim.new ? "Gözetim listesine girildi" : "Gözetim listesinden çıkıldı"}</span></li>`);
   const yeni = bitisOzeti(DATA.roadmap), eski = f.eskiBitis;
   if(yeni && eski) Object.keys(yeni).forEach(rol => {
     const a = eski[rol], b = yeni[rol];

@@ -1276,6 +1276,38 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 166: akademik durum (gözetim listesi)
+TAM.update({
+    "Gözetim listesindesiniz": "You are on the academic watch list",
+    "Akademik durum: normal": "Academic standing: normal",
+    "Daha önce kalınan, şartlı geçilen ve önşartı sağlanan dersler yarıyıl gözetmeksizin alınabilir.":
+        "Courses you failed, passed conditionally or whose prerequisites you meet can be taken regardless of semester.",
+    "Eşiğe yakınsınız; bu dönemin notları durumu değiştirebilir.":
+        "You are close to the threshold; this term's grades can change your standing.",
+    "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 21": "ITU Undergraduate Education Regulation, Article 21",
+    "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 21/2": "ITU Undergraduate Education Regulation, Article 21/2",
+    "Gözetim listesine girildi": "Placed on the watch list",
+    "Gözetim listesinden çıkıldı": "Off the watch list",
+})
+KALIPLAR[:0] = [
+    (r"^(\d)\. sınıf için gözetim eşiği ([\d.]+); tahmini GNO ([\d.]+)\.$",
+     "Watch list threshold for year $1: $2; estimated GPA $3."),
+    (r"^Dönem kredi yükü en çok (\d+) kredidir\.$", "Term credit load is at most $1 credits."),
+    (r"^GNO ([\d.]+) üstüne çıkınca normal statüye dönülür\.$",
+     "Raising your GPA above $1 returns you to normal standing."),
+    (r"^Eşiğin ([\d.]+) üstündesiniz\.$", "You are $1 above the threshold."),
+    (r"^(\d)\. sınıfta eşik ([\d.]+); mevcut GNO bunun altındadır\.$",
+     "In year $1 the threshold is $2; your current GPA is below it."),
+    (r"^Sınıf, beyan edilen (\d+)\. yarıyıldan çıkarılmıştır\. GNO transkriptten hesaplanan tahmindir\.$",
+     "Year is derived from the declared semester $1. GPA is an estimate from the transcript."),
+    (r"^(\d+) açık şube · dönem yükü sınırı (\d+(?:\.\d+)?) kredi \(gözetim listesi\) · "
+     r"(\d+)\. dönem \(beyan\)$",
+     "$1 open sections · term load limit $2 credits (watch list) · semester $3 (declared)"),
+    (r"^gözetim listesi → en fazla (\d+) kredi \(MADDE 21/2\)$",
+     "watch list → at most $1 credits (Article 21/2)"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 

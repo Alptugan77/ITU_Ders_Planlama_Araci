@@ -216,6 +216,30 @@ dogrulandi = true
 kaynak     = "MADDE 20/2-b + MADDE 31/1"
 
 # ---------------------------------------------------------------------------
+# GÖZETİM LİSTESİ — Yönetmelik MADDE 21 (Faz 166)
+#
+# Metin 03.12.2026'da sis.itu.edu.tr/TR/mevzuat/lisans-yonetmelik.php'den
+# (RG 11.07.2016/29767, değişiklikler 04.12.2023'e kadar) okundu:
+#
+# (1) a) Birinci ve ikinci sınıfta olup herhangi bir yarıyıl sonunda ağırlıklı
+#        genel not ortalamaları 1.80'in altında olan öğrenciler,
+#     b) Üçüncü sınıfta ... 1.90'ın altında ...
+#     c) Dördüncü sınıfta ... 2.00'ın altında ...
+# (2) Gözetim listesine alınan öğrencilerin bir yarıyıldaki kredi yükü en fazla
+#     18 olabilir. Bu öğrenciler, açıldığı takdirde, daha önce başarısız
+#     oldukları, şartlı başardıkları ve/veya ön şartlarını sağladıkları
+#     dersleri yarıyıl gözetmeksizin alabilirler. ... ortalamalarını belirtilen
+#     düzeylerin üzerine çıkartan öğrenciler normal statüde devam ederler.
+#
+# ⚠️ Sınıf yönetmelikte tanımlanmıyor; araç beyan edilen yarıyıldan
+#   (yarıyıl 1–2 → 1. sınıf …, 7+ → 4. sınıf) çıkarıyor ve bunu yazıyor.
+[gozetim]
+esik       = {1 = 1.80, 2 = 1.80, 3 = 1.90, 4 = 2.00}
+max_kredi  = 18
+dogrulandi = true
+kaynak     = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 21"
+
+# ---------------------------------------------------------------------------
 # DÖNEM KREDİ YÜKÜ — Yönetmelik MADDE 17
 #
 # İTÜ Lisans Eğitim ve Öğretim Yönetmeliği, MADDE 17

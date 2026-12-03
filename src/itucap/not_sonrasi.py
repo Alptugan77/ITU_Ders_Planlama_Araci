@@ -27,13 +27,17 @@ def durum(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     gecen = S.grades(ucon, student_id)
     g = POL.gpa(con, notlu, S.uncertain_grades(ucon, student_id))
     ikinci = "cap" if "cap" in (settings.second_kinds or ()) else settings.second_kind
-    yuk = POL.load_limit(g.value, second_kind=ikinci) if g.counted else None
+    gz = POL.gozetim_durumu(g.value, g.counted, int(settings.donem or 0))
+    yuk = (POL.load_limit(g.value, second_kind=ikinci, gozetim=bool(gz and gz["gozetim"]),
+                          gozetim_max=(gz or {}).get("maxKredi") or 0)
+           if g.counted else None)
     return {
         "graded": dict(notlu),
         "taking": sorted(S.in_progress(ucon, student_id)),
         "gpa": round(g.value, 2) if g.counted else None,
         "credits": round(POL.earned_credits(con, gecen), 1),
         "maxLoad": yuk.maximum if yuk else None,
+        "gozetim": bool(gz and gz["gozetim"]) if gz else None,          # Faz 166
     }
 
 
@@ -73,9 +77,10 @@ def fark(con: sqlite3.Connection, once: dict, sonra: dict) -> dict | None:
     out = {
         "passed": gecilen, "failed": kalinan, "changed": degisen, "removed": silinen,
         "gpa": cift("gpa"), "credits": cift("credits"), "maxLoad": cift("maxLoad"),
+        "gozetim": cift("gozetim"),
         "stillTaking": bekleyen,
     }
     if not any(out[k] for k in ("passed", "failed", "changed", "removed",
-                                "gpa", "credits", "maxLoad")):
+                                "gpa", "credits", "maxLoad", "gozetim")):
         return None
     return out
