@@ -72,7 +72,7 @@ PYODIDE_VERSION = "314.0.5"
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "changes", "config", "db", "declared",
           "discover", "finaller", "istek", "normalize", "notlar", "plans", "policy", "prereq",
-          "progress", "recommend", "rules", "sequence", "server",
+          "progress", "recommend", "rules", "sequence", "server", "simge_sekli",
           "student", "tasarim", "ui", "yolharitasi"]
 SCHEMA = ["schema.sql", "schema_user.sql"]
 # Herkese ait yapılandırma. `settings.toml` ve `denklikler.toml` KİŞİSEL —
