@@ -1236,6 +1236,27 @@ KALIPLAR[:0] = [
     (r"^saati değişen: (.+)$", "time changed: $1"),
 ]
 
+# ---- Faz 164: notlar gelince
+TAM.update({
+    "Notlar işlendi": "Grades processed",
+    "Kalınan dersler önerilere yeniden eklendi.": "Failed courses were added back to the suggestions.",
+    "Notu değişen": "Grade changed",
+    "Transkriptten çıkan": "Removed from transcript",
+    "Tamamlanan kredi": "Completed credits",
+    "Dönem kredi sınırı": "Term credit limit",
+    "değişmedi": "unchanged",
+    "Yol haritasını aç": "Open roadmap",
+    "Tahmini bitiş (anadal)": "Estimated finish (major)",
+    "Tahmini bitiş (ÇAP)": "Estimated finish (double major)",
+    "Tahmini bitiş (yandal)": "Estimated finish (minor)",
+})
+KALIPLAR[:0] = [
+    (r"^Yeni geçilen \((\d+)\)$", "Newly passed ($1)"),
+    (r"^Kalınan \((\d+)\)$", "Failed ($1)"),
+    (r"^Sonucu girilmeyen \((\d+)\)$", "No result yet ($1)"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 

@@ -170,6 +170,11 @@ götüren düğmelerle birlikte anlatır.
   karşılaştırılır: kaldırılan şube, değişen saat, dolan kontenjan, yeni
   çakışma ve başka derse geçen CRN sayfanın üstünde listelenir; aynı dersin
   programa hâlâ sığan şubeleri tek dokunuşla CRN'i değiştirir.
+* **Notlar gelince.** Notlar girilince (elle, yapıştırarak ya da PDF
+  transkriptle) ne değiştiği tek notta görünür: yeni geçilen ve kalınan
+  dersler, değişen notlar, tahmini GNO, tamamlanan kredi, dönem kredi sınırı
+  ve her program için tahmini bitiş dönemi. Kalınan dersler önerilere geri
+  döner, yol haritası yeniden kurulur.
 * **İngilizce arayüz.** Üst çubuktaki EN / TR düğmesi bütün arayüzü
   İngilizceye çevirir: her görünüm (program, dersler, yol haritası, ilerleme,
   kredi, kademeler, başvuru, kılavuz), pencereler, danışman özeti ve indirilen

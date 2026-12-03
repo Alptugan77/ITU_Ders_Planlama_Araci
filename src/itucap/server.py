@@ -44,6 +44,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import changes as CH
 from . import kayit_denetimi as KD
+from . import not_sonrasi as NS
 from . import config, db, declared
 from . import policy as POL
 from . import recommend as REC
@@ -178,7 +179,20 @@ class State:
     # `do_POST` içinde kalsaydı web sürümü onu KOPYALAMAK zorunda kalırdı ve
     # iki kopya zamanla ayrışırdı: bir uç burada düzelir, orada düzelmez.
     # Tek yerde durunca iki taşıyıcı da aynı davranışı alıyor.
+    # ★ Faz 164 — transkript YAZAN uçlar. Önce/sonra özetinin farkı
+    # (`notFarki`) yanıta ekleniyor; arayüz "notlar işlendi" notunu çiziyor.
+    NOT_UCLARI = frozenset({"/api/transcript", "/api/transcript/paste",
+                            "/api/transcript/remove", "/api/transcript/restore"})
+
     def _route(self, path: str, b: dict) -> dict | None:
+        if path in self.NOT_UCLARI:
+            once = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            out = self._route_not(path, b)
+            sonra = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            return {**out, "notFarki": NS.fark(self.con, once, sonra)}
+        return self._route_diger(path, b)
+
+    def _route_not(self, path: str, b: dict) -> dict:
         if path == "/api/transcript":
             return self.save_transcript(b.get("items") or [],
                                         bool(b.get("replace")),
@@ -191,6 +205,9 @@ class State:
             return {}
         if path == "/api/transcript/restore":
             return {"restored": self.restore_backup(b.get("file") or "")}
+        raise AssertionError(path)
+
+    def _route_diger(self, path: str, b: dict) -> dict | None:
         if path == "/api/programs":
             self.save_programs(b)
             return {}
