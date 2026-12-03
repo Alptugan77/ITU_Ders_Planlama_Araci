@@ -211,7 +211,9 @@ götüren düğmelerle birlikte anlatır.
 ### Mevzuat ve başvuru
 
 * **Mevzuat denetimleri.** Dönem kredi yükü (Lisans Yönetmeliği MADDE 17),
-  GNO eşikleri, bitirme çalışması kredi şartı ve ÇAP yarıyıl kredi tabanı
+  akademik durum (MADDE 21 gözetim listesi: 1.–2. sınıfta 1.80, 3. sınıfta
+  1.90, 4. sınıfta 2.00 altı GNO; listedeyken en çok 18 kredi), GNO
+  eşikleri, bitirme çalışması kredi şartı ve ÇAP yarıyıl kredi tabanı
   denetlenir. Eşikler koda gömülü değildir; kaynaklarıyla birlikte
   `config/kurallar.toml` dosyasında tanımlıdır.
 * **Başvuru uygunluğu.** Başvurulabilecek ÇAP ve yandal programları, her
