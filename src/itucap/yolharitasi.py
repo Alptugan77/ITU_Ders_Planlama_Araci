@@ -1395,24 +1395,34 @@ OLASI_BUTCE = 20000
 
 
 def olasi_program(con: sqlite3.Connection, term: str, kod: str, dersler: Iterable[str],
-                  izinli: set[str], mesgul: Iterable = ()) -> dict:
+                  izinli: set[str], mesgul: Iterable = (),
+                  denkler: dict[str, list[str]] | None = None) -> dict:
     """`kod` döneminde `dersler` için çakışmasız (ya da en çok dersi
     yerleştiren) bir şube kombinasyonu.
 
     Dönüş: `{"source": "bu" | "onceki" | None, "refTerm", "sections":
-    [{course, crn, method, meetings: [{day, start, end, room, building}]}],
-    "noTime": [saati bilinmeyen dersler], "clash": [sığmayan dersler],
-    "complete": bool}`. Meşgul saatlerle çakışan şube kullanılmıyor.
+    [{course, crn, method, meetings: [{day, start, end, room, building}],
+    for?}], "noTime": [saati bilinmeyen dersler], "clash": [sığmayan dersler],
+    "substitutes": [{course, with}], "triedEquivalents": {ders: [denkler]},
+    "complete": bool}`. Meşgul saatlerle
+    çakışan şube kullanılmıyor.
+
+    ★ Faz 160 — `denkler` (hedef → resmî tek kaynaklı denkleri): şube saati
+    bilinmeyen bir dersin yerine, saati bilinen bir denk dersin şubeleri
+    aday oluyor. Hangi denk seçileceğine arama karar veriyor (öbür derslerle
+    çakışmayan); seçilen şubede `for` asıl dersi, `substitutes` eşleşmeyi
+    söylüyor. Dönemde zaten olan ders denk olarak kullanılmıyor.
     """
     dersler = list(dict.fromkeys(d for d in dersler if d))
     mesgul = list(mesgul)
+    denkler = denkler or {}
     if kod[4:] == term[4:]:
         kaynak, rk = "bu", None
     else:
         rk = REC.ref_donemleri(con).get(kod[4:])
         kaynak = "onceki" if rk else None
     out = {"source": kaynak, "refTerm": rk, "sections": [], "noTime": [], "clash": [],
-           "complete": False}
+           "substitutes": [], "triedEquivalents": {}, "complete": False}
     if kaynak is None:
         out["noTime"] = dersler
         return out
@@ -1425,8 +1435,19 @@ def olasi_program(con: sqlite3.Connection, term: str, kod: str, dersler: Iterabl
             [s for s in ham if s.meetings])
 
     adaylar = []
+    denenen: dict[str, list[str]] = {}           # saati bilinen denkleri
     for d in dersler:
         liste, saatli = subeler(d)
+        if not liste and not saatli:
+            # Saati bilinmiyor: denklerinden saati bilinenler aday.
+            for k in dict.fromkeys(denkler.get(d, ())):
+                if k in dersler:
+                    continue
+                dl, ds = subeler(k)
+                liste += dl
+                saatli = saatli or ds
+                if ds:
+                    denenen.setdefault(d, []).append(k)
         if liste:
             adaylar.append((d, liste))
         elif saatli:
@@ -1437,17 +1458,25 @@ def olasi_program(con: sqlite3.Connection, term: str, kod: str, dersler: Iterabl
     en_iyi: list = []
     butce = [OLASI_BUTCE]
 
+    def puan(secim: list) -> tuple[int, int]:
+        return len(secim), -sum(1 for d, x in secim if x.course != d)
+
     def ara(i: int, secili: list) -> None:
-        """En çok dersi yerleştiren kombinasyon; hepsi sığınca durur."""
-        if len(secili) > len(en_iyi):
+        """En çok dersi yerleştiren kombinasyon; eşitlikte DENK yerine asıl
+        dersi yerleştiren (denk ders, asıl dersi yerinden etmesin). Hepsi
+        sığınca durur. `secili`: (asıl ders, şube) çiftleri."""
+        if puan(secili) > puan(en_iyi):
             en_iyi[:] = list(secili)
+        tavan = len(secili) + (len(adaylar) - i)
         if (i == len(adaylar) or butce[0] <= 0 or len(en_iyi) == len(adaylar)
-                or len(secili) + (len(adaylar) - i) <= len(en_iyi)):
+                or tavan < len(en_iyi) or (tavan == len(en_iyi) and not puan(en_iyi)[1])):
             return
+        asil = adaylar[i][0]
         for s in adaylar[i][1]:
             butce[0] -= 1
-            if not any(REC.section_conflict(s, x) for x in secili):
-                secili.append(s)
+            if not any(s.course == x.course or REC.section_conflict(s, x)
+                       for _, x in secili):
+                secili.append((asil, s))
                 ara(i + 1, secili)
                 secili.pop()
                 if len(en_iyi) == len(adaylar):
@@ -1455,12 +1484,18 @@ def olasi_program(con: sqlite3.Connection, term: str, kod: str, dersler: Iterabl
         ara(i + 1, secili)                       # bu ders sığmıyor: onsuz dene
 
     ara(0, [])
-    yer = {s.course for s in en_iyi}
+    yer = {d for d, _ in en_iyi}
     out["clash"] += [d for d, _ in adaylar if d not in yer]
     out["complete"] = not out["clash"] and not out["noTime"]
+    # Yerleşemeyen dersin denendiği denkler: "çakışıyor" derken neyin
+    # denendiğini söylemek için.
+    out["triedEquivalents"] = {d: denenen[d] for d in out["clash"] if d in denenen}
+    out["substitutes"] = [{"course": d, "with": s.course}
+                          for d, s in sorted(en_iyi, key=lambda x: x[0]) if s.course != d]
     out["sections"] = [{
         "course": s.course, "crn": s.crn, "method": s.method,
         "meetings": [{"day": m.day, "start": m.start, "end": m.end,
                       "room": m.room, "building": m.building} for m in s.meetings],
-    } for s in sorted(en_iyi, key=lambda s: s.course)]
+        **({"for": d} if s.course != d else {}),
+    } for d, s in sorted(en_iyi, key=lambda x: x[1].course)]
     return out

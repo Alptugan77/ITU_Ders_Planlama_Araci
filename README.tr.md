@@ -177,6 +177,8 @@ götüren düğmelerle birlikte anlatır.
   şubeleri, değilse geçen yılın o mevsime ait arşiv şubeleri kullanılır.
   Meşgul saatlere uyulur; çakışmasız şubesi ya da bilinen saati olmayan
   dersler ayrıca listelenir. Bu bir tahmindir: şubeler ve CRN'ler değişir.
+  Saati bilinmeyen dersin yerine, sığıyorsa saati bilinen resmî denki
+  konur; ızgara ve not hangi dersin yerine geçtiğini gösterir.
 * **Dersi döneme sabitleme.** Yol haritasındaki her ders, yanındaki
   menüden ileriki bir döneme taşınabilir. Sabit kaydedilir, planın geri
   kalanı ona göre yeniden kurulur; taşımanın bozduğu her şey (ders o
