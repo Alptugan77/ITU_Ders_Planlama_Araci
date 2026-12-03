@@ -15,6 +15,8 @@
 * AKTS'si bilinmeyen ders toplamı tahmin ettirmiyor: dönem satırı
   "en az N AKTS" yazıyor, ipucu kaç dersin sayılmadığını söylüyor
   (`ectsUnknown`). Hiç bilinen yoksa AKTS yazılmıyor.
+* Her programın özetinde kalan AKTS: "11 ders, 33 kredi, 63 AKTS kaldı"
+  (bilinmeyen varsa "en az").
 * Yan etki (düzeltme): kart üstündeki "tahmini dönem zorluğu" AKTS
   ağırlıklıydı ama harita AKTS vermediği için krediden tahmin ediyordu;
   artık gerçek AKTS'yi kullanıyor.

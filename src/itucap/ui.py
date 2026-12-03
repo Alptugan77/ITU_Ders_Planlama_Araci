@@ -13470,7 +13470,9 @@ function renderRoadmap(){
         ${esc(p.jointDegree)})</span> — ortak üniversitedeki dönemler veride bulunmamaktadır;
         sıralama yalnızca İTÜ dersleri içindir</div>` : ""}
       <div class="yhalt">${p.remaining ? `tahmini bitiş · ${p.remaining} ders,
-        <span class="mono">${p.remainingCredits}</span> kredi kaldı` : "kalan ders bulunmamaktadır"}${
+        <span class="mono">${p.remainingCredits}</span> kredi${p.remainingEcts > 0
+          ? `, ${p.remainingEctsUnknown ? "en az " : ""}<span class="mono">${p.remainingEcts}</span> AKTS`
+          : ""} kaldı` : "kalan ders bulunmamaktadır"}${
         p.unplaced ? ` · <span class="uyari">${p.unplaced} ders yerleşmedi</span>` : ""}${
         p.externalAssumed ? ` · <span class="uyari">${p.externalAssumed} dersin dış önşartı
           varsayıldı</span>` : ""}</div>

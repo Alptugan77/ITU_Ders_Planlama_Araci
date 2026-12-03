@@ -1266,6 +1266,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             "nominal": None if ortak else nominal,
             "program": plan.get("program", ""),
             "remaining": len(onun), "remainingCredits": round(sum(b.kredi for b in onun), 1),
+            # Faz 156 — kalan AKTS; bilinmeyen tahmin edilmiyor, sayısı ayrı.
+            "remainingEcts": round(sum(b.akts or 0 for b in onun), 1),
+            "remainingEctsUnknown": sum(1 for b in onun if not b.akts),
             "finish": None if ortak or kalmayan or son is None else etiket(son),
             "jointDegree": ortak,
             # Faz 59 — bitişin öğrencinin kaçıncı yarıyılı olduğu (yaz sayılmıyor;

@@ -46,11 +46,19 @@ import vitrin
 vitrin.kur(pathlib.Path(tempfile.mkdtemp()))
 from itucap import server
 d = server.State(label="ben").snapshot()
+print(json.dumps(d["roadmap"]["programs"]))
 print(json.dumps(d["roadmap"]["terms"]))
 """
     out = subprocess.run([sys.executable, "-c", betik], cwd=KOK, capture_output=True,
                          text=True, timeout=300, check=True).stdout
-    donemler = json.loads(out.strip().splitlines()[-1])
+    satirlar = out.strip().splitlines()
+    donemler = json.loads(satirlar[-1])
+    programlar = json.loads(satirlar[-2])
+    for p in programlar:
+        assert p["remainingEctsUnknown"] == 0
+        gelecek_rol = [i for t in donemler if not t["current"] for i in t["items"]
+                       if p["role"] in i["roles"]]
+        assert p["remainingEcts"] >= sum(i["ects"] for i in gelecek_rol) - 1e-9
     assert donemler
     for t in donemler:
         bilinen = [i["ects"] for i in t["items"] if i.get("ects")]
@@ -64,6 +72,7 @@ print(json.dumps(d["roadmap"]["terms"]))
 
 def test_arayuz_aktsyi_yaziyor():
     assert "${yhAkts(t)}" in KAYNAK
+    assert "p.remainingEctsUnknown ? \"en az \" : \"\"" in KAYNAK
     assert "i.ects ? ` · ${i.ects} AKTS` : \"\"" in KAYNAK
     fn = KAYNAK[KAYNAK.index("function yhAkts(t){"):]
     fn = fn[:fn.index("\n}\n")]
