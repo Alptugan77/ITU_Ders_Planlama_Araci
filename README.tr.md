@@ -171,6 +171,12 @@ götüren düğmelerle birlikte anlatır.
 * **Yol haritasında AKTS.** Her dersin kredisinin yanında AKTS'si, her
   dönemin başında AKTS toplamı yazılır. AKTS'si bilinmeyen ders tahmin
   edilmez; toplam o durumda "en az" diye yazılır.
+* **İleriki dönem için olası haftalık program.** Yol haritasındaki ileriki
+  bir dönemin "olası haftalık program" düğmesi, o dönemin derslerini bir
+  hafta ızgarasına yerleştirir: dönem bu dönemle aynı mevsimdeyse bu dönemin
+  şubeleri, değilse geçen yılın o mevsime ait arşiv şubeleri kullanılır.
+  Meşgul saatlere uyulur; çakışmasız şubesi ya da bilinen saati olmayan
+  dersler ayrıca listelenir. Bu bir tahmindir: şubeler ve CRN'ler değişir.
 * **Dersi döneme sabitleme.** Yol haritasındaki her ders, yanındaki
   menüden ileriki bir döneme taşınabilir. Sabit kaydedilir, planın geri
   kalanı ona göre yeniden kurulur; taşımanın bozduğu her şey (ders o
