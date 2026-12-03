@@ -120,7 +120,10 @@ that take you to the relevant view.
   such, and **Takvime aktar** adds the exams with their real dates.
 * **Saving and sharing.** Timetables can be saved as Plan A, B, C. The
   **Kayıt günü** list gathers the CRNs to enter into Kepler and opens
-  offline too. A timetable can be exported as a calendar file (`.ics`), an
+  offline too. A timetable can be exported as a calendar file (`.ics`; it
+  also carries upcoming academic calendar days: start and end of classes,
+  holidays, finals, registration, add/drop and withdrawal, with a reminder
+  the day before each registration date), an
   image (PNG, with theme and phone layout options), an advisor summary or a
   shareable link. A registration done in Kepler can be brought back with
   **CRN'den yükle** (load from CRNs).
