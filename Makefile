@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim status verify sequence student transcript progress recommend ui test prereq-report clean
+.PHONY: help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller havuz-dersleri suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim status verify sequence student transcript progress recommend ui test prereq-report clean
 
 help:
 	@echo "make setup     - sanal ortam + bağımlılıklar"
@@ -15,6 +15,7 @@ help:
 	@echo "make changes   - son iki tazeleme arasında ne değişti (yeni ders, dolan kontenjan)"
 	@echo "make notdagilimi - geçmiş dönemlerin harf notu dağılımı (ARGS=\"--hepsi\")"
 	@echo "make finaller  - final sınav takvimi (OBS; make refresh de çeker)"
+	@echo "make havuz-dersleri - katalogda olmayan havuz derslerinin adı/kredisi (OBS)"
 	@echo "make suggest   - aday denklikler (aldığın ders = plandaki ders)"
 	@echo "make watch     - kontenjan nöbeti: yer açılınca bildirim (Ctrl+C ile dur)"
 	@echo "make watch-kur - nöbeti ARKA PLANDA kur (macOS; watch-durum / watch-kaldir)"
@@ -134,6 +135,9 @@ notdagilimi:
 
 finaller:
 	$(BIN)/python -m itucap.pipeline finaller $(ARGS)
+
+havuz-dersleri:
+	$(BIN)/python -m itucap.pipeline havuz-dersleri $(ARGS)
 
 suggest:
 	$(BIN)/python -m itucap.pipeline suggest

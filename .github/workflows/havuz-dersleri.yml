@@ -1,0 +1,80 @@
+name: havuz-dersleri
+
+# ★★ Faz 168 — katalogda olmayan seçmeli havuz derslerinin adı ve kredisi.
+#
+# itu-helper'ın ders listesi yalnız güncel dersleri tutuyor; seçmeli
+# havuzlardaki 190 kodun (1548 seçenek) adı ve kredisi katalogda yoktu.
+# OBS'nin havuz sayfası bunları yazıyor. Bu akış elle çalıştırılır:
+#
+#   1. son `katalog-*` sürümünü indirir,
+#   2. yalnız eksik dersi olan havuzları OBS'den yeniden okur
+#      (`pipeline havuz-dersleri`, ~250 istek, istekler arası bekleme ile),
+#   3. `kuru: false` ise yeni bir `katalog-YYYYMMDD-havuz` sürümü açar ve
+#      `pages` akışını başlatır.
+#
+# Bulut ortamından OBS'ye erişilemiyor; GitHub'ın makinesinden erişiliyor.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kuru:
+        description: "Yalnız say ve özet yaz, sürüm açma"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write                 # sürüm açmak için
+  actions: write                  # pages akışını başlatmak için
+
+concurrency:
+  group: katalog-yaz
+  cancel-in-progress: false
+
+jobs:
+  havuz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kur
+        run: pip install -q -e .
+
+      - name: Katalogu indir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          etiket=$(gh release list --limit 50 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("katalog-"))][0].tagName')
+          echo "katalog sürümü: $etiket"
+          echo "ETIKET=$etiket" >> "$GITHUB_ENV"
+          gh release download "$etiket" --pattern 'reference.sqlite3' --dir data
+
+      - name: Havuz derslerini OBS'den ekle
+        run: python -m itucap.pipeline havuz-dersleri | tee havuz.txt
+
+      - name: Sürüm aç ve siteyi yayınla
+        if: ${{ !inputs.kuru }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          etiket="katalog-$(date -u +%Y%m%d)-havuz"
+          gh release create "$etiket" data/reference.sqlite3 \
+            --title "Katalog $etiket" \
+            --notes "Faz 168: $ETIKET + OBS havuz sayfalarından katalogda olmayan seçmeli derslerin adı, dili, kredisi ve AKTS'si. $(tail -1 havuz.txt)"
+          gh workflow run pages.yml --ref main
+
+      - name: Özet
+        if: always()
+        run: |
+          {
+            echo "### Havuz dersleri"
+            echo ""
+            echo "- Kaynak katalog: $ETIKET"
+            echo "- $(tail -1 havuz.txt 2>/dev/null || echo 'çalışmadı')"
+          } >> "$GITHUB_STEP_SUMMARY"

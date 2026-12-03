@@ -342,6 +342,7 @@ window, or loaded by pasting the text copied from OBS.
 | `make all-plans` | Fetches every program's double-major/minor plans and official equivalences (slow; once a term is enough) |
 | `make notdagilimi` | Fetches letter-grade distributions of past terms |
 | `make finaller` | Fetches the final exam schedule (also part of `make refresh`) |
+| `make havuz-dersleri` | Fills in the name, credits and ECTS of elective pool courses missing from the catalog (OBS) |
 | `make programs` | Lists double-major/minor plans and their IDs (`T=yandal` for minors) |
 | `make basvuru` | Lists double-major/minor programs you can apply to |
 | `make suggest` | Lists candidate equivalences (course taken = course in plan) |
