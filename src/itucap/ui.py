@@ -4795,9 +4795,11 @@ h1 .kurum{color:var(--seal)}
 [data-dr="soguk-1"]:not(#_){--accent:var(--dr-soguk-1);--soft:var(--dr-soguk-1-soft);--accent-ink:var(--dr-soguk-1-ink)}
 [data-dr="soguk-2"]:not(#_){--accent:var(--dr-soguk-2);--soft:var(--dr-soguk-2-soft);--accent-ink:var(--dr-soguk-2-ink)}
 [data-dr="soguk-3"]:not(#_){--accent:var(--dr-soguk-3);--soft:var(--dr-soguk-3-soft);--accent-ink:var(--dr-soguk-3-ink)}
+[data-dr="soguk-4"]:not(#_){--accent:var(--dr-soguk-4);--soft:var(--dr-soguk-4-soft);--accent-ink:var(--dr-soguk-4-ink)}
 [data-dr="sicak-0"]:not(#_){--accent:var(--dr-sicak-0);--soft:var(--dr-sicak-0-soft);--accent-ink:var(--dr-sicak-0-ink)}
 [data-dr="sicak-1"]:not(#_){--accent:var(--dr-sicak-1);--soft:var(--dr-sicak-1-soft);--accent-ink:var(--dr-sicak-1-ink)}
 [data-dr="sicak-2"]:not(#_){--accent:var(--dr-sicak-2);--soft:var(--dr-sicak-2-soft);--accent-ink:var(--dr-sicak-2-ink)}
+[data-dr="sicak-3"]:not(#_){--accent:var(--dr-sicak-3);--soft:var(--dr-sicak-3-soft);--accent-ink:var(--dr-sicak-3-ink)}
 [data-dr="mor-0"]:not(#_){--accent:var(--dr-mor-0);--soft:var(--dr-mor-0-soft);--accent-ink:var(--dr-mor-0-ink)}
 [data-dr="mor-1"]:not(#_){--accent:var(--dr-mor-1);--soft:var(--dr-mor-1-soft);--accent-ink:var(--dr-mor-1-ink)}
 [data-dr="mor-2"]:not(#_){--accent:var(--dr-mor-2);--soft:var(--dr-mor-2-soft);--accent-ink:var(--dr-mor-2-ink)}

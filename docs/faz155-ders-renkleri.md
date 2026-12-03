@@ -56,3 +56,29 @@ yeşil-mavisine yakındı; lejant "anadal" diyordu, programın adını değil.
 
 Önce/sonra: `Claude outputs/f155-ders-renkleri-once-sonra.png`,
 `Claude outputs/f155-renk-ayari.png`.
+
+## Üçüncü tur: "some colors look wierd" (GEO 351, BLG 252)
+
+Kullanıcı iki dersi gösterdi. BLG 252 zeytin/hardal (105°) zemine,
+GEO 351 doygun nane yeşiline (170°, ikinci kat) düşüyordu. İkisinin de
+"kirli" görünmesinin sebebi aynı: o tonlar OKLCH'de açık/koyu zeminde
+yeşile çalan sarı ve camgöbeği oluyor.
+
+* Sıcak aile artık gül (10°) → mercan (45°) → turuncu (65°) → altın (85°).
+  Gül, tehlike renginden (≈31°, turuncu-kırmızı) uzak.
+* Soğuk aile 155° → 185° → 210° → 230° → 250°; nane (160–180°) ve
+  zeytin (95–130°) test ile yasak.
+* İkinci zemin katının doygunluğu düşürüldü (gündüz 0.09 → 0.07,
+  gece 0.075 → 0.068); gündüzde camgöbeği zemin ayrıca 0.045'te kısık.
+* Aile içi en az zemin ΔE 0.032, ilk iki derste 0.077+.
+* Hata: beşinci soğuk ve dördüncü sıcak tonun CSS kuralı yoktu, o ders
+  rol rengine düşüyordu (önceki resimde GEO 385 gri-yeşil). Eklendi.
+
+### Yükleyici bütçesi
+
+Renk kuralları yükleyiciden önceki baytı 156 KB'a çıkardı (Faz 52 sınırı
+150 KB; `main` zaten 149.5 KB idi). Sitede `<head>` CSS'inin yorumları
+artık atılıyor (`tools/site_kur.py` `_css_yorumsuz`): ~55 KB daha az,
+ziyaretçi her açılışta daha az indiriyor. Yorumlar kaynakta duruyor.
+
+Resim: `Claude outputs/f155-tuhaf-renkler-once-sonra.png`.

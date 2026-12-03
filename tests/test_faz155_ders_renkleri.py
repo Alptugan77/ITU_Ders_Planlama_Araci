@@ -35,7 +35,11 @@ def test_AILELER_ayrik_ve_kirmizi_lacivert_yok():
     tonlar = {a: [h for h, *_ in t] for a, (_, t) in T.DERS_AILELERI.items()}
     assert set(tonlar) == {"soguk", "sicak", "mor"}
     assert all(140 <= h <= 250 for h in tonlar["soguk"])
-    assert all(30 <= h <= 110 for h in tonlar["sicak"])     # kırmızı (tehlike) yok
+    assert all(5 <= h <= 90 for h in tonlar["sicak"])
+    # Kullanıcı (03.12.2026, "some colors look wierd" → "geo 351 blg 252"):
+    # nane yeşili (≈170°) ve zeytin/hardal (≈105°) tuhaf duruyordu; çıkarıldı.
+    assert not any(160 <= h <= 180 for h in tonlar["soguk"])
+    assert not any(95 <= h <= 130 for h in tonlar["sicak"])
     assert all(280 <= h <= 350 for h in tonlar["mor"])      # lacivert (yapı) yok
     assert T.DERS_AILE_VARSAYILAN == {"ANADAL": "soguk", "CAP": "sicak", "YANDAL": "mor"}
 
@@ -145,9 +149,10 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     for grup, n in ((anadal, 5), (cap, 4)):
         assert len({d for _, d, _ in grup.values()}) == min(len(grup), n) >= 2, grup
         assert len({(d, t) for _, d, t in grup.values()}) == len(grup), grup
-    # Aile: anadal soğuk (yeşil-mavi), ÇAP sıcak (turuncu-altın).
+    # Aile: anadal soğuk (yeşil-mavi), ÇAP sıcak (gül-turuncu-altın).
     assert all(100 <= ton(z) <= 215 for z, _, _ in anadal.values()), anadal
-    assert all(5 <= ton(z) <= 70 for z, _, _ in cap.values()), cap
+    # Gül tonu (OKLCH 10°) HLS'de 350° civarına düşüyor: sıfırın iki yanı.
+    assert all(ton(z) >= 330 or ton(z) <= 70 for z, _, _ in cap.values()), cap
     assert all(d.startswith("soguk-") for _, d, _ in anadal.values())
     # Lejant program adıyla.
     assert "HTAE anadal" in json.loads(c["LEJANT"]).replace("\n", " ")
@@ -160,3 +165,17 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     assert all(d == "" for _, _, _, d, _ in json.loads(c["PROGRAM"]))
     # Seçim yeniden yüklemede kalıyor.
     assert json.loads(c["KALICI"]) == ["program", "sicak"]
+
+
+def test_SITE_CSS_yorumlari_atiliyor():
+    """Faz 155 renk kuralları yükleyiciden önceki bayt bütçesini (Faz 52)
+    aştırdı; sitede `<head>` CSS yorumları atılıyor (~55 KB). Kaynakta
+    duruyorlar; CSS dizgelerinde `/*` olmadığı için kesim güvenli."""
+    import re as _re
+    import site_kur
+    h = site_kur.kabuk(UI)
+    css = h[h.index("<style>"):h.index("</style>")]
+    assert "/*" not in css and "[data-dr=\"soguk-0\"]" in css
+    kaynak_css = K[K.index("<style>", K.index('_TEMPLATE = r"""')):]
+    kaynak_css = kaynak_css[:kaynak_css.index("</style>")]
+    assert not _re.search(r"""["'][^"'\n]*/\*[^"'\n]*["']""", kaynak_css)
