@@ -1210,6 +1210,32 @@ KALIPLAR[:0] = [
 ]
 
 
+
+# ---- Faz 163: kaydedilen program denetimi
+TAM.update({
+    "Veri kaydettiğiniz tarihten bu yana tazelendi. Kayıttan önce bu dersleri gözden geçiriniz.":
+        "The data has been refreshed since you saved. Review these courses before registering.",
+    "Programınıza sığan şube:": "Section that fits your timetable:",
+    "Aynı dersin programınıza sığan boş şubesi bulunmamaktadır.":
+        "No open section of the same course fits your timetable.",
+    "şube bu dönemin verisinde bulunmamaktadır": "section not found in this term's data",
+    "Kaydediliyor…": "Saving…",
+    "artık veride yok; şube kaldırılmış olabilir": "no longer in the data; the section may have been removed",
+})
+KALIPLAR[:0] = [
+    (r"^Kaydedilen programda 1 ders değişti$", "1 course changed in your saved timetable"),
+    (r"^Kaydedilen programda (\d+) ders değişti$", "$1 courses changed in your saved timetable"),
+    (r"^bu CRN artık (\S+ \S+) dersine ait$", "this CRN now belongs to $1"),
+    (r"^saati değişti: (.+) → (.+)$", "time changed: $1 → $2"),
+    (r"^kontenjan dolu \((\d+)/(\d+)\)$", "section full ($1/$2)"),
+    (r"^(\S+ \S+) ile çakışıyor$", "clashes with $1"),
+    (r"^1 yer$", "1 seat"),
+    (r"^(\d+) yer$", "$1 seats"),
+    (r"^(\S+ \S+): kaydedilen programda CRN (\d+) yerine (\d+) yazıldı\.$",
+     "$1: CRN $3 replaces $2 in your saved timetable."),
+    (r"^saati değişen: (.+)$", "time changed: $1"),
+]
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 

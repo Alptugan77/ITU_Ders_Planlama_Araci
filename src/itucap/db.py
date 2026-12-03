@@ -30,6 +30,9 @@ ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("plan_slot", "credits_min", "REAL"),
     ("plan_slot", "credits_max", "REAL"),
     ("plan_slot", "pool_status", "TEXT"),
+    # ★ Faz 163 — kayıt anındaki saatler (kaydedilen program denetimi)
+    ("saved_pick", "slots", "TEXT"),
+    ("saved_alt", "slots", "TEXT"),
 ]
 
 

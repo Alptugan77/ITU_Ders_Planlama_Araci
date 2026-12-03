@@ -174,6 +174,12 @@ that take you to the relevant view.
   requires is stated. Empty terms can be saved too: the roadmap, the "if
   taken this term" estimate and double-major options then leave those terms
   without ITU courses.
+* **Saved timetable check.** When the data is refreshed (daily during
+  registration week, or when a new term's sections come out), the saved
+  timetable is compared with the new data: removed sections, changed times,
+  full sections, new clashes and CRNs that now belong to another course are
+  listed at the top, with sections of the same course that still fit your
+  timetable. One tap swaps the CRN.
 * **English interface.** An EN / TR button in the header switches the whole
   interface to English: every view (timetable, courses, roadmap, progress,
   credits, tiers, applications, guide), the dialogs, the advisor summary, and

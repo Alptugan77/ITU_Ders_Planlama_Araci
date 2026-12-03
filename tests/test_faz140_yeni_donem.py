@@ -109,7 +109,7 @@ def test_SUNUCU_kaydi_ayar_yerine_bu_donemle_anahtarliyor():
     src = (KOK / "src" / "itucap" / "server.py").read_text(encoding="utf-8")
     assert "self.settings().term" not in src.split("def kayit_donemi")[1].split("def watch_codes")[0]
     for cagri in ("S.load_picks(self.ucon, self.student_id, self.kayit_donemi())",
-                  "S.save_picks(self.ucon, self.student_id, self.kayit_donemi(), pairs)",
+                  "S.save_picks(self.ucon, self.student_id, self.kayit_donemi(), pairs",
                   "S.clear_picks(self.ucon, self.student_id, self.kayit_donemi())"):
         assert cagri in src
     assert "S.load_picks(ucon, student_id, kayit_donemi(con, settings))" in K

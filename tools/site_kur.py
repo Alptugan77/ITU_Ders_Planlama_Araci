@@ -71,7 +71,8 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "ceviri", "changes", "config", "db", "declared",
-          "discover", "finaller", "istek", "normalize", "notlar", "pdf_transkript", "plans",
+          "discover", "finaller", "istek", "kayit_denetimi", "normalize", "notlar",
+          "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
           "simge_sekli", "student", "tasarim", "ui", "yolharitasi"]
 SCHEMA = ["schema.sql", "schema_user.sql"]
