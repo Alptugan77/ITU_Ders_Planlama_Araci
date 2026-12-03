@@ -309,6 +309,29 @@ TAM = {
     "Yararlı bağlantılar": "Useful links",
     "Cihazdaki kopyadan açıldı": "Opened from cached copy",
     "Bağlantı yok": "Offline",
+    # ---- Faz 161: PDF transkript, planlı yaz okulu, seçmeli bulucu, kıyas, önşart kaşifi, not eğilimi
+    "PDF transkript yükle (OBS / e-Devlet)": "Upload PDF transcript (OBS / e-Devlet)",
+    "Planlı yaz okulu (≤9 kr):": "Planned summer school (≤9 cr):",
+    "planlı yaz okulu": "planned summer school",
+    "yaz okulu kaydı yok": "no summer school record",
+    "Seçmeli bul": "Elective finder",
+    "Yalnız seçmeliler": "Electives only",
+    "Kayıtlı ve alternatifler": "Saved & alternatives",
+    "Öneriler": "Suggestions",
+    "taban yap": "set baseline",
+    "Az kontenjan (≤3 yer)": "Low quota (≤3 seats)",
+    "Finaller": "Finals",
+    "AKTS": "ECTS",
+    "Dönemler arası eğilim": "Multi-term trend",
+    "Seçimi temizle": "Clear selection",
+    "Programda aç": "Open in timetable",
+    "Şubeleri gör": "View sections",
+    "Önşart bekliyor": "Waiting on prerequisite",
+    "Alınabilir": "Available",
+    "Tamamlandı": "Completed",
+    "Ders kodu veya adı ile zincir bul (örn. MAT 103E)…":
+        "Find prerequisite chain by code or name (e.g. MAT 103E)…",
+    "Önşart grafında ders ara": "Search course in prerequisite graph",
     # ---- dil düğmesi (Faz 159)
     "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız":
         "Interface language: Turkish. Click to switch to English",
@@ -381,6 +404,8 @@ KALIPLAR = [
     (r"^OBS dönem kodu: (\d+)$", "OBS term code: $1"),
     (r"^(.+) · (\S+) — (.+) · derslik (\S+)$", "$1 · $2 — $3 · room $4"),
     (r"^(\S+) — (.+) · derslik (\S+)$", "$1 — $2 · room $3"),
+    (r"^Önce gerekenler \((\d+)\)$", "Prerequisites ($1)"),
+    (r"^Bu dersin açtıkları \((\d+)\)$", "Unlocks ($1)"),
 ]
 
 # Zorluk adları ve sözcük düzeyi parçalar: kalıp sonucunda da uygulanır.

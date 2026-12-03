@@ -454,7 +454,8 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
         taban: POL.SecondFloor | None = None, ufuk: int = UFUK,
         yaz: str | None = None, bos: Iterable[int] = (), mesgul: Iterable = (),
         zor_siniri: int | None = None, oncelik: str = "birlikte",
-        yuk_notu: str = "mevcut sınır", sabit: Mapping[str, int] | None = None) -> dict:
+        yuk_notu: str = "mevcut sınır", sabit: Mapping[str, int] | None = None,
+        yaz_donemleri: Iterable[str] = (), yaz_yuk: float = 9.0) -> dict:
     """Yol haritası.
 
     `planlar`: `[{"planId", "role", "label", "program"}]` — anadal önce.
@@ -463,6 +464,10 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
     `yaz` (Faz 58): İLK yaz okulunda alınacağı varsayılan tek ders — "ya
     yazın alsaydım" sorusu için. İlk yaz, ilk Bahar'dan sonra gelen yaz:
     bu dönem Güz'se bir sonraki Bahar'ın arkası.
+    `yaz_donemleri` (Faz 161): planlı yaz okulu dönem kodları (örn. `["202730"]`).
+    Her seçilen yaz okuluna önşartı ve kredi eşiği tutan dersler `yaz_yuk`
+    (varsayılan 9 kredi) sınırına kadar yerleştirilir; geçmişte yaz okulunda
+    açıldığı bilinen dersler önceliklidir.
     `bos` (Faz 61): hiç İTÜ dersi alınmayacak dönemlerin sırası (1 = gelecek
     dönem) — Erasmus, staj, izin. Yarıyıl sayısına DAHİL sayılıyor.
     `zor_siniri` (Faz 89): bir döneme en çok bu kadar "zor" ders (tahmini
@@ -485,6 +490,8 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
         raise ValueError(f"yol haritası önceliği geçersiz: {oncelik!r}")
     bu_donem = [dict(p) for p in bu_donem]
     equivalences = equivalences if isinstance(equivalences, list) else list(equivalences or [])
+    yaz_kodlari = tuple(sorted({str(k) for k in (yaz_donemleri or ())
+                                if len(str(k)) == 6 and str(k).endswith("30")}))
     eski = con.row_factory
     con.row_factory = sqlite3.Row
     try:
@@ -495,7 +502,8 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
                         bos=frozenset(int(x) for x in bos), mesgul=tuple(mesgul),
                         zor_siniri=zor_siniri, sira=sira, yuk_notu=yuk_notu,
                         taban_saatli=taban_saatli,
-                        sabit={str(k): int(v) for k, v in (sabit or {}).items()})
+                        sabit={str(k): int(v) for k, v in (sabit or {}).items()},
+                        yaz_donemleri=frozenset(yaz_kodlari), yaz_yuk=yaz_yuk)
         if oncelik in SIRALAR:
             h = tek(oncelik)
             h["priority"] = {"setting": None, "order": oncelik, "options": None}
@@ -531,7 +539,8 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
 def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kaynagi,
          mesgul=(), zor_siniri=None, sira="kritik", yuk_notu="mevcut sınır",
          taban_saatli=False, sabit=None,
-         equivalences, taban, ufuk, yaz=None, bos=frozenset()) -> dict:
+         equivalences, taban, ufuk, yaz=None, bos=frozenset(),
+         yaz_donemleri=frozenset(), yaz_yuk=9.0) -> dict:
     sabit = dict(sabit or {})
     # ★ Faz 118 — liste KOPYALANMIYOR (yalnız okunuyor): `rules` denklik
     # dizinini liste nesnesine göre önbelleğe alıyor; her kurulumda yeni bir
@@ -841,6 +850,8 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     # önşart ve kredi eşiği uygulanıyor. Yaz dersi, önündeki Bahar'ın
     # sırasını alıyor: bir sonraki Güz'de geçilmiş sayılıyor.
     yaz_sonuc: dict | None = None
+    yaz_sinir = max(1.0, min(12.0, float(yaz_yuk or 9.0)))
+    planli_yazlar: list[dict] = []
 
     def yaz_yerlestir(t: int, bahar: str) -> None:
         nonlocal yaz_sonuc, kazanilan
@@ -874,8 +885,67 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                        "seasonSource": "yaz", "chain": b.yukseklik,
                        "unparsed": b.ders in okunamayan}]})
 
+    def yaz_donemi_yerlestir(t: int, bahar: str) -> None:
+        """Faz 161 — planlı yaz okulu dönemi (en çok `yaz_sinir` kredi).
+
+        Geçmiş not dağılımında yaz okulunda açıldığı bilinen dersler önce
+        yerleştirilir; yaz geçmişi olmayan dersler ancak boş kredi kalırsa
+        eklenir ve `summerVerified: False` ile açıkça işaretlenir."""
+        nonlocal kazanilan
+        kod_yaz = bahar[:4] + "30"
+        if kod_yaz not in yaz_donemleri:
+            return
+        adaylar = [
+            b for b in birimler
+            if b.yer is None and b.ders and b.ders not in sabit
+            and (b.ders in okunamayan or onsart_tamam(b, agaclar.get(b.ders)))
+            and POL.check(b.ders, kazanilan, kurallar, names.get(b.ders, ""),
+                          siniflama.get(b.ders), katalog_kurali).ok
+        ]
+        # Geçmişte yaz okulunda açılmış olanlar önce, sonra kritik yol derinliği.
+        adaylar.sort(key=lambda b: (
+            0 if (b.gecmis and b.gecmis.get("summer")) else 1,
+            -b.yukseklik,
+            b.donem_no or 99,
+            b.anahtar,
+        ))
+        secilen_yaz: list[Birim] = []
+        toplam_yaz = 0.0
+        for b in adaylar:
+            if toplam_yaz + b.kredi <= yaz_sinir + 1e-9:
+                secilen_yaz.append(b)
+                toplam_yaz += b.kredi
+        if not secilen_yaz:
+            return
+        for b in secilen_yaz:
+            b.yer = t
+            varsayilan.update(b.kodlar)
+        kazanilan += toplam_yaz
+        etiket_yaz = config.donem_adi(kod_yaz) or kod_yaz
+        belirsiz = sum(1 for b in secilen_yaz if not (b.gecmis and b.gecmis.get("summer")))
+        planli_yazlar.append({"code": kod_yaz, "label": etiket_yaz,
+                              "count": len(secilen_yaz), "unverified": belirsiz})
+        donemler.append({
+            "code": kod_yaz, "label": etiket_yaz, "index": t, "current": False,
+            "summer": True, "plannedSummer": True, "credits": round(toplam_yaz, 1),
+            "floorGap": None,
+            "items": [{
+                "course": b.ders, "name": b.ad, "credits": b.kredi,
+                "ects": akts_of(b.ders, getattr(b, "_slot", None)),
+                "roles": sorted(b.roller), "pool": "", "season": "30",
+                "seasonSource": "yaz", "chain": b.yukseklik,
+                "unparsed": b.ders in okunamayan,
+                "externalPrereq": b.dis_onsart,
+                "past": gecmis_donemleri(b.gecmis),
+                "difficulty": zorluk_ozeti(b.ders),
+                "summerVerified": bool(b.gecmis and b.gecmis.get("summer")),
+            } for b in secilen_yaz],
+        })
+
     if term[4:] == "20":
         yaz_yerlestir(0, term)
+        if yaz_donemleri:
+            yaz_donemi_yerlestir(0, term)
 
     # ---------------------------------------------- ★★ Faz 82 — saat gerçekliği
     # Kullanıcı: "yol haritasında derslerin saatlerinin toplamı alabileceğim
@@ -1180,6 +1250,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         if kod[4:] == "20" and yaz:
             yaz_yerlestir(t, kod)
             kalan = [b for b in kalan if b.yer is None]
+        if kod[4:] == "20" and yaz_donemleri:
+            yaz_donemi_yerlestir(t, kod)
+            kalan = [b for b in kalan if b.yer is None]
 
     # ---------------------------------------------- 4. yerleşmeyenler — sebebiyle
     yerlesmeyen = []
@@ -1357,6 +1430,14 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             "dersler yer almaktadır; ortak üniversitedeki dönemler bu veride bulunmamaktadır. "
             "Dersler ardışık İTÜ dönemlerine yerleştirilmiş, bitiş tahmini yapılmamıştır. "
             "Hangi yarıyılların İTÜ'de geçeceği için danışmanınıza başvurunuz.")
+    if planli_yazlar:
+        belirsiz_top = sum(y["unverified"] for y in planli_yazlar)
+        varsayimlar.append(
+            f"Planlı yaz okulu ({', '.join(y['label'] for y in planli_yazlar)}): "
+            f"her yaz en çok {yaz_sinir:g} kredi alınacağı varsayılmıştır; geçmişte "
+            "yaz okulunda açıldığı bilinen dersler önceliklidir."
+            + (f" ⚠ {belirsiz_top} dersin geçmiş yaz okulu kaydı bulunmamaktadır; "
+               "açılıp açılmayacağı kesin değildir." if belirsiz_top else ""))
     if bilinmeyen_mevsim:
         varsayimlar.append(f"⚠ {bilinmeyen_mevsim} dersin açıldığı yarıyıl hiçbir planda ve "
                            "geçmiş not dağılımında bulunamamıştır; bu derslerin her dönem "
@@ -1371,6 +1452,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         "chain": zincir, "longest": en_uzun, "heads": baslar,
         "unknownSeason": bilinmeyen_mevsim,
         "summer": yaz_sonuc,
+        "plannedSummers": planli_yazlar,
         # Geçmişte YAZ okulunda gerçekten açılmış, bu dönem alınmayan dersler —
         # "yazın alırsan ne değişir" sorusunun adayları (çağıran ölçüyor).
         "summerCandidates": [

@@ -2073,13 +2073,14 @@ def kalma_riski(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: i
 
 @_sube_onbellekli
 def yol_senaryosu(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
-                  settings, bu_donem: list[dict], max_load, bos, zor=None) -> dict:
-    """Faz 61 — yol haritası SENARYOSU: daha hafif dönem yükü ve boş dönemler.
+                  settings, bu_donem: list[dict], max_load, bos, zor=None,
+                  yaz_donemleri=None, yaz_yuk=9.0) -> dict:
+    """Faz 61 / 161 — yol haritası SENARYOSU: dönem yükü, boş dönemler, zor sınır ve planlı yaz okulu.
 
     "Çalışıyorum, dönemde en çok 18 kredi alabilirim", "3. dönem Erasmus'a
-    gidiyorum" — ikisi de bitişi değiştiriyor ve ikisi de ancak haritayı
-    YENİDEN kurarak ölçülebiliyor. Kaydedilmiyor (salt okunur
-    `/api/yolharitasi`); arayüz sonucu bugünkü haritayla karşılaştırıyor.
+    gidiyorum", "2027 yaz okuluna gidersem ne zaman biterim" — hepsi haritayı
+    YENİDEN kurarak ölçülüyor. Kaydedilmiyor (salt okunur `/api/yolharitasi`);
+    arayüz sonucu bugünkü haritayla karşılaştırıyor.
     Programlar ve ÇAP tabanı `collect` ile AYNI kaynaktan (`resolve_seconds`,
     `cap_baslangic_yariyili`).
     """
@@ -2097,17 +2098,29 @@ def yol_senaryosu(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id:
         raise ValueError("zor ders sınırı geçersiz") from None
     if zor is not None and not 1 <= zor <= 5:
         raise ValueError("zor ders sınırı geçersiz")
+    # ★ Faz 161 — planlı yaz okulları (örn. ["202730"]) ve yaz kredi sınırı.
+    yaz_kod = sorted({str(x).strip() for x in (yaz_donemleri or []) if str(x).strip()})
+    if any(not (len(k) == 6 and k.isdigit() and k.endswith("30")) for k in yaz_kod) or len(yaz_kod) > 6:
+        raise ValueError("yaz okulu dönemi geçersiz")
+    try:
+        yyuk = float(yaz_yuk) if yaz_yuk not in (None, "", 0, "0") else 9.0
+    except (TypeError, ValueError):
+        raise ValueError("yaz okulu kredi sınırı geçersiz") from None
+    if not 1.0 <= yyuk <= 12.0:
+        raise ValueError("yaz okulu kredi sınırı 1 ile 12 arasında olmalıdır")
     planlar, taban = _senaryo_planlari(con, settings, g)
     h = YH.kur(con, g["grades"], planlar, term=g["term"], donem=g["donem"],
                max_load=g["max_load"], bu_donem=g["bu"],
                bu_donem_kaynagi="senaryo", equivalences=g["equivalences"],
                taban=taban, bos=bos, mesgul=REC.busy_sections(settings.mesgul),
                zor_siniri=zor, oncelik=settings.yol_onceligi,             # Faz 118
-               sabit=YH.sabit_siralari(g["term"], settings.yol_sabit))    # Faz 149
+               sabit=YH.sabit_siralari(g["term"], settings.yol_sabit),    # Faz 149
+               yaz_donemleri=yaz_kod, yaz_yuk=yyuk)                       # Faz 161
     az = POL.load_max_duration()
     h["maxDuration"] = ({"semesters": az.semesters, "verified": az.verified,
                          "source": az.source, "note": az.note} if az else None)
     h["scenario"] = {"maxLoad": g["max_load"], "empty": bos, "hardMax": zor,
+                     "plannedSummers": yaz_kod, "summerLoad": yyuk,
                      "loadBand": yuk_basamagi(g["max_load"])}             # Faz 119
     return h
 
@@ -4907,6 +4920,42 @@ h1 .kurum{color:var(--seal)}
 .gunatla button[aria-current]{background:var(--seal-soft);border-color:var(--seal);color:var(--seal)}
 .gunatla button[aria-current] small{color:var(--seal)}
 .daylist section[id^="gun"]{scroll-margin-top:calc(var(--sp-13) + var(--sp-4))}
+/* ★ FAZ 161 — Çok dönemli not eğilimi, seçmeli bulucu, alternatif kıyas ve önşart kaşifi. */
+.ndtrend{margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:var(--line-hair) solid var(--border)}
+.ndtrendbas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
+  gap:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2);margin-bottom:var(--sp-2)}
+.ndtrendsvg{width:100%;height:48px;display:block;margin-bottom:var(--sp-2)}
+.ndtrendlist{display:grid;gap:var(--sp-2)}
+.ndtsatir{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;
+  gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:var(--fs-xs);
+  text-align:left;cursor:pointer}
+.ndtsatir.sec{border-color:var(--seal);background:var(--seal-soft)}
+.ndtsatir:hover{border-color:var(--seal)}
+.ndtbar{display:inline-block;width:54px;height:6px;background:var(--surface-2);
+  border-radius:var(--r-round);overflow:hidden;vertical-align:middle;margin-right:var(--sp-2)}
+.ndtbar i{display:block;height:100%;background:var(--ok)}
+.cmpsuz{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0 var(--sp-4)}
+.cmpsuz button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
+.secmelibar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:100%;margin-top:var(--sp-2)}
+.secmelibar .radios{flex-wrap:wrap}
+.tierara{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-4) 0}
+.tierara input{flex:1 1 220px;max-width:340px}
+.tierdetay{margin:var(--sp-4) 0;padding:var(--sp-5);border:var(--line-hair) solid var(--seal);
+  border-radius:var(--r);background:var(--surface-2)}
+.tierdetaybas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.tierzincir{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-4)}
+.tierzincir h4{margin:0 0 var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2);
+  letter-spacing:var(--ls-eyebrow);text-transform:uppercase}
+.tierchipler{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.tierchip{padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:var(--fs-xs);
+  cursor:pointer;font-family:var(--font-mono)}
+.tierchip:hover{border-color:var(--seal);color:var(--seal)}
+.tierchip[data-st="DONE"]{border-color:var(--ok);color:var(--ok)}
+.tierchip[data-st="READY"]{border-color:var(--seal);color:var(--seal)}
+.tierchip[data-st="BLOCKED"]{color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -5305,6 +5354,11 @@ h1 .kurum{color:var(--seal)}
     <label class="tickbox secim"><input type="checkbox" id="candFree"> kontenjanı olan</label>
     <!-- ★ Faz 74 — "programıma daha ne sığar?" -->
     <label class="tickbox secim"><input type="checkbox" id="candFit"> programa sığan</label>
+    <!-- ★ Faz 161 — çevrimiçi süzgeci ve tek tıkla "Seçmeli bul" -->
+    <label class="tickbox secim"><input type="checkbox" id="candOnline"> çevrimiçi</label>
+    <button type="button" class="ghost" id="secmeliBul"
+      title="Boş kontenjanlı ve programına çakışmasız sığan seçmeli dersleri geçmiş not ortalamasına göre sıralar"
+      >Seçmeli bul</button>
     <!-- ★ Faz 76 — sıralama yalnız GÖRÜNTÜ; öneri puanı değişmiyor. -->
     <label class="tickbox">Sıralama <select id="candSort" aria-label="Aday dersleri sırala">
       <option value="">öneri puanı</option>
@@ -5313,6 +5367,7 @@ h1 .kurum{color:var(--seal)}
       <option value="bos">boş kontenjan</option></select></label>
     <!-- ★ Faz 25/B1 — planında OLMAYAN dersi de aramak/eklemek için. -->
     <button class="ghost" id="katalogBtn">Katalogda ara</button>
+    <div class="secmelibar" id="candPoolWrap" hidden><span class="meta">Havuz:</span><div class="radios" id="candPool"></div></div>
     <span class="candcount" id="candCount"></span>
     <span class="kisayol">↑↓ gez · Enter ekle · / ara</span>
   </div>
@@ -7126,7 +7181,11 @@ function courseDialogSetup(){
         biçimi kabul edilir. <b>Bulunan dersler uygulanmadan önce gösterilir.</b>
         Yapıştırılan dersler mevcut listeye <b>eklenir</b>; mevcut kayıtlar silinmez.</span>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        <button class="ghost primary" id="trOnizle">Önizle</button>
+        <button class="ghost primary" id="trOnizle" type="button">Önizle</button>
+        <button class="ghost" id="trPdfBtn" type="button"
+          title="OBS veya e-Devlet PDF transkriptini tarayıcınızda okur; dosya hiçbir yere gönderilmez"
+          >PDF transkript yükle (OBS / e-Devlet)</button>
+        <input type="file" id="trPdf" accept=".pdf,application/pdf" hidden>
       </div>
       <div id="trOnizleme" style="margin-top:10px"></div></label>
 
@@ -7211,6 +7270,33 @@ function courseDialogSetup(){
         kutu.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
       }
     });
+
+    /* ★ Faz 161 — PDF transkript (OBS / e-Devlet): tarayıcıda okunur, hiçbir
+       yere gönderilmez; çıkan metin kutuya yazılır ve aynı önizleme açılır. */
+    const pdfBtn = $("#trPdfBtn"), pdfIn = $("#trPdf");
+    if(pdfBtn && pdfIn){
+      pdfBtn.addEventListener("click", () => pdfIn.click());
+      pdfIn.addEventListener("change", async () => {
+        const dosya = pdfIn.files && pdfIn.files[0];
+        pdfIn.value = "";
+        if(!dosya) return;
+        const kutu = $("#trOnizleme");
+        kutu.innerHTML = `<div class="empty">PDF okunuyor…</div>`;
+        try{
+          const b64 = await new Promise((ok, hata) => {
+            const fr = new FileReader();
+            fr.onload = () => ok(String(fr.result || ""));
+            fr.onerror = () => hata(new Error("PDF dosyası okunamadı"));
+            fr.readAsDataURL(dosya);
+          });
+          const r = await api("/api/transcript/pdf", {pdfBase64: b64});
+          if(r.text) $("#trPaste").value = r.text;
+          trOnizlemeCiz(r.preview || {}, calisma);
+        }catch(err){
+          kutu.innerHTML = `<div class="empty">${esc(err.message || err)}</div>`;
+        }
+      });
+    }
 
     // ★ replace:true — ekrandaki liste TAM liste. 'çıkar' düğmesinin
     //   çalışması için gerekli; yoksa silinen ders DB'de kalırdı.
@@ -8440,7 +8526,7 @@ function renderAlternatifler(){
       </div>`;
     }).join("")}`;
   const kk = $("#altKarsilastir");
-  if(kk) kk.addEventListener("click", karsilastirDialog);
+  if(kk) kk.addEventListener("click", () => karsilastirDialog("kayitli"));
   kutu.querySelectorAll("[data-altyukle]").forEach(b =>
     b.addEventListener("click", () => altYukle(alts[+b.dataset.altyukle])));
   kutu.querySelectorAll("[data-altcrn]").forEach(b => b.addEventListener("click", () => {
@@ -10682,9 +10768,21 @@ function programOlcu(liste){
   const carpisan = [];
   hits.forEach((a, i) => hits.slice(i + 1).forEach(b => {
     if(clash(a.hit.sec, b.hit.sec)) carpisan.push(`${a.p.course} ↔ ${b.p.course}`); }));
+  const finMap = (DATA.finals && DATA.finals.byCrn) || {};
+  const finGun = {};
+  let finTop = 0, ayniGunFinal = 0;
+  hits.forEach(x => {
+    const f = finMap[x.p.crn];
+    if(f && f.date){
+      finTop++;
+      finGun[f.date] = (finGun[f.date] || 0) + 1;
+      if(finGun[f.date] === 2) ayniGunFinal++;
+    }
+  });
   return {
     courses: liste.map(p => p.course), eksik: liste.length - hits.length,
     credits: +hits.reduce((a, x) => a + (x.hit.cand.credits || 0), 0).toFixed(1),
+    ects: +hits.reduce((a, x) => a + (x.hit.cand.ects || 0), 0).toFixed(1),
     score: +hits.reduce((a, x) => a + (x.hit.cand.score || 0), 0).toFixed(1),
     shape: {days: gun, freeDays: [1, 2, 3, 4, 5].filter(g => !gun.includes(g)),
             earliest: hepsi.length ? Math.min(...hepsi.map(x => x[0])) : null,
@@ -10692,6 +10790,9 @@ function programOlcu(liste){
             online, timeless: saatsiz, gaps: bekleme},
     campusChanges: kampus, carpisan,
     dolu: hits.filter(x => x.hit.sec.capacity && yerSayisi(x.hit.sec) === 0).map(x => x.p.course),
+    azYer: hits.filter(x => x.hit.sec.capacity && yerSayisi(x.hit.sec) > 0 && yerSayisi(x.hit.sec) <= 3)
+      .map(x => `${x.p.course} (${yerSayisi(x.hit.sec)})`),
+    finaller: {toplam: finTop, ayniGun: ayniGunFinal},
     zorluk: programZorlugu(hits.map(x => x.hit.cand)),
   };
 }
@@ -10846,23 +10947,37 @@ function miniHafta(liste, taban){
 }
 
 function karsilastirDialog(){
-  const list = karsilastirmaSutunlari();
-  if(list.length < 2){ openDialog(`<div class="empty">Karşılaştırılacak ikinci bir program
+  const filtre = arguments[0], tabanAnahtar = arguments[1] || null;
+  const kip = typeof filtre === "string" ? filtre : "hepsi";
+  const hepsi = karsilastirmaSutunlari();
+  if(hepsi.length < 2){ openDialog(`<div class="empty">Karşılaştırılacak ikinci bir program
     bulunmamaktadır.</div>`); return; }
+  const kayitliVar = hepsi.filter(s => s.tur !== "oneri");
+  const oneriVar = hepsi.filter(s => s.tur === "oneri");
+  const etkinKip = (kip === "kayitli" && kayitliVar.length >= 2) ? "kayitli"
+    : (kip === "oneri" && oneriVar.length >= 2) ? "oneri" : "hepsi";
+  const list = etkinKip === "kayitli" ? kayitliVar : etkinKip === "oneri" ? oneriVar : hepsi;
   const simdi = currentKey();
   const dersKumeleri = list.map(s => new Set(s.olcu.courses));
   /* Hepsinde ortak olan dersler farkı GÖSTERMİYOR; ayıklanınca tabloda
      yalnız gerçekten değişen dersler kalıyor. */
   const ortak = [...dersKumeleri[0]].filter(c => dersKumeleri.every(k => k.has(c)));
   const secili = (s) => s.anahtar === simdi;
-  /* Fark tabanı: görüntülenen program; o listede yoksa ilk sütun. */
-  const taban = (list.find(secili) || list[0]);
+  /* Fark tabanı: seçilen taban, yoksa görüntülenen program, yoksa ilk sütun. */
+  const taban = (tabanAnahtar && list.find(s => s.anahtar === tabanAnahtar))
+    || list.find(secili) || list[0];
   const satir = (baslik, hucre, ipucu) => `<tr>
     <th${ipucu ? ` title="${esc(ipucu)}"` : ""}>${baslik}</th>
     ${list.map((s, i) => `<td class="${secili(s) ? "secili" : ""}">${hucre(s.olcu, s, i)}</td>`).join("")}
   </tr>`;
   const dk = (m) => m === null || m === undefined ? "—"
     : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const suzgec = (kayitliVar.length >= 2 || oneriVar.length >= 2) && kayitliVar.length && oneriVar.length
+    ? `<div class="cmpsuz" role="group" aria-label="Karşılaştırılacak program grubu">
+        <button type="button" class="ghost mini" data-cmpfiltre="hepsi" aria-pressed="${etkinKip === "hepsi"}">Tümü (${hepsi.length})</button>
+        ${kayitliVar.length >= 2 ? `<button type="button" class="ghost mini" data-cmpfiltre="kayitli" aria-pressed="${etkinKip === "kayitli"}">Kayıtlı ve alternatifler (${kayitliVar.length})</button>` : ""}
+        ${oneriVar.length >= 2 ? `<button type="button" class="ghost mini" data-cmpfiltre="oneri" aria-pressed="${etkinKip === "oneri"}">Öneriler (${oneriVar.length})</button>` : ""}
+      </div>` : "";
   openDialog(`
     <div class="eyebrow">Karşılaştırma</div>
     <h2 style="margin-bottom:4px">Programlar yan yana</h2>
@@ -10871,16 +10986,21 @@ function karsilastirDialog(){
       ? `<b class="mono">${ortak.length}</b> ders tüm programlarda ortaktır; aşağıda
          yalnızca <b>farklılıklar</b> gösterilmektedir.`
       : "Programların ortak dersi bulunmamaktadır."}</p>
+    ${suzgec}
     <div class="scroll"><table class="cmp">
-      <thead><tr><th></th>${list.map(s =>
-        `<th class="${secili(s) ? "secili" : ""}">${s.adlar.map(esc).join(" = ")}</th>`).join("")}</tr></thead>
+      <thead><tr><th></th>${list.map((s, i) =>
+        `<th class="${secili(s) ? "secili" : ""}">${s.adlar.map(esc).join(" = ")}${
+          s === taban ? ` <div class="meta">taban</div>`
+            : ` <div><button type="button" class="ghost mini" data-cmptaban="${i}">taban yap</button></div>`
+        }</th>`).join("")}</tr></thead>
       <tbody>
         ${satir("Hafta", (o, s) => miniHafta(s.liste, s === taban ? null : taban.liste),
-          "Vurgulu şeritler, görüntülenen programdan farklı derslerdir")}
+          "Vurgulu şeritler, taban programdan farklı derslerdir")}
         ${satir(`${esc(taban.adlar[0])} programına göre`, (o, s) => s === taban
           ? `<span class="meta">karşılaştırma tabanı</span>`
           : farkHTML(programFarki(taban.liste, s.liste)))}
         ${satir("Kredi", o => `<b class="mono">${o.credits}</b>`)}
+        ${list.some(s => s.olcu.ects > 0) ? satir("AKTS", o => `<b class="mono">${o.ects || "—"}</b>`) : ""}
         ${satir("Ders", o => `<b class="mono">${o.courses.length}</b>${o.eksik
           ? `<div class="meta uyari">${o.eksik} şube bulunamadı</div>` : ""}`)}
         ${satir("Puan", (o, s) => `<b class="mono">${o.score}</b>${
@@ -10891,15 +11011,8 @@ function karsilastirDialog(){
           const z = o.zorluk;
           if(z.ort === null) return `<span class="meta">veri yok</span>`;
           const enHafif = Math.min(...list.map(s => s.olcu.zorluk.donem ?? Infinity));
-          /* Faz 100: eşik 0.3 — dönem ölçeğinde 1 puan 4 ağırlıklı kredi; 3 kredilik
-             bir dersin ortadan çok zora çıkması dönemi ≈0.4 değiştiriyor. */
-          /* ⚠️ Onda birlik adımlarla karşılaştır: 6.4 + 0.3 kayan noktada 6.7'den büyük. */
           const fark = list.some(s => Math.round(((s.olcu.zorluk.donem ?? -Infinity) - enHafif) * 10) >= 3);
-          /* "En hafif" yalnız her sütunda derslerin EN AZ YARISI biliniyorsa:
-             8 dersin 3'ünden çıkan ortalamayla sıralamak, bilinmeyeni bilinen
-             gibi göstermek olurdu. */
           const yeterli = list.every(s => s.olcu.zorluk.bilinen >= s.olcu.zorluk.yok);
-          /* Faz 100 — dönem zorluğu (yükle artan) ana sayı; ortalama altta. */
           return `<b class="mono">${zp(z.donem)}</b> / 10${z.donem === enHafif && fark && yeterli
               ? ` <span class="chip" style="color:var(--ok)">en hafif</span>` : ""}
             <div class="meta">ders ortalaması <span class="mono">${zp(z.ort)}</span> ·
@@ -10916,6 +11029,10 @@ function karsilastirDialog(){
         ${satir("Kampüs değişimi", o => `<span class="mono">${o.campusChanges}</span>${
           o.tightTransfers ? ` <span class="yerdurum az">${o.tightTransfers} sıkışık (arada &lt; 60 dk)</span>` : ""}`)}
         ${satir("Çevrimiçi", o => `<span class="mono">${o.shape.online || 0}</span>`)}
+        ${list.some(s => s.olcu.finaller && s.olcu.finaller.toplam > 0)
+          ? satir("Finaller", o => `<b class="mono">${o.finaller.toplam}</b> sınav${
+              o.finaller.ayniGun ? ` <div class="meta uyari">⚠ ${o.finaller.ayniGun} günde birden fazla final</div>` : ""}`)
+          : ""}
         ${list.some(s => s.olcu.shape.timeless)
           ? satir("Saati ilan edilmemiş", o => `<span class="mono">${o.shape.timeless || 0}</span>`,
               "Bu dersler ızgarada gösterilmez ve çakışma denetimine dahil edilmez")
@@ -10923,6 +11040,10 @@ function karsilastirDialog(){
         ${list.some(s => s.olcu.dolu.length)
           ? satir("Dolu şube", o => o.dolu.length
               ? o.dolu.map(c => `<div class="mono uyari">${esc(c)}</div>`).join("")
+              : `<span class="meta">—</span>`) : ""}
+        ${list.some(s => s.olcu.azYer && s.olcu.azYer.length)
+          ? satir("Az kontenjan (≤3 yer)", o => o.azYer.length
+              ? o.azYer.map(c => `<div class="mono">${esc(c)}</div>`).join("")
               : `<span class="meta">—</span>`) : ""}
         ${list.some(s => s.olcu.carpisan.length)
           ? satir("Çakışma", o => o.carpisan.length
@@ -10939,6 +11060,10 @@ function karsilastirDialog(){
           : `<button class="ghost" data-kyas="${i}">${s.tur === "oneri" ? "Bunu seç" : "Programa yükle"}</button>`)}
       </tbody>
     </table></div>`);
+  $("#detailBody").querySelectorAll("[data-cmpfiltre]").forEach(b =>
+    b.addEventListener("click", () => karsilastirDialog(b.dataset.cmpfiltre)));
+  $("#detailBody").querySelectorAll("[data-cmptaban]").forEach(b =>
+    b.addEventListener("click", () => karsilastirDialog(etkinKip, list[+b.dataset.cmptaban].anahtar)));
   $("#detailBody").querySelectorAll("[data-kyas]").forEach(b =>
     b.addEventListener("click", () => {
       const s = list[+b.dataset.kyas];
@@ -12126,6 +12251,37 @@ function notDagilimi(cand){
     dışında dersi çoğunlukla <b>tekrar alan öğrenciler</b> aldığından bu dağılım
     dersin olağan dönemini yansıtmayabilir.</div>` : "";
 
+  /* ★ Faz 161 — Çok dönemli eğilim (eskiden yeniye): geçme oranı, AA oranı ve ortalama. */
+  const trendD = g.terms.filter(t => t && t.n > 0).slice().reverse();
+  let egilim = "";
+  if(trendD.length >= 2){
+    const aaOran = (t) => t.n ? Math.round(((t.counts && t.counts.AA) || 0) / t.n * 100) : 0;
+    const minG = Math.min(...trendD.map(t => t.passRate));
+    const maxG = Math.max(...trendD.map(t => t.passRate));
+    const W = 260, H = 44, P = 6;
+    const xOf = (i) => P + (W - 2 * P) * (trendD.length === 1 ? 0.5 : i / (trendD.length - 1));
+    const yOf = (v) => H - P - (H - 2 * P) * Math.max(0, Math.min(100, v)) / 100;
+    const pts = trendD.map((t, i) => `${xOf(i).toFixed(1)},${yOf(t.passRate).toFixed(1)}`).join(" ");
+    const dots = trendD.map((t, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(t.passRate).toFixed(1)}" r="${
+      t.term === donem.term ? 3.5 : 2.5}" fill="var(${t.term === donem.term ? "--seal" : "--ok"})"/>`).join("");
+    const satirlar = trendD.slice().reverse().map(t => `<button type="button" class="ndtsatir${
+      t.term === donem.term ? " sec" : ""}" data-ndterm="${esc(t.term)}" data-ndcourse="${esc(cand.course)}">
+      <span>${esc(t.yearName)} ${esc(t.season)} <span class="meta">n=${t.n}</span></span>
+      <span><span class="ndtbar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, t.passRate))}%"></i></span><b class="mono">%${t.passRate}</b> geçti</span>
+      <span class="mono">AA %${aaOran(t)}</span>
+      <span class="mono">ort. ${t.meanPoints ?? "—"}</span>
+    </button>`).join("");
+    egilim = `<div class="ndtrend">
+      <div class="ndtrendbas"><b>Dönemler arası eğilim (${trendD.length} dönem)</b>
+        <span>geçme aralığı <b class="mono">%${minG}–%${maxG}</b></span></div>
+      <svg class="ndtrendsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <polyline fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+        ${dots}
+      </svg>
+      <div class="ndtrendlist">${satirlar}</div>
+    </div>`;
+  }
+
   return `<details class="puan" data-ndbox="${esc(cand.course)}">
     <summary>Not dağılımı — <b class="mono">${donem.n}</b> kişi,
       geçen <b class="mono">%${donem.passRate}</b></summary>
@@ -12140,6 +12296,7 @@ function notDagilimi(cand){
       <button class="ghost mini" data-ndplus="${esc(cand.course)}"
         >${artili ? "artıları birleştir" : "artıları ayır"}</button>
     </div>
+    ${egilim}
     <div class="puantoplam">
       ${artili ? "15 harf notu ayrı ayrı gösterilmektedir."
         : "Okunabilirlik için <b>artılı notlar temel harfle birlikte</b> "
@@ -12567,7 +12724,7 @@ document.addEventListener("keydown", (e) => {
      * anadal/ÇAP karışık geldiği için "yalnız kendi bölümüm" bakılamıyordu.
    ⚠️ Arama SIRALAMAYI değiştirmiyor; puan sırası korunuyor. Eşleşmeye göre
    yeniden sıralamak, motorun gerekçeli sırasını sessizce ezerdi. */
-const FILT = {q: "", role: "", free: false, fit: false, sort: ""};
+const FILT = {q: "", role: "", free: false, fit: false, online: false, pool: "", sort: ""};
 const LIMIT = 30;
 
 /* ★★ FAZ 74 — "PROGRAMIMA DAHA NE SIĞAR?"
@@ -12604,7 +12761,8 @@ function gecmisOzet(c){
   if(!g || !(g.terms || []).length) return null;
   const d = g.terms.find(t => t.term === g.selected) || g.terms[0];
   if(!d || !d.n || typeof d.meanPoints !== "number") return null;
-  return {ort: d.meanPoints, gecen: d.passRate, n: d.n,
+  const aa = d.counts && d.counts.AA ? Math.round(d.counts.AA / d.n * 100) : 0;
+  return {ort: d.meanPoints, gecen: d.passRate, aa, n: d.n,
           etiket: `${d.yearName} ${d.season}`,
           mevsimDisi: !!g.wantedSeason && d.season !== g.wantedSeason};
 }
@@ -12629,6 +12787,9 @@ function filteredCandidates(){
   const kalan = kalanYuk();
   return M().candidates.filter(c => {
     if(FILT.role && c.role !== FILT.role) return false;
+    if(FILT.pool === "__SECMELI__" && !c.pool) return false;
+    if(FILT.pool && FILT.pool !== "__SECMELI__" && c.pool !== FILT.pool) return false;
+    if(FILT.online && !c.sections.some(s => s.online)) return false;
     if(FILT.free && !c.sections.some(s => s.free > 0)) return false;
     if(FILT.fit && !sigdigiSube(c, kalan)) return false;
     if(!q) return true;
@@ -12638,7 +12799,7 @@ function filteredCandidates(){
        ★ Hoca adı da aranıyor (Faz 25/B5): öğrencinin gerçekte kullandığı
        ölçütlerden biri "şu hocayı istiyorum". 2530 şubede gerçek ad var. */
     const metin = c.course + " " + c.name + " " + (c.altName || "") + " " +
-      c.sections.map(s => s.instructor || "").join(" ");
+      (c.pool || "") + " " + c.sections.map(s => s.instructor || "").join(" ");
     return metin.toLocaleLowerCase("tr").includes(q);
   });
 }
@@ -12646,15 +12807,35 @@ function filteredCandidates(){
 function renderCandFilters(){
   const roles = [...new Set(M().candidates.map(c => c.role))];
   const box = $("#candRole");
-  if(!box) return;
-  /* Tek rol varsa (ÇAP/yandal yok) düğmeler gereksiz gürültü. */
-  box.hidden = roles.length < 2;
-  if(box.hidden){ FILT.role = ""; return; }
-  box.innerHTML = [["", "Hepsi"], ...roles.map(r => [r, r])].map(([v, l]) =>
-    `<button data-r="${esc(v)}" aria-pressed="${v === FILT.role}">${esc(l)}</button>`).join("");
-  box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    FILT.role = b.dataset.r; renderCandFilters(); renderCandidates();
-  }));
+  if(box){
+    /* Tek rol varsa (ÇAP/yandal yok) düğmeler gereksiz gürültü. */
+    box.hidden = roles.length < 2;
+    if(box.hidden){ FILT.role = ""; }
+    else {
+      box.innerHTML = [["", "Hepsi"], ...roles.map(r => [r, r])].map(([v, l]) =>
+        `<button data-r="${esc(v)}" aria-pressed="${v === FILT.role}">${esc(l)}</button>`).join("");
+      box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+        FILT.role = b.dataset.r; renderCandFilters(); renderCandidates();
+      }));
+    }
+  }
+  /* ★ Faz 161 — Seçmeli havuz süzgeci (ITB, SNT, MT, TB …). */
+  const pWrap = $("#candPoolWrap"), pBox = $("#candPool");
+  if(pWrap && pBox){
+    const havuzlar = [...new Set(M().candidates.map(c => c.pool).filter(Boolean))].sort();
+    pWrap.hidden = !havuzlar.length;
+    if(!havuzlar.length){ FILT.pool = ""; }
+    else {
+      if(FILT.pool && FILT.pool !== "__SECMELI__" && !havuzlar.includes(FILT.pool)) FILT.pool = "";
+      const secenekler = [["", "Tümü"], ["__SECMELI__", "Yalnız seçmeliler"],
+                          ...havuzlar.map(h => [h, h])];
+      pBox.innerHTML = secenekler.map(([v, l]) =>
+        `<button type="button" data-p="${esc(v)}" aria-pressed="${v === FILT.pool}">${esc(l)}</button>`).join("");
+      pBox.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+        FILT.pool = b.dataset.p; renderCandFilters(); renderCandidates();
+      }));
+    }
+  }
 }
 
 /* ★ Doluluk ÇUBUĞU (24.08.2026). "0/240" ile "18/18" arasındaki farkı
@@ -12814,7 +12995,7 @@ function renderCandidates(){
              · ${uyan.meetings.map(m => `${DAYS[m.day - 1]} ${hhmm(m.start)}`).join(", ")}${
              uyan.capacity ? ` · ${yerSayisi(uyan)} boş yer` : " · kontenjan ilan edilmemiş"}</div>` : ""}${gecmis
           ? `<div class="why ndkisa">geçmiş dönem: ortalama <b class="mono">${gecmis.ort}</b>
-             · %${gecmis.gecen} geçti · n=${gecmis.n} (${esc(gecmis.etiket)})${gecmis.mevsimDisi
+             · %${gecmis.gecen} geçti${gecmis.aa ? ` · AA %${gecmis.aa}` : ""} · n=${gecmis.n} (${esc(gecmis.etiket)})${gecmis.mevsimDisi
              ? ` · <span class="uyari">olağan yarıyılı dışı</span>` : ""}</div>` : ""}</td>
       <td><span class="tag ${c.role}">${c.role}</span></td>
       <!-- data-e: telefonda kart düzeninde sütun başlığı olmuyor; sayının
@@ -12828,7 +13009,7 @@ function renderCandidates(){
     /* ★ İki BOŞ birbirinden ayrı: süzgeç boşalttıysa çıkış yolunu söyle,
        havuz baştan boşsa NEDEN boş olduğunu söyle. Tek bir "aday ders yok"
        ikisini de aynı çıkmaza sokuyordu. */
-    (FILT.q || FILT.role || FILT.free || FILT.fit)
+    (FILT.q || FILT.role || FILT.free || FILT.fit || FILT.online || FILT.pool)
       ? `süzgece uyan ders bulunmamaktadır — <a href="#" id="candClear">süzgeci temizle</a>`
       : (M().candidates.length
           ? "aday ders bulunmamaktadır"
@@ -12841,7 +13022,9 @@ function renderCandidates(){
   if(clr) clr.addEventListener("click", (e) => {
     e.preventDefault();
     FILT.q = ""; FILT.role = ""; FILT.free = false; FILT.fit = false;
+    FILT.online = false; FILT.pool = "";
     $("#candQ").value = ""; $("#candFree").checked = false; $("#candFit").checked = false;
+    if($("#candOnline")) $("#candOnline").checked = false;
     renderCandFilters(); renderCandidates();
   });
   listeKenarSolmasi();
@@ -12855,6 +13038,20 @@ $("#candFree").addEventListener("change", (e) => {
 });
 $("#candFit").addEventListener("change", (e) => {
   FILT.fit = e.target.checked; renderCandidates();
+});
+if($("#candOnline")) $("#candOnline").addEventListener("change", (e) => {
+  FILT.online = e.target.checked; renderCandidates();
+});
+if($("#secmeliBul")) $("#secmeliBul").addEventListener("click", () => {
+  /* ★ Faz 161 — Tek tıkla seçmeli bulucu: açık kontenjanlı, programa sığan
+     seçmelileri geçmiş not ortalamasına göre sıralar. */
+  const havuzVar = M().candidates.some(c => c.pool);
+  FILT.fit = true; FILT.free = true; FILT.sort = "ort";
+  if(havuzVar) FILT.pool = "__SECMELI__";
+  $("#candFit").checked = true; $("#candFree").checked = true;
+  $("#candSort").value = "ort";
+  renderCandFilters(); renderCandidates();
+  say2("Programa sığan açık seçmeli dersler geçmiş not ortalamasına göre listelendi");
 });
 $("#candSort").addEventListener("change", (e) => {
   FILT.sort = e.target.value; renderCandidates();
@@ -13540,19 +13737,20 @@ function yariyilSatiri(p, md){
 let YH_SENARYO = null, YH_AYAR = null;
 function yhAyar(){
   const T = DATA.roadmap;
-  /* Faz 146 — senaryo, kaydedilen boş dönemlerle başlıyor; "fark" o tabana göre. */
-  if(!YH_AYAR) YH_AYAR = {maxLoad: T.maxLoad, bos: new Set(yhKayitliBos(T)), zor: 0};
+  /* Faz 146 / 161 — senaryo, kaydedilen boş dönemlerle başlıyor; planlı yaz okulları isteğe bağlı. */
+  if(!YH_AYAR) YH_AYAR = {maxLoad: T.maxLoad, bos: new Set(yhKayitliBos(T)), zor: 0, yaz: new Set()};
   return YH_AYAR;
 }
 async function yhSenaryoKur(){
   const T = DATA.roadmap, A = yhAyar();
   const kutu = $("#yhSenaryoDurum");
-  if(A.maxLoad === T.maxLoad && ayniKume(A.bos, yhKayitliBos(T)) && !A.zor){
+  if(A.maxLoad === T.maxLoad && ayniKume(A.bos, yhKayitliBos(T)) && !A.zor && !A.yaz.size){
     YH_SENARYO = null; renderRoadmap(); return; }
   if(kutu) kutu.textContent = "hesaplanıyor…";
   try{
-    const r = await api("/api/yolharitasi", {bu: capBitisGirdi().bu, maxLoad: A.maxLoad,
-                                             bos: [...A.bos], zor: A.zor || null});
+    const r = await api("/api/yolharitasi", {
+      bu: capBitisGirdi().bu, maxLoad: A.maxLoad, yazDonemleri: [...A.yaz],
+      bos: [...A.bos], zor: A.zor || null});
     YH_SENARYO = r.senaryo;
   }catch(err){
     YH_SENARYO = null;
@@ -13573,6 +13771,14 @@ function yhSenaryoPaneli(T){
   const oneriler = [T.maxLoad, sinir, 25, 22, 21, 18, 15, 12].filter((v, i, a) =>
     v && a.indexOf(v) === i);
   const donemler = (T.terms || []).filter(t => !t.current && !t.summer && t.index <= 8);
+  const yazSecenek = (T.terms || [])
+    .filter(t => !t.summer && t.code && String(t.code).endsWith("20") && t.index <= 6)
+    .map(t => {
+      const y = +String(t.code).slice(0, 4);
+      return {code: `${y}30`, label: `${y - 1}-${y} Yaz`};
+    })
+    .filter((x, i, a) => a.findIndex(z => z.code === x.code) === i)
+    .slice(0, 3);
   return `<div class="yhsenaryo" role="group" aria-label="Senaryo">
     <span class="eyebrow">Senaryo</span>
     <label>Dönem başına en çok <input id="yhYuk" type="number" inputmode="decimal"
@@ -13590,6 +13796,9 @@ function yhSenaryoPaneli(T){
       aria-pressed="${A.bos.has(t.index)}">${A.bos.has(t.index) ? "✓ " : ""}${
         esc(t.label)}</button>`).join("")}
     ${yhBosKaydi(T, A, donemler)}
+    ${yazSecenek.length ? `<span class="yhbosetiket" title="Seçilen yaz okullarına en çok 9 kredi yerleştirilir; geçmişte yazın açıldığı bilinen dersler önceliklidir">Planlı yaz okulu (≤9 kr):</span>
+      ${yazSecenek.map(y => `<button type="button" class="ghost mini" data-yaz="${esc(y.code)}"
+        aria-pressed="${A.yaz.has(y.code)}">${A.yaz.has(y.code) ? "✓ " : ""}${esc(y.label)}</button>`).join("")}` : ""}
     <span class="meta" id="yhSenaryoDurum" aria-live="polite"></span>
   </div>`;
 }
@@ -13975,7 +14184,7 @@ function renderRoadmap(){
       t.items.length ? "" : " bos"}${t.skipped ? " atlandi" : ""}">
       <h3><span>${esc(t.label)}</span>${t.current
         ? '<span class="chip credit">bu dönem</span>'
-        : t.summer ? '<span class="chip">yaz okulu</span>' : ""}</h3>
+        : t.summer ? `<span class="chip">${t.plannedSummer ? "planlı yaz okulu" : "yaz okulu"}</span>` : ""}</h3>
       <div class="yhkredi"><span class="mono">${t.credits}</span> kredi${yhAkts(t)}${
         t.current ? ` · ${esc(R.source || "")}` : ""}</div>
       ${!t.current && t.timeCheck ? `<div class="yhsaat">≈ <span class="mono">${
@@ -14014,6 +14223,9 @@ function renderRoadmap(){
           ${i.difficulty ? zorlukRozet(i.difficulty) : ""}
           ${i.course && i.name ? `<span class="yhad">${esc(i.name)}</span>` : ""}
           ${i.pool ? `<span class="yhad">seçmeli havuz — ders seçimi öğrenciye aittir</span>` : ""}
+          ${t.plannedSummer && i.summerVerified === false ? `<span class="yhad uyari"
+            title="Geçmiş OBS not dağılımında bu dersin yaz okulu kaydı bulunmamaktadır; açılacağı kesin değildir"
+            >yaz okulu kaydı yok</span>` : ""}
           ${!t.current && i.course && !i.season && !i.seasonSource ? `<span class="yhad uyari"
             title="Hiçbir planda ve geçmiş dağılımda bulunamadı; her dönem açıldığı varsayıldı"
             >mevsimi bilinmiyor</span>` : ""}
@@ -14059,7 +14271,9 @@ function renderRoadmap(){
         R.scenario.empty.length ? `boş: ${(R.terms || []).filter(t => t.skipped)
           .map(t => esc(t.label)).join(", ")}` : "",
         R.scenario.hardMax ? `dönem başına en çok <b class="mono">${
-          R.scenario.hardMax}</b> zor ders` : ""].filter(Boolean).join(" · ")}
+          R.scenario.hardMax}</b> zor ders` : "",
+        (R.scenario.plannedSummers || []).length ? `planlı yaz: ${(R.terms || []).filter(t => t.plannedSummer)
+          .map(t => esc(t.label)).join(", ") || R.scenario.plannedSummers.map(esc).join(", ")}` : ""].filter(Boolean).join(" · ")}
       <button class="ghost mini" id="yhSenaryoKapat">Mevcut plana dön</button></div>`;
   /* ★ Faz 137 — PLAN ÖNE. Eskiden dönem kartları yaz okulu, kalma riski ve
      varsayım kutularının altındaydı: masaüstünde ~1500px, telefonda ~3400px
@@ -14122,6 +14336,11 @@ function renderRoadmap(){
   body.querySelectorAll("[data-bos]").forEach(b => b.addEventListener("click", () => {
     const A = yhAyar(), i = +b.dataset.bos;
     if(A.bos.has(i)) A.bos.delete(i); else A.bos.add(i);
+    yhSenaryoKur();
+  }));
+  body.querySelectorAll("[data-yaz]").forEach(b => b.addEventListener("click", () => {
+    const A = yhAyar(), kod = b.dataset.yaz;
+    if(A.yaz.has(kod)) A.yaz.delete(kod); else A.yaz.add(kod);
     yhSenaryoKur();
   }));
   const kapat = $("#yhSenaryoKapat");
@@ -14515,6 +14734,56 @@ function tierChain(tiers, code){
   return out;
 }
 
+/* ★ FAZ 161 — Önşart kaşifi: seçilen dersin yönlü atalarını (önce gerekenler),
+   torunlarını (bu dersin açtıkları) ve en uzun sonraki zincir derinliğini çıkarır. */
+function tierYonluZincir(tiers, code){
+  const g = tierGraph(tiers), bilgi = {};
+  (tiers || []).forEach(t => (t.courses || []).forEach(c => {
+    bilgi[c.course] = Object.assign({tier: t.tier}, c);
+  }));
+  const topla = (map) => {
+    const goruldu = new Set(), sirali = [];
+    const q = [...(map[code] || [])];
+    while (q.length){
+      const n = q.shift();
+      if (n === code || goruldu.has(n)) continue;
+      goruldu.add(n); sirali.push(n);
+      (map[n] || []).forEach(m => { if (!goruldu.has(m)) q.push(m); });
+    }
+    return sirali;
+  };
+  const derinlikHesap = (n, gezilen = new Set()) => {
+    const alt = (g.opens[n] || []).filter(x => !gezilen.has(x));
+    if (!alt.length) return 0;
+    const yeni = new Set(gezilen); yeni.add(n);
+    return 1 + Math.max(...alt.map(x => derinlikHesap(x, yeni)));
+  };
+  const once = topla(g.needs), sonra = topla(g.opens);
+  return {
+    ders: bilgi[code] || null,
+    bilgi,
+    once,
+    sonra,
+    dogrudanOnce: new Set(g.needs[code] || []),
+    dogrudanSonra: new Set(g.opens[code] || []),
+    derinlik: derinlikHesap(code),
+  };
+}
+
+function tierFocusSec(code, kaydir = false){
+  tierFocus = code || null;
+  tierHover = null;
+  paintTierFocus();
+  if (kaydir && code){
+    const hedef = document.querySelector(`#tierGroups .tier li[data-c="${CSS.escape(code)}"]`);
+    const kap = hedef && hedef.closest(".tiers");
+    if (hedef && kap){
+      const kr = kap.getBoundingClientRect(), hr = hedef.getBoundingClientRect();
+      kap.scrollTo({left: Math.max(0, kap.scrollLeft + hr.left - kr.left - 32), behavior: "smooth"});
+    }
+  }
+}
+
 function renderTiers(){
   const wrap = $("#tierGroups");
   if (!wrap) return;
@@ -14526,9 +14795,28 @@ function renderTiers(){
   const sec = $("#tierSection");
   if (sec) sec.hidden = !gruplar.length;
   if (!gruplar.length){ wrap.innerHTML = ""; return; }
+  /* ★ Faz 161 — Tüm kademe derslerini arama kutusu için tek listede topla. */
+  const tumDersler = [];
+  const gorulduKod = new Set();
+  gruplar.forEach(g => (g.tiers || []).forEach(t => (t.courses || []).forEach(c => {
+    if (gorulduKod.has(c.course)) return;
+    gorulduKod.add(c.course);
+    tumDersler.push({course: c.course, name: c.name || ""});
+  })));
+  tumDersler.sort((a, b) => a.course.localeCompare(b.course, "tr"));
+  const araBar = `
+    <div class="tierara">
+      <input type="search" id="tierAra" list="tierListe" autocomplete="off"
+        placeholder="Ders kodu veya adı ile zincir bul (örn. MAT 103E)…"
+        aria-label="Önşart grafında ders ara">
+      <datalist id="tierListe">${tumDersler.map(d =>
+        `<option value="${esc(d.course)}">${esc(d.name)}</option>`).join("")}</datalist>
+      <button type="button" class="ghost mini" id="tierTemizle" hidden>Seçimi temizle</button>
+    </div>
+    <div id="tierDetay" class="tierdetay" hidden aria-live="polite"></div>`;
   /* ★ Her programın KENDİ sahnesi. Tek sahnede birleştirseydik iki ayrı
      programın zincirleri birbirine bağlıymış gibi görünürdü. */
-  wrap.innerHTML = gruplar.map((g, i) => `
+  wrap.innerHTML = araBar + gruplar.map((g, i) => `
     <section class="tiergroup" data-g="${i}">
       ${gruplar.length > 1 ? `<h3><span class="tag ${g.role === "ANADAL" ? "ANADAL" : "CAP"}"
         >${esc(g.label || g.role)}</span> ${esc(g.program || "")}</h3>` : ""}
@@ -14537,6 +14825,33 @@ function renderTiers(){
       </div></div>
       <div class="tierfoot" id="tierFoot${i}"></div>
     </section>`).join("");
+  const araInp = $("#tierAra"), temBtn = $("#tierTemizle");
+  const araUygula = (kaydir) => {
+    const q = (araInp.value || "").trim().toLocaleLowerCase("tr");
+    if (!q){ tierFocusSec(null); return; }
+    const tam = tumDersler.find(d => d.course.toLocaleLowerCase("tr") === q);
+    const eslesen = tam || tumDersler.find(d =>
+      d.course.toLocaleLowerCase("tr").startsWith(q)
+      || d.name.toLocaleLowerCase("tr").includes(q));
+    if (eslesen) tierFocusSec(eslesen.course, kaydir);
+  };
+  if (araInp){
+    araInp.addEventListener("change", () => araUygula(true));
+    araInp.addEventListener("input", () => {
+      const q = (araInp.value || "").trim().toLocaleLowerCase("tr");
+      if (!q) { tierFocusSec(null); return; }
+      const tam = tumDersler.find(d => d.course.toLocaleLowerCase("tr") === q);
+      if (tam) tierFocusSec(tam.course, false);
+    });
+    araInp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); araUygula(true); }
+      if (e.key === "Escape") { araInp.value = ""; tierFocusSec(null); }
+    });
+  }
+  if (temBtn) temBtn.addEventListener("click", () => {
+    if (araInp) araInp.value = "";
+    tierFocusSec(null);
+  });
   gruplar.forEach((g, i) => renderTierGroup(g, i));
   requestAnimationFrame(drawTierLinks);
 }
@@ -14607,6 +14922,8 @@ function renderTierGroup(grup, i){
       const code = li.dataset.c;
       tierFocus = (tierFocus === code) ? null : code;
       tierHover = null;
+      const araInp = $("#tierAra");
+      if (araInp) araInp.value = tierFocus || "";
       paintTierFocus();
     });
     /* Üstüne gelince önizleme; tıklayınca kilit. Kilit varken hover karışmaz
@@ -14701,6 +15018,80 @@ function drawTierGroupLinks(grup, i){
   svg.innerHTML = kilif.join("") + cizgi.join("");
 }
 
+function renderTierDetay(code){
+  const kutu = $("#tierDetay"), temBtn = $("#tierTemizle");
+  if (temBtn) temBtn.hidden = !code;
+  if (!kutu) return;
+  if (!code){ kutu.hidden = true; kutu.innerHTML = ""; return; }
+  const gruplar = (DATA.tierGroups || []).filter(g => (g.tiers || []).length);
+  const g = gruplar.find(x => (x.tiers || []).some(t => (t.courses || []).some(c => c.course === code)));
+  if (!g){ kutu.hidden = true; kutu.innerHTML = ""; return; }
+  const z = tierYonluZincir(g.tiers, code), d = z.ders;
+  if (!d){ kutu.hidden = true; kutu.innerHTML = ""; return; }
+  const kd = kademeDurumu(d);
+  const durumAd = kd.s === "DONE" ? "Tamamlandı"
+    : kd.s === "READY" ? "Alınabilir"
+    : kd.s === "READY_KAPALI" ? `Önşartı tamam · ${kd.not}`
+    : "Önşart bekliyor";
+  const programda = sel.some(x => x.course === code);
+  const aday = candOf(code);
+  const chipCiz = (liste, dogrudan) => liste.length
+    ? `<div class="tierchipler">${liste.map(k => {
+        const b = z.bilgi[k] || {};
+        const st = b.status === "DONE" ? "DONE" : b.status === "READY" ? "READY" : "BLOCKED";
+        const rol = dogrudan.has(k) ? "doğrudan" : "dolaylı";
+        return `<button type="button" class="tierchip" data-st="${st}" data-tc="${esc(k)}"
+          title="${esc(b.name || k)} (${rol})">${esc(k)}${dogrudan.has(k) ? "" : " ·"}</button>`;
+      }).join("")}</div>`
+    : `<div class="meta">Yok</div>`;
+  const disOn = (d.outside || []).length
+    ? `<div class="meta" style="margin-top:var(--sp-2)">Plan dışı önşart: <span class="mono">${
+        d.outside.map(esc).join(" · ")}</span></div>` : "";
+  kutu.innerHTML = `
+    <div class="tierdetaybas">
+      <div>
+        <b class="mono">${esc(d.course)}</b>
+        ${d.name ? ` · ${esc(d.name)}` : ""}
+        <span class="chip">${esc(durumAd)}</span>
+        <span class="meta"> · Kademe ${d.tier} · ${d.credits} kredi${
+          z.derinlik ? ` · en fazla ${z.derinlik} kademe zincir açar` : ""}</span>
+      </div>
+      <div class="tierchipler">
+        ${aday ? `<button type="button" class="ghost mini" id="tierDersAc">${
+          programda ? "Programda aç" : "Şubeleri gör"}</button>` : ""}
+        <button type="button" class="ghost mini" id="tierKapat">Kapat</button>
+      </div>
+    </div>
+    <div class="tierzincir">
+      <div>
+        <h4>Önce gerekenler (${z.once.length})</h4>
+        ${chipCiz(z.once, z.dogrudanOnce)}
+        ${disOn}
+      </div>
+      <div>
+        <h4>Bu dersin açtıkları (${z.sonra.length})</h4>
+        ${chipCiz(z.sonra, z.dogrudanSonra)}
+      </div>
+    </div>`;
+  kutu.hidden = false;
+  kutu.querySelectorAll("[data-tc]").forEach(btn => btn.addEventListener("click", () => {
+    const araInp = $("#tierAra");
+    if (araInp) araInp.value = btn.dataset.tc;
+    tierFocusSec(btn.dataset.tc, true);
+  }));
+  const kapat = $("#tierKapat");
+  if (kapat) kapat.addEventListener("click", () => {
+    const araInp = $("#tierAra");
+    if (araInp) araInp.value = "";
+    tierFocusSec(null);
+  });
+  const acBtn = $("#tierDersAc");
+  if (acBtn) acBtn.addEventListener("click", () => {
+    if (sel.some(x => x.course === code)) courseDialog(code);
+    else if (candOf(code)) addDialog(code);
+  });
+}
+
 function paintTierFocus(){
   const secili = tierHover || tierFocus;   /* hover kilidi geçici olarak eziyor */
   (DATA.tierGroups || []).forEach((g, i) => {
@@ -14720,6 +15111,7 @@ function paintTierFocus(){
     stage.querySelectorAll(".tierlinks path.line").forEach(p => p.classList.toggle(
       "on", !!chain && chain.has(p.dataset.a) && chain.has(p.dataset.b)));
   });
+  renderTierDetay(tierFocus);
 }
 
 addEventListener("resize", () => requestAnimationFrame(drawTierLinks));

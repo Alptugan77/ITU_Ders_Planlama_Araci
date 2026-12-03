@@ -83,8 +83,8 @@ def can_refresh() -> bool:
 # Yazan bir ucu buraya koymak, kullanıcının değişikliği yaptığını ama
 # ekranda göremediği bir hata üretir — sessiz ve bulması zor.
 READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
-                             "/api/transcript/preview", "/api/capbitis",
-                             "/api/tercih/onizle", "/api/yolharitasi",
+                             "/api/transcript/preview", "/api/transcript/pdf",
+                             "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/kalmariski", "/api/olasiprogram"})
 
 
@@ -235,6 +235,10 @@ class State:
             return {"crn": self.resolve_crns(b.get("crns") or [])}
         if path == "/api/transcript/preview":
             return {"preview": self.preview_text(b.get("text") or "")}
+        if path == "/api/transcript/pdf":
+            from . import pdf_transkript as PDF
+            metin = PDF.extract_text_base64(str(b.get("pdfBase64") or ""))
+            return {"text": metin, "preview": self.preview_text(metin)}
         if path == "/api/tercih":
             self.save_prefs(b)
             return {}
@@ -262,11 +266,12 @@ class State:
             return {"olasi": UI.olasi_program(self.con, self.settings(),
                                               b.get("term"), b.get("courses"))}
         if path == "/api/yolharitasi":
-            # Faz 61 — yol haritası senaryosu (daha hafif yük, boş dönemler).
+            # Faz 61 / 161 — yol haritası senaryosu (yük, boş dönemler, zor sınır, planlı yaz okulu).
             return {"senaryo": UI.yol_senaryosu(
                 self.con, self.ucon, self.student_id, self.settings(),
                 b.get("bu") or [], b.get("maxLoad") or 0, b.get("bos") or [],
-                b.get("zor"))}
+                b.get("zor"), yaz_donemleri=b.get("yazDonemleri") or [],
+                yaz_yuk=b.get("yazYuk") or 9.0)}
         if path == "/api/kalmariski":
             # Faz 75 — "bu dersten kalırsam mezuniyetim ne kadar gecikir".
             return {"kalmaRiski": UI.kalma_riski(
@@ -1481,7 +1486,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    def _body(self) -> dict:
+    def _body(self, max_bytes: int = MAX_BODY) -> dict:
         """İstek gövdesi.
 
         ⚠️ Çok büyük gövdeyi OKUMADAN reddedersek istemci yazmayı bitiremiyor
@@ -1493,8 +1498,8 @@ class Handler(BaseHTTPRequestHandler):
         if length > HARD_BODY:
             raise ConnectionError("gövde okunamayacak kadar büyük")
         raw = self.rfile.read(length)
-        if length > MAX_BODY:
-            raise ValueError(f"gövde çok büyük ({length} bayt, sınır {MAX_BODY})")
+        if length > max_bytes:
+            raise ValueError(f"gövde çok büyük ({length} bayt, sınır {max_bytes})")
         return json.loads(raw.decode("utf-8"))
 
     # ----------------------------------------------------------------- GET
@@ -1536,7 +1541,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(403, "oturum anahtarı geçersiz; lütfen sayfayı yenileyiniz")
         url = urlparse(self.path)
         try:
-            body = self._body()
+            sinir = (12 << 20) if url.path == "/api/transcript/pdf" else MAX_BODY
+            body = self._body(sinir)
             with self.state.lock:
                 # Yönlendirme State.dispatch'te — aynı sözleşmeyi tarayıcıdaki
                 # Pyodide sürümü de kullanıyor (bkz. State._route).
