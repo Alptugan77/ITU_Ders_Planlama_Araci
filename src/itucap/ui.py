@@ -4272,6 +4272,15 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .note.yenidonem{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
   padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;display:grid;gap:var(--sp-4)}
 .yenidonem .ydbaslik{font-size:var(--fs-lg);margin:0}
+/* ★ Faz 164 — notlar gelince: ne değişti. Başarı tonunda; bilgi, karar değil. */
+.note.notsonrasi{border-left:var(--line-accent) solid var(--ok);background:var(--ok-soft);
+  padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;display:grid;gap:var(--sp-3)}
+.notsonrasi .nsbaslik{font-size:var(--fs-lg);margin:0}
+.notsonrasi .nsliste{margin:0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}
+.notsonrasi .nsliste li{font-size:var(--fs-sm);color:var(--ink-2)}
+.notsonrasi .nsetiket{font-weight:600;color:var(--ink);margin-right:var(--sp-2)}
+.notsonrasi .nsders{white-space:nowrap}
+.notsonrasi .nseylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 /* ★ Faz 163 — kaydedilen program denetimi */
 .note.kayitdenetim{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
   padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;
@@ -5028,6 +5037,7 @@ h1 .kurum{color:var(--seal)}
 <!-- Faz 26: kurulum bitince "şimdi ne yapabilirsin". Bir kerelik. -->
 <div class="note sonraki" id="sonraki" hidden></div>
 <!-- ★ Faz 140 — yeni dönem: geçen dönemin notları ve bulunulan dönem. -->
+<section class="note notsonrasi" id="notSonrasi" aria-labelledby="nsBaslik" hidden></section>
 <section class="note yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
 <!-- ★ Faz 163 — kaydedilen programda veri tazelenince değişen dersler. -->
 <section class="note kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
@@ -6162,6 +6172,14 @@ function applyState(next, secenek){
   const onceki = {kip: (MODES[mode] || {}).key, active, sel: sel.slice(),
                   koru: !!(secenek && secenek.koru),
                   varsayilan: !!(secenek && secenek.varsayilanKip)};
+  /* ★ Faz 164 — transkript yazan uç `notFarki` döndürüyor. Mezuniyet
+     tahmininin değişimi için ESKİ yol haritası şimdi okunmalı: birazdan
+     yenisiyle değişiyor. `notFarki` DATA'da kalmıyor; sonraki durumlar onu
+     taşımadığı için eski fark sonsuza kadar görünürdü. */
+  if(next && "notFarki" in next){
+    NOT_FARKI = next.notFarki ? {...next.notFarki, eskiBitis: bitisOzeti(DATA.roadmap)} : null;
+    next = {...next}; delete next.notFarki;
+  }
   Object.assign(DATA, next);
   LIVE = !!DATA.live;
   SETUP = DATA.setup || null;
@@ -13417,6 +13435,82 @@ function renderHero(){
    ilerlemiyor). Kart ikisini de TEK yerde soruyor; hiçbir şeyi kendiliğinden
    değiştirmiyor. Kaynak, kullanıcının geçen dönem KAYDETTİĞİ program ve
    dönem beyanının yapıldığı dönem — sunucu `yeni_donem_ozeti`. */
+/* ---------- ★ Faz 164 — notlar gelince ----------
+   Dönem sonunda notlar girilince sayfa sessizce yeniden kuruluyordu: hangi
+   ders geçildi, hangisinde kalındı, GNO ve kredi sınırı nasıl değişti,
+   mezuniyet kaydı mı — öğrenci bunları ayrı panellerde kendisi arıyordu.
+   Fark sunucudan (`not_sonrasi.fark`), mezuniyet değişimi eski ve yeni yol
+   haritasından. Kapatılınca bir sonraki not girişine kadar görünmez. */
+let NOT_FARKI = null;
+
+function bitisOzeti(r){
+  if(!r || r.error || r.noTranscript) return null;
+  const out = {};
+  (r.programs || []).forEach(p => { out[p.role] = {label: p.label,
+    finish: p.finish ? p.finish.label : null, index: p.finish ? p.finish.index : null}; });
+  return out;
+}
+
+function renderNotSonrasi(){
+  const el = $("#notSonrasi");
+  if(!el) return;
+  const f = NOT_FARKI;
+  if(!f || !LIVE){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const ders = x => `<span class="nsders"><b class="mono">${esc(x.course)}</b>${x.grade
+    ? ` <span class="mono">${esc(x.grade)}</span>` : ""}</span>`;
+  const oklu = x => `<span class="nsders"><b class="mono">${esc(x.course)}</b>
+    <span class="mono">${esc(x.old || "—")}</span> → <span class="mono">${esc(x.grade || "—")}</span></span>`;
+  const sayi = (v, b) => v === null || v === undefined ? "—" : Number(v).toFixed(b);
+  const satirlar = [];
+  if(f.passed.length) satirlar.push(`<li><span class="nsetiket">Yeni geçilen (${f.passed.length})</span>
+    ${f.passed.map(ders).join(" · ")}</li>`);
+  if(f.failed.length) satirlar.push(`<li><span class="nsetiket">Kalınan (${f.failed.length})</span>
+    ${f.failed.map(ders).join(" · ")}<br><span>Kalınan dersler önerilere yeniden eklendi.</span></li>`);
+  if(f.changed.length) satirlar.push(`<li><span class="nsetiket">Notu değişen</span>
+    ${f.changed.map(oklu).join(" · ")}</li>`);
+  if(f.removed.length) satirlar.push(`<li><span class="nsetiket">Transkriptten çıkan</span>
+    ${f.removed.map(x => `<b class="mono">${esc(x.course)}</b>`).join(" · ")}</li>`);
+  if(f.gpa) satirlar.push(`<li><span class="nsetiket">GNO (tahmini)</span>
+    <span class="mono">${sayi(f.gpa.old, 2)}</span> → <b class="mono">${sayi(f.gpa.new, 2)}</b></li>`);
+  if(f.credits) satirlar.push(`<li><span class="nsetiket">Tamamlanan kredi</span>
+    <span class="mono">${sayi(f.credits.old, 1)}</span> → <b class="mono">${sayi(f.credits.new, 1)}</b></li>`);
+  if(f.maxLoad) satirlar.push(`<li><span class="nsetiket">Dönem kredi sınırı</span>
+    <span class="mono">${sayi(f.maxLoad.old, 0)}</span> → <b class="mono">${sayi(f.maxLoad.new, 0)}</b></li>`);
+  const yeni = bitisOzeti(DATA.roadmap), eski = f.eskiBitis;
+  if(yeni && eski) Object.keys(yeni).forEach(rol => {
+    const a = eski[rol], b = yeni[rol];
+    if(!a || !b || !b.finish) return;
+    satirlar.push(`<li><span class="nsetiket">Tahmini bitiş (${esc(b.label)})</span> ${a.finish && a.index !== b.index
+      ? `<span>${esc(a.finish)}</span> → <b>${esc(b.finish)}</b>`
+      : `<span>${esc(b.finish)}</span> <span class="meta">değişmedi</span>`}</li>`);
+  });
+  if(f.stillTaking.length) satirlar.push(`<li><span class="nsetiket">Sonucu girilmeyen (${f.stillTaking.length})</span>
+    ${f.stillTaking.map(k => `<b class="mono">${esc(k)}</b>`).join(" · ")}</li>`);
+  const d = DATA.yeniDonem && DATA.yeniDonem.donem;
+  el.innerHTML = `<h2 class="nsbaslik" id="nsBaslik">Notlar işlendi</h2>
+    <ul class="nsliste">${satirlar.join("")}</ul>
+    <div class="nseylem">
+      ${d ? `<button class="ghost primary" id="nsDonem">${d.oneri}. döneme geç</button>` : ""}
+      ${acikGorunumler().some(([x]) => x === "roadmapSection") ? `<button class="ghost" id="nsHarita">Yol haritasını aç</button>` : ""}
+      <button class="ghost" id="nsKapat">Kapat</button>
+    </div>`;
+  const db = el.querySelector("#nsDonem");
+  if(db) db.addEventListener("click", async () => {
+    const geri = dugmeMesgul(db, "Kaydediliyor…");
+    await bekleBoyansin();
+    try{
+      applyState(await api("/api/donem", {donem: d.oneri}), {varsayilanKip: true});
+      say2(`bulunulan dönem ${d.oneri} olarak kaydedildi`);
+    }catch(err){ geri(); hataBildir(db, err); }
+  });
+  const hb = el.querySelector("#nsHarita");
+  if(hb) hb.addEventListener("click", () => gorunumAc("roadmapSection", true));
+  el.querySelector("#nsKapat").addEventListener("click", () => {
+    NOT_FARKI = null; renderNotSonrasi();
+  });
+}
+
 function renderYeniDonem(){
   const el = $("#yeniDonem");
   if(!el) return;
@@ -15263,6 +15357,7 @@ function boot(onceki){
   renderBlockers();
   renderHero();
   renderSonraki();
+  renderNotSonrasi();       // Faz 164
   renderYeniDonem();        // Faz 140
   renderBasvuru();
   renderTiers();

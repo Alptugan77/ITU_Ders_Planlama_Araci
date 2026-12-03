@@ -180,6 +180,11 @@ that take you to the relevant view.
   full sections, new clashes and CRNs that now belong to another course are
   listed at the top, with sections of the same course that still fit your
   timetable. One tap swaps the CRN.
+* **After grades come in.** Entering grades (by hand, pasted or from the
+  PDF transcript) shows what changed in one note: newly passed and failed
+  courses, changed grades, estimated GPA, completed credits, the term credit
+  limit and the estimated finish term for each programme. Failed courses go
+  back into the suggestions and the roadmap is rebuilt.
 * **English interface.** An EN / TR button in the header switches the whole
   interface to English: every view (timetable, courses, roadmap, progress,
   credits, tiers, applications, guide), the dialogs, the advisor summary, and
