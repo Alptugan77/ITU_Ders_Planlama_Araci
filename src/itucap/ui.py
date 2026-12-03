@@ -4793,7 +4793,7 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
   color:var(--ink-3)}
 .devamesik select{font:inherit;color:var(--ink);background:var(--surface);
   border:var(--line-hair) solid var(--border-control);border-radius:var(--r-sm);
-  padding:var(--sp-1) var(--sp-3)}
+  padding:var(--sp-1) var(--sp-3);min-height:calc(var(--sp-11) + var(--sp-2))}
 .devamorta{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6)}
 .devamoran{font-size:var(--fs-3xl);font-weight:700;letter-spacing:var(--ls-tight);
   line-height:var(--lh-none)}
