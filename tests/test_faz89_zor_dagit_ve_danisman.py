@@ -104,7 +104,7 @@ def test_UFUK_asilirsa_gerekce(tmp_path):
 
 def test_ARAYUZ_statik():
     assert 'bos: [...A.bos], zor: A.zor || null});' in KAYNAK
-    assert "if(A.maxLoad === T.maxLoad && !A.bos.size && !A.zor)" in KAYNAK
+    assert "if(A.maxLoad === T.maxLoad && ayniKume(A.bos, yhKayitliBos(T)) && !A.zor)"  # Faz 146 in KAYNAK
     assert "Dönem başına zor ders\n        sınırı nedeniyle sonraki döneme bırakıldı" in KAYNAK
 
 

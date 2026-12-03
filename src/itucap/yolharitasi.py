@@ -91,6 +91,20 @@ def sonraki_donem(kod: str) -> str:
     return f"{yil}20" if ek == "10" else f"{yil + 1}10"
 
 
+def bos_siralari(term: str, kodlar, ufuk: int = 0) -> list[int]:
+    """Faz 146 — kaydedilen boş dönem KODLARI → haritanın sıraları (1 = gelecek
+    dönem). Geçmişte kalan, yaz ya da ufkun dışındaki kodlar düşer."""
+    if not (term and len(str(term)) == 6 and str(term)[4:] in ("10", "20")):
+        return []
+    istenen = {str(k) for k in (kodlar or [])}
+    out, kod = [], str(term)
+    for t in range(1, (ufuk or UFUK) + 1):
+        kod = sonraki_donem(kod)
+        if kod in istenen:
+            out.append(t)
+    return out
+
+
 def _mevsim(donem_no: int | None) -> str | None:
     if not donem_no:
         return None

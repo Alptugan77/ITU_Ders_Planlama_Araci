@@ -1753,9 +1753,12 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
     yuk_notu = ("kaydedilen planlama yükü" if settings.yol_yuk and planlama < float(sinir)
                 else "mevcut sınır")
 
+    # ★★ Faz 146 — kaydedilen boş dönemler (Erasmus/staj) haritaya giriyor.
+    bos_kayitli = YH.bos_siralari(term, settings.bos_donemler)
+
     def kur(bu_donem, yaz=None):
         return YH.kur(con, grades, planlar, term=term, donem=donem or 0,
-                      max_load=planlama, yuk_notu=yuk_notu,
+                      max_load=planlama, yuk_notu=yuk_notu, bos=bos_kayitli,
                       bu_donem=bu_donem, bu_donem_kaynagi=kaynak,
                       equivalences=equivalences, taban=taban, yaz=yaz,
                       mesgul=REC.busy_sections(settings.mesgul),          # Faz 82
@@ -1898,6 +1901,8 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
                                  "source": az.source, "note": az.note} if az else None)
         # Faz 121 — arayüz planlama yükünü yönetmelik sınırından ayırıyor.
         sonuc["loadLimit"] = float(sinir)
+        sonuc["emptyTerms"] = {"saved": list(settings.bos_donemler or []),     # Faz 146
+                               "applied": bos_kayitli}
         sonuc["planLoad"] = {"saved": float(settings.yol_yuk or 0), "applied": planlama,
                              "clamped": bool(settings.yol_yuk
                                              and settings.yol_yuk > float(sinir) + 1e-9)}
@@ -1994,6 +1999,7 @@ def kalma_riski(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: i
         return YH.kur(con, g["grades"], planlar, term=g["term"], donem=g["donem"],
                       max_load=g["max_load"], bu_donem=bu, bu_donem_kaynagi="senaryo",
                       equivalences=g["equivalences"], taban=taban,
+                      bos=YH.bos_siralari(g["term"], settings.bos_donemler),   # Faz 146
                       mesgul=REC.busy_sections(settings.mesgul),
                       oncelik=settings.yol_onceligi)                      # Faz 118
 
@@ -2107,6 +2113,7 @@ def cap_bitisleri(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id:
     def kur(planlar):
         return YH.kur(con, grades, planlar, term=term, donem=donem, max_load=max_load,
                       bu_donem=bu, equivalences=equivalences, taban=taban,
+                      bos=YH.bos_siralari(term, settings.bos_donemler),        # Faz 146
                       mesgul=REC.busy_sections(settings.mesgul),
                       oncelik=settings.yol_onceligi)                      # Faz 118
 
@@ -12964,13 +12971,15 @@ function yariyilSatiri(p, md){
 let YH_SENARYO = null, YH_AYAR = null;
 function yhAyar(){
   const T = DATA.roadmap;
-  if(!YH_AYAR) YH_AYAR = {maxLoad: T.maxLoad, bos: new Set(), zor: 0};
+  /* Faz 146 — senaryo, kaydedilen boş dönemlerle başlıyor; "fark" o tabana göre. */
+  if(!YH_AYAR) YH_AYAR = {maxLoad: T.maxLoad, bos: new Set(yhKayitliBos(T)), zor: 0};
   return YH_AYAR;
 }
 async function yhSenaryoKur(){
   const T = DATA.roadmap, A = yhAyar();
   const kutu = $("#yhSenaryoDurum");
-  if(A.maxLoad === T.maxLoad && !A.bos.size && !A.zor){ YH_SENARYO = null; renderRoadmap(); return; }
+  if(A.maxLoad === T.maxLoad && ayniKume(A.bos, yhKayitliBos(T)) && !A.zor){
+    YH_SENARYO = null; renderRoadmap(); return; }
   if(kutu) kutu.textContent = "hesaplanıyor…";
   try{
     const r = await api("/api/yolharitasi", {bu: capBitisGirdi().bu, maxLoad: A.maxLoad,
@@ -13011,8 +13020,38 @@ function yhSenaryoPaneli(T){
     ${donemler.map(t => `<button class="ghost mini" data-bos="${t.index}"
       aria-pressed="${A.bos.has(t.index)}">${A.bos.has(t.index) ? "✓ " : ""}${
         esc(t.label)}</button>`).join("")}
+    ${yhBosKaydi(T, A, donemler)}
     <span class="meta" id="yhSenaryoDurum" aria-live="polite"></span>
   </div>`;
+}
+
+/* ★★ FAZ 146 — BOŞ DÖNEMİ KAYDET (denetim I6). Senaryodaki boş dönem
+   yalnız "ya olsaydı"ydı: harita, "bu dönem alırsanız", ÇAP seçenekleri onu
+   bilmiyordu. Kaydedince hepsi o dönemi boş sayıyor. Kod olarak saklanıyor
+   (sıra her dönem kayar). */
+function yhKayitliBos(T){
+  const E = T.emptyTerms;
+  return E ? (E.applied || []) : [];
+}
+const ayniKume = (a, b) => { const B = new Set(b); return a.size === B.size && [...a].every(x => B.has(x)); };
+function yhBosKaydi(T, A, donemler){
+  const E = T.emptyTerms;
+  if(!E) return "";
+  const kayitli = yhKayitliBos(T);
+  const ad = i => { const t = (T.terms || []).find(x => x.index === i); return t ? t.label : `${i}. dönem`; };
+  const parca = [];
+  if(!ayniKume(A.bos, kayitli))
+    parca.push(`<button type="button" class="ghost mini" id="yhBosKaydet">${A.bos.size
+      ? `Boş dönemleri kaydet (${[...A.bos].sort((a, b) => a - b).map(ad).map(esc).join(", ")})`
+      : "Kaydedilen boş dönemleri kaldır"}</button>`);
+  if(kayitli.length)
+    parca.push(`<span class="meta">Kaydedilen boş dönem: <b>${kayitli.map(ad).map(esc).join(", ")}</b>;
+      yol haritası, “bu dönem alırsanız” hesabı ve ÇAP seçenekleri bu dönemlere İTÜ dersi koymaz.</span>`);
+  return parca.join(" ");
+}
+/** Sıra → dönem kodu (haritanın kendi dönem listesinden). */
+function yhBosKodlari(T, siralar){
+  return [...siralar].map(i => ((T.terms || []).find(t => t.index === i) || {}).code).filter(Boolean);
 }
 
 /* ★ Faz 119 — mevcut sınırın üstündeki senaryo yükü: yönetmeliğin istediği
@@ -13339,6 +13378,17 @@ function renderRoadmap(){
   });
   const zorSec = $("#yhZor");
   if(zorSec) zorSec.addEventListener("change", () => { yhAyar().zor = +zorSec.value; yhSenaryoKur(); });
+  const bosKaydet = $("#yhBosKaydet");
+  if(bosKaydet) bosKaydet.addEventListener("click", async () => {
+    const geri = dugmeMesgul(bosKaydet, "kaydediliyor…");
+    try{
+      const kodlar = yhBosKodlari(DATA.roadmap, yhAyar().bos);
+      YH_AYAR = null; YH_SENARYO = null;                 // yeni tabanla yeniden başla
+      applyState(await api("/api/bosdonem", {kodlar}));
+      say2(kodlar.length ? "Boş dönemler kaydedildi; harita yeniden kuruldu"
+                         : "Boş dönemler kaldırıldı");
+    }catch(err){ geri(); hataBildir(bosKaydet, err); }
+  });
   [["#yhYukKaydet", () => yhAyar().maxLoad], ["#yhYukSifirla", () => 0]].forEach(([id, deger]) => {
     const b = $(id);
     if(b) b.addEventListener("click", async () => {

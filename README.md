@@ -170,7 +170,9 @@ that take you to the relevant view.
   A realistic credit value can be saved as the **planning load**; the
   roadmap, the failure risk and double-major options all use the same load.
   For a credit value above the current limit, the GPA the regulation
-  requires is stated.
+  requires is stated. Empty terms can be saved too: the roadmap, the "if
+  taken this term" estimate and double-major options then leave those terms
+  without ITU courses.
 * **Decision support.** "Courses that would bring graduation forward if
   taken this term" (including which course in the timetable they would
   replace), a "taken in summer school" estimate and "how much graduation is
