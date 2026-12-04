@@ -1469,6 +1469,67 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 162 / 171: ek arayüz ve takvim dizgeleri (Playwright İngilizce kapsamı)
+TAM.update({
+    "Geçmişte alınan bir dersi tekrar simülasyonuna ekle":
+        "Add a previously taken course to retake simulation",
+    ". Duvar kâğıdı biçimi (9:19.5) kilit ekranı saati için üstte boşluk bırakır.":
+        ". Wallpaper format (9:19.5) leaves space at the top for the lock-screen clock.",
+    "Bologna 1 AKTS ≈ 25 saat / 14 hafta hesabından tahmindir":
+        "Estimated from Bologna 1 ECTS ≈ 25 hours / 14 weeks",
+    "Haftalık toplam yük 55 saati aşmaktadır; dönem yoğun geçebilir.":
+        "Total weekly load exceeds 55 hours; the semester may be intense.",
+    ": vize, ödev, proje, lab ve quiz tarihlerinizi GG/AA/YYYY biçiminde aylık takvimde takip edin, finaller ve akademik takvimle birlikte":
+        ": track your midterms, homework, projects, labs, and quizzes in DD/MM/YYYY format on a monthly calendar, and export them together with finals and the academic calendar to an",
+    "dosyasına aktarın.": "file.",
+    "Vize, ödev, proje, lab ve quiz tarihlerinizi":
+        "Add your midterm, homework, project, lab, and quiz dates in",
+    "biçiminde ekleyin; OBS final sınavları ve İTÜ akademik takvimi aynı takvimde birleşir. Veriler yalnız bu cihazda saklanır.":
+        "format; OBS final exams and the ITU academic calendar are combined on the same calendar. Data stays on this device only.",
+    "Önceki ay": "Previous month",
+    "Sonraki ay": "Next month",
+    "Aylık vize ve teslim takvimi": "Monthly midterm & deadline calendar",
+    "Tür": "Type",
+    "Başlık": "Title",
+    "Örn. 1. Vize, Ödev 2, Lab Raporu": "e.g. Midterm 1, Homework 2, Lab Report",
+    "Örn. 14:30": "e.g. 14:30",
+    "Örn. MED A11": "e.g. MED A11",
+    "Örn. 20": "e.g. 20",
+    "Konu kapsamı, teslim bağlantısı vb.": "Topics, submission link, etc.",
+    "Derse göre süz": "Filter by course",
+    "Güz: ilk ders": "Fall: first day",
+    "Güz: son ders": "Fall: last day",
+    "Bahar: ilk ders": "Spring: first day",
+    "Bahar: son ders": "Spring: last day",
+    "Yaz: ilk ders": "Summer: first day",
+    "Yaz: son ders": "Summer: last day",
+    "Ara tatil": "Mid-term break",
+    "Bahar tatili": "Spring break",
+    "Cumhuriyet Bayramı": "Republic Day",
+    "Ulusal Egemenlik ve Çocuk Bayramı": "National Sovereignty & Children's Day",
+    "Örn. MAT 103E, 21456, hoca adı, yol haritası, duvar kâğıdı…":
+        "e.g. MAT 103E, 21456, instructor, roadmap, wallpaper…",
+    "Arama sonuçları": "Search results",
+    "Eşleşen ders, CRN, hoca veya bölüm bulunamadı.":
+        "No matching course, CRN, instructor, or section found.",
+})
+KALIPLAR[:0] = [
+    (r"^ders seçiniz \(AA altı (\d+) ders\)$", "select course ($1 courses below AA)"),
+    (r"^≈ (\d+(?:\.\d+)?) sa/hf$", "≈ $1 h/wk"),
+    (r"^≈ (\d+(?:\.\d+)?) sa$", "≈ $1 h"),
+    (r"^(\d+(?:\.\d+)?) sa$", "$1 h"),
+    (r"^Haftalık efor: (\d+(?:\.\d+)?) saat ders, yaklaşık (\d+(?:\.\d+)?) saat bireysel çalışma, (\d+(?:\.\d+)?) saat meşgul$",
+     "Weekly effort: $1 h classes, approx. $2 h self-study, $3 h busy"),
+    (r"^(\d+) yaklaşan$", "$1 upcoming"),
+    (r"^(\d+) tamamlandı$", "$1 completed"),
+    (r"^(\d+) final$", "$1 finals"),
+    (r"^(\d+) kayıt$", "$1 entries"),
+    (r"^(\d\d/\d\d/\d{4}), (\d+) etkinlik$", "$1, $2 events"),
+    (r"^(Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık) (\d{4})$", "$1 $2"),
+    (r"^Ek sınav: (.+)$", "Make-up exam: $1"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 
