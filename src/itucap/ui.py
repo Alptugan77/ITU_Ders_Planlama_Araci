@@ -4542,7 +4542,7 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
     color:var(--kagit-murekkep) !important;box-shadow:none !important;
     print-color-adjust:economy;-webkit-print-color-adjust:economy}
   .blk .mono{color:var(--kagit-murekkep)}
-  .eforbutce,#kisiselTarihlerBar,.ozetlejant button,#hizliAraBtn{display:none !important}
+  .eforbutce,#kisiselTarihlerBar,#takvimSection,#yaklasanTarihler,.ozetlejant button,#hizliAraBtn{display:none !important}
   /* ★ CRN listesi kâğıtta ASIL İŞ — ızgaranın altına basılıyor.
      Ekranda pencerede duruyor; yazdırırken pencere açık olmayabilir. */
   #printCrn{display:block !important}
@@ -5152,6 +5152,73 @@ h1 .kurum{color:var(--seal)}
   font-size:var(--fs-sm);cursor:pointer}
 .paletoge:hover,.paletoge.etkin{border-color:var(--seal);background:var(--seal-soft)}
 .resimonizleme[data-bicim="duvar"] img{max-height:460px;width:auto;margin:0 auto}
+/* ★ FAZ 171 — Vize, ödev, proje, lab ve sınav takvimi (GG/AA/YYYY). */
+.tkust{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
+  gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.tkozet{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.tkduzen{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:var(--sp-6);
+  align-items:start}
+@media (max-width:960px){.tkduzen{grid-template-columns:minmax(0,1fr)}}
+.tkaybas{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);
+  margin-bottom:var(--sp-3)}
+.tkaybas h3{margin:0;font-size:var(--fs-md)}
+.tkaygezin{display:flex;gap:var(--sp-2);align-items:center}
+.tkizgara{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sp-1)}
+.tkhafta{text-align:center;font-size:var(--fs-xs);color:var(--ink-3);font-weight:600;
+  padding:var(--sp-1) 0}
+.tkgun{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-1);
+  min-height:var(--sp-16);padding:var(--sp-2);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--ink);text-align:left;
+  cursor:pointer;font-size:var(--fs-xs);overflow:hidden}
+.tkgun:hover{border-color:var(--seal)}
+.tkgun.dis{background:var(--surface-2);color:var(--ink-3)}
+.tkgun.tatil{background:var(--warn-soft)}
+.tkgun.bugun{border-color:var(--seal);box-shadow:inset 0 0 0 1px var(--seal)}
+.tkgun.sec{border-color:var(--seal);background:var(--seal-soft)}
+.tkgunno{font-family:var(--font-mono);font-weight:600;font-size:var(--fs-xs);
+  display:flex;justify-content:space-between;align-items:center}
+.tkolaylar{display:grid;gap:var(--sp-1)}
+.tkolay{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:0 var(--sp-1);border-radius:var(--r-sm);font-size:var(--fs-xs);
+  background:var(--seal-soft);color:var(--seal)}
+.tkolay[data-tur="vize"],.tkolay[data-tur="final"]{background:var(--danger-soft);color:var(--danger)}
+.tkolay[data-tur="odev"],.tkolay[data-tur="proje"]{background:var(--cap-soft);color:var(--cap-ink)}
+.tkolay[data-tur="lab"],.tkolay[data-tur="quiz"]{background:var(--anadal-soft);color:var(--anadal-ink)}
+.tkolay[data-tur="akademik"]{background:var(--surface-2);color:var(--ink-2)}
+.tkolay.tamam{text-decoration:line-through;opacity:.65}
+.tkgundetay{margin-top:var(--sp-4);padding:var(--sp-4);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r);background:var(--surface-2)}
+.tkgundetay h4{margin:0 0 var(--sp-2);font-size:var(--fs-sm);display:flex;flex-wrap:wrap;
+  justify-content:space-between;align-items:center;gap:var(--sp-2)}
+.tkformkart{padding:var(--sp-5);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r);background:var(--surface-2)}
+.tkformkart h3{margin:0 0 var(--sp-3);font-size:var(--fs-md)}
+.tkformgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.tkformgrid .tam{grid-column:1 / -1}
+.tkformgrid label{display:grid;gap:var(--sp-1);font-size:var(--fs-xs);color:var(--ink-2)}
+.tkhizlitarih{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)}
+.tkhata{color:var(--danger);font-size:var(--fs-xs);margin-top:var(--sp-2)}
+.tksuz{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-5) 0 var(--sp-3)}
+.tksuz button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
+.tkajanda{display:grid;gap:var(--sp-2)}
+.tkkart{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface);font-size:var(--fs-sm)}
+.tkkart.tamam{opacity:.72;background:var(--surface-2)}
+.tkkart.tamam .tkbaslik{text-decoration:line-through}
+.tkkartsol{display:flex;align-items:flex-start;gap:var(--sp-3);min-width:0;flex:1 1 240px}
+.tkkartsag{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.tknot{font-size:var(--fs-xs);color:var(--ink-3);margin-top:var(--sp-1)}
+.yaklasan{margin-top:var(--sp-5);padding:var(--sp-4) var(--sp-5);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r);background:var(--surface-2)}
+.yaklasanbas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.yaklasanbas h3{margin:0;font-size:var(--fs-sm)}
+@media (max-width:700px){
+  .tkgun{min-height:var(--sp-12);padding:var(--sp-1)}
+  .tkolay{font-size:var(--fs-xs)}
+  .tkformgrid{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -5346,9 +5413,13 @@ h1 .kurum{color:var(--seal)}
         <li><b>Devam takibi</b>: dönem boyunca her derse gelip gelmediğinizi
           işaretleyin; devam oranı ve kalan devamsızlık hakkı (%70 teorik, %80
           uygulama) hesaplanır.</li>
+        <li><b>Vize ve teslim takvimi</b>: vize, ödev, proje, lab ve quiz
+          tarihlerinizi GG/AA/YYYY biçiminde aylık takvimde takip edin, finaller ve
+          akademik takvimle birlikte <code>.ics</code> dosyasına aktarın.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="changeSection">Son değişiklikler</button>
       <button type="button" class="ghost mini" data-git="devamSection">Devam takibi</button>
+      <button type="button" class="ghost mini" data-git="takvimSection">Vize ve teslim takvimi</button>
     </div>
   </div>
 
@@ -5421,6 +5492,12 @@ h1 .kurum{color:var(--seal)}
     işaretleyiniz. Kayıtlar yalnızca bu tarayıcıda saklanır.</p>
 </section>
 
+<!-- ★★ FAZ 171 — VİZE, ÖDEV, PROJE VE SINAV TAKVİMİ (GG/AA/YYYY). -->
+<section class="card pad" id="takvimSection">
+  <div class="sechead"><div class="eyebrow">Bu dönem</div><div class="rule"></div></div>
+  <div id="takvimBody"></div>
+</section>
+
 <section class="panels" id="panels"></section>
 
 <section class="card pad" id="schedSection">
@@ -5457,6 +5534,7 @@ h1 .kurum{color:var(--seal)}
        denetimi YOK. İş: programdaki şubelerin sınav günü, saati ve yeri tek
        listede, tarih sırasıyla. Veri yoksa (eski katalog) bölüm hiç görünmez. -->
   <section class="finaller" id="finalBody" aria-labelledby="finalBaslik" hidden></section>
+  <section class="yaklasan" id="yaklasanTarihler" aria-labelledby="yaklasanBaslik" hidden></section>
   <div id="notime" style="margin-top:14px"></div>
   <!-- ★ Yazdırınca ızgaranın altına basılan CRN listesi (Faz 27).
        Ekranda gizli: orada CRN'ler zaten "Kayıt günü" penceresinde. -->
@@ -9588,8 +9666,48 @@ function icsDamga(d, dakika){
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(Math.floor(dakika / 60))}${p(dakika % 60)}00`;
 }
 
-/* ★ FAZ 162 — Kişisel vize, ödev, proje ve lab tarihleri (yalnız bu cihazda saklanır). */
-const KISISEL_TUR = {vize: "Vize", odev: "Ödev", proje: "Proje", lab: "Lab", diger: "Diğer"};
+/* ★ FAZ 162 / 171 — Kişisel vize, ödev, proje, lab, quiz ve sınav takvimi (GG/AA/YYYY). */
+const KISISEL_TUR = {vize: "Vize", odev: "Ödev", proje: "Proje", lab: "Lab", quiz: "Quiz", diger: "Diğer"};
+const TK_AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+                  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const TK_HAFTA = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+
+function isoToDmy(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || "");
+}
+function dmyToIso(metin){
+  const s = String(metin || "").trim();
+  let g, a, y;
+  let m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);
+  if(m){ g = Number(m[1]); a = Number(m[2]); y = Number(m[3]); }
+  else {
+    m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if(!m) return null;
+    y = Number(m[1]); a = Number(m[2]); g = Number(m[3]);
+  }
+  if(y < 2000 || y > 2100 || a < 1 || a > 12 || g < 1 || g > 31) return null;
+  const d = new Date(y, a - 1, g);
+  if(d.getFullYear() !== y || d.getMonth() !== a - 1 || d.getDate() !== g) return null;
+  return `${y}-${String(a).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
+}
+function dmyOtomatikBicim(ham){
+  const r = String(ham || "").replace(/\D/g, "").slice(0, 8);
+  if(r.length <= 2) return r;
+  if(r.length <= 4) return `${r.slice(0, 2)}/${r.slice(2)}`;
+  return `${r.slice(0, 2)}/${r.slice(2, 4)}/${r.slice(4)}`;
+}
+function saatOtomatikBicim(ham){
+  const r = String(ham || "").replace(/\D/g, "").slice(0, 4);
+  if(r.length <= 2) return r;
+  return `${r.slice(0, 2)}:${r.slice(2)}`;
+}
+function gecerliSaat(s){
+  const m = /^(\d{2}):(\d{2})$/.exec(String(s || "").trim());
+  if(!m) return "";
+  const h = Number(m[1]), dk = Number(m[2]);
+  return (h >= 0 && h <= 23 && dk >= 0 && dk <= 59) ? `${m[1]}:${m[2]}` : "";
+}
 function kisiselTarihler(){
   try{
     const arr = JSON.parse(localStorage_get("kisiselTarihler") || "[]");
@@ -9691,6 +9809,12 @@ function icsMetni(){
     const ozet = `${turAd}${k.course ? " (" + k.course + ")" : ""}: ${k.title}`;
     const gunIso = String(k.date).replace(/-/g, "");
     const kAlarm = sinavAlarm ? icsAlarm("-P1D", `Yarın: ${ozet}`) : [];
+    const acikParca = [
+      k.weight ? `Ağırlık: %${k.weight}` : "",
+      k.note || "",
+      "__AD_KISA__ kişisel vize/teslim takviminden eklendi.",
+    ].filter(Boolean).join("\n");
+    const yerSatir = k.place ? [`LOCATION:${icsKacis(k.place)}`] : [];
     if(k.time && /^\d\d:\d\d$/.test(k.time)){
       const [h, m] = k.time.split(":").map(Number);
       const basDk = h * 60 + m, bitDk = Math.min(23 * 60 + 59, basDk + 90);
@@ -9699,7 +9823,8 @@ function icsMetni(){
         `DTSTART:${anTarih(k.date, basDk)}`,
         `DTEND:${anTarih(k.date, bitDk)}`,
         `SUMMARY:${icsKacis(ozet)}`,
-        `DESCRIPTION:${icsKacis("__AD_KISA__ kişisel vize/teslim takviminden eklendi.")}`,
+        ...yerSatir,
+        `DESCRIPTION:${icsKacis(acikParca)}`,
         ...kAlarm,
         "END:VEVENT");
     }else{
@@ -9711,7 +9836,8 @@ function icsMetni(){
         `DTSTART;VALUE=DATE:${gunIso}`,
         `DTEND;VALUE=DATE:${ertIso}`,
         `SUMMARY:${icsKacis(ozet)}`,
-        `DESCRIPTION:${icsKacis("__AD_KISA__ kişisel vize/teslim takviminden eklendi.")}`,
+        ...yerSatir,
+        `DESCRIPTION:${icsKacis(acikParca)}`,
         ...kAlarm,
         "END:VEVENT");
     }
@@ -9782,17 +9908,27 @@ function icsIndir(opt){
     `${sinavli} ek sınav şubesinin ders saati olmadığından takvim dosyasına eklenmemiştir.`);
 }
 
+function tkDersSecenekleri(){
+  const kodlar = new Set();
+  ((DATA.savedPicks && DATA.savedPicks.picks) || []).forEach(p => p.course && kodlar.add(p.course));
+  picks().forEach(p => p.cand && p.cand.course && kodlar.add(p.cand.course));
+  return [...kodlar].sort((a, b) => a.localeCompare(b, "tr"));
+}
+
+function tkKalanGun(iso, bugun){
+  const b = bugun || (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+  const fark = Math.round((new Date(iso + "T00:00:00") - b) / 86400000);
+  if(fark < 0) return "geçti";
+  if(fark === 0) return "bugün";
+  if(fark === 1) return "yarın";
+  return `${fark} gün kaldı`;
+}
+
 let TAKVIM_AYAR = {alarmDk: 15, sinavAlarm: true, finalDahil: true, kisiselDahil: true};
 function takvimDialog(){
-  const dersSec = picks().map(p => p.cand.course);
+  const dersSec = tkDersSecenekleri();
   const liste = kisiselTarihler();
   const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
-  const kalanGun = (iso) => {
-    const fark = Math.round((new Date(iso + "T00:00:00") - bugun) / 86400000);
-    if(fark < 0) return "geçti";
-    if(fark === 0) return "bugün";
-    return `${fark} gün kaldı`;
-  };
   const satirlar = liste.length ? `<div class="takvimlist">${liste.map(k => `
     <div class="takvimsatir">
       <div>
@@ -9801,8 +9937,8 @@ function takvimDialog(){
         <span>${esc(k.title)}</span>
       </div>
       <div>
-        <span class="mono">${esc(k.date)}${k.time ? " " + esc(k.time) : ""}</span>
-        <span class="meta">(${esc(kalanGun(k.date))})</span>
+        <span class="mono">${esc(isoToDmy(k.date))}${k.time ? " " + esc(k.time) : ""}</span>
+        <span class="meta">(${esc(tkKalanGun(k.date, bugun))})</span>
         <button type="button" class="ghost mini" data-kt-sil="${esc(k.id)}"
           aria-label="${esc(k.title)} tarihini sil">×</button>
       </div>
@@ -9813,7 +9949,7 @@ function takvimDialog(){
     <div class="eyebrow">Takvim ve kişisel tarihler</div>
     <h2 style="margin-bottom:4px">Takvime aktar (.ics)</h2>
     <p class="modenote">Haftalık dersler${donem ? " (İTÜ akademik takvimindeki resmî tatiller otomatik hariç tutulur)" : ""},
-      final sınavları ve aşağıda eklediğiniz kişisel vize/teslim tarihleri tek <code>.ics</code> dosyasına aktarılır.</p>
+      final sınavları, akademik takvim tarihleri ve kişisel vize/teslim tarihleriniz tek <code>.ics</code> dosyasına aktarılır.</p>
     <div class="takvimsec">
       <label>Ders hatırlatıcısı:
         <select id="icsAlarmSec">
@@ -9825,10 +9961,11 @@ function takvimDialog(){
       <label><input type="checkbox" id="icsFinalDahil"${TAKVIM_AYAR.finalDahil ? " checked" : ""}> Finalleri ekle</label>
       <label><input type="checkbox" id="icsKisiselDahil"${TAKVIM_AYAR.kisiselDahil ? " checked" : ""}> Kişisel tarihleri ekle (${liste.length})</label>
     </div>
-    <div style="margin-bottom:var(--sp-4)">
+    <div style="display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-4)">
       <button type="button" class="ghost primary" id="icsIndirBtn">Takvimi indir (.ics)</button>
+      <button type="button" class="ghost" id="icsTamTakvim">Tam takvimi aç</button>
     </div>
-    <div class="dlgbolum">Vize, ödev ve teslim tarihleri (bu cihazda saklanır)</div>
+    <div class="dlgbolum">Hızlı vize / ödev ekle (GG/AA/YYYY)</div>
     <form class="takvimform" id="kisiselTarihForm">
       <select id="ktDers" aria-label="Ders">
         <option value="">Genel</option>
@@ -9838,10 +9975,13 @@ function takvimDialog(){
         ${Object.entries(KISISEL_TUR).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}
       </select>
       <input type="text" id="ktBaslik" placeholder="Başlık (örn. 1. Vize)" required aria-label="Etkinlik başlığı">
-      <input type="date" id="ktTarih" required aria-label="Tarih">
-      <input type="time" id="ktSaat" aria-label="Saat (isteğe bağlı)">
+      <input type="text" id="ktTarih" class="mono" inputmode="numeric" maxlength="10"
+        placeholder="GG/AA/YYYY" required aria-label="Tarih (GG/AA/YYYY)">
+      <input type="text" id="ktSaat" class="mono" inputmode="numeric" maxlength="5"
+        placeholder="SS:DD" aria-label="Saat (SS:DD, isteğe bağlı)">
       <button type="submit" class="ghost">Ekle</button>
     </form>
+    <div id="ktHata" class="tkhata" role="alert" hidden></div>
     ${satirlar}`);
   const okuAyar = () => {
     TAKVIM_AYAR = {
@@ -9854,28 +9994,402 @@ function takvimDialog(){
   };
   const indirBtn = $("#icsIndirBtn");
   if(indirBtn) indirBtn.addEventListener("click", () => icsIndir(okuAyar()));
+  const tamBtn = $("#icsTamTakvim");
+  if(tamBtn) tamBtn.addEventListener("click", () => {
+    const d = $("#detail"); if(d && d.open) d.close();
+    gorunumAc("takvimSection", true);
+  });
+  const ktT = $("#ktTarih"), ktS = $("#ktSaat");
+  if(ktT) ktT.addEventListener("input", () => { ktT.value = dmyOtomatikBicim(ktT.value); });
+  if(ktS) ktS.addEventListener("input", () => { ktS.value = saatOtomatikBicim(ktS.value); });
   const form = $("#kisiselTarihForm");
   if(form) form.addEventListener("submit", (e) => {
     e.preventDefault();
     okuAyar();
     const baslik = ($("#ktBaslik").value || "").trim();
-    const tarih = ($("#ktTarih").value || "").trim();
-    if(!baslik || !tarih) return;
+    const iso = dmyToIso($("#ktTarih").value);
+    const hata = $("#ktHata");
+    if(!baslik || !iso){
+      if(hata){ hata.hidden = false; hata.textContent = "Geçerli bir tarih giriniz (GG/AA/YYYY, örn. 15/11/2026)."; }
+      return;
+    }
     const yeni = {
       id: "kt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
       course: $("#ktDers").value || "",
       kind: $("#ktTur").value || "vize",
       title: baslik,
-      date: tarih,
-      time: ($("#ktSaat").value || "").trim(),
+      date: iso,
+      time: gecerliSaat($("#ktSaat").value),
+      done: false,
     };
     kisiselTarihKaydet([...kisiselTarihler(), yeni]);
+    renderTakvim(); renderYaklasanTarihler(); raySayilari();
     takvimDialog();
   });
   $("#detailBody").querySelectorAll("[data-kt-sil]").forEach(b => b.addEventListener("click", () => {
     okuAyar();
     kisiselTarihKaydet(kisiselTarihler().filter(x => x.id !== b.dataset.ktSil));
+    renderTakvim(); renderYaklasanTarihler(); raySayilari();
     takvimDialog();
+  }));
+}
+
+/* ★★ FAZ 171 — SİTE İÇİ AYLIK VİZE / ÖDEV / SINAV TAKVİMİ (GG/AA/YYYY). */
+let TK_DURUM = {
+  yil: new Date().getFullYear(),
+  ay: new Date().getMonth(),       // 0..11
+  seciliGun: gunKodu(new Date()),  // YYYY-MM-DD
+  durumSuz: "yaklasan",            // yaklasan | hepsi | tamam
+  turSuz: "",                      // "" | vize | odev | proje | lab | quiz | diger
+  dersSuz: "",                     // "" | ders kodu
+  duzenleId: null,
+};
+
+function tkTakvimOlayHaritasi(){
+  const harita = new Map();
+  const ekle = (iso, o) => {
+    if(!iso) return;
+    if(!harita.has(iso)) harita.set(iso, []);
+    harita.get(iso).push(o);
+  };
+  kisiselTarihler().forEach(k => ekle(k.date, {
+    kaynak: "kisisel", id: k.id, tur: k.kind || "diger",
+    etiket: `${k.course ? k.course + " " : ""}${k.title}`,
+    baslik: k.title, course: k.course || "", time: k.time || "",
+    place: k.place || "", weight: k.weight || "", note: k.note || "", done: !!k.done,
+  }));
+  finalSatirlari().forEach(({p, f}) => ekle(f.date, {
+    kaynak: "final", tur: "final",
+    etiket: `${f.kind === "ek" ? "Ek sınav" : "Final"}: ${p.cand.course}`,
+    baslik: `${f.kind === "ek" ? "Ek sınav" : "Final"} — ${p.cand.name || p.cand.course}`,
+    course: p.cand.course, time: hhmm(f.start), place: f.place || "",
+  }));
+  Object.keys(AKADEMIK_TAKVIM).forEach(term => {
+    const t = AKADEMIK_TAKVIM[term], sezon = SEZON_AD[term.slice(4)] || "";
+    ekle(t.bas, {kaynak: "akademik", tur: "akademik", etiket: `${sezon}: ilk ders`, baslik: `${sezon} dönemi: derslerin ilk günü`});
+    ekle(t.son, {kaynak: "akademik", tur: "akademik", etiket: `${sezon}: son ders`, baslik: `${sezon} dönemi: son ders günü`});
+    t.tatil.forEach(([a, b, ad]) => {
+      for(const d = tarihG(a); d <= tarihG(b); d.setDate(d.getDate() + 1)){
+        ekle(gunKodu(d), {kaynak: "tatil", tur: "akademik", etiket: buyukBas(ad), baslik: `${buyukBas(ad)} (ders yok)`});
+      }
+    });
+  });
+  KAYIT_TAKVIMI.forEach(([a, , ad]) => ekle(a, {kaynak: "akademik", tur: "akademik", etiket: ad, baslik: ad}));
+  return harita;
+}
+
+function renderYaklasanTarihler(){
+  const el = $("#yaklasanTarihler");
+  if(!el) return;
+  const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+  const bugunIso = gunKodu(bugun);
+  const sinir = new Date(bugun); sinir.setDate(sinir.getDate() + 14);
+  const sinirIso = gunKodu(sinir);
+  const liste = kisiselTarihler().filter(k => !k.done && k.date >= bugunIso && k.date <= sinirIso);
+  if(!liste.length){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  el.innerHTML = `<div class="yaklasanbas">
+      <h3 id="yaklasanBaslik">Yaklaşan vize ve teslimler (14 gün)</h3>
+      <button type="button" class="ghost mini" id="yaklasanAc">Takvimi aç</button>
+    </div>
+    <div class="takvimlist">${liste.slice(0, 5).map(k => `<div class="takvimsatir">
+      <div><span class="chip">${esc(KISISEL_TUR[k.kind] || "Etkinlik")}</span>
+        ${k.course ? `<b class="mono">${esc(k.course)}</b> · ` : ""}<span>${esc(k.title)}</span>${
+          k.weight ? ` <span class="meta">(%${esc(k.weight)})</span>` : ""}</div>
+      <div><span class="mono">${esc(isoToDmy(k.date))}${k.time ? " " + esc(k.time) : ""}</span>
+        <span class="meta">(${esc(tkKalanGun(k.date, bugun))})</span></div>
+    </div>`).join("")}</div>`;
+  const ac = $("#yaklasanAc");
+  if(ac) ac.addEventListener("click", () => gorunumAc("takvimSection", true));
+}
+
+function renderTakvim(){
+  const kutu = $("#takvimBody");
+  if(!kutu) return;
+  const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+  const bugunIso = gunKodu(bugun);
+  const liste = kisiselTarihler();
+  const yaklasanSay = liste.filter(k => !k.done && k.date >= bugunIso).length;
+  const tamamSay = liste.filter(k => k.done).length;
+  const finalSay = finalSatirlari().length;
+  const harita = tkTakvimOlayHaritasi();
+  const dersSec = tkDersSecenekleri();
+
+  /* Aylık ızgara: Pazartesi başlangıçlı 6 hafta (42 hücre) veya 5 hafta. */
+  const y = TK_DURUM.yil, a = TK_DURUM.ay;
+  const ayIlk = new Date(y, a, 1);
+  const ilkGunHafta = (ayIlk.getDay() + 6) % 7;     // 0=Pzt .. 6=Paz
+  const baslangic = new Date(y, a, 1 - ilkGunHafta);
+  const aySon = new Date(y, a + 1, 0).getDate();
+  const hucreSay = (ilkGunHafta + aySon) > 35 ? 42 : 35;
+  const hucreler = [];
+  for(let i = 0; i < hucreSay; i++){
+    const d = new Date(baslangic); d.setDate(baslangic.getDate() + i);
+    const iso = gunKodu(d);
+    const dis = d.getMonth() !== a;
+    const olaylar = harita.get(iso) || [];
+    const tatilMi = olaylar.some(o => o.kaynak === "tatil");
+    const sinif = ["tkgun", dis ? "dis" : "", tatilMi ? "tatil" : "",
+      iso === bugunIso ? "bugun" : "", iso === TK_DURUM.seciliGun ? "sec" : ""].filter(Boolean).join(" ");
+    const gorunen = olaylar.slice(0, 3).map(o => `<span class="tkolay${o.done ? " tamam" : ""}"
+      data-tur="${esc(o.tur)}" title="${esc(o.baslik)}">${esc(o.etiket)}</span>`).join("");
+    const fazla = olaylar.length > 3 ? `<span class="meta">+${olaylar.length - 3}</span>` : "";
+    hucreler.push(`<button type="button" class="${sinif}" data-tkgun="${iso}"
+      aria-label="${esc(isoToDmy(iso))}${olaylar.length ? `, ${olaylar.length} etkinlik` : ""}">
+      <span class="tkgunno"><span>${d.getDate()}</span>${fazla}</span>
+      <span class="tkolaylar">${gorunen}</span>
+    </button>`);
+  }
+
+  const secOlaylar = harita.get(TK_DURUM.seciliGun) || [];
+  const gunDetay = `<div class="tkgundetay">
+    <h4><span>Seçili gün: <span class="mono">${esc(isoToDmy(TK_DURUM.seciliGun))}</span></span>
+      <span class="meta">${secOlaylar.length ? `${secOlaylar.length} kayıt` : "Kayıt yok"}</span></h4>
+    ${secOlaylar.length ? `<div class="takvimlist">${secOlaylar.map(o => `<div class="takvimsatir">
+      <div><span class="chip">${esc(o.tur === "final" ? "Final" : o.tur === "akademik" ? "Akademik" : (KISISEL_TUR[o.tur] || "Etkinlik"))}</span>
+        ${o.course ? `<b class="mono">${esc(o.course)}</b> · ` : ""}<span>${esc(o.baslik)}</span>${
+          o.place ? ` <span class="meta">· ${esc(o.place)}</span>` : ""}${
+          o.weight ? ` <span class="meta">· %${esc(o.weight)}</span>` : ""}</div>
+      <div class="mono">${esc(o.time || "tüm gün")}</div>
+    </div>`).join("")}</div>` : `<div class="meta">Bu güne vize, ödev veya teslim eklemek için sağdaki formu kullanınız.</div>`}
+  </div>`;
+
+  const duzenlenen = TK_DURUM.duzenleId ? liste.find(x => x.id === TK_DURUM.duzenleId) : null;
+  const varsayilanTarih = isoToDmy(duzenlenen ? duzenlenen.date : (TK_DURUM.seciliGun || bugunIso));
+
+  /* Ajanda süzgeci */
+  const suzulen = liste.filter(k => {
+    if(TK_DURUM.durumSuz === "yaklasan" && (k.done || k.date < bugunIso)) return false;
+    if(TK_DURUM.durumSuz === "tamam" && !k.done) return false;
+    if(TK_DURUM.turSuz && k.kind !== TK_DURUM.turSuz) return false;
+    if(TK_DURUM.dersSuz && k.course !== TK_DURUM.dersSuz) return false;
+    return true;
+  });
+
+  const tumDersSuz = [...new Set([...dersSec, ...liste.map(x => x.course).filter(Boolean)])]
+    .sort((x, y) => x.localeCompare(y, "tr"));
+
+  kutu.innerHTML = `
+    <div class="tkust">
+      <div>
+        <h2>Vize ve teslim takvimi</h2>
+        <p class="aciklama">Vize, ödev, proje, lab ve quiz tarihlerinizi <b>GG/AA/YYYY</b> biçiminde ekleyin;
+          OBS final sınavları ve İTÜ akademik takvimi aynı takvimde birleşir. Veriler yalnız bu cihazda saklanır.</p>
+      </div>
+      <div class="tkozet">
+        <span class="chip">${yaklasanSay} yaklaşan</span>
+        ${tamamSay ? `<span class="chip">${tamamSay} tamamlandı</span>` : ""}
+        ${finalSay ? `<span class="chip">${finalSay} final</span>` : ""}
+        <button type="button" class="ghost primary" id="tkIcsBtn">Takvime aktar (.ics)</button>
+      </div>
+    </div>
+    <div class="tkduzen">
+      <div>
+        <div class="tkaybas">
+          <h3>${esc(TK_AYLAR[a])} ${y}</h3>
+          <div class="tkaygezin">
+            <button type="button" class="ghost mini" id="tkOnceki" aria-label="Önceki ay">‹ Önceki</button>
+            <button type="button" class="ghost mini" id="tkBugun">Bugün</button>
+            <button type="button" class="ghost mini" id="tkSonraki" aria-label="Sonraki ay">Sonraki ›</button>
+          </div>
+        </div>
+        <div class="tkizgara" role="grid" aria-label="Aylık vize ve teslim takvimi">
+          ${TK_HAFTA.map(g => `<div class="tkhafta">${g}</div>`).join("")}
+          ${hucreler.join("")}
+        </div>
+        ${gunDetay}
+      </div>
+      <div class="tkformkart">
+        <h3>${duzenlenen ? "Kaydı düzenle" : "Yeni vize / teslim ekle"}</h3>
+        <form id="tkForm">
+          <div class="tkformgrid">
+            <label>Ders
+              <select id="tkDers">
+                <option value="">Genel</option>
+                ${dersSec.map(c => `<option value="${esc(c)}"${duzenlenen && duzenlenen.course === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
+              </select>
+            </label>
+            <label>Tür
+              <select id="tkTur">
+                ${Object.entries(KISISEL_TUR).map(([k, v]) => `<option value="${k}"${(duzenlenen ? duzenlenen.kind : "vize") === k ? " selected" : ""}>${v}</option>`).join("")}
+              </select>
+            </label>
+            <label class="tam">Başlık
+              <input type="text" id="tkBaslik" required placeholder="Örn. 1. Vize, Ödev 2, Lab Raporu"
+                value="${esc(duzenlenen ? duzenlenen.title : "")}">
+            </label>
+            <label>Tarih (GG/AA/YYYY)
+              <input type="text" id="tkTarih" class="mono" inputmode="numeric" maxlength="10" required
+                placeholder="GG/AA/YYYY" value="${esc(varsayilanTarih)}">
+              <span class="tkhizlitarih">
+                <button type="button" class="ghost mini" data-tkhizli="0">Bugün</button>
+                <button type="button" class="ghost mini" data-tkhizli="1">Yarın</button>
+                <button type="button" class="ghost mini" data-tkhizli="7">+7 gün</button>
+              </span>
+            </label>
+            <label>Saat (SS:DD, isteğe bağlı)
+              <input type="text" id="tkSaat" class="mono" inputmode="numeric" maxlength="5"
+                placeholder="Örn. 14:30" value="${esc(duzenlenen ? (duzenlenen.time || "") : "")}">
+            </label>
+            <label>Yer / Derslik (isteğe bağlı)
+              <input type="text" id="tkYer" placeholder="Örn. MED A11"
+                value="${esc(duzenlenen ? (duzenlenen.place || "") : "")}">
+            </label>
+            <label>Ağırlık % (isteğe bağlı)
+              <input type="number" id="tkAgirlik" min="0" max="100" step="1" placeholder="Örn. 20"
+                value="${esc(duzenlenen && duzenlenen.weight ? duzenlenen.weight : "")}">
+            </label>
+            <label class="tam">Not (isteğe bağlı)
+              <input type="text" id="tkNot" placeholder="Konu kapsamı, teslim bağlantısı vb."
+                value="${esc(duzenlenen ? (duzenlenen.note || "") : "")}">
+            </label>
+          </div>
+          <div id="tkHata" class="tkhata" role="alert" hidden></div>
+          <div style="display:flex;gap:var(--sp-2);margin-top:var(--sp-3)">
+            <button type="submit" class="ghost primary">${duzenlenen ? "Güncelle" : "Ekle"}</button>
+            ${duzenlenen ? `<button type="button" class="ghost" id="tkVazgec">Vazgeç</button>` : ""}
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="tksuz">
+      ${[["yaklasan", "Yaklaşan"], ["hepsi", "Tümü"], ["tamam", "Tamamlanan"]].map(([k, ad]) =>
+        `<button type="button" class="ghost mini" data-tkdurum="${k}" aria-pressed="${TK_DURUM.durumSuz === k}">${ad}</button>`).join("")}
+      <span class="meta">·</span>
+      <button type="button" class="ghost mini" data-tktur="" aria-pressed="${TK_DURUM.turSuz === ""}">Tüm türler</button>
+      ${Object.entries(KISISEL_TUR).map(([k, v]) =>
+        `<button type="button" class="ghost mini" data-tktur="${k}" aria-pressed="${TK_DURUM.turSuz === k}">${v}</button>`).join("")}
+      ${tumDersSuz.length ? `<select id="tkDersSuz" aria-label="Derse göre süz">
+        <option value="">Tüm dersler</option>
+        ${tumDersSuz.map(c => `<option value="${esc(c)}"${TK_DURUM.dersSuz === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
+      </select>` : ""}
+    </div>
+    <div class="tkajanda" id="tkListe">
+      ${suzulen.length ? suzulen.map(k => `<div class="tkkart${k.done ? " tamam" : ""}">
+        <div class="tkkartsol">
+          <input type="checkbox" data-tktamam="${esc(k.id)}"${k.done ? " checked" : ""}
+            aria-label="${esc(k.title)} tamamlandı olarak işaretle">
+          <div>
+            <div>
+              <span class="chip">${esc(KISISEL_TUR[k.kind] || "Etkinlik")}</span>
+              ${k.course ? `<b class="mono">${esc(k.course)}</b> · ` : ""}
+              <span class="tkbaslik">${esc(k.title)}</span>
+              ${k.weight ? `<span class="chip">%${esc(k.weight)}</span>` : ""}
+            </div>
+            ${k.place || k.note ? `<div class="tknot">${[k.place, k.note].filter(Boolean).map(esc).join(" · ")}</div>` : ""}
+          </div>
+        </div>
+        <div class="tkkartsag">
+          <span class="mono">${esc(isoToDmy(k.date))}${k.time ? " " + esc(k.time) : ""}</span>
+          <span class="meta">(${esc(tkKalanGun(k.date, bugun))})</span>
+          <button type="button" class="ghost mini" data-tkduzenle="${esc(k.id)}">Düzenle</button>
+          <button type="button" class="ghost mini" data-tksil="${esc(k.id)}" aria-label="${esc(k.title)} kaydını sil">×</button>
+        </div>
+      </div>`).join("")
+      : `<div class="empty">Bu süzgece uyan vize, ödev veya teslim kaydı bulunmamaktadır.</div>`}
+    </div>`;
+
+  const icsBtn = $("#tkIcsBtn");
+  if(icsBtn) icsBtn.addEventListener("click", takvimDialog);
+  const onceki = $("#tkOnceki"), sonraki = $("#tkSonraki"), bugBtn = $("#tkBugun");
+  if(onceki) onceki.addEventListener("click", () => {
+    if(TK_DURUM.ay === 0){ TK_DURUM.ay = 11; TK_DURUM.yil--; } else TK_DURUM.ay--;
+    renderTakvim();
+  });
+  if(sonraki) sonraki.addEventListener("click", () => {
+    if(TK_DURUM.ay === 11){ TK_DURUM.ay = 0; TK_DURUM.yil++; } else TK_DURUM.ay++;
+    renderTakvim();
+  });
+  if(bugBtn) bugBtn.addEventListener("click", () => {
+    const n = new Date();
+    TK_DURUM.yil = n.getFullYear(); TK_DURUM.ay = n.getMonth(); TK_DURUM.seciliGun = gunKodu(n);
+    renderTakvim();
+  });
+  kutu.querySelectorAll("[data-tkgun]").forEach(b => b.addEventListener("click", () => {
+    TK_DURUM.seciliGun = b.dataset.tkgun;
+    const d = tarihG(b.dataset.tkgun);
+    TK_DURUM.yil = d.getFullYear(); TK_DURUM.ay = d.getMonth();
+    renderTakvim();
+  }));
+  const tkT = $("#tkTarih"), tkS = $("#tkSaat");
+  if(tkT) tkT.addEventListener("input", () => { tkT.value = dmyOtomatikBicim(tkT.value); });
+  if(tkS) tkS.addEventListener("input", () => { tkS.value = saatOtomatikBicim(tkS.value); });
+  kutu.querySelectorAll("[data-tkhizli]").forEach(b => b.addEventListener("click", () => {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + Number(b.dataset.tkhizli || 0));
+    if(tkT) tkT.value = isoToDmy(gunKodu(d));
+  }));
+  const vazgec = $("#tkVazgec");
+  if(vazgec) vazgec.addEventListener("click", () => { TK_DURUM.duzenleId = null; renderTakvim(); });
+  const form = $("#tkForm");
+  if(form) form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const baslik = ($("#tkBaslik").value || "").trim();
+    const iso = dmyToIso($("#tkTarih").value);
+    const saatHam = ($("#tkSaat").value || "").trim();
+    const saat = gecerliSaat(saatHam);
+    const hata = $("#tkHata");
+    if(!baslik){
+      if(hata){ hata.hidden = false; hata.textContent = "Lütfen bir başlık giriniz."; }
+      return;
+    }
+    if(!iso){
+      if(hata){ hata.hidden = false; hata.textContent = "Geçerli bir tarih giriniz (GG/AA/YYYY, örn. 15/11/2026)."; }
+      return;
+    }
+    if(saatHam && !saat){
+      if(hata){ hata.hidden = false; hata.textContent = "Saat SS:DD biçiminde olmalıdır (örn. 14:30)."; }
+      return;
+    }
+    const agirlikRaw = ($("#tkAgirlik").value || "").trim();
+    const agirlik = agirlikRaw ? Math.max(0, Math.min(100, Number(agirlikRaw))) : "";
+    const kayit = {
+      id: duzenlenen ? duzenlenen.id : ("kt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6)),
+      course: $("#tkDers").value || "",
+      kind: $("#tkTur").value || "vize",
+      title: baslik,
+      date: iso,
+      time: saat,
+      place: ($("#tkYer").value || "").trim(),
+      weight: agirlik,
+      note: ($("#tkNot").value || "").trim(),
+      done: duzenlenen ? !!duzenlenen.done : false,
+    };
+    const yeniListe = duzenlenen
+      ? liste.map(x => x.id === duzenlenen.id ? kayit : x)
+      : [...liste, kayit];
+    kisiselTarihKaydet(yeniListe);
+    const hd = tarihG(iso);
+    TK_DURUM.yil = hd.getFullYear(); TK_DURUM.ay = hd.getMonth();
+    TK_DURUM.seciliGun = iso; TK_DURUM.duzenleId = null;
+    renderTakvim(); renderYaklasanTarihler(); raySayilari();
+  });
+  kutu.querySelectorAll("[data-tkdurum]").forEach(b => b.addEventListener("click", () => {
+    TK_DURUM.durumSuz = b.dataset.tkdurum; renderTakvim();
+  }));
+  kutu.querySelectorAll("[data-tktur]").forEach(b => b.addEventListener("click", () => {
+    TK_DURUM.turSuz = b.dataset.tktur; renderTakvim();
+  }));
+  const dersSuz = $("#tkDersSuz");
+  if(dersSuz) dersSuz.addEventListener("change", () => {
+    TK_DURUM.dersSuz = dersSuz.value; renderTakvim();
+  });
+  kutu.querySelectorAll("[data-tktamam]").forEach(cb => cb.addEventListener("change", () => {
+    const id = cb.dataset.tktamam;
+    kisiselTarihKaydet(kisiselTarihler().map(x => x.id === id ? Object.assign({}, x, {done: cb.checked}) : x));
+    renderTakvim(); renderYaklasanTarihler(); raySayilari();
+  }));
+  kutu.querySelectorAll("[data-tkduzenle]").forEach(b => b.addEventListener("click", () => {
+    TK_DURUM.duzenleId = b.dataset.tkduzenle;
+    const h = kisiselTarihler().find(x => x.id === TK_DURUM.duzenleId);
+    if(h){ const d = tarihG(h.date); TK_DURUM.yil = d.getFullYear(); TK_DURUM.ay = d.getMonth(); TK_DURUM.seciliGun = h.date; }
+    renderTakvim();
+  }));
+  kutu.querySelectorAll("[data-tksil]").forEach(b => b.addEventListener("click", () => {
+    const id = b.dataset.tksil;
+    if(TK_DURUM.duzenleId === id) TK_DURUM.duzenleId = null;
+    kisiselTarihKaydet(kisiselTarihler().filter(x => x.id !== id));
+    renderTakvim(); renderYaklasanTarihler(); raySayilari();
   }));
 }
 
@@ -12292,6 +12806,8 @@ function render(){
   renderTabs();
   renderKilitNot();          // Faz 45 — saate kilitli dersler şeridi
   renderFinaller();          // Faz 150 — programdaki derslerin final sınavları
+  renderYaklasanTarihler();  // Faz 171 — yaklaşan vize ve teslim şeridi
+  renderTakvim();            // Faz 171 — aylık vize/ödev/sınav takvimi (GG/AA/YYYY)
   renderDevam();             // Faz 170 — devam takibi (kayıtlı yoksa bu program)
   raySayilari();             // Faz 46 — raydaki sayılar kip değişince de doğru
   renderPanels();
@@ -14492,6 +15008,8 @@ const SECTIONS = [
   ["savedSection", "Kaydedilen program", "PLANLA", "Kayıtlı", true],
   /* Faz 170 — devam takibi; dönem boyunca her hafta dönülen yer. */
   ["devamSection", "Devam takibi", "PLANLA", "Yoklama", true],
+  /* Faz 171 — vize, ödev, proje, lab ve sınav takvimi (GG/AA/YYYY). */
+  ["takvimSection", "Vize ve teslim takvimi", "PLANLA", "Takvim", true],
   ["panels", "İlerleme durumu", "DURUM", "İlerleme", false],
   /* Faz 57 — mezuniyet yol haritası. Telefonda "Daha" altında: dönemde
      birkaç kez bakılan bir şey, kayıt haftasının dört işinden biri değil. */
@@ -14615,6 +15133,7 @@ const RAY_SIMGE = {
   blockSection: "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z", /* prohibit */
   savedSection: "M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z", /* bookmark-simple */
   devamSection: "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z", /* calendar-check */
+  takvimSection: "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208ZM140,132a12,12,0,1,1-12-12A12,12,0,0,1,140,132Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,132ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,140,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z", /* calendar-dots */
   panels: "M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z", /* graduation-cap */
   roadmapSection: "M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z", /* map-trifold */
   creditSection: "M207.06,72.67A111.24,111.24,0,0,0,128,40h-.4C66.07,40.21,16,91,16,153.13V176a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V152A111.25,111.25,0,0,0,207.06,72.67ZM224,176H119.71l54.76-75.3a8,8,0,0,0-12.94-9.42L99.92,176H32V153.13c0-3.08.15-6.12.43-9.13H56a8,8,0,0,0,0-16H35.27c10.32-38.86,44-68.24,84.73-71.66V80a8,8,0,0,0,16,0V56.33A96.14,96.14,0,0,1,221,128H200a8,8,0,0,0,0,16h23.67c.21,2.65.33,5.31.33,8Z", /* gauge */
@@ -15455,6 +15974,8 @@ function raySayilari(){
   yaz("blockSection", (DATA.blockers || []).length || null);
   yaz("changeSection", (DATA.changes || []).length || null);
   yaz("savedSection", ((DATA.savedPicks && DATA.savedPicks.picks) || []).length || null);
+  const bugunIso = gunKodu(new Date());
+  yaz("takvimSection", kisiselTarihler().filter(k => !k.done && k.date >= bugunIso).length || null);
 }
 
 const BASVURU_KINDS = [["cap", "Çift anadal", "ÇAP planları"],
