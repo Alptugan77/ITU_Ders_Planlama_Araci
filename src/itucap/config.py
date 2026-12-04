@@ -345,6 +345,11 @@ class Settings:
     # ★★ Faz 149 — yol haritasında elle sabitlenen dersler: "GEO 401E@202720"
     # (ders@dönem kodu). Kod saklanıyor, sıra değil (bkz. bos_donemler).
     yol_sabit: list[str] = field(default_factory=list)
+    # ★★ Faz 169 — DEĞİŞİM (Erasmus) ÖĞRENİM ANLAŞMASI: boş bırakılan bir
+    # dönemde karşı üniversitede alınacak dersler ve İTÜ planında neyin
+    # yerine sayılacakları. Biçim: "DÖNEM|AKTS|HEDEF|Karşı ders adı"
+    # (`degisim_coz`). HEDEF bir plan dersi kodu ya da seçmeli havuz adı.
+    degisim_dersleri: list[str] = field(default_factory=list)
     # ★★ SAATE KİLİT (Faz 45, kullanıcı isteği 17.09.2026: *"dersleri saate
     # kitleme ve önerilerin onun etrafında şekillenmesi"*).
     # Biçim: "DERS@CRN"  →  "GEO 315E@13601"
@@ -461,6 +466,7 @@ class Settings:
                                    if len(str(k)) == 6 and str(k).isdigit()
                                    and str(k)[4:] in ("10", "20")})[:6]
         obj.yol_sabit = sabit_temizle(obj.yol_sabit or [])
+        obj.degisim_dersleri = degisim_temizle(obj.degisim_dersleri or [])
         # ⚠️ Buradaki "beyan yoksa kendi kodlarına düş" satırı KALDIRILDI:
         # türetme artık `allowed_programs`'ta, her seferinde. Alanı doldurmak,
         # türetilmiş kodları kullanıcının ELLE YAZDIĞI kodlardan ayırt
@@ -597,6 +603,7 @@ _EDITABLE = {
     "cap_program", "cap_plan_id", "yandal_program", "yandal_plan_id",
     "donem", "donem_donemi", "yeni_donem_kapali", "term", "unit", "max_load", "max_load_auto", "program_codes", "watch_courses",
     "cap_baslangic_yariyili", "mesgul", "kilitli", "yol_onceligi", "yol_yuk", "bos_donemler", "yol_sabit",
+    "degisim_dersleri",
     "tercih_en_erken", "tercih_bos_gunler", "tercih_kampus_degisimi",
     "tercih_cevrimici", "tercih_istenen_hocalar", "tercih_istenmeyen_hocalar",
 }
@@ -722,6 +729,55 @@ def update_settings(values: dict, path: Path | None = None) -> Path:
 
 
 _SABIT_RE = re.compile(r"^[A-ZÇĞİÖŞÜ]{2,4} \d{3,4}[A-Z]*@\d{4}(10|20)$")
+
+
+DEGISIM_AZAMI = 24
+
+
+def _degisim_metni(x, uzunluk: int) -> str:
+    """Tek satır, ayraçsız, kontrol karaktersiz kısa metin."""
+    x = "".join(ch for ch in str(x or "") if ch.isprintable()).replace("|", "/")
+    return " ".join(x.split())[:uzunluk]
+
+
+def degisim_coz(girdi) -> dict | None:
+    """★ Faz 169 — "202810|6|FIZ 101E|Physics I" → sözlük; geçersizse None."""
+    parcalar = str(girdi).split("|", 3)
+    if len(parcalar) != 4:
+        return None
+    donem, akts, hedef, ad = parcalar
+    donem = donem.strip()
+    if not (len(donem) == 6 and donem.isdigit() and donem[4:] in ("10", "20")):
+        return None
+    try:
+        akts_f = float(akts)
+    except ValueError:
+        return None
+    if not 0 <= akts_f <= 30:
+        return None
+    hedef, ad = _degisim_metni(hedef, 80), _degisim_metni(ad, 80)
+    if not hedef or not ad:
+        return None
+    return {"donem": donem, "akts": round(akts_f, 1), "hedef": hedef, "ad": ad}
+
+
+def degisim_metni(e: dict) -> str:
+    akts = float(e["akts"])
+    return (f"{e['donem']}|{int(akts) if akts.is_integer() else akts}|"
+            f"{_degisim_metni(e['hedef'], 80)}|{_degisim_metni(e['ad'], 80)}")
+
+
+def degisim_temizle(girdiler) -> list[str]:
+    """★ Faz 169 — geçersizler düşer, sıra korunur, aynı girdi bir kez,
+    en çok `DEGISIM_AZAMI`."""
+    out: list[str] = []
+    for g in girdiler if isinstance(girdiler, list) else []:
+        e = degisim_coz(g)
+        if e:
+            m = degisim_metni(e)
+            if m not in out:
+                out.append(m)
+    return out[:DEGISIM_AZAMI]
 
 
 def sabit_temizle(girdiler) -> list[str]:

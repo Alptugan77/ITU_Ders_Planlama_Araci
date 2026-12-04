@@ -1618,6 +1618,7 @@ TAM.update({
     "Tarayıcı yedeğini indir": "Download browser backup",
     "Tam yedek indir": "Download full backup",
     "Tam yedek indir / yükle": "Download / restore full backup",
+    "Yedekten yükle…": "Restore from backup…",
     "Bu yedek, tarayıcıdaki devam, takvim ve puan kayıtlarının yerine geçecektir.":
         "This backup will replace your browser attendance, calendar, and score records.",
     ", kilitleriniz, kaydedilen program, devam takibiniz, vize/ödev takviminiz ve dönem içi "
@@ -1631,6 +1632,39 @@ TAM.update({
     "devam kaydı": "attendance records",
     "takvim öğesi": "calendar items",
     "puan tablosu": "score tables",
+    # ★ Faz 169 — değişim (Erasmus) dönemi öğrenim anlaşması.
+    "Değişim dönemi (Erasmus) öğrenim anlaşması": "Exchange term (Erasmus) learning agreement",
+    "Karşı üniversitede alacağınız dersleri ve İTÜ planında neyin yerine sayılacağını girin; "
+    "yol haritası eşlenen dersi o dönemde tanınmış sayar. Tanıma kararını bölümünüzün "
+    "değişim/intibak komisyonu verir.":
+        "Enter the courses you will take at the host university and what each replaces in your "
+        "İTÜ plan; the roadmap counts the matched course as recognised in that term. Your "
+        "department's exchange/recognition committee makes the final decision.",
+    "Karşı üniversitedeki ders": "Course at the host university",
+    "İTÜ karşılığı": "İTÜ equivalent",
+    "Durum": "Status",
+    "İşlem": "Action",
+    "plana işlendi": "counted in the plan",
+    "dönem boş olarak kaydedilmedi": "term not saved as empty",
+    "karşılığı kalan derslerde yok (geçilmiş ya da planda değil)":
+        "equivalent is not among the remaining courses (already passed or not in the plan)",
+    "sil": "delete",
+    "Toplam": "Total",
+    "AKTS.": "ECTS.",
+    "Bu dönem için ders eklenmemiştir.": "No courses have been added for this term.",
+    "Önce senaryodan bir dönemi boş bırakıp kaydedin.":
+        "First leave a term empty in the scenario and save it.",
+    "Kayıtlı boş dönem dışında kalanlar": "Outside the saved empty terms",
+    "Ders adı, 0 ile 30 arasında AKTS ve İTÜ karşılığı gerekir.":
+        "A course name, ECTS between 0 and 30 and an İTÜ equivalent are required.",
+    "Öğrenim anlaşması kaydedildi; harita yeniden kuruldu":
+        "Learning agreement saved; the roadmap was rebuilt",
+    "Değişim dönemi: aşağıdaki dersler öğrenim anlaşmasından tanınacak sayılmıştır.":
+        "Exchange term: the courses below are counted as recognised through the learning agreement.",
+    "değişim ders listesi geçersiz": "invalid exchange course list",
+    "değişim dersi geçersiz": "invalid exchange course",
+    "değişim dersi geçersiz: dönem, AKTS (0–30), karşılığı ve ders adı gerekir":
+        "invalid exchange course: term, ECTS (0–30), equivalent and course name are required",
 })
 KALIPLAR[:0] = [
     # Veri yaşı — "dün" ve "N gün önce" (Playwright CI düzeltmesi)
@@ -1658,6 +1692,10 @@ KALIPLAR[:0] = [
      "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
      "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
      "__AD_TAM__; section/quota data refreshed $1 days ago ($2)."),
+    # Faz 169 değişim dönemi kalıpları
+    (r"^AKTS; tam bir dönemin iş yükü (\d+) AKTS'dir\.$", "ECTS; a full term's workload is $1 ECTS."),
+    (r"^değişimde: (.+?)( ·)?$", "on exchange: $1$2"),
+    (r"^(.+) satırını sil$", "Delete row $1"),
     # Faz 172 dinamik kalıplar
     (r"^Bu dönemin aday derslerindeki öğretim üyeleri \((\d+)\)$",
      "Instructors in this term's candidate courses ($1)"),

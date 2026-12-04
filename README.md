@@ -190,6 +190,14 @@ that take you to the relevant view.
   requires is stated. Empty terms can be saved too: the roadmap, the "if
   taken this term" estimate and double-major options then leave those terms
   without ITU courses.
+* **Exchange (Erasmus) term.** For a term saved as empty, the courses of the
+  learning agreement can be entered: the course at the host university, its
+  ECTS and the ITU plan course or elective pool it replaces. The roadmap
+  counts the matched course as recognised in that term, keeps it out of
+  earlier terms and opens its follow-up courses afterwards. The panel shows
+  the term's ECTS total against a full 30-ECTS term and flags rows whose
+  ITU course is already passed or not in the plan. Recognition is still the
+  department committee's decision.
 * **Saved timetable check.** When the data is refreshed (daily during
   registration week, or when a new term's sections come out), the saved
   timetable is compared with the new data: removed sections, changed times,

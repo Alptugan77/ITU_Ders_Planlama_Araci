@@ -268,6 +268,9 @@ class State:
         if path == "/api/yolsabit":
             # Faz 149 — yol haritasında elle sabitlenen dersler.
             return {"yolSabit": self.save_pins(b.get("sabit") or [])}
+        if path == "/api/degisim":
+            # Faz 169 — değişim dönemi öğrenim anlaşması.
+            return {"degisimDersleri": self.save_exchange(b.get("dersler") or [])}
         if path == "/api/bosdonem":
             # Faz 146 — Erasmus/staj için boş bırakılacak dönemler (kodlarla).
             return {"bosDonemler": self.save_empty_terms(b.get("kodlar") or [])}
@@ -1253,6 +1256,26 @@ class State:
         if len(temiz) != len({str(g).rpartition("@")[0] for g in girdiler}):
             raise ValueError("sabit ders girdisi geçersiz")
         config.update_settings({"yol_sabit": temiz})
+        return temiz
+
+    def save_exchange(self, dersler) -> list[str]:
+        """Faz 169 — değişim dersleri `[{donem, akts, hedef, ad}]`. Bir girdi
+        bile geçersizse hiçbiri kaydedilmiyor (sessizce düşürmek, öğrencinin
+        yazdığı dersi kaybettirirdi)."""
+        if not isinstance(dersler, list) or len(dersler) > config.DEGISIM_AZAMI:
+            raise ValueError("değişim ders listesi geçersiz")
+        girdiler = []
+        for d in dersler:
+            if not isinstance(d, dict):
+                raise ValueError("değişim dersi geçersiz")
+            e = config.degisim_coz("|".join(str(d.get(k, "")) for k in
+                                            ("donem", "akts", "hedef", "ad")))
+            if not e:
+                raise ValueError("değişim dersi geçersiz: dönem, AKTS (0–30), "
+                                 "karşılığı ve ders adı gerekir")
+            girdiler.append(config.degisim_metni(e))
+        temiz = config.degisim_temizle(girdiler)
+        config.update_settings({"degisim_dersleri": temiz})
         return temiz
 
     def save_empty_terms(self, kodlar) -> list[str]:

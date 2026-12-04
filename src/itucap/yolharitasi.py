@@ -130,6 +130,24 @@ def sabit_siralari(term: str, girdiler, ufuk: int = 0) -> dict[str, int]:
     return out
 
 
+def degisim_siralari(term: str, girdiler, bos_kodlar, ufuk: int = 0) -> list[dict]:
+    """★ Faz 169 — kaydedilen değişim dersleri (metin ya da `config.degisim_coz`)
+    → haritanın sırası eklenmiş kayıtlar. Yalnız KAYITLI BOŞ dönemdeki girdi
+    uygulanıyor (`t`); öbürleri `t=None` ile dönüyor ki arayüz nedenini
+    söyleyebilsin. `bos_kodlar=None`: süzme yok (senaryo kendi boş
+    dönemleriyle süzüyor; `_kur` yalnız boş dönemdeki girdiyi uyguluyor)."""
+    bos = None if bos_kodlar is None else {str(k) for k in bos_kodlar}
+    out = []
+    for g in girdiler or []:
+        e = g if isinstance(g, dict) else config.degisim_coz(g)
+        if not e:
+            continue
+        sira = bos_siralari(term, [e["donem"]], ufuk)
+        out.append(dict(e, t=(sira[0] if sira and (bos is None or e["donem"] in bos)
+                              else None)))
+    return out
+
+
 def _mevsim(donem_no: int | None) -> str | None:
     if not donem_no:
         return None
@@ -455,7 +473,8 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
         yaz: str | None = None, bos: Iterable[int] = (), mesgul: Iterable = (),
         zor_siniri: int | None = None, oncelik: str = "birlikte",
         yuk_notu: str = "mevcut sınır", sabit: Mapping[str, int] | None = None,
-        yaz_donemleri: Iterable[str] = (), yaz_yuk: float = 9.0) -> dict:
+        yaz_donemleri: Iterable[str] = (), yaz_yuk: float = 9.0,
+        degisim: Iterable[dict] = ()) -> dict:
     """Yol haritası.
 
     `planlar`: `[{"planId", "role", "label", "program"}]` — anadal önce.
@@ -482,6 +501,10 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
     sırası (1 = gelecek dönem). Ders o döneme KONUYOR (önşart, mevsim, kredi
     sınırı tutmasa da) ve tutmayan her şey `pinIssues` olarak yazılıyor —
     "GEO 401E'yi Bahar'da alırsam ne bozulur" sorusu.
+    `degisim` (Faz 169): değişim (Erasmus) dönemi öğrenim anlaşması,
+    `degisim_siralari` çıktısı. Boş dönemde, eşlenen plan dersi (ya da
+    havuz yuvası) o dönemde tanınmış sayılıyor: önşart zinciri ondan sonra
+    açılıyor, sonraki dönemlere konmuyor.
 
     ⚠️ Bağlantının `row_factory`si çağıranın; burada geçici değişip geri
     konuyor (sunucu `Row`, testler düz demet kullanıyor).
@@ -503,7 +526,8 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
                         zor_siniri=zor_siniri, sira=sira, yuk_notu=yuk_notu,
                         taban_saatli=taban_saatli,
                         sabit={str(k): int(v) for k, v in (sabit or {}).items()},
-                        yaz_donemleri=frozenset(yaz_kodlari), yaz_yuk=yaz_yuk)
+                        yaz_donemleri=frozenset(yaz_kodlari), yaz_yuk=yaz_yuk,
+                        degisim=degisim)
         if oncelik in SIRALAR:
             h = tek(oncelik)
             h["priority"] = {"setting": None, "order": oncelik, "options": None}
@@ -540,8 +564,14 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
          mesgul=(), zor_siniri=None, sira="kritik", yuk_notu="mevcut sınır",
          taban_saatli=False, sabit=None,
          equivalences, taban, ufuk, yaz=None, bos=frozenset(),
-         yaz_donemleri=frozenset(), yaz_yuk=9.0) -> dict:
+         yaz_donemleri=frozenset(), yaz_yuk=9.0, degisim=()) -> dict:
     sabit = dict(sabit or {})
+    degisim = [dict(e) for e in (degisim or ())]
+    degisim_t: dict[int, list[dict]] = {}
+    for e in degisim:
+        e["placed"] = False
+        if e.get("t") in bos:
+            degisim_t.setdefault(e["t"], []).append(e)
     # ★ Faz 118 — liste KOPYALANMIYOR (yalnız okunuyor): `rules` denklik
     # dizinini liste nesnesine göre önbelleğe alıyor; her kurulumda yeni bir
     # kopya, 3183 denkliğin dizinini her seferinde baştan kurduruyordu
@@ -682,6 +712,18 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     for b in birimler:
         b.yukseklik = yuksek(b)
     kalan = [b for b in birimler if b.yer is None]
+    # ★★ Faz 169 — değişim dersinin karşılığı AYRILIYOR: önceki bir döneme
+    # konsaydı anlaşmadaki ders "karşılığı yok" görünürdü. Havuz adında her
+    # girdi ayrı bir yuva alıyor.
+    ayrilan: dict[int, tuple] = {}
+    for t_, girdiler in sorted(degisim_t.items()):
+        for e in girdiler:
+            h = e["hedef"]
+            b = next((x for x in kalan if id(x) not in ayrilan and (
+                (x.ders and (x.ders == h or h in x.kodlar))
+                or (not x.ders and x.havuz == h))), None)
+            if b is not None:
+                ayrilan[id(b)] = (b, e, t_)
     zincir = max((b.yukseklik for b in kalan), default=0)
 
     # ---------------------------------------------- 3. dönem dönem yerleştir
@@ -897,7 +939,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             return
         adaylar = [
             b for b in birimler
-            if b.yer is None and b.ders and b.ders not in sabit
+            if b.yer is None and b.ders and b.ders not in sabit and id(b) not in ayrilan
             and (b.ders in okunamayan or onsart_tamam(b, agaclar.get(b.ders)))
             and POL.check(b.ders, kazanilan, kurallar, names.get(b.ders, ""),
                           siniflama.get(b.ders), katalog_kurali).ok
@@ -1087,16 +1129,35 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             # Kart takvimde KALIYOR ("boş bıraktın") — atmak planı kısa gösterirdi.
             # ÇAP tabanı eksiği burada yazılmıyor: kararı sen verdin, yönergedeki
             # istisnayı (izinli dönem) danışmanın bilir; plan onu uydurmuyor.
+            # ★★ Faz 169 — değişim dönemi: öğrenim anlaşmasındaki ders, eşlendiği
+            # plan dersini (ya da havuz yuvasını) bu dönemde karşılıyor.
+            taninan = []
+            for b, e, t_ in ayrilan.values():
+                if t_ != t or b.yer is not None:
+                    continue
+                b.yer = t
+                varsayilan |= b.kodlar
+                e["placed"] = True
+                taninan.append((b, e))
+            kazanilan += sum(b.kredi for b, _ in taninan)
+            kalan = [b for b in kalan if b.yer is None]
             donemler.append({"code": kod, "label": config.donem_adi(kod) or kod,
-                             "index": t, "current": False, "credits": 0,
-                             "items": [], "floorGap": None, "skipped": True})
+                             "index": t, "current": False,
+                             "credits": round(sum(b.kredi for b, _ in taninan), 1),
+                             "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi,
+                                        "roles": sorted(b.roller), "pool": b.havuz,
+                                        "ects": akts_of(b.ders, getattr(b, "_slot", None)),
+                                        "exchange": {"name": e["ad"], "ects": e["akts"]}}
+                                       for b, e in taninan],
+                             "floorGap": None, "skipped": True,
+                             "exchange": bool(degisim_t.get(t))})
             if kod[4:] == "20" and yaz:
                 yaz_yerlestir(t, kod)
                 kalan = [b for b in kalan if b.yer is None]
             continue
         # ★★ Faz 149 — elle sabitlenen ders yalnız kendi dönemine konuyor.
         sabit_burada = [b for b in kalan if b.ders and sabit.get(b.ders) == t]
-        uygun = [b for b in kalan if not (b.ders and b.ders in sabit)
+        uygun = [b for b in kalan if not (b.ders and b.ders in sabit) and id(b) not in ayrilan
                  and alinabilir(b, t, kod, kazanilan)]
         saat_bilinir = kod[4:] == term[4:]          # Faz 82 — aynı mevsim
         # ★★ Faz 147 — öbür mevsimde geçen yılın şubeleri varsa onlarla.
@@ -1462,6 +1523,8 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             if b.ders and b.yer != 0 and b.gecmis and b.gecmis["summer"]],
         "floor": ({"minimum": taban.minimum, "verified": taban.verified}
                   if taban else None),
+        "exchange": [{k: e.get(k) for k in ("donem", "akts", "hedef", "ad", "t", "placed")}
+                     for e in degisim],                                     # Faz 169
         "assumptions": varsayimlar,
     }
 
