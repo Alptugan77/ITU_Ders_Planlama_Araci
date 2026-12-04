@@ -22,6 +22,52 @@ from .sources import ituhelper, obs_equivalence, obs_final, obs_notdagilimi, obs
 
 
 # --------------------------------------------------------------------- adımlar
+def havuz_eksikleri(con) -> list[str]:
+    """Seçeneklerinden en az biri `course`ta olmayan havuzların OBS grup id'leri."""
+    return [r[0] for r in con.execute(
+        """SELECT DISTINCT s.pool_group_id FROM pool_option o
+           JOIN plan_slot s ON s.id = o.slot_id
+           LEFT JOIN course c ON c.code = o.course_code
+           WHERE c.code IS NULL AND s.pool_group_id IS NOT NULL
+           ORDER BY s.pool_group_id""")]
+
+
+def step_havuz_dersleri(con, settings, client=None) -> dict:
+    """★★ FAZ 168 — katalogda olmayan havuz derslerinin adı ve kredisi.
+
+    Havuz sayfası (`_DersGrupSearch`) her seçeneğin adını, dilini, kredisini
+    ve AKTS'sini yazıyor; plan taraması eskiden yalnız kodu alıyordu. Bu adım
+    yalnız EKSİK dersi olan havuzları (katalog-20261006: 249 grup) yeniden
+    okuyor — bütün planları yeniden taramaktan çok daha hafif.
+    ⚠️ Bir grubun hatası ötekileri durdurmuyor; hata SAYILIYOR.
+    """
+    from selectolax.lexbor import LexborHTMLParser as HTMLParser
+    kendi = client is None
+    client = client or ObsClient(settings)
+    st = {"grup": 0, "eklenen": 0, "hata": 0}
+    try:
+        gruplar = havuz_eksikleri(con)
+        print(f"▶  havuz dersleri: {len(gruplar)} grup "
+              f"(istek arası {settings.request_delay_s:g} sn)")
+        for gid in gruplar:
+            try:
+                tree = HTMLParser(client.get(config.EP["pool_group"], {"grupId": gid}))
+            except Exception as exc:            # noqa: BLE001
+                st["hata"] += 1
+                print(f"   ⚠️  grup {gid}: {type(exc).__name__}: {exc}")
+                continue
+            st["grup"] += 1
+            st["eklenen"] += obs_plan.havuz_derslerini_yaz(con, obs_plan.havuz_ders_bilgisi(tree))
+        con.commit()
+    finally:
+        if kendi:
+            client.close()
+    st["kalan"] = con.execute(
+        """SELECT COUNT(DISTINCT o.course_code) FROM pool_option o
+           LEFT JOIN course c ON c.code = o.course_code WHERE c.code IS NULL""").fetchone()[0]
+    return st
+
+
 def step_finaller(con, settings, hepsi: bool = False, verbose: bool = False) -> dict:
     """★★ FAZ 150 — final sınav takvimini OBS'den çek.
 
@@ -1228,6 +1274,14 @@ def cmd_finaller(args) -> int:
     return 1 if st["hata"] and not st["ok"] else 0
 
 
+def cmd_havuz_dersleri(args) -> int:
+    """FAZ 168 — katalogda olmayan havuz derslerini OBS havuz sayfasından ekle."""
+    st = step_havuz_dersleri(db.reference_db(), config.Settings.load())
+    print(f"✅ {st['eklenen']} ders eklendi · {st['grup']} grup okundu · "
+          f"{st['hata']} hata · hâlâ eksik {st['kalan']} kod")
+    return 1 if st["hata"] and not st["grup"] else 0
+
+
 def cmd_donem_izle(args) -> int:
     """FAZ 144 — itu-helper'da yeni dönemin şubeleri var mı?
 
@@ -1426,6 +1480,10 @@ def main(argv=None) -> int:
                     help="OBS'nin listelediği bütün branşlar (lisansüstü dahil)")
     fn.add_argument("--verbose", action="store_true")
     fn.set_defaults(func=cmd_finaller)
+
+    hd = sub.add_parser("havuz-dersleri",
+                        help="katalogda olmayan havuz derslerini OBS'den ekle (Faz 168)")
+    hd.set_defaults(func=cmd_havuz_dersleri)
 
     od = sub.add_parser("onceki-donem",
                         help="öbür mevsimin geçen yılki şube saatleri (Faz 147)")

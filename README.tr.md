@@ -335,6 +335,7 @@ girilebilir ya da OBS'den kopyalanan metin yapıştırılarak yüklenebilir.
 | `make all-plans` | Bütün programların ÇAP/yandal planlarını ve resmî denklikleri çeker (uzun sürer; dönemde bir kez yeterlidir) |
 | `make notdagilimi` | Geçmiş dönemlerin harf notu dağılımlarını çeker |
 | `make finaller` | Final sınav takvimini çeker (`make refresh` de çeker) |
+| `make havuz-dersleri` | Katalogda olmayan seçmeli havuz derslerinin adını, kredisini ve AKTS'sini OBS'den tamamlar |
 | `make programs` | ÇAP/yandal planlarını ve kimlik numaralarını listeler (`T=yandal`) |
 | `make basvuru` | Başvurulabilecek ÇAP/yandal programlarını listeler |
 | `make suggest` | Aday denklikleri listeler (alınan ders = plandaki ders) |

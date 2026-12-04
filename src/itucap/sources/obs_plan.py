@@ -461,6 +461,66 @@ def _pool_code(cell) -> str | None:
     return None
 
 
+def _sayi(metin: str) -> float | None:
+    try:
+        return float((metin or "").replace(",", "."))
+    except ValueError:
+        return None
+
+
+def havuz_ders_bilgisi(tree) -> dict[str, tuple]:
+    """★ Faz 168 — havuz satırlarındaki ders BİLGİSİ (ad, dil, kredi, AKTS).
+
+    Havuz tablosu her seçenek için adı, dili, krediyi ve AKTS'yi taşıyor:
+        GEO 413E<br>Navigation Sys. and Methods | English | 2 | 4 | 2 | 0 | 0
+    Eskiden yalnız kod alınıyordu; itu-helper'ın ders listesi yalnız GÜNCEL
+    dersleri tuttuğu için 190 havuz kodunun (1548 seçenek) adı ve kredisi
+    hiç yoktu. Sütunlar başlıktan bulunuyor; başlık okunamazsa boş döner
+    (yanlış sütunu kredi sanmaktansa hiç yazmamak).
+    """
+    baslik = None
+    out: dict[str, tuple] = {}
+    for tr in tree.css("table tr"):
+        th = tr.css("th")
+        if th:
+            baslik = [c.text(strip=True).lower() for c in th]
+            continue
+        cells = tr.css("td")
+        if not cells or not baslik:
+            continue
+        code = _pool_code(cells[0])
+        if not code:
+            continue
+
+        def sutun(*adlar):
+            for i, b in enumerate(baslik):
+                if any(a == b for a in adlar) and i < len(cells):
+                    return cells[i].text(strip=True)
+            return ""
+        parcalar = [x.strip() for x in cells[0].text(separator="\n", strip=True).split("\n")]
+        ad = next((x for x in parcalar[1:] if x), "")
+        if not ad:                      # "GEO 444E Computational Geometry" tek düğüm
+            m = _CODE_IN_TEXT_RE.match(parcalar[0] if parcalar else "")
+            ad = (parcalar[0][m.end():].strip() if m else "")
+        ad = ad or None
+        out[code] = (ad, sutun("language", "dil") or None,
+                     _sayi(sutun("credit", "kredi")), _sayi(sutun("ects", "akts")))
+    return out
+
+
+def havuz_derslerini_yaz(con: sqlite3.Connection, bilgi: dict[str, tuple]) -> int:
+    """Katalogda OLMAYAN havuz derslerini `course`a ekler (kaynak 'obs-havuz').
+    Var olan satıra DOKUNMUYOR: itu-helper'ın ders listesi birincil kaynak."""
+    n = 0
+    for code, (ad, dil, kredi, akts) in bilgi.items():
+        cur = con.execute(
+            """INSERT INTO course(code,name,language,credits,ects,source,scraped_at)
+               VALUES (?,?,?,?,?,'obs-havuz',?) ON CONFLICT(code) DO NOTHING""",
+            (code, ad, dil, kredi, akts, db.now()))
+        n += cur.rowcount
+    return n
+
+
 def fetch_pool_options(client, con: sqlite3.Connection, plan_id: int) -> int:
     """Seçmeli havuzların içeriğini _DersGrupSearch partial view'ından çeker.
 
@@ -484,6 +544,7 @@ def fetch_pool_options(client, con: sqlite3.Connection, plan_id: int) -> int:
     ).fetchall()
     for row in rows:
         tree = HTMLParser(client.get(config.EP["pool_group"], {"grupId": row["pool_group_id"]}))
+        havuz_derslerini_yaz(con, havuz_ders_bilgisi(tree))              # Faz 168
         satirlar = tree.css("table tr")
         n = 0
         for tr in satirlar:
