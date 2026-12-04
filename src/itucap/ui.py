@@ -1811,11 +1811,13 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
     # ★★ Faz 146 — kaydedilen boş dönemler (Erasmus/staj) haritaya giriyor.
     bos_kayitli = YH.bos_siralari(term, settings.bos_donemler)
     sabit_kayitli = YH.sabit_siralari(term, settings.yol_sabit)            # Faz 149
+    degisim_kayitli = YH.degisim_siralari(term, settings.degisim_dersleri,  # Faz 169
+                                          settings.bos_donemler)
 
     def kur(bu_donem, yaz=None):
         return YH.kur(con, grades, planlar, term=term, donem=donem or 0,
                       max_load=planlama, yuk_notu=yuk_notu, bos=bos_kayitli,
-                      sabit=sabit_kayitli,
+                      sabit=sabit_kayitli, degisim=degisim_kayitli,
                       bu_donem=bu_donem, bu_donem_kaynagi=kaynak,
                       equivalences=equivalences, taban=taban, yaz=yaz,
                       mesgul=REC.busy_sections(settings.mesgul),          # Faz 82
@@ -2090,6 +2092,8 @@ def kalma_riski(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: i
                       equivalences=g["equivalences"], taban=taban,
                       bos=YH.bos_siralari(g["term"], settings.bos_donemler),   # Faz 146
                       sabit=YH.sabit_siralari(g["term"], settings.yol_sabit),  # Faz 149
+                      degisim=YH.degisim_siralari(g["term"], settings.degisim_dersleri,
+                                                  settings.bos_donemler),     # Faz 169
                       mesgul=REC.busy_sections(settings.mesgul),
                       oncelik=settings.yol_onceligi)                      # Faz 118
 
@@ -2160,6 +2164,8 @@ def yol_senaryosu(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id:
                taban=taban, bos=bos, mesgul=REC.busy_sections(settings.mesgul),
                zor_siniri=zor, oncelik=settings.yol_onceligi,             # Faz 118
                sabit=YH.sabit_siralari(g["term"], settings.yol_sabit),    # Faz 149
+               degisim=YH.degisim_siralari(g["term"], settings.degisim_dersleri,
+                                           None),                         # Faz 169
                yaz_donemleri=yaz_kod, yaz_yuk=yyuk)                       # Faz 161
     az = POL.load_max_duration()
     h["maxDuration"] = ({"semesters": az.semesters, "verified": az.verified,
@@ -2219,6 +2225,8 @@ def cap_bitisleri(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id:
                       bu_donem=bu, equivalences=equivalences, taban=taban,
                       bos=YH.bos_siralari(term, settings.bos_donemler),        # Faz 146
                       sabit=YH.sabit_siralari(term, settings.yol_sabit),       # Faz 149
+                      degisim=YH.degisim_siralari(term, settings.degisim_dersleri,
+                                                  settings.bos_donemler),     # Faz 169
                       mesgul=REC.busy_sections(settings.mesgul),
                       oncelik=settings.yol_onceligi)                      # Faz 118
 
@@ -3713,6 +3721,19 @@ table.list tr:hover td{background:var(--surface-2)}
 .yhsabit{font-size:var(--fs-xs);min-height:0;padding:2px 6px;color:var(--ink-3);
   background:transparent;border:1px solid var(--border-control);border-radius:var(--r-sm)}
 .yhsabitnot{color:var(--ok);font-weight:600}
+/* ★ Faz 169 — değişim (Erasmus) dönemi öğrenim anlaşması. */
+.yhdegisim{margin-top:var(--sp-4)}
+.yhdegisim table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.yhdegisim th,.yhdegisim td{text-align:left;padding:var(--sp-1) var(--sp-2);
+  border-bottom:1px solid var(--border);vertical-align:top}
+.yhdegisim th{color:var(--ink-3);font-weight:600}
+.yhdegisimform{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:flex-end;
+  margin-top:var(--sp-2)}
+.yhdegisimform label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-sm);
+  color:var(--ink-3)}
+.yhdegisimform input[type=text]{min-width:14em}
+.yhdegisimform input[type=number]{width:5em}
+.yhdegisimnot{color:var(--yandal);font-weight:600}
 /* ★ Faz 158 — dönemin olası haftalık programı. */
 .yholasi{margin-top:var(--sp-2)}
 .olasihafta{--olasi-saat:10;display:grid;grid-template-columns:3.2em repeat(5,minmax(0,1fr));column-gap:var(--sp-1);
@@ -4758,6 +4779,8 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 /* Faz 135 — resim penceresi: iki seçim yan yana, önizleme sığdırılmış. */
 .resimayar{display:flex;flex-wrap:wrap;gap:var(--sp-6) var(--sp-10);margin:var(--sp-4) 0 var(--sp-6)}
 .resimsecim{display:flex;flex-direction:column;gap:var(--sp-2)}
+/* Seçenek adı kırılmasın ("Duvar kâğıdı (9:19.5)"): düğme tek satır. */
+.resimsecim .radios button{white-space:nowrap}
 .resimonizleme{background:var(--surface-2);border-radius:var(--r);padding:var(--sp-6);
   display:flex;justify-content:center;min-height:calc(var(--sp-14) * 2)}
 .resimonizleme img{display:block;max-width:100%;max-height:52vh;height:auto;
@@ -5167,7 +5190,7 @@ h1 .kurum{color:var(--seal)}
 .tkhafta{text-align:center;font-size:var(--fs-xs);color:var(--ink-3);font-weight:600;
   padding:var(--sp-1) 0}
 .tkgun{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-1);
-  min-height:var(--sp-16);padding:var(--sp-2);border:var(--line-hair) solid var(--border);
+  min-height:var(--sp-13);padding:var(--sp-2);border:var(--line-hair) solid var(--border);
   border-radius:var(--r-sm);background:var(--surface);color:var(--ink);text-align:left;
   cursor:pointer;font-size:var(--fs-xs);overflow:hidden}
 .tkgun:hover{border-color:var(--seal)}
@@ -5181,7 +5204,7 @@ h1 .kurum{color:var(--seal)}
 .tkolay{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   padding:0 var(--sp-1);border-radius:var(--r-sm);font-size:var(--fs-xs);
   background:var(--seal-soft);color:var(--seal)}
-.tkolay[data-tur="vize"],.tkolay[data-tur="final"]{background:var(--danger-soft);color:var(--danger)}
+.tkolay[data-tur="vize"],.tkolay[data-tur="final"]{background:var(--warn-soft);color:var(--danger)}
 .tkolay[data-tur="odev"],.tkolay[data-tur="proje"]{background:var(--cap-soft);color:var(--cap-ink)}
 .tkolay[data-tur="lab"],.tkolay[data-tur="quiz"]{background:var(--anadal-soft);color:var(--anadal-ink)}
 .tkolay[data-tur="akademik"]{background:var(--surface-2);color:var(--ink-2)}
@@ -15653,6 +15676,100 @@ async function olasiProgramDialog(t, dugme){
         kayıtta kullanılamaz.</div></details>` : ""}`);
 }
 
+/* ★★ FAZ 169 — DEĞİŞİM (ERASMUS) DÖNEMİ. Boş bırakılan dönem yalnız
+   "İTÜ dersi yok" diyordu; öğrencinin karşı üniversitede alacağı derslerin
+   planda neyin yerine sayılacağı hiçbir yerde yoktu. Öğrenim anlaşması
+   satırları (karşı ders, AKTS, İTÜ karşılığı) kaydediliyor; harita eşlenen
+   dersi o dönemde tanınmış sayıyor ve önşart zinciri ondan sonra açılıyor. */
+const DEGISIM_TAM_AKTS = 30;
+function yhDegisimDonemleri(T){
+  const kayitli = ((T.emptyTerms || {}).saved || []).slice().sort();
+  const ad = k => { const t = (T.terms || []).find(x => x.code === k); return t ? t.label : k; };
+  return kayitli.map(k => ({code: k, label: ad(k)}));
+}
+function yhDegisimHedefleri(T){
+  const out = new Map();
+  const ekle = (k, ad) => { if(k && !out.has(k)) out.set(k, ad || ""); };
+  (T.terms || []).filter(t => !t.current).forEach(t => (t.items || []).forEach(i =>
+    i.course ? ekle(i.course, i.name) : ekle(i.pool, "seçmeli havuz")));
+  (T.unplaced || []).forEach(u => u.course ? ekle(u.course, u.name) : ekle(u.pool, "seçmeli havuz"));
+  return [...out.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+function yhDegisimGirdileri(T){
+  return (T.exchange || []).map(e => ({donem: e.donem, akts: e.akts, hedef: e.hedef, ad: e.ad}));
+}
+function yhDegisimPaneli(T){
+  if(!T || T.error) return "";
+  const donemler = yhDegisimDonemleri(T), girdi = T.exchange || [];
+  if(!donemler.length && !girdi.length) return "";
+  const satir = (e, i) => `<tr>
+      <td>${esc(e.ad)}</td><td class="mono">${e.akts}</td>
+      <td><b class="mono">${esc(e.hedef)}</b></td>
+      <td>${e.placed ? `<span class="ok">plana işlendi</span>`
+        : e.t == null ? `<span class="yhad uyari">dönem boş olarak kaydedilmedi</span>`
+        : `<span class="yhad uyari">karşılığı kalan derslerde yok (geçilmiş ya da planda değil)</span>`}</td>
+      <td><button type="button" class="ghost mini" data-degisim-sil="${i}"
+        aria-label="${esc(e.ad)} satırını sil">sil</button></td></tr>`;
+  const bolum = d => {
+    const sat = girdi.map((e, i) => [e, i]).filter(([e]) => e.donem === d.code);
+    const akts = sat.reduce((s, [e]) => s + (+e.akts || 0), 0);
+    return `<h4>${esc(d.label)}</h4>${sat.length ? `<table><thead><tr><th>Karşı üniversitedeki ders</th>
+        <th>AKTS</th><th>İTÜ karşılığı</th><th>Durum</th><th><span class="sr-only">İşlem</span></th></tr></thead>
+        <tbody>${sat.map(([e, i]) => satir(e, i)).join("")}</tbody></table>
+        <div class="meta">Toplam <span class="mono">${Math.round(akts * 10) / 10}</span> AKTS${
+          akts < DEGISIM_TAM_AKTS ? `; tam bir dönemin iş yükü ${DEGISIM_TAM_AKTS} AKTS'dir` : ""}.</div>`
+      : `<div class="meta">Bu dönem için ders eklenmemiştir.</div>`}`;
+  };
+  const disarida = girdi.map((e, i) => [e, i]).filter(([e]) => !donemler.some(d => d.code === e.donem));
+  const hedefler = yhDegisimHedefleri(T);
+  const form = donemler.length && girdi.length < 24 ? `<div class="yhdegisimform">
+      <label>Dönem<select id="yhDgDonem">${donemler.map(d =>
+        `<option value="${esc(d.code)}">${esc(d.label)}</option>`).join("")}</select></label>
+      <label>Karşı üniversitedeki ders<input type="text" id="yhDgAd" maxlength="80"
+        placeholder="Physics I (TU Delft)"></label>
+      <label>AKTS<input type="number" id="yhDgAkts" min="0" max="30" step="0.5" value="6"></label>
+      <label>İTÜ karşılığı<select id="yhDgHedef">${hedefler.map(([k, ad]) =>
+        `<option value="${esc(k)}">${esc(k)}${ad ? ` · ${esc(ad)}` : ""}</option>`).join("")}</select></label>
+      <button type="button" class="ghost mini" id="yhDgEkle">Ekle</button>
+      <span class="meta" id="yhDgDurum" role="status"></span></div>` : "";
+  return `<section class="yhdegisim"><h3 class="yhbolum">Değişim dönemi (Erasmus) öğrenim anlaşması</h3>
+    <div class="meta">Karşı üniversitede alacağınız dersleri ve İTÜ planında neyin yerine sayılacağını
+      girin; yol haritası eşlenen dersi o dönemde tanınmış sayar. Tanıma kararını bölümünüzün
+      değişim/intibak komisyonu verir.</div>
+    ${donemler.length ? donemler.map(bolum).join("") : `<div class="meta">Önce senaryodan bir dönemi
+      boş bırakıp kaydedin.</div>`}
+    ${disarida.length ? `<h4>Kayıtlı boş dönem dışında kalanlar</h4><table><tbody>${
+      disarida.map(([e, i]) => satir(e, i)).join("")}</tbody></table>` : ""}
+    ${form}</section>`;
+}
+async function yhDegisimKaydet(dersler, btn){
+  const geri = dugmeMesgul(btn, "kaydediliyor…");
+  try{
+    YH_SENARYO = null;
+    applyState(await api("/api/degisim", {dersler}));
+    say2("Öğrenim anlaşması kaydedildi; harita yeniden kuruldu");
+  }catch(err){ geri(); hataBildir(btn, err); }
+}
+function yhDegisimBagla(body){
+  const T = DATA.roadmap;
+  if(!T) return;
+  body.querySelectorAll("[data-degisim-sil]").forEach(b => b.addEventListener("click", () => {
+    const g = yhDegisimGirdileri(T);
+    g.splice(+b.dataset.degisimSil, 1);
+    yhDegisimKaydet(g, b);
+  }));
+  const ekle = $("#yhDgEkle");
+  if(ekle) ekle.addEventListener("click", () => {
+    const ad = $("#yhDgAd"), akts = $("#yhDgAkts"), hedef = $("#yhDgHedef"), durum = $("#yhDgDurum");
+    const v = Number(String(akts.value).replace(",", "."));
+    if(!ad.value.trim() || !hedef.value || !isFinite(v) || v < 0 || v > 30){
+      durum.textContent = "Ders adı, 0 ile 30 arasında AKTS ve İTÜ karşılığı gerekir.";
+      return;
+    }
+    yhDegisimKaydet(yhDegisimGirdileri(T).concat([{donem: $("#yhDgDonem").value,
+      akts: v, hedef: hedef.value, ad: ad.value.trim()}]), ekle);
+  });
+}
 function renderRoadmap(){
   const sec = $("#roadmapSection"), T = DATA.roadmap;
   if(!sec) return;
@@ -15797,6 +15914,8 @@ function renderRoadmap(){
       ${t.floorGap ? `<div class="yhuyari">ÇAP yarıyıl tabanına
         <span class="mono">${t.floorGap}</span> kredi eksik; bu dönemde alınabilecek
         yeterli ÇAP dersi bulunmamaktadır</div>` : ""}
+      ${t.skipped && t.items.length ? `<div class="meta">Değişim dönemi: aşağıdaki dersler
+        öğrenim anlaşmasından tanınacak sayılmıştır.</div>` : ""}
       ${t.items.length ? `<ul>${t.items.map(i => `<li>
           <b class="mono">${esc(i.course || i.pool)}</b>${(i.roles || []).map(rolTag).join("")}
           <span class="mono" style="color:var(--ink-3)"> · ${i.credits} kr${
@@ -15807,7 +15926,7 @@ function renderRoadmap(){
           ${t.plannedSummer && i.summerVerified === false ? `<span class="yhad uyari"
             title="Geçmiş OBS not dağılımında bu dersin yaz okulu kaydı bulunmamaktadır; açılacağı kesin değildir"
             >yaz okulu kaydı yok</span>` : ""}
-          ${!t.current && i.course && !i.season && !i.seasonSource ? `<span class="yhad uyari"
+          ${!t.current && !i.exchange && i.course && !i.season && !i.seasonSource ? `<span class="yhad uyari"
             title="Hiçbir planda ve geçmiş dağılımda bulunamadı; her dönem açıldığı varsayıldı"
             >mevsimi bilinmiyor</span>` : ""}
           ${i.seasonSource === "gecmis" ? `<span class="yhad"
@@ -15829,7 +15948,9 @@ function renderRoadmap(){
           ${i.pinned ? `<span class="yhad yhsabitnot">elle bu döneme sabitlendi${
             (i.pinIssues || []).length ? "" : "; koşulları sağlanmaktadır"}</span>` : ""}
           ${(i.pinIssues || []).map(m => `<span class="yhad uyari">${esc(m)}</span>`).join("")}
-          ${!t.current && !t.summer && i.course ? yhSabitSecimi(T, i.course) : ""}
+          ${i.exchange ? `<span class="yhad yhdegisimnot">değişimde: ${esc(i.exchange.name)}${
+            i.exchange.ects ? ` · <span class="mono">${i.exchange.ects}</span> AKTS` : ""}</span>` : ""}
+          ${!t.current && !t.summer && !t.skipped && i.course ? yhSabitSecimi(T, i.course) : ""}
           ${!t.current && (i.past || []).length ? `<span class="yhad gecmis"
             title="OBS not dağılımına göre; kesin değildir">geçmişte: ${i.past.slice(0, 4).map(g =>
               `${esc(kisaDonem(g.label))} <span class="mono">(${g.n})</span>`).join(" · ")}</span>` : ""}
@@ -15862,9 +15983,10 @@ function renderRoadmap(){
      kararı) → varsayımlar (Faz 57: planın üstünde) → PLAN → "ya şöyle
      olursa" kutuları (yaz okulu, kalma riski). */
   body.innerHTML = `${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}${serit}<div class="yhprogramlar">${programlar}</div>${
-    simdi}${varsayim}${zincir}${donemler}${kalan}${yaz || kalmaHesaplanabilir()
+    simdi}${varsayim}${zincir}${donemler}${kalan}${yhDegisimPaneli(T)}${yaz || kalmaHesaplanabilir()
       ? `<h3 class="yhbolum">Bitişi değiştirebilecek durumlar</h3>` : ""}${yaz}<div data-kalma="yh">${kalmaPanelIcerik()}</div>`;
   kalmaBagla(); kalmaOto();        // Faz 75
+  yhDegisimBagla(body);            // Faz 169
   const yuk = $("#yhYuk");
   if(yuk) yuk.addEventListener("change", () => {
     const v = Number(String(yuk.value).replace(",", "."));

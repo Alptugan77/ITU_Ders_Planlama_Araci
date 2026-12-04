@@ -100,7 +100,7 @@ def test_ARAYUZ_statik():
     ui = (KOK / "src/itucap/ui.py").read_text(encoding="utf-8")
     assert ui.count("sabit=YH.sabit_siralari(") == 3 and "sabit=sabit_kayitli," in ui
     assert 'api("/api/yolsabit", {sabit})' in ui
-    assert '${!t.current && !t.summer && i.course ? yhSabitSecimi(T, i.course) : ""}' in ui
+    assert '${!t.current && !t.summer && !t.skipped && i.course ? yhSabitSecimi(T, i.course) : ""}' in ui
 
 
 _CANLI = r'''

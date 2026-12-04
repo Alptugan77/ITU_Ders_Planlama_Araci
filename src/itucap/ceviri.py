@@ -1530,6 +1530,74 @@ KALIPLAR[:0] = [
 ]
 
 
+# ★ Faz 169 — değişim (Erasmus) dönemi öğrenim anlaşması.
+TAM.update({
+    "Değişim dönemi (Erasmus) öğrenim anlaşması": "Exchange term (Erasmus) learning agreement",
+    "Karşı üniversitede alacağınız dersleri ve İTÜ planında neyin yerine sayılacağını girin; "
+    "yol haritası eşlenen dersi o dönemde tanınmış sayar. Tanıma kararını bölümünüzün "
+    "değişim/intibak komisyonu verir.":
+        "Enter the courses you will take at the host university and what each replaces in your "
+        "İTÜ plan; the roadmap counts the matched course as recognised in that term. Your "
+        "department's exchange/recognition committee makes the final decision.",
+    "Karşı üniversitedeki ders": "Course at the host university",
+    "İTÜ karşılığı": "İTÜ equivalent",
+    "Durum": "Status",
+    "İşlem": "Action",
+    "plana işlendi": "counted in the plan",
+    "dönem boş olarak kaydedilmedi": "term not saved as empty",
+    "karşılığı kalan derslerde yok (geçilmiş ya da planda değil)":
+        "equivalent is not among the remaining courses (already passed or not in the plan)",
+    "sil": "delete",
+    "Toplam": "Total",
+    "AKTS.": "ECTS.",
+    "Bu dönem için ders eklenmemiştir.": "No courses have been added for this term.",
+    "Önce senaryodan bir dönemi boş bırakıp kaydedin.":
+        "First leave a term empty in the scenario and save it.",
+    "Kayıtlı boş dönem dışında kalanlar": "Outside the saved empty terms",
+    "Ders adı, 0 ile 30 arasında AKTS ve İTÜ karşılığı gerekir.":
+        "A course name, ECTS between 0 and 30 and an İTÜ equivalent are required.",
+    "Öğrenim anlaşması kaydedildi; harita yeniden kuruldu":
+        "Learning agreement saved; the roadmap was rebuilt",
+    "Değişim dönemi: aşağıdaki dersler öğrenim anlaşmasından tanınacak sayılmıştır.":
+        "Exchange term: the courses below are counted as recognised through the learning agreement.",
+    "değişim ders listesi geçersiz": "invalid exchange course list",
+    "değişim dersi geçersiz": "invalid exchange course",
+    "değişim dersi geçersiz: dönem, AKTS (0–30), karşılığı ve ders adı gerekir":
+        "invalid exchange course: term, ECTS (0–30), equivalent and course name are required",
+})
+KALIPLAR[:0] = [
+    # Veri yaşı "bugün" dışında da yazılıyor (`veriYasiMetni`): dün, N gün önce.
+    (r"^şube/kontenjan verisi dün tazelendi \((.+)\)$", "section/quota data refreshed yesterday ($1)"),
+    (r"^şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\)$",
+     "section/quota data refreshed $1 days ago ($2)"),
+    (r"^şube/kontenjan verisi dün tazelendi \((.+)\) · Bu liste bilgilendirme "
+     r"amaçlıdır; ders kaydı Kepler \(kepler-beta\.itu\.edu\.tr\) üzerinden yapılır\.$",
+     "section/quota data refreshed yesterday ($1) · This list is for information; "
+     "registration is done on Kepler (kepler-beta.itu.edu.tr)."),
+    (r"^şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\) · Bu liste bilgilendirme "
+     r"amaçlıdır; ders kaydı Kepler \(kepler-beta\.itu\.edu\.tr\) üzerinden yapılır\.$",
+     "section/quota data refreshed $1 days ago ($2) · This list is for information; "
+     "registration is done on Kepler (kepler-beta.itu.edu.tr)."),
+    (r"^GNO ve bitiş bilgileri tahminidir \(transkript ve yol haritası varsayımlarına dayanır\)\. "
+     r"Kesin bilgi için OBS esas alınmalıdır\. ⚠️ Bu sayfa GNO bilgisini içerir; yalnızca danışmanınızla "
+     r"paylaşınız\. __AD_TAM__ ile hazırlanmıştır; şube/kontenjan verisi dün tazelendi \((.+)\)\.$",
+     "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
+     "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
+     "__AD_TAM__; section/quota data refreshed yesterday ($1)."),
+    (r"^GNO ve bitiş bilgileri tahminidir \(transkript ve yol haritası varsayımlarına dayanır\)\. "
+     r"Kesin bilgi için OBS esas alınmalıdır\. ⚠️ Bu sayfa GNO bilgisini içerir; yalnızca danışmanınızla "
+     r"paylaşınız\. __AD_TAM__ ile hazırlanmıştır; şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\)\.$",
+     "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
+     "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
+     "__AD_TAM__; section/quota data refreshed $1 days ago ($2)."),
+]
+KALIPLAR[:0] = [
+    (r"^AKTS; tam bir dönemin iş yükü (\d+) AKTS'dir\.$", "ECTS; a full term's workload is $1 ECTS."),
+    (r"^değişimde: (.+?)( ·)?$", "on exchange: $1$2"),
+    (r"^(.+) satırını sil$", "Delete row $1"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 

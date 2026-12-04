@@ -180,6 +180,13 @@ götüren düğmelerle birlikte anlatır.
   Mevcut sınırın üzerindeki bir kredi değeri için yönetmeliğin aradığı GNO
   belirtilir. Boş dönemler de kaydedilebilir; harita, "bu dönem alınırsa"
   hesabı ve ÇAP seçenekleri o dönemlere İTÜ dersi koymaz.
+* **Değişim (Erasmus) dönemi.** Boş kaydedilen bir dönem için öğrenim
+  anlaşmasının dersleri girilebilir: karşı üniversitedeki ders, AKTS'si ve
+  İTÜ planında yerine sayılacağı ders ya da seçmeli havuz. Harita eşlenen
+  dersi o dönemde tanınmış sayar, önceki dönemlere koymaz ve arkasından
+  gelen dersleri sonrasında açar. Panel dönemin AKTS toplamını 30 AKTS'lik
+  tam dönemle karşılaştırır, karşılığı geçilmiş ya da planda olmayan satırı
+  belirtir. Tanıma kararı yine bölüm komisyonunundur.
 * **Kaydedilen program denetimi.** Veri tazelenince (kayıt haftasında her
   gün ya da yeni dönemin şubeleri gelince) kaydedilen program yeni veriyle
   karşılaştırılır: kaldırılan şube, değişen saat, dolan kontenjan, yeni
