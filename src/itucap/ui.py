@@ -3088,7 +3088,7 @@ button.kders:hover{border-color:var(--accent);color:var(--accent)}
   text-transform:uppercase;color:var(--seal);margin-bottom:6px}
 .field .hint{font-size:var(--fs-sm);color:var(--ink-3);margin-top:4px;letter-spacing:var(--ls-0);
   text-transform:none;font-weight:400}
-select,input[type=text],input[type=search],textarea{
+select,input[type=text],input[type=search],input[type=number],textarea{
   font:inherit;font-size:var(--fs-lg);width:100%;padding:8px 10px;color:var(--ink);
   background:var(--surface);border:1px solid var(--border-control);border-radius:var(--r)}
 textarea{font-family:var(--font-mono);font-size:var(--fs-md);min-height:130px;
@@ -5263,9 +5263,11 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   border-radius:var(--r-sm);background:var(--surface);font-size:var(--fs-xs)}
 .hocasatir-eylem{display:flex;gap:var(--sp-1);align-items:center}
 .hocasatir-eylem button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
-.dpkutu{margin-top:var(--sp-6)}
+.dpkutu{margin-top:var(--sp-6);max-width:100%}
 .dpust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-3) 0}
-.dpust label{display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2)}
+.dpust label{display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);
+  color:var(--ink-2);max-width:100%;min-width:0}
+.dpust select{max-width:100%;min-width:0}
 .dpust input[type="number"]{width:72px}
 .dpsablon{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
 .dptablo{width:100%;border-collapse:collapse;font-size:var(--fs-sm);margin-bottom:var(--sp-3)}
@@ -5273,6 +5275,9 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .dptablo th{font-size:var(--fs-xs);color:var(--ink-3);font-weight:600}
 .dptablo input[type="text"]{width:100%;min-width:110px}
 .dptablo input[type="number"]{width:76px}
+.dpfinal{display:inline-flex;align-items:center;justify-content:center;
+  min-width:var(--hit-min);min-height:var(--hit-min);cursor:pointer}
+.dpfinal input[type="checkbox"]{width:18px;height:18px;accent-color:var(--seal);cursor:pointer}
 .dpagirlik{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
   gap:var(--sp-2);margin-bottom:var(--sp-3);font-size:var(--fs-xs);color:var(--ink-2)}
 .dpagirlik .ok{color:var(--ok);font-weight:600}
@@ -5291,7 +5296,18 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .dphedefkart.tamam .dpdurum{color:var(--ok)}
 .dphedefkart.imkansiz .dpdurum{color:var(--danger)}
 .dphedefkart.baraj .dpdurum{color:var(--warn)}
+/* ★ Her açılır pencerenin sol üstünde kapatma (×) düğmesi. */
+dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
+.dlgx{position:absolute;top:var(--sp-3);left:var(--sp-3);
+  width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  border:var(--line-hair) solid var(--border-control);border-radius:var(--r);
+  background:var(--surface);color:var(--ink-2);font-size:var(--fs-lg);line-height:var(--lh-none);
+  cursor:pointer}
+.dlgx:hover{color:var(--ink);border-color:var(--seal);background:var(--seal-soft)}
 @media (max-width:700px){
+  .gridaralik{display:none}
+  .dpfinal{min-width:34px;min-height:34px}
+  .dpfinal input[type="checkbox"]{width:22px;height:22px}
   .tkgun{min-height:var(--sp-12);padding:var(--sp-1)}
   .tkolay{font-size:var(--fs-xs)}
   .tkformgrid{grid-template-columns:minmax(0,1fr)}
@@ -5807,7 +5823,7 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
     <button class="ghost" id="renkSifirla" type="button">Varsayılana dön</button>
     <button class="ghost" data-close type="button">Kapat</button>
   </div>
-</div></dialog>
+</div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
 
 <dialog id="basvuruDlg" class="wide"><div class="pad">
   <h2 id="basvuruDlgTitle" style="margin-bottom:4px">ÇAP planları</h2>
@@ -5818,7 +5834,7 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   <div class="toolbar" style="margin-top:16px">
     <button class="ghost" data-close>Kapat</button>
   </div>
-</div></dialog>
+</div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
 
 <!-- ★★ FAZ 57 — MEZUNİYET YOL HARİTASI (yol haritası §2.1). Kademeler
      "en az kaç dönem" diyordu; burada kalan dersler dönem dönem yerleşiyor
@@ -5866,8 +5882,8 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 </footer>
 </div>
 
-<dialog id="detail"><div class="pad" id="detailBody"></div></dialog>
-<dialog id="setup"><div class="pad" id="setupBody"></div></dialog>
+<dialog id="detail"><div class="pad" id="detailBody"></div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
+<dialog id="setup"><div class="pad" id="setupBody"></div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
 
 <script>
 const DATA = __DATA__;
@@ -8944,7 +8960,7 @@ function renderDonemPuan(secDers){
             <td><input type="text" data-dp-alan="ad" value="${esc(b.ad)}" aria-label="Bileşen adı"></td>
             <td><input type="number" data-dp-alan="agirlik" min="0" max="100" step="1" value="${esc(b.agirlik)}" aria-label="Ağırlık yüzdesi"></td>
             <td><input type="number" data-dp-alan="puan" min="0" max="100" step="0.5" value="${esc(b.puan)}" placeholder="bekleniyor" aria-label="Alınan puan"></td>
-            <td><input type="checkbox" data-dp-alan="final"${b.final ? " checked" : ""} aria-label="Final sınavı"></td>
+            <td><label class="dpfinal"><input type="checkbox" data-dp-alan="final"${b.final ? " checked" : ""} aria-label="Final sınavı"></label></td>
             <td><button type="button" class="ghost mini" data-dp-sil="${i}" aria-label="Bileşeni kaldır">×</button></td>
           </tr>`).join("")}
         </tbody>
@@ -17661,6 +17677,7 @@ let SETUP_KIRLI = false;
   };
   let basla = null, uyarildi = false;
   document.querySelectorAll("dialog").forEach(d => {
+    d.querySelectorAll(".dlgx").forEach(x => x.addEventListener("click", () => d.close()));
     d.addEventListener("close", () => { uyarildi = false; });
     d.addEventListener("pointerdown", (e) => {
       basla = (e.target === d && disarida(d, e)) ? d : null;

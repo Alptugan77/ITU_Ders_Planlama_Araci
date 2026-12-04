@@ -204,3 +204,16 @@ def test_CEVIRI_faz172_ve_veri_yasi_dun():
                for k, _ in kaliplar)
     assert any(re.match(k, "şube/kontenjan verisi 3 gün önce tazelendi (01.12.2026 10:00)")
                for k, _ in kaliplar)
+    assert "Pencereyi kapat" in p["tam"]
+    assert "Yedekten yükle…" in p["tam"]
+
+
+def test_HER_PENCEREDE_sol_ust_kapat_x_dugmesi():
+    dialoglar = re.findall(r"<dialog\b[^>]*>.*?</dialog>", KAYNAK, re.S)
+    assert len(dialoglar) == 4
+    for dlg in dialoglar:
+        assert 'class="dlgx"' in dlg
+        assert 'aria-label="Pencereyi kapat">×</button>' in dlg
+    assert ".dlgx{position:absolute;top:var(--sp-3);left:var(--sp-3)" in KAYNAK
+    assert 'd.querySelectorAll(".dlgx").forEach(x => x.addEventListener("click", () => d.close()));' in KAYNAK
+

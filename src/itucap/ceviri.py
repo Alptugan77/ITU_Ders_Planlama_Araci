@@ -1533,6 +1533,7 @@ KALIPLAR[:0] = [
 # ---- Faz 172: hoca tercihi/süzgeci, dönem içi puan & final hedefi, tam yedek,
 #      sıkı/rahat ızgara görünümü ve veri yaşı ("dün" / "N gün önce") kalıpları
 TAM.update({
+    "Pencereyi kapat": "Close dialog",
     "Duvar kâğıdı": "Wallpaper",
     # Izgara yoğunluğu (#12)
     "Izgara:": "Grid:",
