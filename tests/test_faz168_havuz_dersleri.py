@@ -78,3 +78,18 @@ def test_komut_ve_akis():
     akis = (KOK / ".github" / "workflows" / "havuz-dersleri.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch" in akis and "pipeline havuz-dersleri" in akis
     assert "default: true" in akis                              # varsayılan kuru
+
+
+# OBS'nin 04.12.2026'daki gerçek biçimi: kod bağlantısız, adla <br> arasında.
+GERCEK = """<table class="datalist"><thead><tr><th>Theoretical</th><th>Language</th>
+<th>Credit</th><th>ECTS</th><th>Teo.</th><th>Tutorial</th><th>Lab.</th></tr></thead><tbody>
+<tr><td> JEO 366E <br> Historical Geology </td><td>English</td><td> 2 </td><td> 3 </td>
+<td>2</td><td>0</td><td>0</td></tr>
+<tr><td> JEO 4901E <br> Design Project </td><td>English</td><td> 3 </td><td> 5 </td>
+<td>3</td><td>0</td><td>0</td></tr></tbody></table>"""
+
+
+def test_GERCEK_sayfa_bicimi_baglantisiz_kod():
+    assert obs_plan.havuz_ders_bilgisi(H(GERCEK)) == {
+        "JEO 366E": ("Historical Geology", "English", 2.0, 3.0),
+        "JEO 4901E": ("Design Project", "English", 3.0, 5.0)}

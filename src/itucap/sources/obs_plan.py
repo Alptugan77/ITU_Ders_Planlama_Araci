@@ -453,7 +453,12 @@ def _pool_code(cell) -> str | None:
         code = normalize_course_code(link.text(strip=True))
         if _CODE_ONLY_RE.match(code):
             return code
-    m = _CODE_IN_TEXT_RE.match(cell.text(strip=True) or "")
+    # ★ Faz 168 düzeltmesi — `text(strip=True)` düğümleri ARASIZ birleştiriyor:
+    # "JEO 366E<br>Historical Geology" → "JEO 366EHistorical Geology" ve kod
+    # deseni (sonda \b) eşleşmiyordu. OBS havuz sayfası artık kodu bağlantısız
+    # yazıyor (04.12.2026); havuz-dersleri kuru çalıştırması 249 grupta 1 ders
+    # bulabildi. Düğümler boşlukla ayrılıyor.
+    m = _CODE_IN_TEXT_RE.match(cell.text(separator=" ", strip=True) or "")
     if m:
         code = normalize_course_code(m.group(1))
         if _CODE_ONLY_RE.match(code):
