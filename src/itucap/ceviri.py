@@ -452,6 +452,12 @@ TAM = {
         "Use the form on the right to add a midterm, assignment, or deadline for this day.",
     "Bu süzgece uyan vize, ödev veya teslim kaydı bulunmamaktadır.":
         "No midterms, assignments, or deadlines match this filter.",
+    "Yayınlanan sitede yalnızca çerezsiz, anonim ziyaretçi sayacı (Cloudflare "
+    "Web Analytics) çalışır; notlarınız, transkriptiniz veya ders seçimleriniz "
+    "hiçbir yere iletilmez.":
+        "The hosted site uses a cookieless, anonymous visitor counter (Cloudflare "
+        "Web Analytics); your grades, transcript, and course selections are never "
+        "sent anywhere.",
     # ---- dil düğmesi (Faz 159)
     "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız":
         "Interface language: Turkish. Click to switch to English",

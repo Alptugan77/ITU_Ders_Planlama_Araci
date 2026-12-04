@@ -5451,6 +5451,9 @@ h1 .kurum{color:var(--seal)}
       "bilinmiyor" yazar.</li>
     <li>Notlarınız ve ayarlarınız yalnızca kendi bilgisayarınızda ya da
       tarayıcınızda saklanır; başka bir yere gönderilmez.</li>
+    <li>Yayınlanan sitede yalnızca çerezsiz, anonim ziyaretçi sayacı (Cloudflare
+      Web Analytics) çalışır; notlarınız, transkriptiniz veya ders seçimleriniz
+      hiçbir yere iletilmez.</li>
   </ul>
 </section>
 

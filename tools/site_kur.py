@@ -454,8 +454,18 @@ def kabuk(UI) -> str:
     if shell.count(bag) != 1:
         raise SystemExit(f"❌ şablonda '</head><body>' sınırı tek değil ({shell.count(bag)}) "
                          "— yükleyici yanlış yere girerdi.")
-    return shell.replace(bag, f'{_LOADER_CSS}</head>\n<body>{_loader_html(UI)}'
-                              f'<script src="./app.js" async></script>', 1)
+    out = shell.replace(bag, f'{_LOADER_CSS}</head>\n<body>{_loader_html(UI)}'
+                             f'<script src="./app.js" async></script>', 1)
+    # ★ Cloudflare Web Analytics (çerezsiz, anonim ziyaretçi sayısı — yalnız yayınlanan statik sitede).
+    cf_beacon = (
+        '<!-- Cloudflare Web Analytics -->'
+        '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
+        'data-cf-beacon=\'{"token": "4c7ab1dbc0844ac285c1d1f328f354fa"}\'></script>'
+        '<!-- End Cloudflare Web Analytics -->'
+    )
+    if "</body>" in out:
+        out = out.replace("</body>", f"{cf_beacon}\n</body>", 1)
+    return out
 
 
 # Pyodide'ın açılışta çektiği dosyalar (314.0.5 için ölçüldü, 21.09.2026):
