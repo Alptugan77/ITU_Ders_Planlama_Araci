@@ -5167,7 +5167,7 @@ h1 .kurum{color:var(--seal)}
 .tkhafta{text-align:center;font-size:var(--fs-xs);color:var(--ink-3);font-weight:600;
   padding:var(--sp-1) 0}
 .tkgun{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-1);
-  min-height:var(--sp-16);padding:var(--sp-2);border:var(--line-hair) solid var(--border);
+  min-height:var(--sp-13);padding:var(--sp-2);border:var(--line-hair) solid var(--border);
   border-radius:var(--r-sm);background:var(--surface);color:var(--ink);text-align:left;
   cursor:pointer;font-size:var(--fs-xs);overflow:hidden}
 .tkgun:hover{border-color:var(--seal)}
@@ -5181,7 +5181,7 @@ h1 .kurum{color:var(--seal)}
 .tkolay{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   padding:0 var(--sp-1);border-radius:var(--r-sm);font-size:var(--fs-xs);
   background:var(--seal-soft);color:var(--seal)}
-.tkolay[data-tur="vize"],.tkolay[data-tur="final"]{background:var(--danger-soft);color:var(--danger)}
+.tkolay[data-tur="vize"],.tkolay[data-tur="final"]{background:var(--warn-soft);color:var(--danger)}
 .tkolay[data-tur="odev"],.tkolay[data-tur="proje"]{background:var(--cap-soft);color:var(--cap-ink)}
 .tkolay[data-tur="lab"],.tkolay[data-tur="quiz"]{background:var(--anadal-soft);color:var(--anadal-ink)}
 .tkolay[data-tur="akademik"]{background:var(--surface-2);color:var(--ink-2)}
