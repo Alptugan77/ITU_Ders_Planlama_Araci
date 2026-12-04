@@ -1530,6 +1530,34 @@ KALIPLAR[:0] = [
 ]
 
 
+KALIPLAR[:0] = [
+    # Veri yaşı "bugün" dışında da yazılıyor (`veriYasiMetni`): dün, N gün önce.
+    (r"^şube/kontenjan verisi dün tazelendi \((.+)\)$", "section/quota data refreshed yesterday ($1)"),
+    (r"^şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\)$",
+     "section/quota data refreshed $1 days ago ($2)"),
+    (r"^şube/kontenjan verisi dün tazelendi \((.+)\) · Bu liste bilgilendirme "
+     r"amaçlıdır; ders kaydı Kepler \(kepler-beta\.itu\.edu\.tr\) üzerinden yapılır\.$",
+     "section/quota data refreshed yesterday ($1) · This list is for information; "
+     "registration is done on Kepler (kepler-beta.itu.edu.tr)."),
+    (r"^şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\) · Bu liste bilgilendirme "
+     r"amaçlıdır; ders kaydı Kepler \(kepler-beta\.itu\.edu\.tr\) üzerinden yapılır\.$",
+     "section/quota data refreshed $1 days ago ($2) · This list is for information; "
+     "registration is done on Kepler (kepler-beta.itu.edu.tr)."),
+    (r"^GNO ve bitiş bilgileri tahminidir \(transkript ve yol haritası varsayımlarına dayanır\)\. "
+     r"Kesin bilgi için OBS esas alınmalıdır\. ⚠️ Bu sayfa GNO bilgisini içerir; yalnızca danışmanınızla "
+     r"paylaşınız\. __AD_TAM__ ile hazırlanmıştır; şube/kontenjan verisi dün tazelendi \((.+)\)\.$",
+     "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
+     "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
+     "__AD_TAM__; section/quota data refreshed yesterday ($1)."),
+    (r"^GNO ve bitiş bilgileri tahminidir \(transkript ve yol haritası varsayımlarına dayanır\)\. "
+     r"Kesin bilgi için OBS esas alınmalıdır\. ⚠️ Bu sayfa GNO bilgisini içerir; yalnızca danışmanınızla "
+     r"paylaşınız\. __AD_TAM__ ile hazırlanmıştır; şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\)\.$",
+     "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
+     "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
+     "__AD_TAM__; section/quota data refreshed $1 days ago ($2)."),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 

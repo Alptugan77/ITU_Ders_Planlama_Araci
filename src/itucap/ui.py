@@ -4758,6 +4758,8 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 /* Faz 135 — resim penceresi: iki seçim yan yana, önizleme sığdırılmış. */
 .resimayar{display:flex;flex-wrap:wrap;gap:var(--sp-6) var(--sp-10);margin:var(--sp-4) 0 var(--sp-6)}
 .resimsecim{display:flex;flex-direction:column;gap:var(--sp-2)}
+/* Seçenek adı kırılmasın ("Duvar kâğıdı (9:19.5)"): düğme tek satır. */
+.resimsecim .radios button{white-space:nowrap}
 .resimonizleme{background:var(--surface-2);border-radius:var(--r);padding:var(--sp-6);
   display:flex;justify-content:center;min-height:calc(var(--sp-14) * 2)}
 .resimonizleme img{display:block;max-width:100%;max-height:52vh;height:auto;
