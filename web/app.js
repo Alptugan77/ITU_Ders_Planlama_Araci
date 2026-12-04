@@ -613,7 +613,7 @@ def _cagir(path, govde):
   /* ★ Faz 172 — Tam yedek: IndexedDB dosyalarıyla birlikte tarayıcıda tutulan
      devam, takvim, dönem içi puan, not senaryosu ve görünüm tercihleri. */
   const YEDEK_YEREL_ANAHTARLAR = [
-    "devam", "kisiselTarihler", "donemPuan",
+    "devam", "kisiselTarihler", "donemPuan", "planNotlari",
     "notSenaryo", "notSenaryoTekrar", "dersRenk",
     "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
   ];

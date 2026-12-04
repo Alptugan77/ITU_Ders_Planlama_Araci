@@ -1666,6 +1666,81 @@ TAM.update({
     "değişim dersi geçersiz": "invalid exchange course",
     "değişim dersi geçersiz: dönem, AKTS (0–30), karşılığı ve ders adı gerekir":
         "invalid exchange course: term, ECTS (0–30), equivalent and course name are required",
+    # ★ Faz 173 — plan etiketleri/notları (#11), toplu takvim içe aktarma (#9), sadeleştirme
+    "Etiket / not": "Tag / note",
+    "Plan etiketi ve notu": "Plan tag & note",
+    "Kayıtlı programlarınızı ve alternatiflerinizi ayırt etmek için hızlı etiketler seçebilir "
+    "veya kısa bir not ekleyebilirsiniz.":
+        "Pick quick tags or add a short note to distinguish your saved plan and alternatives.",
+    "Hızlı etiketler": "Quick tags",
+    "Cuma boş": "Fridays off",
+    "Sabah yok": "No early mornings",
+    "Güvenli kontenjan": "Safe capacity",
+    "Tercih edilen hocalar": "Preferred instructors",
+    "Hafif yük": "Light workload",
+    "Kısa not (isteğe bağlı)": "Short note (optional)",
+    "Örn. BLG 223E dolarsa bu programa geç": "e.g. Switch to this plan if BLG 223E fills up",
+    "Örn. Cuma boş, güvenli kontenjan": "e.g. Fridays off, safe capacity",
+    "Etiketler (isteğe bağlı)": "Tags (optional)",
+    "Plan etiketi kaydedildi": "Plan tag saved",
+    "Plan etiketi temizlendi": "Plan tag cleared",
+    "Etiket ve not": "Tags & note",
+    "Toplu içe aktar": "Bulk import",
+    "Toplu içe aktarma": "Bulk import",
+    "Toplu vize / ödev içe aktar": "Bulk import midterms / homework",
+    "Her satıra bir kayıt yapıştırın veya CSV / TXT dosyası seçin. Biçim:":
+        "Paste one entry per line or choose a CSV / TXT file. Format:",
+    "Ders, Başlık, GG/AA/YYYY, [Ağırlık%], [SS:DD], [Tür], [Yer]":
+        "Course, Title, DD/MM/YYYY, [Weight%], [HH:MM], [Type], [Room]",
+    ". Virgül, noktalı virgül veya sekme ile ayrılmış tablolar doğrudan okunur.":
+        ". Comma-, semicolon-, or tab-separated tables are parsed directly.",
+    "CSV / TXT dosyası seç": "Choose CSV / TXT file",
+    "Örnek doldur": "Fill example",
+    "Toplu vize ve ödev satırları": "Bulk midterm and homework lines",
+    "Ağırlıkları dönem içi puan hesaplayıcıya da aktar":
+        "Also sync weights to the in-semester score calculator",
+    "Tüm kayıtlar zaten takvimde": "All entries are already on the calendar",
+    "En az başlık ve tarih (GG/AA/YYYY) gereklidir":
+        "At least a title and date (DD/MM/YYYY) are required",
+    "Tarih GG/AA/YYYY biçiminde okunamadı": "Date could not be parsed as DD/MM/YYYY",
+    "Başlık boş bırakılamaz": "Title cannot be empty",
+    "Geçersiz tarih": "Invalid date",
+    # ★ Faz 174 — bilgi (i) düğmeleri ve daha sade arayüz
+    "Açıklamayı göster": "Show info",
+    "Devam kuralları ve açıklama": "Attendance rules & info",
+    "Kullanım ipuçları": "Usage tips",
+    "Bir derse tıklayarak şube değiştirebilir, başka dersle takas edebilir veya programdan çıkarabilirsiniz. "
+    "Boş bir saat hücresine tıklayarak o saate uyan dersleri görebilirsiniz.":
+        "Click a course to switch sections, swap it with another course, or remove it. "
+        "Click an empty time slot to see courses that fit there.",
+    "Renk, dersin ait olduğu programı; ton ise dersi ayırt eder. Dersin tam adı üzerine gelindiğinde görüntülenir.":
+        "Color indicates the program; shade distinguishes individual courses. Hover a course to see its full title.",
+    "Puanlama ve kısayollar": "Scoring & keyboard shortcuts",
+    "Klavye kısayolları:": "Keyboard shortcuts:",
+    "gez ·": "navigate ·",
+    "ekle ·": "add ·",
+    "ara.": "search.",
+    "GNO açıklaması": "GPA info",
+    "Transkriptten hesaplanmıştır;": "Calculated from your transcript;",
+    "OBS'deki resmî GNO değildir": "not your official OBS GPA",
+    ". Kesin değer için OBS'ye başvurunuz.": ". Check OBS for the official value.",
+    "Hesaplama açıklaması": "Calculation info",
+    "Not senaryosu açıklaması": "Grade scenario info",
+    "Programdaki dersler için beklenen notları seçiniz; sonuç anında hesaplanır, hiçbir kayda yazılmaz.":
+        "Pick expected grades for your scheduled courses; results update instantly and are not saved to OBS.",
+    "Harf eşiği açıklaması": "Letter cutoff info",
+    "vize / ödev / final": "midterm / homework / final",
+    "Biçim kılavuzu": "Format guide",
+    "Takvim açıklaması": "Calendar info",
+    "Saat (SS:DD)": "Time (HH:MM)",
+    "Ayrıntılar (yer, ağırlık %, not)": "Details (room, weight %, note)",
+    "Yer / Derslik": "Room / Location",
+    "Ağırlık %": "Weight %",
+    "Öneri puanı açıklaması": "Recommendation score info",
+    "Programdaki derslerin puanlarının toplamıdır (kritik yol, açtığı dersler, zorunluluk ve kontenjan). "
+    "Öneriler bu sayıya göre sıralanır; tek başına bir değerlendirme notu değildir.":
+        "Sum of course priority scores (critical path, unlocked courses, requirement status, and capacity). "
+        "Schedules are ranked by this number; it is not a grade.",
 })
 KALIPLAR[:0] = [
     # Veri yaşı — "dün" ve "N gün önce" (Playwright CI düzeltmesi)
@@ -1719,6 +1794,13 @@ KALIPLAR[:0] = [
      "Browser backup downloaded ($1 entries)."),
     (r"^Tam yedek indirildi \((\d+) dosya \+ tarayıcı kayıtları\)\. Dosya notlarınızı içerdiğinden güvenli bir yerde saklayınız\.$",
      "Full backup downloaded ($1 files + browser records). Keep this file safe as it contains your grades."),
+    # Faz 173 dinamik kalıplar
+    (r"^(\d+) öneri$", "$1 suggestions"),
+    (r"^İçe aktar \((\d+)\)$", "Import ($1)"),
+    (r"^(\d+) geçerli kayıt$", "$1 valid entries"),
+    (r"^(\d+) geçerli kayıt · (\d+) hatalı satır$", "$1 valid entries · $2 invalid lines"),
+    (r"^(\d+) kayıt takvime eklendi$", "$1 entries added to calendar"),
+    (r"^Satır (\d+): (.+)$", "Line $1: $2"),
 ]
 
 

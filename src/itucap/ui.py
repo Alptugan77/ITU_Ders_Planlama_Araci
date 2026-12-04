@@ -5217,13 +5217,14 @@ h1 .kurum{color:var(--seal)}
 .tkformkart{padding:var(--sp-5);border:var(--line-hair) solid var(--border);
   border-radius:var(--r);background:var(--surface-2)}
 .tkformkart h3{margin:0 0 var(--sp-3);font-size:var(--fs-md)}
-.tkformgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.tkformgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);align-items:start}
 .tkformgrid .tam{grid-column:1 / -1}
-.tkformgrid label{display:grid;gap:var(--sp-1);font-size:var(--fs-xs);color:var(--ink-2)}
+.tkformgrid label{display:grid;gap:var(--sp-1);align-content:start;font-size:var(--fs-xs);color:var(--ink-2)}
 .tkhizlitarih{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)}
 .tkhata{color:var(--danger);font-size:var(--fs-xs);margin-top:var(--sp-2)}
 .tksuz{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-5) 0 var(--sp-3)}
 .tksuz button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
+.tksuz select{width:auto;min-width:150px;max-width:240px;padding:var(--sp-1) var(--sp-3);font-size:var(--fs-xs)}
 .tkajanda{display:grid;gap:var(--sp-2)}
 .tkkart{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
   gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border);
@@ -5263,7 +5264,14 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   border-radius:var(--r-sm);background:var(--surface);font-size:var(--fs-xs)}
 .hocasatir-eylem{display:flex;gap:var(--sp-1);align-items:center}
 .hocasatir-eylem button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
+.nskaydir{overflow-x:auto;max-width:100%}
 .dpkutu{margin-top:var(--sp-6);max-width:100%}
+.dpkatli>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;
+  justify-content:flex-start;gap:var(--sp-2);list-style:none}
+.dpkatli>summary::-webkit-details-marker{display:none}
+.dpkatli>summary::before{content:"▸";color:var(--ink-3)}
+.dpkatli[open]>summary::before{content:"▾"}
+.dpkatli[open]>summary{margin-bottom:var(--sp-3)}
 .dpust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-3) 0}
 .dpust label{display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);
   color:var(--ink-2);max-width:100%;min-width:0}
@@ -5296,6 +5304,58 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .dphedefkart.tamam .dpdurum{color:var(--ok)}
 .dphedefkart.imkansiz .dpdurum{color:var(--danger)}
 .dphedefkart.baraj .dpdurum{color:var(--warn)}
+/* ★ FAZ 173 — Arayüz sadeleştirme + toplu takvim içe aktarma (#9) + plan etiketleri (#11). */
+.hafiflet>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;
+  justify-content:flex-start;gap:var(--sp-2)}
+.hafiflet>summary .meta{margin-left:auto}
+.hafiflet>summary::-webkit-details-marker{display:none}
+.hafiflet>summary::before{content:"▸";color:var(--ink-3)}
+.hafiflet[open]>summary::before{content:"▾"}
+.candbar{padding:var(--sp-4);border:var(--line-hair) solid var(--border);border-radius:var(--r);
+  background:var(--surface-2);gap:var(--sp-3)}
+.candbar select{width:auto;padding:var(--sp-2) var(--sp-4);font-size:var(--fs-sm)}
+.candbar .kisayol{border:0;padding:0;margin-left:0}
+.savedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--sp-3)}
+.savedcard{min-width:0;border-radius:var(--r-sm)}
+.altsatir{padding:var(--sp-4);margin-top:var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r);background:var(--surface-2)}
+.plannotlar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
+.plannotchip{display:inline-flex;align-items:center;padding:var(--sp-1) var(--sp-3);
+  border-radius:var(--r-sm);border:var(--line-hair) solid var(--seal);
+  background:var(--seal-soft);color:var(--seal);font-size:var(--fs-xs);font-weight:600}
+.plannotyazi{font-size:var(--fs-xs);color:var(--ink-2)}
+.planetiketsec{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) 0}
+.planetiketsec button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
+.tktopluoniz{max-height:220px;overflow:auto;margin-top:var(--sp-3);display:grid;gap:var(--sp-1)}
+.tktoplusatir{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--sp-2);
+  padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--fs-xs)}
+.tktoplusatir.hata{border-color:var(--danger);color:var(--danger)}
+/* ★ FAZ 174 — Bilgi (i) düğmesi, açılır açıklama kutusu ve daha sade arayüz. */
+.basliksatir{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2)}
+.basliksatir h2,.basliksatir h3{margin:0}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;
+  border-radius:var(--r-round);border:var(--line-hair) solid var(--border-control);
+  background:var(--surface);color:var(--ink-2);font-family:var(--font-sans);font-size:var(--fs-xs);
+  font-weight:700;line-height:var(--lh-none);cursor:pointer;flex:0 0 auto;vertical-align:middle}
+.ibtn:hover,.ibtn[aria-expanded="true"]{background:var(--seal-soft);border-color:var(--seal);color:var(--seal)}
+.ibtn:focus-visible{outline:var(--line-rule) solid var(--seal);outline-offset:var(--sp-1)}
+.ikutu{margin:var(--sp-2) 0 var(--sp-3);padding:var(--sp-3) var(--sp-4);
+  border:var(--line-hair) solid var(--border);border-left:var(--line-accent) solid var(--seal);
+  border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--fs-sm);
+  color:var(--ink-2);line-height:var(--lh-normal);max-width:72ch}
+.ikutu[hidden]{display:none}
+.ikutu .aciklama,.ikutu p,.ikutu .devamnot,.ikutu .gnonot{margin:0 0 var(--sp-2);max-width:none;color:var(--ink-2)}
+.ikutu>:last-child{margin-bottom:0}
+.tkekalan{margin-top:var(--sp-3);border-top:var(--line-hair) solid var(--border);padding-top:var(--sp-2)}
+.tkekalan>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:var(--sp-2);
+  font-size:var(--fs-xs);font-weight:600;color:var(--ink-2);padding:var(--sp-1) 0}
+.tkekalan>summary::-webkit-details-marker{display:none}
+.tkekalan>summary::before{content:"▸";color:var(--ink-3)}
+.tkekalan[open]>summary::before{content:"▾"}
+.tkekalan[open]>summary{margin-bottom:var(--sp-2)}
+.prgyan .ozetpuan{display:flex;align-items:center;gap:var(--sp-2)}
+.prgyan .ozetdolu{padding-top:var(--sp-2);margin-top:var(--sp-1)}
 /* ★ Her açılır pencerenin sol üstünde kapatma (×) düğmesi. */
 dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .dlgx{position:absolute;top:var(--sp-3);left:var(--sp-3);
@@ -5306,8 +5366,13 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .dlgx:hover{color:var(--ink);border-color:var(--seal);background:var(--seal-soft)}
 @media (max-width:700px){
   .gridaralik{display:none}
+  .dlgx{width:44px;height:44px}
+  dialog .ibtn{width:44px;height:44px}
+  .ibtn{width:28px;height:28px}
+  dialog .pad{padding:var(--sp-13) var(--sp-8) var(--sp-8)}
   .dpfinal{min-width:34px;min-height:34px}
   .dpfinal input[type="checkbox"]{width:22px;height:22px}
+  .tksuz select{width:100%;max-width:none}
   .tkgun{min-height:var(--sp-12);padding:var(--sp-1)}
   .tkolay{font-size:var(--fs-xs)}
   .tkformgrid{grid-template-columns:minmax(0,1fr)}
@@ -5573,19 +5638,25 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
      ya da dersin yapılmadığını işaretliyor. Kayıt yalnız bu tarayıcıda. -->
 <section class="card pad" id="devamSection" hidden>
   <div class="sechead"><div class="eyebrow">Bu dönem</div><div class="rule"></div></div>
-  <h2>Devam takibi</h2>
-  <p class="aciklama">Derse girip girmediğinizi işaretleyiniz; araç her dersin devam
-    oranını ve kalan devamsızlık hakkınızı hesaplar.</p>
+  <div class="basliksatir">
+    <h2>Devam takibi</h2>
+    <button type="button" class="ibtn" data-ibilgi="devamBilgi" aria-expanded="false"
+      aria-controls="devamBilgi" aria-label="Devam kuralları ve açıklama" title="Açıklamayı göster">i</button>
+  </div>
+  <div class="ikutu" id="devamBilgi" hidden>
+    <p class="aciklama">Derse girip girmediğinizi işaretleyiniz; araç her dersin devam
+      oranını ve kalan devamsızlık hakkınızı hesaplar.</p>
+    <p class="devamnot">İTÜ lisans yönetmeliğine göre derslerin %70'ine, laboratuvar ve
+      atölye gibi uygulamalı derslerin %80'ine devam zorunludur; devam koşulunu
+      sağlamayan öğrenci finale giremez ve VF notu alır. Öğretim üyesi dönem başında
+      farklı bir koşul ilan edebilir; dersin izlencesini kontrol ediniz.</p>
+    <p class="devamnot">Toplam ders sayısı akademik takvimden, tatiller düşülerek
+      hesaplanır. Yapılmayan ya da iptal edilen dersleri “yapılmadı” olarak
+      işaretleyiniz. Kayıtlar yalnızca bu tarayıcıda saklanır.</p>
+  </div>
   <div id="devamKaynak" class="devamkaynak"></div>
   <div id="devamBugun"></div>
   <div id="devamBody" class="devamliste"></div>
-  <p class="devamnot">İTÜ lisans yönetmeliğine göre derslerin %70'ine, laboratuvar ve
-    atölye gibi uygulamalı derslerin %80'ine devam zorunludur; devam koşulunu
-    sağlamayan öğrenci finale giremez ve VF notu alır. Öğretim üyesi dönem başında
-    farklı bir koşul ilan edebilir; dersin izlencesini kontrol ediniz.</p>
-  <p class="devamnot">Toplam ders sayısı akademik takvimden, tatiller düşülerek
-    hesaplanır. Yapılmayan ya da iptal edilen dersleri “yapılmadı” olarak
-    işaretleyiniz. Kayıtlar yalnızca bu tarayıcıda saklanır.</p>
 </section>
 
 <!-- ★★ FAZ 171 — VİZE, ÖDEV, PROJE VE SINAV TAKVİMİ (GG/AA/YYYY). -->
@@ -5603,10 +5674,16 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
        kalıyor: tek satır ve kipin ne demek olduğunu söyleyen tek yer. -->
   <div class="prgbaslik">
     <h2>Haftalık program</h2>
+    <button type="button" class="ibtn" data-ibilgi="schedBilgi" aria-expanded="false"
+      aria-controls="schedBilgi" aria-label="Kullanım ipuçları" title="Açıklamayı göster">i</button>
     <div class="modes" id="modes"></div>
     <div class="tabs" id="tabs">
       <!-- Faz 27: önerileri yan yana karşılaştır. -->
     </div>
+  </div>
+  <div class="ikutu" id="schedBilgi" hidden>
+    <p>Bir derse tıklayarak şube değiştirebilir, başka dersle takas edebilir veya programdan çıkarabilirsiniz. Boş bir saat hücresine tıklayarak o saate uyan dersleri görebilirsiniz.</p>
+    <p>Renk, dersin ait olduğu programı; ton ise dersi ayırt eder. Dersin tam adı üzerine gelindiğinde görüntülenir.</p>
   </div>
   <div class="modenote" id="modeNote"></div>
   <!-- ★★ FAZ 46 — PROGRAM ORTADA, BAĞLAM SAĞDA.
@@ -5653,13 +5730,6 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 
   <aside class="prgyan">
     <div class="summary" id="schedSummary"></div>
-    <!-- C3: arz uyarısı — kayıt gününden ÖNCE bilinmesi gereken şey. -->
-    <div class="note arz" id="arzUyari" hidden></div>
-    <!-- ★★ FAZ 45 — SAATE KİLİT ŞERİDİ. Kilit görünmez bir kısıt olamaz:
-         motor onun etrafında program kuruyor. -->
-    <div class="note kilit" id="kilitNot" hidden></div>
-    <!-- ★★ FAZ 41 — DÖNEM BİLİNMİYORSA PROGRAM BUNU SÖYLEMELİ. -->
-    <div class="note donemsiz" id="donemUyari" hidden></div>
     <div class="toolbar">
       <span id="editState" class="chip edited" hidden>değiştirildi</span>
       <button class="ghost primary" id="savePicks" hidden>Programı kaydet</button>
@@ -5681,6 +5751,13 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
       <button class="ghost" id="shareBtn">Bağlantı</button>
       <span id="savedMark" class="chip" style="color:var(--ok)" hidden></span>
     </div>
+    <!-- C3: arz uyarısı — kayıt gününden ÖNCE bilinmesi gereken şey. -->
+    <div class="note arz" id="arzUyari" hidden></div>
+    <!-- ★★ FAZ 45 — SAATE KİLİT ŞERİDİ. Kilit görünmez bir kısıt olamaz:
+         motor onun etrafında program kuruyor. -->
+    <div class="note kilit" id="kilitNot" hidden></div>
+    <!-- ★★ FAZ 41 — DÖNEM BİLİNMİYORSA PROGRAM BUNU SÖYLEMELİ. -->
+    <div class="note donemsiz" id="donemUyari" hidden></div>
   </aside>
   </div><!-- /prgduzen -->
 </section>
@@ -5700,11 +5777,17 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 
 <section class="card pad" id="suggestSection" hidden>
   <div class="sechead"><div class="eyebrow">Denklik</div><div class="rule"></div></div>
-  <h2>Daha önce alınmış olabilecek dersler</h2>
-  <div class="aciklama">Transkriptteki dersler ile planların <b>doldurulmamış</b>
-    slotları arasında ad eşleşmesi aranmıştır. Eşleşmeler yalnızca onayınızla
-    uygulanır; hatalı bir denklik, tamamlanmamış bir şartı tamamlanmış
-    gösterebilir.</div>
+  <div class="basliksatir">
+    <h2>Daha önce alınmış olabilecek dersler</h2>
+    <button type="button" class="ibtn" data-ibilgi="suggestBilgi" aria-expanded="false"
+      aria-controls="suggestBilgi" aria-label="Açıklamayı göster" title="Açıklamayı göster">i</button>
+  </div>
+  <div class="ikutu" id="suggestBilgi" hidden>
+    <div class="aciklama">Transkriptteki dersler ile planların <b>doldurulmamış</b>
+      slotları arasında ad eşleşmesi aranmıştır. Eşleşmeler yalnızca onayınızla
+      uygulanır; hatalı bir denklik, tamamlanmamış bir şartı tamamlanmış
+      gösterebilir.</div>
+  </div>
   <div id="suggestBody" style="margin-top:12px"></div>
 </section>
 
@@ -5713,13 +5796,19 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
      olmayabilir ama denklikle bir gereksinimi karşılıyor. -->
 <section class="card pad" id="denklikSection" hidden>
   <div class="sechead"><div class="eyebrow">Denklik</div><div class="rule"></div></div>
-  <h2>Bu dönem açılan denk dersler</h2>
-  <div class="aciklama">Alınması gereken bir dersin <b>denk</b> dersi bu dönem
-    açılmışsa burada listelenir. Denk ders alındığında gereken ders yerine
-    sayılabilir; bu genellikle <b>başka bir bölümün</b> dersidir ve
-    <b>dilekçe</b> ile saydırılır. Kaynak: OBS'de ilan edilen resmî denklikler
-    ve kullanıcı beyanları. Saydırma işlemi için danışmanınıza ve fakülte
-    yönetim kuruluna başvurunuz.</div>
+  <div class="basliksatir">
+    <h2>Bu dönem açılan denk dersler</h2>
+    <button type="button" class="ibtn" data-ibilgi="denklikBilgi" aria-expanded="false"
+      aria-controls="denklikBilgi" aria-label="Açıklamayı göster" title="Açıklamayı göster">i</button>
+  </div>
+  <div class="ikutu" id="denklikBilgi" hidden>
+    <div class="aciklama">Alınması gereken bir dersin <b>denk</b> dersi bu dönem
+      açılmışsa burada listelenir. Denk ders alındığında gereken ders yerine
+      sayılabilir; bu genellikle <b>başka bir bölümün</b> dersidir ve
+      <b>dilekçe</b> ile saydırılır. Kaynak: OBS'de ilan edilen resmî denklikler
+      ve kullanıcı beyanları. Saydırma işlemi için danışmanınıza ve fakülte
+      yönetim kuruluna başvurunuz.</div>
+  </div>
   <div id="denklikBody" style="margin-top:12px"></div>
 </section>
 
@@ -5735,10 +5824,17 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 
 <section class="card pad" id="candSection">
   <div class="sechead"><div class="eyebrow">Sıralama</div><div class="rule"></div></div>
-  <h2>Aday dersler</h2>
-  <div class="aciklama">Puan; kritik yol, dersin önşartı olduğu ders sayısı,
-    zorunluluk, kontenjan ve kademe dikkate alınarak hesaplanır. Bir satıra
-    tıklanarak ders programa eklenebilir.</div>
+  <div class="basliksatir">
+    <h2>Aday dersler</h2>
+    <button type="button" class="ibtn" data-ibilgi="candBilgi" aria-expanded="false"
+      aria-controls="candBilgi" aria-label="Puanlama ve kısayollar" title="Açıklamayı göster">i</button>
+  </div>
+  <div class="ikutu" id="candBilgi" hidden>
+    <div class="aciklama">Puan; kritik yol, dersin önşartı olduğu ders sayısı,
+      zorunluluk, kontenjan ve kademe dikkate alınarak hesaplanır. Bir satıra
+      tıklanarak ders programa eklenebilir.</div>
+    <p>Klavye kısayolları: <span class="mono">↑↓</span> gez · <span class="mono">Enter</span> ekle · <span class="mono">/</span> ara.</p>
+  </div>
   <!-- ★ 24.08.2026 — liste ilk 30 ile kesiliyordu ve arama yoktu: aklındaki
        dersi arayan kişi onu bulamıyor, "bu araç benim dersimi bilmiyor"
        diye çıkıyordu. Süzgeç kesme sınırını da kaldırıyor. -->
@@ -5775,7 +5871,6 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
     <button class="ghost" id="katalogBtn">Katalogda ara</button>
     <div class="secmelibar" id="candPoolWrap" hidden><span class="meta">Havuz:</span><div class="radios" id="candPool"></div></div>
     <span class="candcount" id="candCount"></span>
-    <span class="kisayol">↑↓ gez · Enter ekle · / ara</span>
   </div>
   <!-- ★ Faz 46: 390px'te tablo 418px — kutusunun içinde yana kayıyor ama
        kaydırılabildiğine dair hiçbir işaret yoktu (ölçüldü). Kenar solması
@@ -5841,21 +5936,33 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
      ve her programın tahmini bitişi yazıyor. Varsayımlar planın ÜSTÜNDE. -->
 <section class="card pad" id="roadmapSection" hidden>
   <div class="sechead"><div class="eyebrow">Mezuniyet</div><div class="rule"></div></div>
-  <h2>Yol haritası</h2>
-  <div class="aciklama">Kalan dersler; önşart sırası, dönemlik kredi sınırı ve
-    dersin açıldığı yarıyıl dikkate alınarak dönemlere yerleştirilmiştir.
-    Hesaplamanın dayandığı varsayımlar aşağıda listelenmiştir.</div>
+  <div class="basliksatir">
+    <h2>Yol haritası</h2>
+    <button type="button" class="ibtn" data-ibilgi="roadmapBilgi" aria-expanded="false"
+      aria-controls="roadmapBilgi" aria-label="Açıklamayı göster" title="Açıklamayı göster">i</button>
+  </div>
+  <div class="ikutu" id="roadmapBilgi" hidden>
+    <div class="aciklama">Kalan dersler; önşart sırası, dönemlik kredi sınırı ve
+      dersin açıldığı yarıyıl dikkate alınarak dönemlere yerleştirilmiştir.
+      Hesaplamanın dayandığı varsayımlar aşağıda listelenmiştir.</div>
+  </div>
   <div id="roadmapBody"></div>
 </section>
 
 <section class="card pad" id="tierSection">
   <div class="sechead"><div class="eyebrow">Önşart zinciri</div><div class="rule"></div></div>
-  <h2 id="tierTitle">Kademeler</h2>
-  <div class="aciklama">Her kademe en az bir dönem sürer; kademe sayısı ikinci
-    programın tamamlanabileceği en kısa süreyi gösterir. <b>Çizgiler önşart
-    bağlarını</b> gösterir. Bir dersin üzerine gelindiğinde yalnızca o dersin
-    zinciri görüntülenir; tıklandığında sabitlenir, ikinci tıklamada serbest
-    bırakılır.</div>
+  <div class="basliksatir">
+    <h2 id="tierTitle">Kademeler</h2>
+    <button type="button" class="ibtn" data-ibilgi="tierBilgi" aria-expanded="false"
+      aria-controls="tierBilgi" aria-label="Açıklamayı göster" title="Açıklamayı göster">i</button>
+  </div>
+  <div class="ikutu" id="tierBilgi" hidden>
+    <div class="aciklama">Her kademe en az bir dönem sürer; kademe sayısı ikinci
+      programın tamamlanabileceği en kısa süreyi gösterir. <b>Çizgiler önşart
+      bağlarını</b> gösterir. Bir dersin üzerine gelindiğinde yalnızca o dersin
+      zinciri görüntülenir; tıklandığında sabitlenir, ikinci tıklamada serbest
+      bırakılır.</div>
+  </div>
   <div class="tierlegend" aria-hidden="true">
     <span><i class="rdy"></i> bu dönem alınabilir</span>
     <span><i class="kapali"></i> önşartı tamam, bu dönem alınamaz</span>
@@ -5891,6 +5998,29 @@ const DAYS = ["Pzt","Sal","Çar","Per","Cum"];
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ★ FAZ 174 — Uzun açıklamaları gizleyip tek tıkla açan bilgi (i) düğmesi. */
+const bilgiDugmeHTML = (id, etiket) => `<button type="button" class="ibtn" data-ibilgi="${esc(id)}"
+  aria-expanded="false" aria-controls="${esc(id)}" aria-label="${esc(etiket || "Açıklamayı göster")}"
+  title="${esc(etiket || "Açıklamayı göster")}">i</button>`;
+const bilgiKutuHTML = (id, icerik) => `<div class="ikutu" id="${esc(id)}" hidden>${icerik}</div>`;
+document.addEventListener("click", (e) => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-ibilgi]") : null;
+  if(!b) return;
+  if(b.closest("summary")){ e.preventDefault(); e.stopPropagation(); }
+  const hedef = document.getElementById(b.dataset.ibilgi);
+  if(!hedef) return;
+  const ac = hedef.hidden;
+  hedef.hidden = !ac;
+  b.setAttribute("aria-expanded", String(ac));
+});
+document.addEventListener("keydown", (e) => {
+  if(e.key !== "Escape") return;
+  const a = document.activeElement;
+  if(a && a.matches && a.matches("[data-ibilgi][aria-expanded='true']")){
+    const h = document.getElementById(a.dataset.ibilgi);
+    if(h){ h.hidden = true; a.setAttribute("aria-expanded", "false"); e.stopPropagation(); }
+  }
+});
 const hhmm = (m) => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 /* ★ Faz 111 — saati olmayan şubenin yazısı. Ek/sınırsız sınav şubesi (OBS
    öğretim yöntemi) bir ders değil, azami süreyi dolduranın sınav hakkı
@@ -6612,7 +6742,7 @@ function setupBar(){
    Sitede tam yedeğe (IndexedDB + localStorage) girer; yerelde ayrı
    tarayıcı verisi yedeğiyle cihazlar arası aktarılır. */
 const YEDEK_YEREL_ANAHTARLAR = [
-  "devam", "kisiselTarihler", "donemPuan",
+  "devam", "kisiselTarihler", "donemPuan", "planNotlari",
   "notSenaryo", "notSenaryoTekrar", "dersRenk",
   "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
 ];
@@ -8294,8 +8424,11 @@ function renderGpa(){
           <span class="mono">${g.credits}</span> kredi</div>
       </div>
       <div style="flex:2;min-width:250px;font-size:var(--fs-md);color:var(--ink-2)">
-        <b>GNO (tahmini)</b>: transkriptten hesaplanmıştır; <b>OBS'deki resmî
-        GNO değildir</b>. Kesin değer için OBS'ye başvurunuz.
+        <div style="display:flex;align-items:center;gap:var(--sp-2)">
+          <b>GNO (tahmini)</b>
+          ${bilgiDugmeHTML("gpaBilgi", "GNO açıklaması")}
+        </div>
+        ${bilgiKutuHTML("gpaBilgi", "Transkriptten hesaplanmıştır; <b>OBS'deki resmî GNO değildir</b>. Kesin değer için OBS'ye başvurunuz.")}
         <div class="cats" style="margin-top:8px">${chips}</div>
       </div>
     </div>
@@ -8424,6 +8557,7 @@ function renderGnoHedef(){
   }
   const {T, tekrar} = tabanlar.genel;
   const baslik = `<div class="gnobaslik"><b>Eşikler için gereken ortalama</b>
+    ${bilgiDugmeHTML("gnoHedefBilgi", "Hesaplama açıklaması")}
     <span class="meta">programdaki <b class="mono">${T}</b> kredi üzerinden${
       tekrar.length ? ` · tekrar: ${tekrar.map(r => `<span class="mono">${esc(r.course)}</span>
         (${esc(r.grade)})`).join(", ")}` : ""}</span></div>`;
@@ -8469,11 +8603,12 @@ function renderGnoHedef(){
       <span class="gnoalt">${alt}</span>
       ${kalanSatiri(h, g, ik)}</div>`;
   }).join("");
-  kutu.innerHTML = `<div class="gnohedef">${baslik}${satirlar}
-    <div class="meta gnonot">Bu değerler gereken notun hesabıdır. GNO transkriptten
+  kutu.innerHTML = `<div class="gnohedef">${baslik}
+    ${bilgiKutuHTML("gnoHedefBilgi", `<div class="meta gnonot">Bu değerler gereken notun hesabıdır. GNO transkriptten
       alınmıştır (<span class="mono">${g.value.toFixed(2)}</span>, tahmini).
       Tekrar alınan derste eski not yerine yeni not sayılmıştır (İTÜ'de son not
-      geçerlidir); derslerin harf notlu olduğu varsayılmıştır.${kalanNotu(g)}</div>
+      geçerlidir); derslerin harf notlu olduğu varsayılmıştır.${kalanNotu(g)}</div>`)}
+    ${satirlar}
   </div>`;
 }
 
@@ -8644,8 +8779,11 @@ function renderNotSenaryo(odak){
       </div>`;
   kutu.innerHTML = `<div class="gnohedef notsenaryo">
     <div class="gnobaslik"><b>Dönem sonu not senaryosu</b>
-      <span class="meta">programdaki dersler için beklenen notları seçiniz; sonuç
-        anında hesaplanır, hiçbir kayda yazılmaz</span></div>
+      ${bilgiDugmeHTML("nsBilgi", "Not senaryosu açıklaması")}</div>
+    ${bilgiKutuHTML("nsBilgi", `<p>Programdaki dersler için beklenen notları seçiniz; sonuç anında hesaplanır, hiçbir kayda yazılmaz.</p>
+      <div class="meta gnonot">Hesap tahminidir: GNO transkriptten alınmıştır; tekrar
+        alınan derste eski not yerine yeni not sayılır. Kredi sınırı İTÜ Lisans Eğitim ve
+        Öğretim Yönetmeliği MADDE 17'deki GNO bantlarından hesaplanır.</div>`)}
     <div class="nsust"><label>Tümüne uygula:
       <select id="nsHepsi" aria-label="Tüm derslere aynı notu uygula"><option value="">seçiniz</option>
         ${HARF_PUAN.slice().reverse().map(([h]) => `<option>${h}</option>`).join("")}
@@ -8666,9 +8804,6 @@ function renderNotSenaryo(odak){
       <th class="sayi">Kredi</th><th>Beklenen not</th></tr></thead>
       <tbody>${satirlar}</tbody></table></div>
     ${sonuc}
-    <div class="meta gnonot">Hesap tahminidir: GNO transkriptten alınmıştır; tekrar
-      alınan derste eski not yerine yeni not sayılır. Kredi sınırı İTÜ Lisans Eğitim ve
-      Öğretim Yönetmeliği MADDE 17'deki GNO bantlarından hesaplanır.</div>
   </div>`;
   kutu.querySelectorAll(".nssec").forEach(s => s.addEventListener("change", () => {
     NS_ORTANCA = null;                       // tek tek seçim: toplu uygulamanın notu eskidi
@@ -8911,10 +9046,12 @@ function donemPuanSonucHTML(ders, kayit){
     </div>
     <div class="dpust" style="margin-bottom:0">
       <button type="button" class="ghost mini" id="dpSenaryoAktar" data-harf="${esc(hedefHarf)}">Not senaryosuna ${esc(hedefHarf)} olarak aktar</button>
-      <span class="meta">Harf eşikleri referans amaçlıdır; İTÜ'de bağıl değerlendirme nedeniyle sınıf ortalamasına göre değişebilir.</span>
-    </div>`;
+      ${bilgiDugmeHTML("dpBilgi", "Harf eşiği açıklaması")}
+    </div>
+    ${bilgiKutuHTML("dpBilgi", "Harf eşikleri referans amaçlıdır; İTÜ'de bağıl değerlendirme nedeniyle sınıf ortalamasına göre değişebilir.")}`;
 }
-function renderDonemPuan(secDers){
+let DP_ACIK = false;
+function renderDonemPuan(secDers, ac){
   const kutu = $("#donemPuanBody");
   if(!kutu) return;
   const dersler = donemPuanDersListesi();
@@ -8924,15 +9061,16 @@ function renderDonemPuan(secDers){
     cs.hidden = false;
     if(typeof GORUNUM !== "undefined" && GORUNUM) renderSecNav();
   }
+  if(ac === true) DP_ACIK = true;
   if(secDers && dersler.some(d => d.kod === secDers)) DP_SECILI_DERS = secDers;
   if(!DP_SECILI_DERS || !dersler.some(d => d.kod === DP_SECILI_DERS)) DP_SECILI_DERS = dersler[0].kod;
   const ders = DP_SECILI_DERS;
   const kayit = donemPuanDersKaydi(ders, false);
-  const takvimOgeleri = (typeof kisiselTarihlerOku === "function" ? kisiselTarihlerOku() : [])
-    .filter(x => x.ders === ders && Number(x.agirlik) > 0);
-  kutu.innerHTML = `<div class="gnohedef dpkutu">
-    <div class="gnobaslik"><b>Dönem içi puan ve final hedefi</b>
-      <span class="meta">vize, ödev ve lab puanlarınızı giriniz; finalden kaç gerektiğini anında görünüz</span></div>
+  const takvimOgeleri = (typeof kisiselTarihler === "function" ? kisiselTarihler() : [])
+    .filter(x => x.course === ders && Number(x.weight) > 0);
+  kutu.innerHTML = `<details class="gnohedef dpkutu dpkatli" id="dpKatli"${DP_ACIK ? " open" : ""}>
+    <summary class="gnobaslik"><b>Dönem içi puan ve final hedefi</b>
+      <span class="meta">vize / ödev / final</span></summary>
     <div class="dpust">
       <label>Ders
         <select id="dpDers" aria-label="Puan hesaplanacak ders">
@@ -8971,7 +9109,10 @@ function renderDonemPuan(secDers){
       <button type="button" class="ghost mini" id="dpSifirla">Puanları temizle</button>
     </div>
     <div id="dpSonuc">${donemPuanSonucHTML(ders, kayit)}</div>
-  </div>`;
+  </details>`;
+
+  const dpDet = $("#dpKatli");
+  if(dpDet) dpDet.addEventListener("toggle", () => { DP_ACIK = dpDet.open; });
 
   const sonucYenile = () => {
     const el = $("#dpSonuc");
@@ -8994,7 +9135,7 @@ function renderDonemPuan(secDers){
   };
   wireSenaryoAktar();
 
-  $("#dpDers").addEventListener("change", (e) => renderDonemPuan(e.target.value));
+  $("#dpDers").addEventListener("change", (e) => renderDonemPuan(e.target.value, true));
   $("#dpBaraj").addEventListener("input", (e) => {
     const k = donemPuanDersKaydi(ders, true);
     k.baraj = Math.max(0, Math.min(100, Number(e.target.value) || 0));
@@ -9010,23 +9151,23 @@ function renderDonemPuan(secDers){
     if(!sab) return;
     const k = donemPuanDersKaydi(ders, true);
     k.bilesenler = sab.bilesenler.map(x => ({...x}));
-    donemPuanKaydet(); renderDonemPuan(ders);
+    donemPuanKaydet(); renderDonemPuan(ders, true);
   }));
   const tkBtn = $("#dpTakvimAktar");
   if(tkBtn) tkBtn.addEventListener("click", () => {
     const k = donemPuanDersKaydi(ders, true);
     const aktarilan = takvimOgeleri.map(x => ({
-      ad: x.baslik || x.tur || "Etkinlik",
-      agirlik: Math.max(0, Math.min(100, Number(x.agirlik) || 0)),
+      ad: x.title || (KISISEL_TUR && KISISEL_TUR[x.kind]) || "Etkinlik",
+      agirlik: Math.max(0, Math.min(100, Number(x.weight) || 0)),
       puan: "",
-      final: x.tur === "final",
+      final: x.kind === "final",
     }));
     const top = aktarilan.reduce((a, b) => a + b.agirlik, 0);
     if(top < 100 && !aktarilan.some(x => x.final)){
       aktarilan.push({ad: "Final", agirlik: +(100 - top).toFixed(1), puan: "", final: true});
     }
     k.bilesenler = aktarilan;
-    donemPuanKaydet(); renderDonemPuan(ders);
+    donemPuanKaydet(); renderDonemPuan(ders, true);
     say2("Takvimdeki ağırlıklar aktarıldı");
   });
   kutu.querySelectorAll("tr[data-dpi]").forEach(tr => {
@@ -9049,17 +9190,17 @@ function renderDonemPuan(secDers){
     const k = donemPuanDersKaydi(ders, true);
     if(k.bilesenler.length <= 1) return;
     k.bilesenler.splice(Number(btn.dataset.dpSil), 1);
-    donemPuanKaydet(); renderDonemPuan(ders);
+    donemPuanKaydet(); renderDonemPuan(ders, true);
   }));
   $("#dpEkle").addEventListener("click", () => {
     const k = donemPuanDersKaydi(ders, true);
     k.bilesenler.push({ad: "Quiz / Ödev", agirlik: 10, puan: "", final: false});
-    donemPuanKaydet(); renderDonemPuan(ders);
+    donemPuanKaydet(); renderDonemPuan(ders, true);
   });
   $("#dpSifirla").addEventListener("click", () => {
     const k = donemPuanDersKaydi(ders, true);
     k.bilesenler.forEach(b => { b.puan = ""; });
-    donemPuanKaydet(); renderDonemPuan(ders);
+    donemPuanKaydet(); renderDonemPuan(ders, true);
   });
 }
 
@@ -9630,6 +9771,79 @@ function renderKayitDenetim(){
   });
 }
 
+/* ★ FAZ 173 (#11) — Kaydedilen program ve alternatifler için özel etiketler ve notlar.
+   Yerel depolamada (`itucap.planNotlari`) saklanır ve tam yedeğe dahildir. */
+const PLAN_ETIKETLERI = ["Cuma boş", "Sabah yok", "Güvenli kontenjan", "Tercih edilen hocalar", "Hafif yük"];
+let PLAN_NOTLARI = null;
+function planNotlariOku(){
+  if(PLAN_NOTLARI) return PLAN_NOTLARI;
+  try{
+    const o = JSON.parse(localStorage_get("planNotlari") || "{}");
+    PLAN_NOTLARI = o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  }catch(e){ PLAN_NOTLARI = {}; }
+  return PLAN_NOTLARI;
+}
+function planNotuGetir(anahtar){
+  const k = planNotlariOku()[anahtar];
+  if(!k || typeof k !== "object") return {etiketler: [], not: ""};
+  return {
+    etiketler: Array.isArray(k.etiketler) ? k.etiketler.filter(Boolean).slice(0, 6) : [],
+    not: typeof k.not === "string" ? k.not.trim() : "",
+  };
+}
+function planNotuKaydet(anahtar, veri){
+  const tum = planNotlariOku();
+  const etiketler = [...new Set((veri && veri.etiketler || []).map(x => String(x || "").trim()).filter(Boolean))].slice(0, 6);
+  const not = String((veri && veri.not) || "").trim().slice(0, 140);
+  if(!etiketler.length && !not) delete tum[anahtar];
+  else tum[anahtar] = {etiketler, not};
+  localStorage_set("planNotlari", JSON.stringify(tum));
+}
+function planNotuHTML(anahtar){
+  const p = planNotuGetir(anahtar);
+  if(!p.etiketler.length && !p.not) return "";
+  return `<div class="plannotlar">${p.etiketler.map(e => `<span class="plannotchip">${esc(e)}</span>`).join("")}${
+    p.not ? `<span class="plannotyazi">${esc(p.not)}</span>` : ""}</div>`;
+}
+function planNotDialog(anahtar, baslik){
+  const mevcut = planNotuGetir(anahtar);
+  const secili = new Set(mevcut.etiketler);
+  openDialog(`<div class="eyebrow">Plan etiketi ve notu</div>
+    <h2 style="margin-bottom:4px">${esc(baslik)}</h2>
+    <p class="modenote" style="margin:2px 0 10px">Kayıtlı programlarınızı ve alternatiflerinizi
+      ayırt etmek için hızlı etiketler seçebilir veya kısa bir not ekleyebilirsiniz.</p>
+    <div class="field"><span>Hızlı etiketler</span>
+      <div class="planetiketsec" id="pnEtiketler">
+        ${PLAN_ETIKETLERI.map(e => `<button type="button" class="ghost mini" data-pnet="${esc(e)}"
+          aria-pressed="${secili.has(e)}">${esc(e)}</button>`).join("")}
+      </div></div>
+    <label class="field"><span>Kısa not (isteğe bağlı)</span>
+      <input type="text" id="pnNot" maxlength="140" value="${esc(mevcut.not)}"
+        placeholder="Örn. BLG 223E dolarsa bu programa geç"></label>
+    <div style="margin-top:14px;display:flex;gap:var(--sp-2)">
+      <button type="button" class="ghost primary" id="pnKaydet">Kaydet</button>
+      ${mevcut.etiketler.length || mevcut.not ? `<button type="button" class="ghost" id="pnTemizle">Temizle</button>` : ""}
+    </div>`);
+  $("#pnEtiketler").querySelectorAll("[data-pnet]").forEach(b => b.addEventListener("click", () => {
+    const e = b.dataset.pnet;
+    if(secili.has(e)) secili.delete(e); else secili.add(e);
+    b.setAttribute("aria-pressed", String(secili.has(e)));
+  }));
+  $("#pnKaydet").addEventListener("click", () => {
+    planNotuKaydet(anahtar, {etiketler: [...secili], not: $("#pnNot").value});
+    $("#detail").close();
+    renderSaved();
+    say2("Plan etiketi kaydedildi");
+  });
+  const tmz = $("#pnTemizle");
+  if(tmz) tmz.addEventListener("click", () => {
+    planNotuKaydet(anahtar, {etiketler: [], not: ""});
+    $("#detail").close();
+    renderSaved();
+    say2("Plan etiketi temizlendi");
+  });
+}
+
 function renderSaved(){
   renderKayitDenetim();                     // Faz 163
   const sec = $("#savedSection");
@@ -9666,7 +9880,8 @@ function renderSaved(){
       <div class="when mono">${esc(saat)}</div>${sorunSatiri(p)}</div>`;
   }).join("");
 
-  $("#savedList").innerHTML = `<div class="savedgrid">${kart}</div>
+  $("#savedList").innerHTML = `${planNotuHTML("__ANA__")}
+    <div class="savedgrid" style="margin-top:var(--sp-3)">${kart}</div>
     <div class="savedtotals">${saved.length} ders · <b class="mono">${kredi}</b> kredi
       · <b class="mono">${akts}</b> AKTS
       ${eksik ? ` · <b style="color:var(--warn)">${eksik} şube bulunamadı</b>` : ""}</div>`;
@@ -9675,7 +9890,8 @@ function renderSaved(){
   const uyariKapali = !!(sorunlu.length && LIVE && kayitDenetimKapaliMi(sorunlu));
   $("#savedActions").innerHTML =
     `<button class="ghost primary" id="savedOpen">Programa yükle</button>
-     <button class="ghost" id="savedCrn">CRN listesi</button>${
+     <button class="ghost" id="savedCrn">CRN listesi</button>
+     <button type="button" class="ghost" id="savedNotBtn">Etiket / not</button>${
        uyariKapali ? `<button type="button" class="ghost" id="kdGoster">Değişiklik uyarısını göster</button>` : ""}`;
   $("#savedOpen").addEventListener("click", () => {
     if(i >= 0 && i !== mode) useMode(i);       /* dersin bulunduğu kipe geç */
@@ -9701,6 +9917,8 @@ function renderSaved(){
         <input type="text" class="mono" readonly value="${esc(line)}"></label>
       `);
   });
+  const sNot = $("#savedNotBtn");
+  if(sNot) sNot.addEventListener("click", () => planNotDialog("__ANA__", "Kaydedilen program"));
   const goster = $("#kdGoster");
   if(goster) goster.addEventListener("click", () => {
     localStorage_set("kayitDenetimKapali", "");
@@ -9764,6 +9982,7 @@ function renderAlternatifler(){
         <div class="altad"><b>${esc(a.name)}</b>${programAnahtari(a.picks) === simdi
           ? ` <span class="chip credit">ızgarada</span>` : ""}
           <span class="meta">${esc(when)}</span></div>
+        ${planNotuHTML(a.name)}
         <div class="altozet">${o.n} ders · <b class="mono">${o.kredi}</b> kredi${o.gun.length
           ? ` · ${o.gun.length} gün kampüste (${o.gun.map(d => DAYS[d - 1]).join(" ")})
              · <span class="mono">${hhmm(o.ilk)}–${hhmm(o.son)}</span>` : ""}${o.carpisan.length
@@ -9775,6 +9994,7 @@ function renderAlternatifler(){
         <div class="altdugmeler">
           <button class="ghost mini" data-altyukle="${i}">Programa yükle</button>
           <button class="ghost mini" data-altcrn="${i}">CRN'ler</button>
+          <button type="button" class="ghost mini" data-altnot="${i}">Etiket / not</button>
           ${LIVE ? `<button class="ghost mini" data-altsil="${i}">Sil</button>` : ""}</div>
       </div>`;
     }).join("")}`;
@@ -9791,6 +10011,10 @@ function renderAlternatifler(){
       <label class="field"><span>Tümü (kopyala)</span>
         <input type="text" class="mono" readonly value="${esc(a.picks.map(p => p.crn).join(" "))}"></label>`);
   }));
+  kutu.querySelectorAll("[data-altnot]").forEach(b => b.addEventListener("click", () => {
+    const a = alts[+b.dataset.altnot];
+    if(a) planNotDialog(a.name, a.name);
+  }));
   /* Silme geri alınamıyor: ilk dokunuş sorar, ikincisi siler. */
   kutu.querySelectorAll("[data-altsil]").forEach(b => b.addEventListener("click", async () => {
     const a = alts[+b.dataset.altsil];
@@ -9798,8 +10022,10 @@ function renderAlternatifler(){
       b.dataset.onay = "1"; b.textContent = `“${a.name}” silinsin mi? Onaylayınız`; return;
     }
     const geri = dugmeMesgul(b, "Siliniyor…");
-    try{ applyState(await api("/api/alternatif/sil", {name: a.name}), {koru: true}); }
-    catch(err){ geri(); hataBildir(b, err); }
+    try{
+      planNotuKaydet(a.name, {etiketler: [], not: ""});
+      applyState(await api("/api/alternatif/sil", {name: a.name}), {koru: true});
+    }catch(err){ geri(); hataBildir(b, err); }
   }));
 }
 function altKaydetDialog(){
@@ -9807,6 +10033,7 @@ function altKaydetDialog(){
   const alts = DATA.alternatives || [];
   const adlar = alts.map(a => a.name);
   const oneri = ALT_ONERI.find(x => !adlar.includes(x)) || "";
+  const seciliEt = new Set();
   openDialog(`<div class="eyebrow">Alternatif program</div>
     <h2 style="margin-bottom:4px">Alternatif olarak kaydet</h2>
     <p class="modenote" style="margin:2px 0 10px">Izgaradaki program
@@ -9818,14 +10045,30 @@ function altKaydetDialog(){
       <input type="text" id="altAd" maxlength="40" value="${esc(oneri)}"></label>
     ${adlar.length ? `<div class="hint">Kayıtlı: ${adlar.map(esc).join(", ")} — aynı ad
       yazılırsa o alternatifin üzerine kaydedilir.</div>` : ""}
+    <div class="field"><span>Etiketler (isteğe bağlı)</span>
+      <div class="planetiketsec" id="altEtiketler">
+        ${PLAN_ETIKETLERI.map(e => `<button type="button" class="ghost mini" data-altet="${esc(e)}"
+          aria-pressed="false">${esc(e)}</button>`).join("")}
+      </div></div>
+    <label class="field"><span>Kısa not (isteğe bağlı)</span>
+      <input type="text" id="altNot" maxlength="140" placeholder="Örn. Cuma boş, güvenli kontenjan"></label>
     <div style="margin-top:10px"><button class="ghost primary" id="altKaydetOk">Kaydet</button>
       <span class="hint" id="altDurum" role="status"></span></div>`);
+  $("#altEtiketler").querySelectorAll("[data-altet]").forEach(b => b.addEventListener("click", () => {
+    const e = b.dataset.altet;
+    if(seciliEt.has(e)) seciliEt.delete(e); else seciliEt.add(e);
+    b.setAttribute("aria-pressed", String(seciliEt.has(e)));
+  }));
   const ok = $("#altKaydetOk");
   ok.addEventListener("click", async () => {
     const geri = dugmeMesgul(ok, "Kaydediliyor…");
     await bekleBoyansin();
     try{
-      applyState(await api("/api/alternatif", {name: $("#altAd").value, picks: sel}), {koru: true});
+      const ad = ($("#altAd").value || "").trim();
+      const not = ($("#altNot").value || "").trim();
+      applyState(await api("/api/alternatif", {name: ad, picks: sel}), {koru: true});
+      if(ad && (seciliEt.size || not)) planNotuKaydet(ad, {etiketler: [...seciliEt], not});
+      renderSaved();
       $("#detail").close();
     }catch(err){
       geri(); $("#altDurum").textContent = err.message || String(err);
@@ -10810,6 +11053,234 @@ function renderYaklasanTarihler(){
   if(ac) ac.addEventListener("click", () => gorunumAc("takvimSection", true));
 }
 
+/* ★ FAZ 173 (#9) — Toplu vize / ödev içe aktarma (metin yapıştırma veya CSV/TXT).
+   Biçim: Ders, Başlık, GG/AA/YYYY, [Ağırlık%], [SS:DD], [Tür], [Yer]
+   Ayırıcı olarak sekme (\t), noktalı virgül (;) veya virgül (,) kabul edilir. */
+function topluTakvimTurCoz(s){
+  const k = String(s || "").trim().toLocaleLowerCase("tr");
+  if(!k) return "";
+  if(/^(vize|midterm|sınav|sinav|exam)$/.test(k)) return "vize";
+  if(/^(ödev|odev|hw|homework|assignment|teslim)$/.test(k)) return "odev";
+  if(/^(proje|project)$/.test(k)) return "proje";
+  if(/^(lab|laboratuvar|laboratory)$/.test(k)) return "lab";
+  if(/^(quiz|kısa sınav|kisa sinav)$/.test(k)) return "quiz";
+  if(/^(diğer|diger|other)$/.test(k)) return "diger";
+  return "";
+}
+function topluTakvimTurTahmin(baslik){
+  const k = String(baslik || "").toLocaleLowerCase("tr");
+  if(/(proje|project)/.test(k)) return "proje";
+  if(/(\blab\b|laboratuvar|laboratory)/.test(k)) return "lab";
+  if(/(quiz|kısa\s*sınav|kisa\s*sinav)/.test(k)) return "quiz";
+  if(/(ödev|odev|\bhw\b|homework|assignment|teslim)/.test(k)) return "odev";
+  if(/(vize|midterm|sınav|sinav|exam|final)/.test(k)) return "vize";
+  return "diger";
+}
+function topluTakvimCoz(metin){
+  const satirlar = String(metin || "").split(/\r?\n/);
+  const gecerli = [], hatali = [];
+  satirlar.forEach((hamSatir, idx) => {
+    const ham = hamSatir.trim();
+    if(!ham || ham.startsWith("#")) return;
+    const ayir = ham.includes("\t") ? "\t" : (ham.includes(";") ? ";" : ",");
+    const parcalar = ham.split(ayir).map(p => p.trim().replace(/^["']|["']$/g, "").trim());
+    if(idx === 0 && (
+      /^(ders|course|kod|code)$/i.test(parcalar[0] || "") ||
+      /^(tarih|date)$/i.test(parcalar[2] || "") ||
+      /^(tarih|date)$/i.test(parcalar[1] || "")
+    )) return;
+    let ders = "", baslik = "", tarihHam = "", kalan = [];
+    if(parcalar.length >= 3 && dmyToIso(parcalar[2])){
+      ders = /^(genel|-)$/i.test(parcalar[0]) ? "" : parcalar[0].toUpperCase().replace(/\s+/g, " ");
+      baslik = parcalar[1];
+      tarihHam = parcalar[2];
+      kalan = parcalar.slice(3);
+    }else if(parcalar.length >= 2 && dmyToIso(parcalar[1])){
+      baslik = parcalar[0];
+      tarihHam = parcalar[1];
+      kalan = parcalar.slice(2);
+    }else{
+      const neden = parcalar.length < 2 ? "En az başlık ve tarih (GG/AA/YYYY) gereklidir"
+        : "Tarih GG/AA/YYYY biçiminde okunamadı";
+      hatali.push({satir: idx + 1, metin: ham, neden});
+      return;
+    }
+    const iso = dmyToIso(tarihHam);
+    if(!baslik || !iso){
+      hatali.push({satir: idx + 1, metin: ham, neden: !baslik ? "Başlık boş bırakılamaz" : "Geçersiz tarih"});
+      return;
+    }
+    let agirlik = "", saat = "", tur = "", yer = "";
+    kalan.forEach(tok => {
+      if(!tok) return;
+      const saatM = /^(\d{1,2}):(\d{2})$/.exec(tok);
+      if(!saat && saatM){
+        const norm = `${saatM[1].padStart(2, "0")}:${saatM[2]}`;
+        const g = gecerliSaat(norm);
+        if(g){ saat = g; return; }
+      }
+      const agM = /^%?\s*(\d{1,3}(?:[.,]\d+)?)\s*%?$/.exec(tok);
+      if(agirlik === "" && agM){
+        const v = Number(agM[1].replace(",", "."));
+        if(!Number.isNaN(v) && v >= 0 && v <= 100){ agirlik = v; return; }
+      }
+      const tCoz = topluTakvimTurCoz(tok);
+      if(!tur && tCoz){ tur = tCoz; return; }
+      if(!yer) yer = tok;
+    });
+    gecerli.push({
+      course: ders,
+      title: baslik,
+      date: iso,
+      time: saat,
+      kind: tur || topluTakvimTurTahmin(baslik),
+      weight: agirlik,
+      place: yer,
+    });
+  });
+  return {gecerli, hatali};
+}
+
+function topluTakvimDialog(){
+  const dersSec = tkDersSecenekleri();
+  const d1 = dersSec[0] || "BLG 223E", d2 = dersSec[1] || "MAT 271E";
+  const ornek = [
+    `${d1}, 1. Vize, 14/11/2026, 25%, 10:00, Vize, MED A11`,
+    `${d1}, Ödev 1, 25/11/2026, 15%, 23:59, Ödev`,
+    `${d2}, Ara Sınav, 20/11/2026, 30%, 14:30, Vize, FEB D201`,
+  ].join("\n");
+  openDialog(`
+    <div class="eyebrow">Toplu içe aktarma</div>
+    <div class="basliksatir">
+      <h2>Toplu vize / ödev içe aktar</h2>
+      ${bilgiDugmeHTML("tkTopluBilgi", "Biçim kılavuzu")}
+    </div>
+    ${bilgiKutuHTML("tkTopluBilgi", `<p>Her satıra bir kayıt yapıştırın veya CSV / TXT dosyası seçin. Biçim: <code class="mono">Ders, Başlık, GG/AA/YYYY, [Ağırlık%], [SS:DD], [Tür], [Yer]</code>. Virgül, noktalı virgül veya sekme ile ayrılmış tablolar doğrudan okunur.</p>`)}
+    <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2)">
+      <label class="ghost mini" style="cursor:pointer;display:inline-flex;align-items:center">
+        CSV / TXT dosyası seç
+        <input type="file" id="tkTopluDosya" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden>
+      </label>
+      <button type="button" class="ghost mini" id="tkTopluOrnek">Örnek doldur</button>
+    </div>
+    <textarea id="tkTopluMetin" rows="6" class="mono" style="width:100%;font-size:var(--fs-sm);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--ink)"
+      aria-label="Toplu vize ve ödev satırları"
+      placeholder="${esc(ornek)}"></textarea>
+    <label style="display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2);font-size:var(--fs-sm);color:var(--ink-2)">
+      <input type="checkbox" id="tkTopluPuan" checked>
+      <span>Ağırlıkları dönem içi puan hesaplayıcıya da aktar</span>
+    </label>
+    <div id="tkTopluOniz" class="tktopluoniz" hidden></div>
+    <div style="margin-top:var(--sp-4);display:flex;gap:var(--sp-2);align-items:center">
+      <button type="button" class="ghost primary" id="tkTopluAktar" disabled>İçe aktar (0)</button>
+      <span class="meta" id="tkTopluDurum"></span>
+    </div>`);
+  const alan = $("#tkTopluMetin"), oniz = $("#tkTopluOniz"), aktarBtn = $("#tkTopluAktar"), durum = $("#tkTopluDurum");
+  let sonCoz = {gecerli: [], hatali: []};
+  const guncelle = () => {
+    sonCoz = topluTakvimCoz(alan.value);
+    const n = sonCoz.gecerli.length, h = sonCoz.hatali.length;
+    aktarBtn.disabled = n === 0;
+    aktarBtn.textContent = `İçe aktar (${n})`;
+    durum.textContent = (n || h) ? `${n} geçerli kayıt${h ? ` · ${h} hatalı satır` : ""}` : "";
+    if(!n && !h){ oniz.hidden = true; oniz.innerHTML = ""; return; }
+    oniz.hidden = false;
+    oniz.innerHTML = [
+      ...sonCoz.gecerli.map(k => `<div class="tktoplusatir">
+        <span><span class="chip">${esc(KISISEL_TUR[k.kind] || "Etkinlik")}</span>
+          ${k.course ? `<b class="mono">${esc(k.course)}</b> · ` : ""}${esc(k.title)}${
+            k.weight !== "" ? ` <span class="meta">(%${esc(k.weight)})</span>` : ""}${
+            k.place ? ` <span class="meta">· ${esc(k.place)}</span>` : ""}</span>
+        <span class="mono">${esc(isoToDmy(k.date))}${k.time ? " " + esc(k.time) : ""}</span>
+      </div>`),
+      ...sonCoz.hatali.map(x => `<div class="tktoplusatir hata">
+        <span>Satır ${x.satir}: ${esc(x.neden)}</span>
+        <span class="mono">${esc(x.metin.slice(0, 36))}</span>
+      </div>`),
+    ].join("");
+  };
+  alan.addEventListener("input", guncelle);
+  $("#tkTopluOrnek").addEventListener("click", () => { alan.value = ornek; guncelle(); alan.focus(); });
+  $("#tkTopluDosya").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = () => { alan.value = String(r.result || ""); guncelle(); };
+    r.readAsText(f, "utf-8");
+  });
+  aktarBtn.addEventListener("click", () => {
+    if(!sonCoz.gecerli.length) return;
+    const mevcut = kisiselTarihler();
+    const parmak = k => `${k.course || ""}|${(k.title || "").toLocaleLowerCase("tr")}|${k.date}`;
+    const varSet = new Set(mevcut.map(parmak));
+    let eklenen = 0;
+    const yeniler = [];
+    sonCoz.gecerli.forEach((k, i) => {
+      if(varSet.has(parmak(k))) return;
+      varSet.add(parmak(k));
+      eklenen++;
+      yeniler.push({
+        id: "kt_" + Date.now().toString(36) + "_" + i + "_" + Math.random().toString(36).slice(2, 5),
+        course: k.course,
+        kind: k.kind,
+        title: k.title,
+        date: k.date,
+        time: k.time,
+        place: k.place,
+        weight: k.weight,
+        note: "",
+        done: false,
+      });
+    });
+    if(yeniler.length) kisiselTarihKaydet([...mevcut, ...yeniler]);
+    if($("#tkTopluPuan").checked){
+      const gruplar = new Map();
+      sonCoz.gecerli.forEach(k => {
+        if(!k.course || k.weight === "" || Number(k.weight) <= 0) return;
+        if(!gruplar.has(k.course)) gruplar.set(k.course, []);
+        gruplar.get(k.course).push(k);
+      });
+      if(gruplar.size){
+        const tum = donemPuanVerisi();
+        gruplar.forEach((ogeler, ders) => {
+          const yeniDers = !tum[ders];
+          if(yeniDers){
+            const bilesenler = ogeler.map(o => ({
+              ad: o.title,
+              agirlik: Number(o.weight),
+              puan: "",
+              final: /final/i.test(o.title),
+            }));
+            const top = bilesenler.reduce((s, b) => s + b.agirlik, 0);
+            if(top < 100 && !bilesenler.some(b => b.final)){
+              bilesenler.push({ad: "Final", agirlik: Math.round((100 - top) * 10) / 10, puan: "", final: true});
+            }
+            tum[ders] = {baraj: 40, hedef: 70, bilesenler};
+          }else{
+            const k = donemPuanDersKaydi(ders, true);
+            const adSet = new Set(k.bilesenler.map(b => String(b.ad || "").toLocaleLowerCase("tr")));
+            ogeler.forEach(o => {
+              const key = o.title.toLocaleLowerCase("tr");
+              if(adSet.has(key)) return;
+              adSet.add(key);
+              k.bilesenler.push({ad: o.title, agirlik: Number(o.weight), puan: "", final: /final/i.test(o.title)});
+            });
+          }
+        });
+        donemPuanKaydet();
+      }
+    }
+    if(yeniler.length){
+      const ilk = tarihG(yeniler[0].date);
+      TK_DURUM.yil = ilk.getFullYear(); TK_DURUM.ay = ilk.getMonth();
+      TK_DURUM.seciliGun = yeniler[0].date;
+    }
+    $("#detail").close();
+    renderTakvim(); renderYaklasanTarihler(); renderDonemPuan(); raySayilari();
+    say2(eklenen ? `${eklenen} kayıt takvime eklendi` : "Tüm kayıtlar zaten takvimde");
+  });
+}
+
 function renderTakvim(){
   const kutu = $("#takvimBody");
   if(!kutu) return;
@@ -10876,20 +11347,23 @@ function renderTakvim(){
   const tumDersSuz = [...new Set([...dersSec, ...liste.map(x => x.course).filter(Boolean)])]
     .sort((x, y) => x.localeCompare(y, "tr"));
 
+  const ekAcik = !!(duzenlenen && (duzenlenen.place || duzenlenen.weight || duzenlenen.note));
   kutu.innerHTML = `
     <div class="tkust">
-      <div>
+      <div class="basliksatir" style="margin-bottom:0">
         <h2>Vize ve teslim takvimi</h2>
-        <p class="aciklama">Vize, ödev, proje, lab ve quiz tarihlerinizi <b>GG/AA/YYYY</b> biçiminde ekleyin;
-          OBS final sınavları ve İTÜ akademik takvimi aynı takvimde birleşir. Veriler yalnız bu cihazda saklanır.</p>
+        ${bilgiDugmeHTML("tkBilgi", "Takvim açıklaması")}
       </div>
       <div class="tkozet">
         <span class="chip">${yaklasanSay} yaklaşan</span>
         ${tamamSay ? `<span class="chip">${tamamSay} tamamlandı</span>` : ""}
         ${finalSay ? `<span class="chip">${finalSay} final</span>` : ""}
+        <button type="button" class="ghost" id="tkTopluBtn">Toplu içe aktar</button>
         <button type="button" class="ghost primary" id="tkIcsBtn">Takvime aktar (.ics)</button>
       </div>
     </div>
+    ${bilgiKutuHTML("tkBilgi", `<p class="aciklama">Vize, ödev, proje, lab ve quiz tarihlerinizi <b>GG/AA/YYYY</b> biçiminde ekleyin;
+      OBS final sınavları ve İTÜ akademik takvimi aynı takvimde birleşir. Veriler yalnız bu cihazda saklanır.</p>`)}
     <div class="tkduzen">
       <div>
         <div class="tkaybas">
@@ -10934,23 +11408,28 @@ function renderTakvim(){
                 <button type="button" class="ghost mini" data-tkhizli="7">+7 gün</button>
               </span>
             </label>
-            <label>Saat (SS:DD, isteğe bağlı)
+            <label>Saat (SS:DD)
               <input type="text" id="tkSaat" class="mono" inputmode="numeric" maxlength="5"
                 placeholder="Örn. 14:30" value="${esc(duzenlenen ? (duzenlenen.time || "") : "")}">
             </label>
-            <label>Yer / Derslik (isteğe bağlı)
-              <input type="text" id="tkYer" placeholder="Örn. MED A11"
-                value="${esc(duzenlenen ? (duzenlenen.place || "") : "")}">
-            </label>
-            <label>Ağırlık % (isteğe bağlı)
-              <input type="number" id="tkAgirlik" min="0" max="100" step="1" placeholder="Örn. 20"
-                value="${esc(duzenlenen && duzenlenen.weight ? duzenlenen.weight : "")}">
-            </label>
-            <label class="tam">Not (isteğe bağlı)
-              <input type="text" id="tkNot" placeholder="Konu kapsamı, teslim bağlantısı vb."
-                value="${esc(duzenlenen ? (duzenlenen.note || "") : "")}">
-            </label>
           </div>
+          <details class="tkekalan"${ekAcik ? " open" : ""}>
+            <summary>Ayrıntılar (yer, ağırlık %, not)</summary>
+            <div class="tkformgrid">
+              <label>Yer / Derslik
+                <input type="text" id="tkYer" placeholder="Örn. MED A11"
+                  value="${esc(duzenlenen ? (duzenlenen.place || "") : "")}">
+              </label>
+              <label>Ağırlık %
+                <input type="number" id="tkAgirlik" min="0" max="100" step="1" placeholder="Örn. 20"
+                  value="${esc(duzenlenen && duzenlenen.weight ? duzenlenen.weight : "")}">
+              </label>
+              <label class="tam">Not
+                <input type="text" id="tkNot" placeholder="Konu kapsamı, teslim bağlantısı vb."
+                  value="${esc(duzenlenen ? (duzenlenen.note || "") : "")}">
+              </label>
+            </div>
+          </details>
           <div id="tkHata" class="tkhata" role="alert" hidden></div>
           <div style="display:flex;gap:var(--sp-2);margin-top:var(--sp-3)">
             <button type="submit" class="ghost primary">${duzenlenen ? "Güncelle" : "Ekle"}</button>
@@ -10996,6 +11475,8 @@ function renderTakvim(){
       : `<div class="empty">Bu süzgece uyan vize, ödev veya teslim kaydı bulunmamaktadır.</div>`}
     </div>`;
 
+  const topluBtn = $("#tkTopluBtn");
+  if(topluBtn) topluBtn.addEventListener("click", topluTakvimDialog);
   const icsBtn = $("#tkIcsBtn");
   if(icsBtn) icsBtn.addEventListener("click", takvimDialog);
   const onceki = $("#tkOnceki"), sonraki = $("#tkSonraki"), bugBtn = $("#tkBugun");
@@ -12888,6 +13369,13 @@ function karsilastirDialog(){
         ${kayitliVar.length >= 2 ? `<button type="button" class="ghost mini" data-cmpfiltre="kayitli" aria-pressed="${etkinKip === "kayitli"}">Kayıtlı ve alternatifler (${kayitliVar.length})</button>` : ""}
         ${oneriVar.length >= 2 ? `<button type="button" class="ghost mini" data-cmpfiltre="oneri" aria-pressed="${etkinKip === "oneri"}">Öneriler (${oneriVar.length})</button>` : ""}
       </div>` : "";
+  const planNotuSutun = (s) => {
+    const k = [];
+    if(s.adlar.includes("Kaydedilen")) k.push("__ANA__");
+    (DATA.alternatives || []).forEach(a => { if(s.adlar.includes(a.name)) k.push(a.name); });
+    return k.map(x => planNotuHTML(x)).filter(Boolean).join("");
+  };
+  const notSatiriVar = list.some(s => planNotuSutun(s));
   openDialog(`
     <div class="eyebrow">Karşılaştırma</div>
     <h2 style="margin-bottom:4px">Programlar yan yana</h2>
@@ -12904,6 +13392,7 @@ function karsilastirDialog(){
             : ` <div><button type="button" class="ghost mini" data-cmptaban="${i}">taban yap</button></div>`
         }</th>`).join("")}</tr></thead>
       <tbody>
+        ${notSatiriVar ? satir("Etiket ve not", (o, s) => planNotuSutun(s) || `<span class="meta">—</span>`) : ""}
         ${satir("Hafta", (o, s) => miniHafta(s.liste, s === taban ? null : taban.liste),
           "Vurgulu şeritler, taban programdan farklı derslerdir")}
         ${satir(`${esc(taban.adlar[0])} programına göre`, (o, s) => s === taban
@@ -13574,10 +14063,9 @@ function render(){
     <div class="ozetlejant">${lejantOgeleri()}
       <button type="button" class="ghost mini" id="renkAyarBtn" data-renkler>Renkler</button>
     </div>
-    <div class="ozetpuan"><span class="aciklamali" title="Programdaki derslerin
-      puanlarının toplamı: kritik yol, açtığı dersler, zorunluluk ve kontenjan.
-      Öneriler bu sayıya göre sıralanır; tek başına bir değerlendirme notu değildir.">öneri
-      puanı</span> <b class="mono">${t.score}</b></div>
+    <div class="ozetpuan"><span>öneri puanı</span> <b class="mono">${t.score}</b>
+      ${bilgiDugmeHTML("ozetPuanBilgi", "Öneri puanı açıklaması")}</div>
+    ${bilgiKutuHTML("ozetPuanBilgi", "Programdaki derslerin puanlarının toplamıdır (kritik yol, açtığı dersler, zorunluluk ve kontenjan). Öneriler bu sayıya göre sıralanır; tek başına bir değerlendirme notu değildir.")}
     ${tercihNotu()}`;
   $("#schedSummary").querySelectorAll("[data-bosa]").forEach(b =>
     b.addEventListener("click", () => choose(b.dataset.bosa, b.dataset.crn)));
@@ -14376,7 +14864,7 @@ function hafifletmeOnerisi(ps, pz){
   /* ★ Faz 141 (denetim I1) — her satır üç satırlık açıklamaydı ve aynı
      cümle ("ders sonraki dönemlere kalır") her satırda tekrar ediyordu.
      Ortak cümle başlığın altına bir kez; satır: ders, düşüş, puan, düğme. */
-  return `<div class="hafiflet"><div class="ozetbaslik">Dönemi hafifletmek için</div>
+  return `<details class="hafiflet"><summary class="ozetbaslik"><span>Dönemi hafifletmek için</span><span class="meta">${adaylar.length} öneri</span></summary>
     <div class="ozetnot hafifnot">Çıkarılırsa dönem zorluğu <span class="mono">${zp(pz.donem)}</span>
       değerinden düşer; çıkarılan ders sonraki dönemlere kalır.</div>${
     adaylar.map(x => `<div class="hafifsatir"><b class="mono">${esc(x.p.cand.course)}</b>
@@ -14384,7 +14872,7 @@ function hafifletmeOnerisi(ps, pz){
       <button class="ghost mini" data-hafiflet="${esc(x.p.cand.course)}">çıkar</button>
       <span class="ozetnot hafifpuan">öneri puanı <span class="mono">−${
         Math.round(x.p.cand.score || 0)}</span></span></div>`
-    ).join("")}</div>`;
+    ).join("")}</details>`;
 }
 const DONEM_ZORLUK_IPUCU = "Dönem zorluğu ders sayısı ve AKTS ile artar: AKTS dersin gerektirdiği "
   + "emeğin ölçüsüdür. Her dersin AKTS'si not dağılımından gelen zorluğuna göre ağırlıklandırılıp "
@@ -14635,7 +15123,7 @@ function courseDialog(course){
   const dpBtn = $("#dpAcBtn");
   if(dpBtn) dpBtn.addEventListener("click", () => {
     $("#detail").close();
-    renderDonemPuan(course);
+    renderDonemPuan(course, true);
     gorunumAc("creditSection", true);
     const selEl = $("#dpDers");
     if(selEl) selEl.focus();
@@ -17916,7 +18404,8 @@ function paletVerisi(){
     ["Programları karşılaştır", "kıyas karşılaştır alternatif plan", () => karsilastirDialog()],
     ["Danışman özeti", "danışman özet dilekçe", danismanDialog],
     ...(LIVE ? [["Öğretim üyesi tercihleri", "hoca tercih sıralama seç", () => { const d = $("#detail"); if(d && d.open) d.close(); tercihDialog(); }]] : []),
-    ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan(); gorunumAc("creditSection", true); }],
+    ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan("", true); gorunumAc("creditSection", true); }],
+    ["Toplu vize / ödev içe aktar", "csv toplu vize ödev takvim aktar", () => { const d = $("#detail"); if(d && d.open) d.close(); topluTakvimDialog(); }],
     ["Tam yedek indir / yükle", "yedek cihaz aktar devam takvim", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("setupbar", true); }],
   ].forEach(([ad, anahtar, fn]) => {
     ogeler.push({
