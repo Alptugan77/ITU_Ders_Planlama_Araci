@@ -614,6 +614,7 @@ def _cagir(path, govde):
      devam, takvim, dönem içi puan, not senaryosu ve görünüm tercihleri. */
   const YEDEK_YEREL_ANAHTARLAR = [
     "devam", "kisiselTarihler", "donemPuan", "planNotlari",
+    "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
     "notSenaryo", "notSenaryoTekrar", "dersRenk",
     "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
   ];
