@@ -161,7 +161,7 @@ def test_KOMUT_PALETI_ctrl_k_ve_ui():
 # ------------------------------------------------------------------ #12 Duvar kâğıdı & yazdırma
 def test_DUVAR_KAGIDI_9_19_5_ve_murekkep_dostu_baski_ve_ceviri():
     for parca in ('const duvar = opt.bicim === "duvar";', "SAAT_PAY", "1170",
-                  "ders-programi-duvar-kagidi.png", "Duvar kâğıdı (9:19.5)",
+                  "ders-programi-duvar-kagidi.png", "Duvar kâğıdı", "(9:19.5)",
                   'id="resimYazdir"', "Yazdır (A4)", "print-color-adjust:economy"):
         assert parca in KAYNAK
 

@@ -143,6 +143,6 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     # Hesaplanmış renk oklab(L a b): açık temada blok açık (L > 0,7).
     assert o["blokRenk"].startswith("oklab(") and float(o["blokRenk"][6:].split()[0]) > 0.7, o["blokRenk"]
     assert o["onizleme"] is True
-    assert o["secenek"] == ["Açık", "Koyu", "Geniş", "Telefon", "Duvar kâğıdı (9:19.5)"]
+    assert o["secenek"] == ["Açık", "Koyu", "Geniş", "Telefon", "Duvar kâğıdı"]
     assert o["tekSatir"] is True
     assert o["dosya"] == "ders-programi-telefon.png"

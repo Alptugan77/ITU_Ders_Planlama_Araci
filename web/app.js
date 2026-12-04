@@ -610,6 +610,48 @@ def _cagir(path, govde):
      başlığı ve TOML Python'da doğrulanıyor — uygulanmadan önce özet
      gösteriliyor. */
   const yedekOzet = py.globals.get("_yedek_ozet");
+  /* ★ Faz 172 — Tam yedek: IndexedDB dosyalarıyla birlikte tarayıcıda tutulan
+     devam, takvim, dönem içi puan, not senaryosu ve görünüm tercihleri. */
+  const YEDEK_YEREL_ANAHTARLAR = [
+    "devam", "kisiselTarihler", "donemPuan",
+    "notSenaryo", "notSenaryoTekrar", "dersRenk",
+    "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
+  ];
+  const yerelTopla = () => {
+    const out = {};
+    for(const k of YEDEK_YEREL_ANAHTARLAR){
+      try{
+        const v = localStorage.getItem("itucap." + k);
+        if(v != null) out[k] = v;
+      }catch(e){ /* gizli sekme */ }
+    }
+    return out;
+  };
+  const yedekTip = (v) => (v && typeof v === "object" && !Array.isArray(v)) ? v : null;
+  const yerelOzet = (yerel) => {
+    const o = {devamSayi: 0, takvimSayi: 0, puanSayi: 0, senaryoSayi: 0, yerelVar: false};
+    if(!yedekTip(yerel)) return o;
+    o.yerelVar = true;
+    try{
+      const dv = JSON.parse(yerel.devam || "{}");
+      o.devamSayi = Object.values(dv || {}).reduce((a, d) =>
+        a + (d && typeof d === "object" ? Object.keys(d).length : 0), 0);
+    }catch(e){}
+    try{
+      const tk = JSON.parse(yerel.kisiselTarihler || "[]");
+      o.takvimSayi = Array.isArray(tk) ? tk.length : 0;
+    }catch(e){}
+    try{
+      const dp = JSON.parse(yerel.donemPuan || "{}");
+      o.puanSayi = dp && typeof dp === "object" ? Object.keys(dp).length : 0;
+    }catch(e){}
+    try{
+      const ns = JSON.parse(yerel.notSenaryo || "{}");
+      const nt = JSON.parse(yerel.notSenaryoTekrar || "{}");
+      o.senaryoSayi = Object.keys(ns || {}).length + Object.keys(nt || {}).length;
+    }catch(e){}
+    return o;
+  };
   const b64 = (u8) => {
     let s = ""; for(let i = 0; i < u8.length; i += 0x8000)
       s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
@@ -624,8 +666,9 @@ def _cagir(path, govde):
         if(v == null) continue;
         dosyalar[yol] = typeof v === "string" ? {metin: v} : {b64: b64(new Uint8Array(v))};
       }
+      const yerel = yerelTopla();
       const yedek = {tur: "itucap-yedek", surum: 1,
-                     tarih: new Date().toISOString(), dosyalar};
+                     tarih: new Date().toISOString(), dosyalar, yerel};
       const blob = new Blob([JSON.stringify(yedek)], {type: "application/json"});
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -643,6 +686,14 @@ def _cagir(path, govde):
         throw new Error("bu bir itucap yedeği değil");
       const bilinmeyen = Object.keys(yedek.dosyalar).filter(y => !KULLANICI_DOSYALARI.includes(y));
       if(bilinmeyen.length) throw new Error("yedekte beklenmeyen dosya var: " + bilinmeyen.join(", "));
+      if(yedek.yerel != null){
+        if(!yedekTip(yedek.yerel)) throw new Error("yedekteki tarayıcı verisi bozuk");
+        const bYerel = Object.keys(yedek.yerel).filter(k => !YEDEK_YEREL_ANAHTARLAR.includes(k));
+        if(bYerel.length) throw new Error("yedekte beklenmeyen alan var: " + bYerel.join(", "));
+        for(const k of Object.keys(yedek.yerel)){
+          if(typeof yedek.yerel[k] !== "string") throw new Error("yedekteki tarayıcı verisi bozuk");
+        }
+      }
       const db = yedek.dosyalar["/app/data/user.sqlite3"];
       if(!db || !db.b64) throw new Error("yedekte transkript veritabanı yok");
       const bayt = b64ten(db.b64);
@@ -653,7 +704,7 @@ def _cagir(path, govde):
       const ozet = JSON.parse(yedekOzet("/tmp/yedek-kontrol.sqlite3",
                                         (ayar && ayar.metin) || ""));
       if(ozet.hata) throw new Error(ozet.hata);
-      return {yedek, ozet: {...ozet, tarih: yedek.tarih}};
+      return {yedek, ozet: {...ozet, ...yerelOzet(yedek.yerel), tarih: yedek.tarih}};
     },
     /** Doğrulanmış yedeği depoya yaz ve sayfayı yeniden aç. */
     async uygula(yedek){
@@ -663,6 +714,14 @@ def _cagir(path, govde):
         const d = yedek.dosyalar[yol];
         if(d) await idbYaz(yol, d.metin != null ? d.metin : b64ten(d.b64));
         else await idbSil(yol);
+      }
+      if(yedek.yerel && yedekTip(yedek.yerel)){
+        for(const k of YEDEK_YEREL_ANAHTARLAR){
+          try{
+            if(typeof yedek.yerel[k] === "string") localStorage.setItem("itucap." + k, yedek.yerel[k]);
+            else localStorage.removeItem("itucap." + k);
+          }catch(e){ /* gizli sekme */ }
+        }
       }
       location.reload();
     },

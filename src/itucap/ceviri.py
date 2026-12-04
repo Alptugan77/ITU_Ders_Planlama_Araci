@@ -1530,6 +1530,159 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 172: hoca tercihi/süzgeci, dönem içi puan & final hedefi, tam yedek,
+#      sıkı/rahat ızgara görünümü ve veri yaşı ("dün" / "N gün önce") kalıpları
+TAM.update({
+    "Duvar kâğıdı": "Wallpaper",
+    # Izgara yoğunluğu (#12)
+    "Izgara:": "Grid:",
+    "Izgara görünümü": "Grid density",
+    "Rahat": "Comfortable",
+    "Sıkı": "Compact",
+    # Öğretim üyesi tercihi & süzgeci (#2)
+    "Hoca": "Instructor",
+    "Öğretim üyesine göre süz": "Filter by instructor",
+    "Tüm hocalar": "All instructors",
+    "Tercih edilen hocalar": "Preferred instructors",
+    "Kaçınılanları gizle": "Hide avoided",
+    "tercih edilen hoca": "preferred instructor",
+    "kaçınılan hoca": "avoided instructor",
+    "Tercih edilen öğretim üyesi": "Preferred instructor",
+    "Tercih edilmeyen öğretim üyesi": "Avoided instructor",
+    "Tercih et": "Prefer",
+    "Kaçın": "Avoid",
+    "Tek tıkla listeye ekleyin": "Click to add to list",
+    "Öğretim üyesi ara…": "Search instructors…",
+    "Öğretim üyesi listesinde ara": "Search instructor list",
+    "Eşleşen öğretim üyesi bulunamadı.": "No matching instructor found.",
+    "Hoca tercihi kaldırıldı": "Instructor preference removed",
+    "Tercih edilen hocalara eklendi": "Added to preferred instructors",
+    "Kaçınılan hocalara eklendi": "Added to avoided instructors",
+    "Öğretim üyesi tercihleri": "Instructor preferences",
+    # Dönem içi puan & final hedefi (#3)
+    "Dönem içi puan": "In-semester score",
+    "Dönem içi puan ve final hedefi": "In-semester score & final target",
+    "vize, ödev ve lab puanlarınızı giriniz; finalden kaç gerektiğini anında görünüz":
+        "enter your midterm, homework, and lab scores; see instantly what you need on the final",
+    "Puan hesaplanacak ders": "Course to calculate score for",
+    "Final barajı": "Final threshold",
+    "Final barajı puanı": "Final exam minimum score",
+    "Özel hedef puan": "Custom target score",
+    "Özel hedef toplam puan": "Custom target total score",
+    "Hazır dağılım:": "Presets:",
+    "1 Vize + Final (40/60)": "1 Midterm + Final (40/60)",
+    "2 Vize + Final (25/25/50)": "2 Midterms + Final (25/25/50)",
+    "Vize + Ödev + Final (30/20/50)": "Midterm + Homework + Final (30/20/50)",
+    "Vize + Lab + Ödev + Final (25/15/20/40)": "Midterm + Lab + Homework + Final (25/15/20/40)",
+    "Bileşen": "Component",
+    "Ağırlık (%)": "Weight (%)",
+    "Puan (0–100)": "Score (0–100)",
+    "Final": "Final",
+    "Bileşen adı": "Component name",
+    "Ağırlık yüzdesi": "Weight percentage",
+    "Alınan puan": "Earned score",
+    "bekleniyor": "pending",
+    "Final sınavı": "Final exam",
+    "Bileşeni kaldır": "Remove component",
+    "+ Bileşen ekle": "+ Add component",
+    "Puanları temizle": "Clear scores",
+    "Toplam ağırlık:": "Total weight:",
+    "— %100 olmalıdır": "— must equal 100%",
+    "Notlandırılan:": "Graded:",
+    "· Kalan:": "· Remaining:",
+    "Kazanılan puan:": "Earned points:",
+    "Girilen ortalaması:": "Graded average:",
+    "Tahmini harf (referans):": "Estimated letter (reference):",
+    "Özel hedef": "Custom target",
+    "Garanti ✓": "Guaranteed ✓",
+    "puan eşiği aşıldı": "score threshold reached",
+    "Baraj altı": "Below threshold",
+    "İmkânsız": "Impossible",
+    "Harf eşikleri referans amaçlıdır; İTÜ'de bağıl değerlendirme nedeniyle sınıf ortalamasına göre değişebilir.":
+        "Letter cutoffs are for reference only; under ITU's relative grading system they vary with the class average.",
+    "Takvimdeki ağırlıklar aktarıldı": "Calendar weights imported",
+    "Vize 1": "Midterm 1",
+    "Vize 2": "Midterm 2",
+    "Ödev / Proje": "Homework / Project",
+    "Quiz / Ödev": "Quiz / Homework",
+    "Etkinlik": "Event",
+    # Tam yedek (#4)
+    "Cihazlar arası aktarım (devam, takvim ve puanlar).":
+        "Cross-device transfer (attendance, calendar & scores).",
+    "Program ve transkript verileri bilgisayarınızda saklanır; devam takibi, vize/ödev takvimi, "
+    "dönem içi puanlar ve görünüm tercihleri ise bu tarayıcıda tutulur. Tek dosyayla yedekleyip "
+    "başka bir cihaza aktarabilirsiniz.":
+        "Program and transcript data stay on your computer; attendance, exam/homework calendar, "
+        "in-semester scores, and display preferences are stored in this browser. Export a single "
+        "file to move them to another device.",
+    "Tarayıcı yedeğini indir": "Download browser backup",
+    "Tam yedek indir": "Download full backup",
+    "Tam yedek indir / yükle": "Download / restore full backup",
+    "Bu yedek, tarayıcıdaki devam, takvim ve puan kayıtlarının yerine geçecektir.":
+        "This backup will replace your browser attendance, calendar, and score records.",
+    ", kilitleriniz, kaydedilen program, devam takibiniz, vize/ödev takviminiz ve dönem içi "
+    "puanlarınız bu tarayıcının deposunda tutulur; hiçbir sunucuya gönderilmez. Tarayıcı verileri "
+    "silindiğinde, başka bir cihaza geçildiğinde veya tarayıcı yer açmak için temizlik yaptığında "
+    "bu veriler":
+        ", your locks, saved timetable, attendance tracker, exam/homework calendar, and in-semester "
+        "scores are stored in this browser; nothing is sent to a server. If browser data is cleared, "
+        "you switch devices, or the browser frees space, this data will be",
+    "· görünüm tercihleri.": "· display preferences.",
+    "devam kaydı": "attendance records",
+    "takvim öğesi": "calendar items",
+    "puan tablosu": "score tables",
+})
+KALIPLAR[:0] = [
+    # Veri yaşı — "dün" ve "N gün önce" (Playwright CI düzeltmesi)
+    (r"^şube/kontenjan verisi dün tazelendi \((.+)\)$",
+     "section/quota data refreshed yesterday ($1)"),
+    (r"^şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\)$",
+     "section/quota data refreshed $1 days ago ($2)"),
+    (r"^şube/kontenjan verisi dün tazelendi \((.+)\) · Bu liste bilgilendirme "
+     r"amaçlıdır; ders kaydı Kepler \(kepler-beta\.itu\.edu\.tr\) üzerinden yapılır\.$",
+     "section/quota data refreshed yesterday ($1) · This list is for information; "
+     "registration is done on Kepler (kepler-beta.itu.edu.tr)."),
+    (r"^şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\) · Bu liste bilgilendirme "
+     r"amaçlıdır; ders kaydı Kepler \(kepler-beta\.itu\.edu\.tr\) üzerinden yapılır\.$",
+     "section/quota data refreshed $1 days ago ($2) · This list is for information; "
+     "registration is done on Kepler (kepler-beta.itu.edu.tr)."),
+    (r"^GNO ve bitiş bilgileri tahminidir \(transkript ve yol haritası varsayımlarına dayanır\)\. "
+     r"Kesin bilgi için OBS esas alınmalıdır\. ⚠️ Bu sayfa GNO bilgisini içerir; yalnızca danışmanınızla "
+     r"paylaşınız\. __AD_TAM__ ile hazırlanmıştır; şube/kontenjan verisi dün tazelendi \((.+)\)\.$",
+     "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
+     "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
+     "__AD_TAM__; section/quota data refreshed yesterday ($1)."),
+    (r"^GNO ve bitiş bilgileri tahminidir \(transkript ve yol haritası varsayımlarına dayanır\)\. "
+     r"Kesin bilgi için OBS esas alınmalıdır\. ⚠️ Bu sayfa GNO bilgisini içerir; yalnızca danışmanınızla "
+     r"paylaşınız\. __AD_TAM__ ile hazırlanmıştır; şube/kontenjan verisi (\d+) gün önce tazelendi \((.+)\)\.$",
+     "GPA and finish dates are estimates (based on the transcript and roadmap assumptions). OBS is "
+     "authoritative. ⚠️ This page contains your GPA; share it only with your advisor. Prepared with "
+     "__AD_TAM__; section/quota data refreshed $1 days ago ($2)."),
+    # Faz 172 dinamik kalıplar
+    (r"^Bu dönemin aday derslerindeki öğretim üyeleri \((\d+)\)$",
+     "Instructors in this term's candidate courses ($1)"),
+    (r"^\((\d+) ders\)$", "($1 courses)"),
+    (r"^Takvimden ağırlıkları aktar \((\d+)\)$",
+     "Import weights from calendar ($1)"),
+    (r"^Not senaryosuna ([A-Z]{2}) olarak aktar$",
+     "Send $1 to grade scenario"),
+    (r"^(.+) için not senaryosu ([A-Z]{2}) olarak güncellendi$",
+     "Grade scenario for $1 updated to $2"),
+    (r"^Final barajı \((\d+)\) altında$",
+     "Below final threshold ($1)"),
+    (r"^≥ (\d+) \(baraj\)$", "≥ $1 (threshold)"),
+    (r"^puan gereksinimi: ([\d.]+)$", "score needed: $1"),
+    (r"^final < (\d+)$", "final < $1"),
+    (r"^gereken ([\d.]+) > 100$", "needed $1 > 100"),
+    (r"^toplam ([\d.]+)$", "total $1"),
+    (r"^kalan %([\d.]+) üzerinden$", "on remaining $1%"),
+    (r"^Tarayıcı yedeği indirildi \((\d+) alan\)\.$",
+     "Browser backup downloaded ($1 entries)."),
+    (r"^Tam yedek indirildi \((\d+) dosya \+ tarayıcı kayıtları\)\. Dosya notlarınızı içerdiğinden güvenli bir yerde saklayınız\.$",
+     "Full backup downloaded ($1 files + browser records). Keep this file safe as it contains your grades."),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 
