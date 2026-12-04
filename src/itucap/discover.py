@@ -30,9 +30,10 @@ derslik katalogda kör arama yapmıyoruz.
 """
 from __future__ import annotations
 
+import itertools
 import re
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from . import rules as R
 from . import student as S
@@ -67,9 +68,16 @@ class Suggestion:
     reasons: list[str]
     source_credits: float | None = None
     target_credits: float | None = None
+    # ★ Faz 167 — çok kaynaklı aday: HEPSİ birlikte hedefi sağlar (AND).
+    # Tek kaynaklıda boş; `kaynaklar` ikisini de tek listeye çeviriyor.
+    sources: list[str] = field(default_factory=list)
 
     def key(self) -> tuple[str, str]:
         return (self.source, self.target)
+
+    @property
+    def kaynaklar(self) -> list[str]:
+        return self.sources or [self.source]
 
 
 def _course_rows(con) -> dict:
@@ -133,8 +141,94 @@ def suggest(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                     continue
                 seen.add((source, target))
                 out.append(_build(source, target, courses, grades, role))
+        out.extend(_coklu(con, plan_id, role, grades, equivalences, expanded, courses,
+                          already, seen))
     order = {HIGH: 0, MEDIUM: 1, LOW: 2}
     out.sort(key=lambda s: (order[s.confidence], s.target))
+    return out
+
+
+# ★★ FAZ 167 — ÇOK KAYNAKLI DENKLİK KEŞFİ (yapilacaklar 1.2).
+#
+# Motor `{A + B} → T` denkliğini Faz 2'den beri uyguluyor ama keşif yalnız
+# tek kaynak arıyordu. En sık örnek ders + laboratuvar ikilisi: bir planda
+# "Physics I" (5 kredi) tek ders, ötekinde "Physics I" (3) + "Physics I
+# Laboratory" (2). Öğrenci ikisini geçmiş, hedef plan yine "eksik" diyor.
+#
+# Kural DAR tutuldu (katalogda ölçüldü 03.12.2026: tüm ders çiftlerinde 126
+# aday; öğrenci başına yalnız GEÇİLMİŞ dersler arasında aranıyor):
+#   * hedefin adı, kaynakların lab/uygulama sözcükleri atılmış adıyla AYNI,
+#   * kaynaklardan TAM BİRİ lab/uygulama dersi,
+#   * kredi toplamı hedefin kredisine eşit; AKTS biliniyorsa o da eşit.
+# Asla "yüksek güven" değil: toplu "tümünü uygula" bunları almıyor.
+_LAB = re.compile(r"\b(lab|labs|laboratuvar[ıi]?|laboratory|uygulamas[ıi]|uygulama|"
+                  r"practice|practicum)\b")
+
+
+def _lab_koku(name: str | None) -> tuple[str, bool]:
+    n = normalize_name(name)
+    lab = bool(_LAB.search(n))
+    return re.sub(r"\s+", " ", _LAB.sub(" ", n)).strip(), lab
+
+
+def _coklu(con, plan_id, role, grades, equivalences, expanded, courses,
+           already, seen) -> list[Suggestion]:
+    gecilen: dict[str, list[tuple[str, bool]]] = {}
+    for code, grade in grades.items():
+        row = courses.get(code)
+        if row is None or not R.passed(grade):
+            continue
+        kok, lab = _lab_koku(row["name"])
+        if len(kok) >= 6:
+            gecilen.setdefault(kok, []).append((code, lab))
+    out: list[Suggestion] = []
+    for target in sorted(_open_slot_courses(con, plan_id, grades, equivalences)):
+        trow = courses.get(target)
+        if trow is None or R.passed(expanded.get(target)):
+            continue
+        tk, tlab = _lab_koku(trow["name"])
+        tc, te = float(trow["credits"] or 0), float(trow["ects"] or 0)
+        if tlab or not tc:
+            continue
+        for (a, al), (b, bl) in itertools.combinations(
+                sorted(gecilen.get(tk, [])), 2):
+            if al == bl or target in (a, b):
+                continue
+            if (a, target) in already or (b, target) in already:
+                continue                    # biri zaten tek başına denk
+            anahtar = (f"{a}+{b}", target)
+            if anahtar in seen:
+                continue
+            ra, rb = courses[a], courses[b]
+            ca, cb = float(ra["credits"] or 0), float(rb["credits"] or 0)
+            if not (ca and cb) or abs(ca + cb - tc) > 0.01:
+                continue
+            ea, eb = float(ra["ects"] or 0), float(rb["ects"] or 0)
+            akts_bilinir = bool(ea and eb and te)
+            if akts_bilinir and abs(ea + eb - te) > 0.01:
+                continue
+            seen.add(anahtar)
+            ders, labd = (a, b) if bl else (b, a)
+            if ders != a:
+                ca, cb, ea, eb = cb, ca, eb, ea
+            reasons = ["ders + laboratuvar", "aynı ders adı",
+                       f"toplam kredi {ca:g} + {cb:g} = {tc:g}"]
+            confidence = MEDIUM
+            if akts_bilinir:
+                reasons.append(f"toplam AKTS {ea:g} + {eb:g} = {te:g}")
+            else:
+                reasons.append("AKTS bilinmiyor")
+                confidence = LOW
+            if len({x.endswith("E") for x in (ders, target)}) > 1:
+                reasons.append("dil eki farklı (biri İngilizce)")
+                confidence = LOW
+            out.append(Suggestion(
+                source=ders,
+                source_name=f"{courses[ders]['name'] or ''} + {courses[labd]['name'] or ''}",
+                source_grade=f"{grades.get(ders, '')} + {grades.get(labd, '')}",
+                target=target, target_name=trow["name"] or "", plan_role=role,
+                confidence=confidence, reasons=reasons,
+                source_credits=ca + cb, target_credits=tc, sources=[ders, labd]))
     return out
 
 
@@ -202,7 +296,7 @@ def format_suggestions(items: list[Suggestion]) -> str:
         if s.confidence != current:
             current = s.confidence
             lines.append(f"— {labels[current]} —")
-        lines.append(f"  {s.source:<11} → {s.target:<11} [{s.plan_role}]  "
+        lines.append(f"  {' + '.join(s.kaynaklar):<11} → {s.target:<11} [{s.plan_role}]  "
                      f"{s.source_name[:34]}")
         lines.append(f"  {'':<11}   {', '.join(s.reasons)}")
     lines += ["", "Uygulamak için:",

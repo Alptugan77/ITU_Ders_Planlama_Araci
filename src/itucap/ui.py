@@ -8749,13 +8749,16 @@ function renderSuggestions(){
       /* ★ Faz 108 — kredisi ya da AKTS'si farklı ders çoğunlukla denk sayılmaz
          (kullanıcı 27.09.2026). Düğme kalıyor (karar öğrencinin) ama
          uygulamadan önce neye bakılacağı yazıyor. */
+      group.some(i => (i.sources || []).length > 1) ? `<div class="modenote" style="margin:4px 0 6px">“+” ile
+        birleşen dersler BİRLİKTE denk sayılır: ikisinin toplamı hedef dersin kredisini
+        tutuyor (ör. ders + laboratuvarı).</div>` : ""}${
       level === "dusuk" ? `<div class="modenote" style="margin:4px 0 6px">Kredisi, AKTS'si ya da
         dili farklı dersler çoğunlukla denk sayılmaz. Uygulamadan önce
         ${disLink("obsDenklik", "İTÜ'nün resmî denklik listesine")} bakınız ya da
         danışmanınıza sorunuz.</div>` : ""}
       <div class="optlist" style="max-height:none">${group.map(i => `
         <div class="opt" style="cursor:default">
-          <span><b class="mono">${esc(i.source)}</b>
+          <span>${(i.sources || [i.source]).map(k => `<b class="mono">${esc(k)}</b>`).join(" + ")}
             <span style="color:var(--ink-3)"> → </span>
             <b class="mono">${esc(i.target)}</b>
             <span class="tag ${i.role === "ANADAL" ? "ANADAL" : "CAP"}"
@@ -8763,7 +8766,7 @@ function renderSuggestions(){
             <div class="meta">${esc(i.sourceName)} · notun
               <b class="mono">${esc(i.sourceGrade)}</b> · ${esc(i.reasons.join(", "))}</div></span>
           ${LIVE ? `<button class="ghost" data-eq="${esc(i.target)}"
-            data-src="${esc(i.source)}" style="white-space:nowrap">Uygula</button>`
+            data-src="${esc((i.sources || [i.source]).join(","))}" style="white-space:nowrap">Uygula</button>`
           : `<span class="meta mono">make app</span>`}
         </div>`).join("")}</div>`;
   });
@@ -8780,7 +8783,7 @@ function renderSuggestions(){
     b.addEventListener("click", async () => {
       b.disabled = true; b.textContent = "…";
       try{ applyState(await api("/api/equivalence",
-          {target: b.dataset.eq, sources: [b.dataset.src]})); }
+          {target: b.dataset.eq, sources: b.dataset.src.split(",")})); }
       catch(err){ hataBildir(b, err); }
     }));
   wireApplied();
@@ -8790,7 +8793,7 @@ function renderSuggestions(){
     try{
       let next;
       for(const i of high){
-        next = await api("/api/equivalence", {target: i.target, sources: [i.source]});
+        next = await api("/api/equivalence", {target: i.target, sources: i.sources || [i.source]});
       }
       applyState(next);
     }catch(err){ hataBildir(all, err); }

@@ -846,7 +846,8 @@ class State:
                  "targetName": i.target_name, "role": i.plan_role,
                  "confidence": i.confidence, "reasons": i.reasons,
                  "sourceCredits": i.source_credits,
-                 "targetCredits": i.target_credits} for i in items]
+                 "targetCredits": i.target_credits,
+                 "sources": i.kaynaklar} for i in items]                 # Faz 167
 
     def apply_equivalence(self, target: str, sources: list[str], note: str = "") -> int:
         """Denkliği `denklikler.toml`'a yazar ve hemen uygular.

@@ -110,6 +110,12 @@ that take you to the relevant view.
   program (major, double major or minor code), are offered as candidates and
   count in place of the planned course. Renamed courses (for example old BLG
   codes and their new BBF counterparts) are recognised through their aliases.
+* **Equivalence suggestions, including course + lab pairs.** Passed courses
+  with the same name and credits as an unfinished plan course are suggested
+  as equivalences. Two passed courses can also be suggested together when
+  they add up to one plan course (for example Physics I + Physics I
+  Laboratory = a 5-credit Physics I): same name, one of them a lab, and
+  matching total credits and ECTS. Nothing is applied without your tap.
 * **Make-up exam sections.** Sections whose teaching method is "Ek Sınav"
   (extra exam) are shown separately, as regulations describe them: exam
   rights without class hours.

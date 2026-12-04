@@ -1447,6 +1447,28 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 167: denklik önerileri (gerekçeler) ve çok kaynaklı denklik
+TAM.update({
+    "notun": "your grade",
+    "aynı ders adı": "same course name",
+    "aynı ders numarası": "same course number",
+    "ders + laboratuvar": "course + laboratory",
+    "AKTS bilinmiyor": "ECTS unknown",
+    "kredi bilinmiyor": "credits unknown",
+    "dil eki farklı (biri İngilizce)": "different language suffix (one is English)",
+    "“+” ile birleşen dersler BİRLİKTE denk sayılır: ikisinin toplamı hedef dersin kredisini tutuyor (ör. ders + laboratuvarı).":
+        "Courses joined with “+” count TOGETHER: their combined credits match the target course (e.g. a course and its lab).",
+})
+KALIPLAR[:0] = [
+    (r"^aynı kredi \((.+)\)$", "same credits ($1)"),
+    (r"^aynı AKTS \((.+)\)$", "same ECTS ($1)"),
+    (r"^kredi farklı: (.+) ≠ (.+)$", "different credits: $1 ≠ $2"),
+    (r"^AKTS farklı: (.+) ≠ (.+)$", "different ECTS: $1 ≠ $2"),
+    (r"^toplam kredi (.+) \+ (.+) = (.+)$", "total credits $1 + $2 = $3"),
+    (r"^toplam AKTS (.+) \+ (.+) = (.+)$", "total ECTS $1 + $2 = $3"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 
