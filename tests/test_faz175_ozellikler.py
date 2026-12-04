@@ -143,3 +143,22 @@ def test_faz175_ingilizce_ceviriler():
         "Kulüp",
     ):
         assert tr in pak["tam"], f"Eksik çeviri: {tr}"
+
+
+def test_statik_kabuk_js_ve_apply_saglam():
+    """Statik site kabuğunda (site_kur.kabuk) ana <script> bozulmamalı ve __ITUCAP_APPLY__ tanımlı kalmalı."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import site_kur
+
+    html = site_kur.kabuk(UI)
+    assert html.count("<body>") == 1
+    assert html.count("</body>") == 1
+    # Ana inline <script> bloğu Cloudflare beacon tarafından bölünmemiş olmalı
+    scripts = re.findall(r"<script>([\s\S]*?)</script>", html)
+    ana = [s for s in scripts if "__ITUCAP_APPLY__" in s]
+    assert len(ana) == 1, "window.__ITUCAP_APPLY__ ana <script> bloğunda tek seferde olmalı"
+    assert "beacon.min.js" not in ana[0]
+    r = subprocess.run(["node", "--check", "-"], input=ana[0], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, f"Statik kabuk JS sözdizimi hatası: {r.stderr[:1000]}"
+

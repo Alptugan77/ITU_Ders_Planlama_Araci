@@ -1806,6 +1806,17 @@ TAM.update({
     "staj, kulüp toplantısı, çalışma, spor…": "internship, club meeting, study, gym…",
     "İsteğe bağlıdır; ızgarada ve .ics takviminde bu metin gösterilir.":
         "Optional; shown on the timetable grid and in .ics calendar export.",
+    "Ninova ders adresi": "Ninova course link",
+    "İzlence veya kaynak adresi": "Syllabus or resource link",
+    "Yoğun hafta (": "Crunch week (",
+    "— aynı günde": "— on the same day:",
+    "Arkadaşınızın paylaştığı bağlantıyı ya da CRN'lerini yapıştırınız: "
+    "ortak dersler, aynı şubeler ve ortak boş saatler gösterilir. "
+    "Birden fazla arkadaş (en çok 4 kişi) ekleyerek grupça boş saatleri de görebilirsiniz. "
+    "Programınız değişmez.":
+        "Paste your friend's shared link or CRNs: shared courses, matching sections, and "
+        "common free slots are shown. You can add multiple friends (up to 4) to see group "
+        "free slots as well. Your timetable does not change.",
 })
 KALIPLAR[:0] = [
     # Veri yaşı — "dün" ve "N gün önce" (Playwright CI düzeltmesi)
@@ -1870,6 +1881,13 @@ KALIPLAR[:0] = [
     (r"^(\d+) / (\d+) kayıtlı$", "$1 / $2 registered"),
     (r"^Doldu — yedek \((\d+)\)$", "Full — backups ($1)"),
     (r"^CRN (\d+) kopyalandı$", "CRN $1 copied"),
+    (r"^(.+) kayıt oldu$", "$1 registered"),
+    (r"^sınav/teslim: (.+)$", "exams/deadlines: $1"),
+    (r"^sınav/teslim \((.+)\)$", "exams/deadlines ($1)"),
+    (r"^(Pzt|Sal|Çar|Per|Cum|Cmt|Paz) (.+) \(~(\d+) dk\)$", "$1 $2 (~$3 min)"),
+    (r"^(Pzt|Sal|Çar|Per|Cum|Cmt|Paz) (\d{2}:\d{2}→\d{2}:\d{2})$", "$1 $2"),
+    (r"^(.+) → (.+) \(ara (\d+) dk, tahmini yürüme ~(\d+) dk · (.+)\)$",
+     "$1 → $2 (gap $3 min, est. walk ~$4 min · $5)"),
     (r"^(\d+) ders bu derse bağlı$", "$1 courses depend on this course"),
     (r"^Etkilenen önşart zinciri \((\d+) ders\)$", "Affected prerequisite chain ($1 courses)"),
     (r"^Devamsızlık riski \((\d+) ders\)$", "Attendance risk ($1 courses)"),

@@ -463,8 +463,12 @@ def kabuk(UI) -> str:
         'data-cf-beacon=\'{"token": "4c7ab1dbc0844ac285c1d1f328f354fa"}\'></script>'
         '<!-- End Cloudflare Web Analytics -->'
     )
-    if "</body>" in out:
-        out = out.replace("</body>", f"{cf_beacon}\n</body>", 1)
+    son = "</body>\n</html>"
+    if out.count(son) == 1:
+        out = out.replace(son, f"{cf_beacon}\n{son}", 1)
+    elif "</body>" in out:
+        idx = out.rfind("</body>")
+        out = out[:idx] + f"{cf_beacon}\n" + out[idx:]
     return out
 
 

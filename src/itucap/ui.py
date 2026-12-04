@@ -10326,9 +10326,9 @@ function dersNotuBolumuHTML(kod){
     ${linkler ? `<div style="margin-top:var(--sp-2);font-size:var(--fs-sm)">${linkler}</div>` : ""}
     <div class="dersnotgrid">
       <label>Ninova bağlantısı (https://)
-        <input type="url" id="dnNinova" placeholder="https://ninova.itu.edu.tr/..." value="${esc(d.ninova)}"></label>
+        <input type="url" id="dnNinova" placeholder="Ninova ders adresi" value="${esc(d.ninova)}"></label>
       <label>İzlence / kaynak bağlantısı
-        <input type="url" id="dnSyllabus" placeholder="https://..." value="${esc(d.syllabus)}"></label>
+        <input type="url" id="dnSyllabus" placeholder="İzlence veya kaynak adresi" value="${esc(d.syllabus)}"></label>
       <label class="tam">Ofis saatleri / e-posta
         <input type="text" id="dnOfis" maxlength="120" placeholder="Örn. Çar 14:00–16:00 · EEB 3204" value="${esc(d.ofis)}"></label>
       <label class="tam">Kişisel not
@@ -10391,8 +10391,11 @@ function donemOzetiHTML(){
     }))).sort((a, b) => a.start - b.start);
     return {gun: GUN_TAM[g - 1], bloklar};
   });
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Dönem Özeti — ${esc(donemYazi() || "İTÜ")}</title>
-  <style>
+  // Şablonda literal body/head/html etiketleri tek kalmalı (site_kur kabuk eşlemesi).
+  const ac = "<!doctype html><" + 'html lang="tr"><' + 'head><meta charset="utf-8"><title>Dönem Özeti — ' + esc(donemYazi() || "İTÜ") + "</title><" + "style>";
+  const orta = "<" + "/style><" + "/head><" + "body>";
+  const kapat = "<" + "/body><" + "/html>";
+  return `${ac}
     body{font-family:system-ui,-apple-system,sans-serif;color:#111;margin:16mm;font-size:10pt;line-height:1.4}
     h1{font-size:15pt;margin:0 0 2mm} h2{font-size:11pt;margin:6mm 0 2mm;border-bottom:1px solid #cbd5e1;padding-bottom:1mm}
     .meta{color:#475569;font-size:8.5pt;margin-bottom:4mm}
@@ -10404,7 +10407,7 @@ function donemOzetiHTML(){
     th,td{text-align:left;padding:1.5mm 2mm;border-bottom:1px solid #e2e8f0}
     th{color:#475569;font-size:8pt} .mono{font-family:ui-monospace,monospace}
     @media print{body{margin:10mm}}
-  </style></head><body>
+  ${orta}
   <h1>Dönem Özeti ${donemYazi() ? "— " + esc(donemYazi()) : ""}</h1>
   <div class="meta">${ps.length} ders · ${totals().credits} kredi · ${totals().ects} AKTS · Notlar/GNO dahil değildir</div>
   <h2>Haftalık ders programı</h2>
@@ -10425,7 +10428,7 @@ function donemOzetiHTML(){
     <tbody>${finaller.map(({p, f}) => `<tr><td class="mono">${esc(isoToDmy(f.date))}</td>
       <td class="mono">${hhmm(f.start)}${f.end ? "–" + hhmm(f.end) : ""}</td>
       <td class="mono">${esc(p.cand.course)}</td><td>${esc(f.place || "—")}</td></tr>`).join("")}</tbody></table>` : ""}
-  </body></html>`;
+  ${kapat}`;
 }
 function donemOzetiYazdir(){
   const w = window.open("", "_blank", "noopener,noreferrer");
