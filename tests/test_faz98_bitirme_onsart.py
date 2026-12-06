@@ -14,7 +14,7 @@ değil"*.
 """
 import pytest
 
-from test_faz57_yol_haritasi import ANADAL, _katalog, _kur, _yer
+from test_faz57_yol_haritasi import _katalog, _kur, _yer
 
 ONSART = "(BLG 4901 MIN BBveya BLG 4901E MIN BB)"
 # Bitirme dersleri 95 kredi ister (yönetmelik, `kredi eşiği`): öğrenciye

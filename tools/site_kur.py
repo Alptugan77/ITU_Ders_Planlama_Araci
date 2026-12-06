@@ -29,7 +29,10 @@ için kabul edilebilir.
 
 * tarayıcısında hesaplanır (Pyodide sanal dosya sisteminde bir SQLite),
 * tarayıcısında saklanır (IndexedDB),
-* **hiçbir yere gönderilmez** — sunucu yok, uç yok, istek yok.
+* **hiçbir kişisel veri ya da ders tercihi dışarı gönderilmez** — kendi
+  uygulama sunucumuz yok, kullanıcı veritabanı yok. Yayınlanan statik sitede
+  yalnız çerezsiz Cloudflare Web Analytics anonim sayfa ziyaretini sayar;
+  Pyodide ve yazı tipleri ise dış CDN yerine doğrudan siteden sunulur.
 
 Yayınlanan tek veri herkese açık ders kataloğu. Bu yüzden site tutulacak
 kişisel veri üretmiyor: sızdıracak bir veritabanı yok.
@@ -41,11 +44,14 @@ import json
 import re
 import shutil
 import sqlite3
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
+PUBLIC_URL = "https://alptugan77.github.io/ITU_Ders_Planlama_Araci/"
 
 # ★★ PYODIDE SÜRÜMÜ — TEK KAYNAK.
 #
@@ -304,6 +310,150 @@ def _ui_sablonunu_soy(kaynak: str) -> str:
             + kaynak[son + 3:])
 
 
+def _ceviri_soy() -> str:
+    """Statik sitede Pyodide'a giden `ceviri.py`'yi hafifletir.
+
+    İngilizce arayüz sözlüğü derleme sırasında `index.html` içine zaten
+    gömüldü; tarayıcıdaki Python `UI.collect()` sırasında bu sözlüğü hiç
+    okumuyor (~128 KB daha hafif açılış paketi).
+    """
+    return (
+        '"""Statik site paketi — sözlük index.html içine gömülüdür."""\n'
+        "from __future__ import annotations\n\n"
+        "GUNLER: dict[str, str] = {}\n"
+        "AYLAR: dict[str, str] = {}\n"
+        "TAM: dict[str, str] = {}\n"
+        "KALIPLAR: list[tuple[str, str]] = []\n"
+        "SOZCUK: dict[str, str] = {}\n"
+        "PARCA: list[tuple[str, str]] = []\n\n"
+        "def paket() -> dict:\n"
+        '    return {"tam": {}, "kaliplar": [], "parca": [], '
+        '"gunler": {}, "aylar": {}, "sozcuk": {}}\n\n'
+        "def paket_json() -> str:\n"
+        '    return "{}"\n'
+    )
+
+
+def _font_yukle(boyut: int):
+    from PIL import ImageFont
+    for yol in (
+        ROOT / "src" / "itucap" / "fonts" / "Geist-Variable.woff2",
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+    ):
+        if yol.exists():
+            try:
+                return ImageFont.truetype(str(yol), boyut)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _duz_png_bayt(w: int, h: int, rgba: tuple[int, int, int, int]) -> bytes:
+    """Pillow yoksa 1200×630 geçerli PNG üreten saf Python yedeği."""
+    satir = b"\x00" + bytes(rgba) * w
+    ham = zlib.compress(satir * h, 6)
+
+    def _parca(tip: bytes, veri: bytes) -> bytes:
+        crc = zlib.crc32(tip + veri) & 0xFFFFFFFF
+        return struct.pack(">I", len(veri)) + tip + veri + struct.pack(">I", crc)
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _parca(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+        + _parca(b"IDAT", ham)
+        + _parca(b"IEND", b"")
+    )
+
+
+def og_karti_uret(hedef: Path) -> Path:
+    """Sosyal paylaşım (OpenGraph / Twitter) için 1200×630 tanıtım kartı üretir."""
+    W, H = 1200, 630
+    hedef.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        hedef.write_bytes(_duz_png_bayt(W, H, (30, 30, 34, 255)))
+        return hedef
+
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap import simge_sekli as SS
+
+    renk = SS.renkler()
+    kart = Image.new("RGBA", (W, H), "#1E1E22")
+    draw = ImageDraw.Draw(kart)
+
+    # Hafif mimari ızgara arka plan
+    for gx in range(48, W, 64):
+        draw.line([(gx, 0), (gx, H)], fill="#25252B", width=1)
+    for gy in range(48, H, 64):
+        draw.line([(0, gy), (W, gy)], fill="#25252B", width=1)
+
+    # Dış çerçeve kartı
+    draw.rounded_rectangle([36, 36, W - 36, H - 36], radius=24, fill="#24242A", outline="#3B3B44", width=2)
+    draw.rectangle([36, 112, 44, H - 112], fill="#9EBBF2")
+
+    # Sol tarafa mevcut Faz 154 simgesini yüksek çözünürlükle çiz
+    olcek = 2
+    s_boy = 248 * olcek
+    kats = s_boy / 512.0
+    simge = Image.new("RGBA", (s_boy, s_boy), (0, 0, 0, 0))
+    s_draw = ImageDraw.Draw(simge)
+    r = int(round(102.4 * kats))
+    s_draw.rounded_rectangle([0, 0, s_boy - 1, s_boy - 1], radius=r, fill=renk["zemin"])
+    for sekil in SS.sekiller():
+        if sekil[0] == "rect":
+            _, x, y, g, h, k, r_ad = sekil
+            s_draw.rounded_rectangle(
+                [x * kats, y * kats, (x + g) * kats, (y + h) * kats],
+                radius=k * kats,
+                fill=renk[r_ad],
+            )
+        elif sekil[0] == "poly":
+            pts = [(px * kats, py * kats) for px, py in sekil[1]]
+            s_draw.polygon(pts, fill=renk[sekil[2]])
+        elif sekil[0] == "cizgi":
+            pts = [(px * kats, py * kats) for px, py in sekil[1]]
+            s_draw.line(pts, fill=renk[sekil[3]], width=max(1, int(round(sekil[2] * kats))))
+        else:
+            _, cx, cy, yar, r_ad = sekil
+            rad = yar * kats
+            s_draw.ellipse([cx * kats - rad, cy * kats - rad, cx * kats + rad, cy * kats + rad],
+                           fill=renk[r_ad])
+    simge_248 = simge.resize((248, 248), Image.Resampling.LANCZOS)
+    kart.alpha_composite(simge_248, (94, (H - 248) // 2))
+
+    # Sağ tipografi alanı
+    tx = 394
+    f_eyebrow = _font_yukle(22)
+    f_title = _font_yukle(68)
+    f_sub = _font_yukle(30)
+    f_sub2 = _font_yukle(23)
+    f_pill = _font_yukle(22)
+    f_foot = _font_yukle(20)
+
+    draw.text((tx, 108), "İSTANBUL TEKNİK ÜNİVERSİTESİ", font=f_eyebrow, fill="#9EBBF2")
+    draw.text((tx, 148), "İTÜ DEPAR", font=f_title, fill="#F2F2F4")
+    draw.text((tx, 238), "Ders Planlama & Mezuniyet Yol Haritası", font=f_sub, fill="#CFCFD6")
+    draw.text((tx, 282), "Conflict-Free Scheduler & Degree Roadmap", font=f_sub2, fill="#9D9DA9")
+
+    # Anadal / ÇAP / Yandal rozetleri
+    px = tx
+    py = 360
+    for etiket, ton in (("Anadal · Major", "#6FCDB3"), ("ÇAP · Double Major", "#E3AE6C"), ("Yandal · Minor", "#C1ABED")):
+        bbox = draw.textbbox((0, 0), etiket, font=f_pill)
+        pw = (bbox[2] - bbox[0]) + 34
+        draw.rounded_rectangle([px, py, px + pw, py + 44], radius=10, fill="#2E2E36", outline=ton, width=2)
+        draw.text((px + 17, py + 9), etiket, font=f_pill, fill="#F2F2F4")
+        px += pw + 14
+
+    draw.line([(tx, 464), (W - 92, 464)], fill="#3B3B44", width=2)
+    draw.text((tx, 488), "%100 Tarayıcıda · Sunucusuz · Kayıt Günü Çevrimdışı Hazır", font=f_foot, fill="#B5B5BF")
+
+    kart.convert("RGB").save(hedef, format="PNG", optimize=True)
+    return hedef
+
+
 def build(pyodide_dir: Path | None = None) -> Path:
     sys.path.insert(0, str(ROOT / "src"))
     from itucap import ui as UI
@@ -323,6 +473,8 @@ def build(pyodide_dir: Path | None = None) -> Path:
         if name == "ui":
             dst_py.write_text(_ui_sablonunu_soy(src_py.read_text(encoding="utf-8")),
                               encoding="utf-8")
+        elif name == "ceviri":
+            dst_py.write_text(_ceviri_soy(), encoding="utf-8")
         else:
             shutil.copy(src_py, dst_py)
     for name in SCHEMA:
@@ -344,6 +496,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
     # göreli yolla istiyor). Çevrimdışı katman bunları da önbelleğe alıyor.
     for ad in UI.SIMGELER:
         shutil.copy(UI.SIMGE_DIZINI / ad, SITE / ad)
+    og_karti_uret(SITE / "og-card.png")
     (SITE / UI.WEB_MANIFEST).write_text(
         json.dumps(UI.web_manifest(), ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -445,6 +598,21 @@ def kabuk(UI) -> str:
     Ayrı bir işlev, çünkü test bu sırayı `build()` çalıştırmadan doğruluyor.
     """
     shell = _css_yorumsuz(UI.render({}, deferred=True, fontlar_sonda=True))
+    og_eski = (
+        '<meta property="og:image" content="icon-512.png">\n'
+        '<meta name="twitter:card" content="summary">'
+    )
+    og_yeni = (
+        f'<meta property="og:url" content="{PUBLIC_URL}">\n'
+        f'<meta property="og:image" content="{PUBLIC_URL}og-card.png">\n'
+        '<meta property="og:image:width" content="1200">\n'
+        '<meta property="og:image:height" content="630">\n'
+        '<meta property="og:image:alt" content="İTÜ DEPAR — Ders Planlama Aracı">\n'
+        '<meta name="twitter:card" content="summary_large_image">\n'
+        f'<meta name="twitter:image" content="{PUBLIC_URL}og-card.png">'
+    )
+    if og_eski in shell:
+        shell = shell.replace(og_eski, og_yeni, 1)
     # ★★ 24.09.2026 — SİTE YARI BOŞ AÇILDI. Eskiden `str.replace("<body>", …, 1)`
     # İLK "<body>" METNİNE yazıyordu; Faz 61'de bir CSS yorumu "<body>'ye"
     # diyordu ve yükleyici + app.js <style>'ın İÇİNE girdi — tarayıcı onları
@@ -518,11 +686,15 @@ _LOADER_CSS = """
   justify-content:center;background:var(--ground);color:var(--ink);
   overflow:auto;padding:32px 20px}
 #yukleniyor .kutu{width:100%;max-width:560px}
+#yukleniyor .yukBaslik{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+#yukleniyor .yukSimge{width:54px;height:54px;flex:none;border-radius:12px;overflow:hidden;
+  box-shadow:0 2px 10px rgba(0,0,0,.18);display:block}
+#yukleniyor .yukSimge svg{width:100%;height:100%;display:block}
 #yukleniyor .yukAd{font-size:clamp(40px,9vw,56px);margin:0;line-height:1;
   font-family:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:700;
   letter-spacing:-.01em}
 #yukleniyor .yukAd .kurum{color:var(--ink-3)}
-#yukleniyor .acilim{font-size:14px;margin:12px 0 30px}
+#yukleniyor .acilim{font-size:14px;margin:8px 0 0}
 /* Durum: izlenen asıl şey — büyük, koyu, canlı bölge. */
 #yukleniyor .yukAdim{font-size:19px;font-weight:600;line-height:1.35;
   color:var(--ink);min-height:26px}
@@ -559,6 +731,21 @@ _LOADER_CSS = """
 #yukleniyor .yukListe li[data-durum="hata"]::before{content:"✕"}
 #yukleniyor .yukListe .sure{margin-left:auto;font-weight:400;font-size:13px;
   color:var(--ink-3);font-family:"Geist Mono",monospace}
+#yukKabin{margin:20px 0 0;padding:14px 16px;background:var(--surface);
+  border:1px solid var(--border);border-left:3px solid var(--anadal)}
+#yukKabinBas{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:10px}
+#yukKabinBas strong{font-size:13.5px;color:var(--ink)}
+#yukKabinBas span{font-size:12px;color:var(--ink-3)}
+#yukKabinListe{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.yukCip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;
+  background:var(--surface-2);border:1px solid var(--border);font-size:12.5px}
+.yukCip b{color:var(--ink);font-weight:600}
+.yukCip code{font-family:"Geist Mono",monospace;color:var(--seal);font-size:12px}
+#yukKabinKopya{font:inherit;font-size:12.5px;font-weight:600;min-height:36px;
+  padding:0 12px;background:var(--seal);color:var(--ground);border:0;cursor:pointer}
+@media (max-width:480px){
+  #yukleniyor .yukSimge{width:46px;height:46px}}
 #yukleniyor .gizlilik{font-size:16px;line-height:1.6;color:var(--ink-2);
   margin:26px 0 0}
 #yukleniyor .gizlilik b{color:var(--anadal)}
@@ -608,8 +795,13 @@ def _loader_html(UI) -> str:
         for a, ad in YUK_ASAMALARI)
     return f"""
 <div id="yukleniyor" aria-busy="true"><div class="kutu">
-  <h1 class="yukAd"><span class="kurum">{UI.AD_KURUM}</span> {UI.AD_KISA}</h1>
-  <div class="acilim">{UI.acilim_html()}</div>
+  <div class="yukBaslik">
+    <span class="yukSimge" aria-hidden="true">{UI.simge_svg_inline()}</span>
+    <div>
+      <h1 class="yukAd"><span class="kurum">{UI.AD_KURUM}</span> {UI.AD_KISA}</h1>
+      <div class="acilim">{UI.acilim_html()}</div>
+    </div>
+  </div>
   <div class="yukAdim" id="yukAdim" role="status" aria-live="polite">Başlıyor…</div>
   <div class="cubuk" id="yukCubukKap" role="progressbar"
        aria-label="Yükleme ilerlemesi" aria-valuemin="0" aria-valuemax="100"
@@ -620,6 +812,7 @@ def _loader_html(UI) -> str:
        telefonda "Yeniden dene" ilk ekrandan taşabilirdi. -->
   <div class="yukHata" id="yukHata" hidden></div>
   <ol class="yukListe" id="yukListe">{adimlar}</ol>
+  <aside id="yukKabin" hidden></aside>
   <p class="gizlilik"><b>Notlarınız tarayıcınızın dışına çıkmaz.</b>
      Bu sitenin bir sunucusu bulunmamaktadır: hesaplamalar cihazınızda yapılır,
      girilen notlar yalnızca bu tarayıcıda saklanır. Yayımlanan tek veri,

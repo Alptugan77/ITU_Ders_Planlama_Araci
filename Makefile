@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller havuz-dersleri suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim status verify sequence student transcript progress recommend ui test prereq-report clean
+.PHONY: help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller havuz-dersleri suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim lint status verify sequence student transcript progress recommend ui test prereq-report clean
 
 help:
 	@echo "make setup     - sanal ortam + bağımlılıklar"
@@ -30,6 +30,7 @@ help:
 	@echo "make ui ARGS=\"--donem 7\"  - bulunduğun dönemi elle ver"
 	@echo ""
 	@echo "make test      - testler"
+	@echo "make lint      - kod kalitesi denetimi (ruff)"
 	@echo "make plans P=BLG_LS T=cap  - OBS plan listesi"
 	@echo "make plans P=BLG_LS ARGS=--tara - hangi plan tiplerinde plan var"
 	@echo "make kesif T=yandal ARGS=--planlar - OBS'ye sor: hangi programlar var"
@@ -42,7 +43,7 @@ help:
 setup:
 	$(PY) -m venv $(VENV)
 	$(BIN)/pip install -q --upgrade pip
-	$(BIN)/pip install -q -e ".[dev]"
+	$(BIN)/pip install -q -e ".[dev,lint]"
 	@# Kişisel yapılandırma repoda yok — örnekten kopyalanır, üzerine yazılmaz.
 	@test -f config/settings.toml   || cp config/settings.example.toml   config/settings.toml
 	@test -f config/denklikler.toml || cp config/denklikler.example.toml config/denklikler.toml
@@ -151,6 +152,9 @@ all-plans:
 
 programs:
 	$(BIN)/python -m itucap.pipeline programs $(if $(T),--tur $(T),) $(if $(Q),--ara $(Q),)
+
+lint:
+	$(BIN)/ruff check src tools tests
 
 test:
 	$(BIN)/python -m pytest -q

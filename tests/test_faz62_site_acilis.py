@@ -14,7 +14,6 @@ katalogda da tek bir "dış önşart" (planlarda olmayan ders) iki programın
 bitişini birden "hesaplanamadı" yapıyordu.
 """
 import pathlib
-import sqlite3
 import sys
 from html.parser import HTMLParser
 from pathlib import Path

@@ -74,36 +74,36 @@ def _unlin(c: float) -> float:
 
 def rgb2oklab(rgb):
     r, g, b = (_lin(c) for c in rgb)
-    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    lp = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
     m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
     s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
-    l, m, s = l ** (1 / 3), m ** (1 / 3), s ** (1 / 3)
-    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+    lp, m, s = lp ** (1 / 3), m ** (1 / 3), s ** (1 / 3)
+    return (0.2104542553 * lp + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * lp - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * lp + 0.7827717662 * m - 0.8086757660 * s)
 
 
 def oklab2rgb(lab):
     L, a, b2 = lab
-    l = (L + 0.3963377774 * a + 0.2158037573 * b2) ** 3
+    lp = (L + 0.3963377774 * a + 0.2158037573 * b2) ** 3
     m = (L - 0.1055613458 * a - 0.0638541728 * b2) ** 3
     s = (L - 0.0894841775 * a - 1.2914855480 * b2) ** 3
     return tuple(round(_unlin(c)) for c in (
-        +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s))
+        +4.0767416621 * lp - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * lp + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * lp - 0.7034186147 * m + 1.7076147010 * s))
 
 
 def karistir(a_hex: str, b_hex: str, pct: float):
     """CSS `color-mix(in oklab, a, b pct%)` — aynı hesap."""
     A, B = rgb2oklab(hex2rgb(a_hex)), rgb2oklab(hex2rgb(b_hex))
     t = pct / 100
-    return oklab2rgb(tuple(x * (1 - t) + y * t for x, y in zip(A, B)))
+    return oklab2rgb(tuple(x * (1 - t) + y * t for x, y in zip(A, B, strict=False)))
 
 
 def dE(c1, c2) -> float:
     a, b = rgb2oklab(c1), rgb2oklab(c2)
-    return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+    return sum((x - y) ** 2 for x, y in zip(a, b, strict=False)) ** 0.5
 
 
 def kontrast(c1, c2) -> float:
@@ -119,7 +119,7 @@ def olc(merdiven, P=None):
     """(en düşük yazı kontrastı, en düşük zemin ΔE, en küçük basamak ΔE)"""
     P = P or palet()
     yazi = zemin = adim = float("inf")
-    for tema, jeton in P.items():
+    for _tema, jeton in P.items():
         for jetonad in ROLLER.values():
             soft = jeton[f"--{jetonad}-soft"]
             acc = jeton[f"--{jetonad}"]

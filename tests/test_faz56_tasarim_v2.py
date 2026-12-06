@@ -33,11 +33,9 @@ ekran taramasında çıkan kullanılabilirlik bulguları:
 """
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
 
 import pytest
 

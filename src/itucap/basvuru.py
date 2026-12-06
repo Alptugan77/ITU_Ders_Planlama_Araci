@@ -32,12 +32,11 @@ göstermemek.**
 """
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
 from dataclasses import dataclass, field
-from typing import Mapping
 
-from . import config
 from .normalize import base_program_code, merge_language_variants, strip_accents
 from . import policy as POL
 from . import rules as R
@@ -505,3 +504,184 @@ def describe(s: Survey) -> str:
         out.append("  " + ", ".join(o.program_code for o in s.missing[:25])
                    + (" …" if len(s.missing) > 25 else ""))
     return "\n".join(out)
+
+
+def yatay_survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
+                 exclude: set[str] | None = None, anadal: str = "",
+                 donem: int = 0, current_term_credits: float = 18.0,
+                 rules_path=None) -> dict:
+    """Kurum içi yatay geçiş başvuru ve ders saydırma simülatörü (Faz 177)."""
+    graded = S.graded(ucon, student_id)
+    uncertain = S.uncertain_grades(ucon, student_id)
+    gpa = POL.gpa(con, graded, uncertain)
+    have_credits = POL.earned_credits(con, graded)
+    has_data = bool(graded)
+    gpa_known = bool(has_data and gpa.counted)
+
+    path = POL.DEFAULT_PATH if rules_path is None else rules_path
+    min_gno = 2.50
+    min_kredi = 30.0
+    max_kredi = 94.99
+    verified = False
+    source = "İTÜ Kurum İçi Yatay Geçiş Esasları"
+    if path.exists():
+        raw_cfg = POL._toml_oku(path)
+        yg = raw_cfg.get("yatay_gecis") or {}
+        if yg:
+            try:
+                min_gno = float(yg.get("min_gno", min_gno))
+                min_kredi = float(yg.get("min_kredi", min_kredi))
+                max_kredi = float(yg.get("max_kredi", max_kredi))
+            except (TypeError, ValueError):
+                pass
+            verified = bool(yg.get("dogrulandi", False))
+            source = str(yg.get("kaynak") or source)
+        else:
+            ts = POL.load_thresholds(path=path, program="yatay", kind="basvuru")
+            if ts:
+                min_gno = ts[0].minimum
+                verified = ts[0].verified
+                source = ts[0].source or source
+
+    yok_msg = "Transkript girilmediğinden bu şart değerlendirilememektedir."
+    notsuz = ("Harf notu girilmiş ders bulunmadığından GNO bilinmemekte ve bu "
+              "şart değerlendirilememektedir.")
+    checks: list[Check] = [
+        Check(
+            key="yatay_gno",
+            label="Kurum içi yatay geçiş asgari GNO",
+            ok=(gpa.value + 1e-9 >= min_gno) if gpa_known else None,
+            detail=(
+                f"GNO {gpa.value:.2f} / yol gösterici alt sınır {min_gno:.2f}"
+                + ("" if verified else " (bölüme göre değişebilir)")
+                if gpa_known
+                else f"{yok_msg if not has_data else notsuz} Alt sınır: {min_gno:.2f}"
+            ),
+            source=source,
+        ),
+        Check(
+            key="kredi_penceresi",
+            label="Başvuru kredi aralığı",
+            ok=(min_kredi - 1e-9 <= have_credits <= max_kredi + 1e-9) if has_data else None,
+            detail=(f"{have_credits:g} kredi / aralık {min_kredi:g}–{max_kredi:g}"
+                    if has_data else f"{yok_msg} Aralık: {min_kredi:g}–{max_kredi:g}"),
+            source=source,
+        ),
+        Check(
+            key="osym_taban",
+            label="ÖSYM / YKS merkezi yerleştirme puanı ve kontenjan şartı",
+            ok=None,
+            detail="Kurum içi yatay geçişte yerleşilen yılki ÖSYM taban puanı ve bölüm kontenjanı aranır; bu araçtan doğrulanamaz.",
+            source=source,
+        ),
+        Check(
+            key="dil_yeterlilik",
+            label="İngilizce yeterlilik şartı (%30 / %100 İngilizce programlar)",
+            ok=None,
+            detail="Hedef programın İngilizce hazırlık/yeterlilik şartı ÖİDB tarafından ayrıca denetlenir.",
+            source=source,
+        ),
+    ]
+
+    targets = []
+    if gpa_known and current_term_credits > 0:
+        for t in (2.50, 3.00, 3.25):
+            needed = round(
+                (t * (gpa.credits + current_term_credits) - gpa.points) / current_term_credits, 2
+            )
+            targets.append({
+                "targetGpa": t,
+                "neededTermGpa": needed,
+                "alreadyMet": needed <= 0.0,
+                "reachable": needed <= 4.0,
+            })
+
+    official_eq = R.load_equivalences(con, include_cap=False, ucon=None)
+    expanded, _ = R.expand_with_equivalences(
+        {c: g for c, g in graded.items() if R.passed(g)}, official_eq
+    )
+    passed_codes = {c for c, g in expanded.items() if R.passed(g)}
+    passed_codes |= {
+        es for c in list(passed_codes)
+        if c.endswith("E") and (es := R.dil_esi(con, c))
+    }
+
+    from .plans import program_adlari
+    names = program_adlari(con, "LS")
+    anadal = (anadal or "").upper()
+    by_prog: dict[str, list] = {}
+    for row in con.execute(
+            """SELECT id, program_code, title, iteration, host_program_code, source
+               FROM plan WHERE plan_type='lisans' AND program_code IS NOT NULL"""):
+        pcode = str(row["program_code"] or "").upper()
+        if not pcode or pcode == anadal:
+            continue
+        by_prog.setdefault(pcode, []).append(row)
+
+    options: list[dict] = []
+    course_credits = {
+        str(r[0]): float(r[1] or 0.0)
+        for r in con.execute("SELECT code, credits FROM course WHERE credits IS NOT NULL")
+    }
+    for code, rows in sorted(by_prog.items()):
+        best = best_plan(rows, code)
+        if best is None:
+            continue
+        pid = best["id"]
+        slot_rows = con.execute(
+            """SELECT ps.id, ps.slot_kind, ps.course_code, ps.alt_course_codes,
+                      COALESCE(ps.credits, ps.credits_min, c.credits) AS kr
+               FROM plan_slot ps LEFT JOIN course c ON c.code = ps.course_code
+               WHERE ps.plan_id=?""",
+            (pid,),
+        ).fetchall()
+        already: list[str] = []
+        matched_credits = 0.0
+        for srow in slot_rows:
+            if srow["slot_kind"] == "REQUIRED":
+                for sc in R.slot_codes(srow, con):
+                    if sc in passed_codes:
+                        already.append(srow["course_code"] or sc)
+                        matched_credits += float(srow["kr"] or course_credits.get(sc, 0.0) or 0.0)
+                        break
+            else:
+                res = R.slot_satisfied(con, srow["id"], expanded, official_eq)
+                if res.satisfied and res.course:
+                    already.append(res.course)
+                    matched_credits += float(srow["kr"] or course_credits.get(res.course, 0.0) or 0.0)
+        slots_total = len(slot_rows)
+        rem_slots = max(0, slots_total - len(already))
+        est_terms = math.ceil(rem_slots / 6) if rem_slots > 0 else 0
+        options.append({
+            "code": code,
+            "name": names.get(code, ""),
+            "planId": pid,
+            "planTitle": best["title"] or "",
+            "iteration": best["iteration"] or "",
+            "slotsTotal": slots_total,
+            "already": sorted(set(already))[:16],
+            "alreadyCount": len(already),
+            "transferredCredits": round(matched_credits, 1),
+            "estimatedTermsLeft": est_terms,
+        })
+
+    options.sort(key=lambda o: (-o["alreadyCount"], -o["transferredCredits"], o["code"]))
+    return {
+        "kind": "yatay",
+        "gpa": gpa.value,
+        "gpaCredits": round(gpa.credits, 1),
+        "gpaPoints": round(gpa.points, 2),
+        "credits": have_credits,
+        "anadal": anadal,
+        "donem": donem,
+        "eligible": not any(c.blocking for c in checks),
+        "checks": [
+            {"key": c.key, "label": c.label, "ok": c.ok, "detail": c.detail, "source": c.source}
+            for c in checks
+        ],
+        "unknownCount": sum(1 for c in checks if c.ok is None),
+        "targetTermGpa": targets,
+        "options": options[:80],
+        "optionCount": len(options),
+    }
+

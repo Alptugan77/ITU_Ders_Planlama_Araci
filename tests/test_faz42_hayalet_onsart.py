@@ -167,7 +167,7 @@ def test_kalite_kaydi_SONUCU_olcuyor():
     kimlikler = [cid for cid, _, _ in quality.CHECKS]
     assert "prereq_cozulemez" in kimlikler
     con = sqlite3.connect(":memory:")
-    for ad in ("course", "prereq_node"):
+    for _ad in ("course", "prereq_node"):
         pass
     # Sentetik: KAP 101 katalogda yok → OLU 301E çözülemez.
     con.executescript("""

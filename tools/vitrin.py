@@ -129,13 +129,13 @@ BLG_CAP = ["BLG 102E", "BLG 223E", "BLG 231E", "BLG 222E", "BLG 252E",
 # Transkript: (ders, not, dönem). MAT 210E FF — alttan alınacak.
 TRANSKRIPT = [
     *[(k, n, "202510") for k, n in zip(HTAE_PLAN[1],
-      ["BB", "CB", "AA", "CC", "BA", "BB", "AA", "BA"])],
+      ["BB", "CB", "AA", "CC", "BA", "BB", "AA", "BA"], strict=False)],
     *[(k, n, "202520") for k, n in zip(HTAE_PLAN[2],
-      ["CB", "CC", "BB", "BA", "BB", "AA", "BB"])],
+      ["CB", "CC", "BB", "BA", "BB", "AA", "BB"], strict=False)],
     *[(k, n, "202610") for k, n in zip(HTAE_PLAN[3],
-      ["CC", "BB", "CB", "BA", "BB"])],
+      ["CC", "BB", "CB", "BA", "BB"], strict=False)],
     *[(k, n, "202620") for k, n in zip(HTAE_PLAN[4],
-      ["FF", "CB", "BB", "CC", "BA"])],
+      ["FF", "CB", "BB", "CC", "BA"], strict=False)],
     ("BLG 102E", "BB", "202620"), ("BLG 231E", "CB", "202620"),
 ]
 

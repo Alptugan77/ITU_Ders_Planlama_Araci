@@ -7,13 +7,33 @@ edebilmek için bu arşiv kritiktir.
 from __future__ import annotations
 
 import hashlib
+import re
+import shutil
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
 
 from . import config
+
+_ARCHIVE_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def prune_archive(keep_days: int = 14, archive_dir: Path | None = None) -> int:
+    """`keep_days` günden eski günlük ham HTML arşiv klasörlerini siler."""
+    kok = archive_dir if archive_dir is not None else config.ARCHIVE_DIR
+    if keep_days < 0 or not kok.exists():
+        return 0
+    sinir = (date.today() - timedelta(days=keep_days)).isoformat()
+    silinen = 0
+    for d in kok.iterdir():
+        if not d.is_dir() or not _ARCHIVE_DATE_RE.match(d.name):
+            continue
+        if d.name < sinir:
+            shutil.rmtree(d, ignore_errors=True)
+            silinen += 1
+    return silinen
 
 
 def ascii_header(value: str) -> str:
@@ -31,10 +51,13 @@ def ascii_header(value: str) -> str:
 
 
 class ObsClient:
-    def __init__(self, settings: config.Settings, archive: bool = True):
+    def __init__(self, settings: config.Settings, archive: bool = True,
+                 keep_days: int = 14):
         self.s = settings
         self.archive = archive
         self._last = 0.0
+        if self.archive:
+            prune_archive(keep_days=keep_days)
         self.client = httpx.Client(
             headers={
                 "User-Agent": ascii_header(settings.user_agent),

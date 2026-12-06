@@ -821,3 +821,152 @@ def second_floor(start_term: int, path: Path | None = None) -> SecondFloor | Non
     term, minimum, verified, source = hit
     return SecondFloor(minimum=minimum, start_term=term, verified=verified,
                        source=source, relief=load_relief(path))
+
+
+def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
+                           program_code: str, grades: Mapping[str, str],
+                           equivalences=None, path: Path | None = None) -> dict | None:
+    """%30 veya %100 İngilizce programda İngilizce ('E') ders kredi oranı (Faz 177)."""
+    if not plan_id:
+        return None
+    prow = con.execute(
+        "SELECT program_code, plan_type FROM plan WHERE id=?", (plan_id,)
+    ).fetchone()
+    if prow is None:
+        return None
+    plan_prog = str(prow[0] or "").upper()
+    plan_tip = str(prow[1] or "").lower()
+    if plan_tip not in ("lisans", "cap"):
+        return None
+    prog = (program_code or plan_prog).strip().upper()
+    if not prog:
+        return None
+    kip = "yuzde100" if prog.endswith("E") else "yuzde30"
+
+    from . import rules as R
+
+    path = DEFAULT_PATH if path is None else path
+    min_oran = 0.30
+    verified = True
+    source = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 16"
+    if path.exists():
+        blk = _toml_oku(path).get("ingilizce_kredi_orani") or {}
+        try:
+            min_oran = float(blk.get("yuzde30_min_oran", 0.30))
+        except (TypeError, ValueError):
+            min_oran = 0.30
+        verified = bool(blk.get("dogrulandi", True))
+        source = str(blk.get("kaynak") or source)
+
+    dil_harita = {str(r[0]): r[1] for r in con.execute("SELECT code, language FROM course")}
+    havuz_sec = {}
+    for sid, kod in con.execute(
+            """SELECT po.slot_id, po.course_code FROM pool_option po
+               JOIN plan_slot ps ON ps.id = po.slot_id WHERE ps.plan_id=?""",
+            (plan_id,)):
+        havuz_sec.setdefault(int(sid), []).append(str(kod))
+
+    eqs = list(equivalences) if equivalences is not None else R.load_equivalences(con)
+    slots = con.execute(
+        """SELECT ps.id, ps.slot_kind, ps.course_code,
+                  COALESCE(ps.credits, ps.credits_min, c.credits) AS kr,
+                  c.language AS lang
+           FROM plan_slot ps LEFT JOIN course c ON c.code = ps.course_code
+           WHERE ps.plan_id=?""",
+        (plan_id,),
+    ).fetchall()
+
+    toplam_kredi = 0.0
+    ing_tamam = 0.0
+    ing_zorunlu_kalan = 0.0
+    ing_secmeli_havuz = 0.0
+    for sid, kind, code, kr_raw, lang in slots:
+        kr = float(kr_raw or 0.0)
+        if kr <= 0:
+            continue
+        toplam_kredi += kr
+        sonuc = R.slot_satisfied(con, sid, grades, eqs)
+        if sonuc.satisfied and sonuc.course:
+            d_lang = dil_harita.get(sonuc.course, lang)
+            if R.ingilizce_ders_mi(sonuc.course, d_lang):
+                ing_tamam += kr
+        elif kind == "REQUIRED" and code:
+            if R.ingilizce_ders_mi(code, lang):
+                ing_zorunlu_kalan += kr
+        else:
+            secenekler = havuz_sec.get(int(sid), [])
+            if secenekler:
+                ing_var = any(R.ingilizce_ders_mi(c, dil_harita.get(c)) for c in secenekler)
+                hepsi_ing = all(R.ingilizce_ders_mi(c, dil_harita.get(c)) for c in secenekler)
+                if hepsi_ing:
+                    ing_zorunlu_kalan += kr
+                elif ing_var:
+                    ing_secmeli_havuz += kr
+
+    if toplam_kredi <= 0:
+        return None
+    hedef_kredi = round(toplam_kredi * min_oran, 1) if kip == "yuzde30" else round(toplam_kredi, 1)
+    garanti = round(ing_tamam + ing_zorunlu_kalan, 1)
+    secmeli_gerekli = round(max(0.0, hedef_kredi - garanti), 1)
+    oran = round(100.0 * ing_tamam / toplam_kredi, 1)
+    return {
+        "mode": kip,
+        "minRatio": min_oran if kip == "yuzde30" else 1.0,
+        "totalCredits": round(toplam_kredi, 1),
+        "englishDone": round(ing_tamam, 1),
+        "currentRatio": oran,
+        "targetCredits": hedef_kredi if kip == "yuzde30" else None,
+        "guaranteedEnglish": garanti,
+        "electiveEnglishPoolCredits": round(ing_secmeli_havuz, 1),
+        "electiveEnglishNeeded": secmeli_gerekli if kip == "yuzde30" else 0.0,
+        "ok": (ing_tamam + 1e-9 >= hedef_kredi) if kip == "yuzde30" else (ing_tamam + 1e-9 >= toplam_kredi),
+        "verified": verified,
+        "source": source,
+    }
+
+
+def staj_bitirme_ozeti(con: sqlite3.Connection, grades: Mapping[str, str],
+                       plan_courses: Iterable[str], have_credits: float,
+                       path: Path | None = None) -> dict:
+    """Bitirme çalışması (4901/4902) kredi kapısı ve zorunlu staj özeti (Faz 177)."""
+    path = DEFAULT_PATH if path is None else path
+    toplam_gun = 45
+    staj_min_kr = 30.0
+    bitirme_min_kr = 95.0
+    verified = False
+    source = "İTÜ Lisans Staj Genel Esasları (bölüme göre 30–60 iş günü)"
+    note = ("Zorunlu yaz stajı iş günü sayısı bölüme göre değişir; planlı yaz okulu "
+            "ile tam zamanlı yaz stajı aynı yaz döneminde çakışabilir.")
+    if path.exists():
+        blk = _toml_oku(path).get("staj_ve_bitirme") or {}
+        try:
+            toplam_gun = int(blk.get("toplam_is_gunu", 45))
+            staj_min_kr = float(blk.get("oneri_min_kredi", 30.0))
+            bitirme_min_kr = float(blk.get("bitirme_min_kredi", 95.0))
+        except (TypeError, ValueError):
+            pass
+        verified = bool(blk.get("dogrulandi", False))
+        source = str(blk.get("kaynak") or source)
+        note = str(blk.get("aciklama") or note)
+
+    bitirme_rules = [r for r in load_rules(path) if r.min_credits >= 90]
+    names = {r[0]: r[1] or "" for r in con.execute("SELECT code, name FROM course")}
+    bitirme_all = sorted({
+        c for c in plan_courses
+        if any(r.matches(c, names.get(c, "")) for r in bitirme_rules)
+    })
+    bitirme_done = [c for c in bitirme_all if passed(grades.get(c))]
+    return {
+        "defaultDays": toplam_gun,
+        "internshipMinCredits": staj_min_kr,
+        "internshipEligibleNow": have_credits + 1e-9 >= staj_min_kr,
+        "bitirmeMinCredits": bitirme_min_kr,
+        "bitirmeReady": have_credits + 1e-9 >= bitirme_min_kr,
+        "bitirmeMissing": round(max(0.0, bitirme_min_kr - have_credits), 1),
+        "bitirmeCourses": bitirme_all[:8],
+        "bitirmeDone": bitirme_done,
+        "verified": verified,
+        "source": source,
+        "note": note,
+    }
+

@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from itucap import notlar as ND, ui as UI
-from test_faz57_yol_haritasi import ANADAL, _katalog, _kur
+from test_faz57_yol_haritasi import _katalog, _kur
 from test_faz85_zorluk import _ref
 
 
@@ -36,7 +36,8 @@ def test_AKTS_etkisi(akts, etki):
 def test_KULLANICI_YARGISI_korunuyor():
     """Faz 87: "MAT 103 zor (çok zor değil), FIZ 102 çok zor" — gerçek
     katalogdaki not puanları ve AKTS'leriyle."""
-    k = lambda puan, akts: ND.zorluk_kademesi(ND.akts_ile(puan, ND.akts_etkisi(akts)))
+    def k(puan, akts):
+        return ND.zorluk_kademesi(ND.akts_ile(puan, ND.akts_etkisi(akts)))
     assert k(8.3, 6.0) == 4                 # MAT 103E: 8.4, zor
     assert k(9.2, 4.5) == 5                 # FIZ 102E: 9.2, çok zor
     assert ND.akts_ile(0.0, -0.4) == 0.0 and ND.akts_ile(9.8, 1.0) == 10.0   # 0–10

@@ -42,3 +42,6 @@ src = ["src", "tools", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "B"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["E402", "E702", "F811"]

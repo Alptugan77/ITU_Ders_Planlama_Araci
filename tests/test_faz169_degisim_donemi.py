@@ -79,7 +79,8 @@ def test_HARITA_degisim_dersini_tanimis_sayiyor(tmp_path):
     # Karşılık daha ÖNCEKİ bir dönemde alınabilecek olsa da değişime ayrılıyor:
     # 2. yarıyıl (Bahar) dersi normalde 202720'ye konuyor; değişim 202820'de.
     erken = _katalog(tmp_path / "e", [("AAA 102", 2, 3, None), ("AAA 104", 2, 3, None)])
-    yer = lambda h: {i["course"]: t["code"] for t in h["terms"] for i in t["items"] if i["course"]}
+    def yer(h):
+        return {i["course"]: t["code"] for t in h["terms"] for i in t["items"] if i["course"]}
     assert yer(_plan(erken))["AAA 102"] == "202720"
     h2 = _plan(erken, YH.bos_siralari("202710", ["202820"]),
                YH.degisim_siralari("202710", ["202820|5|AAA 102|Intro"], ["202820"]))

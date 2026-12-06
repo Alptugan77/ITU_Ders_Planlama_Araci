@@ -109,8 +109,8 @@ def test_update_keeps_trailing_comment_on_edited_line(sandbox):
     """★ Satır sonu yorumları projenin ölçüm notları — silinmemeli."""
     path = sandbox / "config" / "settings.toml"
     config.update_settings({"anadal_program": "GEOE"})
-    line = [l for l in path.read_text(encoding="utf-8").splitlines()
-            if l.startswith("anadal_program")][0]
+    line = [ln for ln in path.read_text(encoding="utf-8").splitlines()
+            if ln.startswith("anadal_program")][0]
     assert line == 'anadal_program = "GEOE"  # satır sonu yorumu'
 
 

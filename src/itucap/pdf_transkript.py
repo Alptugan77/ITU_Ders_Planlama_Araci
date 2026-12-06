@@ -262,12 +262,12 @@ def _extract_from_stream(stream: bytes, cmap: dict[bytes, str]) -> list[str]:
         last_str: tuple[str, bytes] | None = None
         last_arr: list | None = None
 
-        def flush() -> None:
-            if cur:
-                satir = re.sub(r"[ \t]+", " ", "".join(cur)).strip()
+        def flush(buf: list[str] = cur) -> None:
+            if buf:
+                satir = re.sub(r"[ \t]+", " ", "".join(buf)).strip()
                 if satir:
                     lines.append(satir)
-                cur.clear()
+                buf.clear()
 
         for kind, val in tokens:
             if kind == "num":

@@ -1607,7 +1607,38 @@ TAM.update({
     "Ödev / Proje": "Homework / Project",
     "Quiz / Ödev": "Quiz / Homework",
     "Etkinlik": "Event",
-    # Tam yedek (#4)
+    # Tam yedek (#4) & statik site / çevrimdışı metinleri
+    "Verileriniz yalnızca bu tarayıcıda saklanır.":
+        "Your data is stored only in this browser.",
+    "Bölüm bilginiz,": "Your program details,",
+    "kaybolur": "lost",
+    "Notlarınız yalnızca bu tarayıcıda saklanır; tarayıcı verileri silindiğinde kaybolur. Yedek almanız önerilir (Ayar).":
+        "Your grades are stored only in this browser and will be lost if browser data is cleared. Backing up is recommended (Settings).",
+    "Katalog siteyle birlikte yayımlanır ve dönem başında güncellenir.":
+        "The catalog is published with the site and updated at the start of each term.",
+    "Site dönem başında güncellenir; güncel kontenjan bilgisi":
+        "The site is updated at the start of each term; live quota figures are on the",
+    "sayfasındadır.": "page.",
+    "Girilen bilgiler hiçbir sunucuya gönderilmez; veriler tarayıcıda saklanır.":
+        "Nothing you enter is sent to any server; data is stored in this browser.",
+    "Ders ve şube verileri": "Course and section data comes from the",
+    "açık veri projesinden, ders planları": "open data project, and curricula from",
+    "'den alınmaktadır.": ".",
+    "Başka bir tarayıcıda çalışılmışsa:": "Worked in another browser before?",
+    "yedekten devam et…": "restore from backup…",
+    "CRN'leri OBS'de doğrulayınız": "Verify the CRNs in OBS",
+    "✓ Tarayıcı bu siteye": "✓ The browser granted this site",
+    "kalıcı depolama": "persistent storage",
+    "izni vermiştir; veriler yer açmak için silinmez.":
+        "permission; data will not be evicted to free space.",
+    "⚠️ Tarayıcı yer açmak için bu sitenin verilerini":
+        "⚠️ The browser may clear this site's data to free space:",
+    "silebilir": "eviction allowed",
+    "Kalıcı depolama iste": "Request persistent storage",
+    "Bu tarayıcı kalıcı depolamayı desteklemiyor; yedek almanız önerilir.":
+        "This browser does not support persistent storage; downloading a backup is recommended.",
+    "tarayıcı isteği kabul etmedi; yedek indirmeniz önerilir":
+        "the browser declined the request; downloading a backup is recommended",
     "Cihazlar arası aktarım (devam, takvim ve puanlar).":
         "Cross-device transfer (attendance, calendar & scores).",
     "Program ve transkript verileri bilgisayarınızda saklanır; devam takibi, vize/ödev takvimi, "
@@ -1622,13 +1653,20 @@ TAM.update({
     "Yedekten yükle…": "Restore from backup…",
     "Bu yedek, tarayıcıdaki devam, takvim ve puan kayıtlarının yerine geçecektir.":
         "This backup will replace your browser attendance, calendar, and score records.",
-    ", kilitleriniz, kaydedilen program, devam takibiniz, vize/ödev takviminiz ve dönem içi "
+    "dersiniz, kilitleriniz, kaydedilen program, devam takibiniz, vize/ödev takviminiz ve dönem içi "
     "puanlarınız bu tarayıcının deposunda tutulur; hiçbir sunucuya gönderilmez. Tarayıcı verileri "
     "silindiğinde, başka bir cihaza geçildiğinde veya tarayıcı yer açmak için temizlik yaptığında "
     "bu veriler":
-        ", your locks, saved timetable, attendance tracker, exam/homework calendar, and in-semester "
-        "scores are stored in this browser; nothing is sent to a server. If browser data is cleared, "
+        "courses, locks, saved timetable, attendance tracker, exam/homework calendar, and in-semester "
+        "scores are stored in this browser's storage; nothing is sent to a server. If browser data is cleared, "
         "you switch devices, or the browser frees space, this data will be",
+    "Bölüm bilginiz, dersleriniz, kilitleriniz, kaydedilen program, devam takibiniz, vize/ödev "
+    "takviminiz ve dönem içi puanlarınız bu tarayıcının deposunda tutulur; hiçbir sunucuya "
+    "gönderilmez. Tarayıcı verileri silindiğinde, başka bir cihaza geçildiğinde veya tarayıcı "
+    "yer açmak için temizlik yaptığında bu veriler":
+        "Your program details, courses, locks, saved timetable, attendance tracker, exam/homework "
+        "calendar, and in-semester scores are stored in this browser's storage; nothing is sent to "
+        "a server. If browser data is cleared, you switch devices, or the browser frees space, this data will be",
     "· görünüm tercihleri.": "· display preferences.",
     "devam kaydı": "attendance records",
     "takvim öğesi": "calendar items",
@@ -1676,7 +1714,6 @@ TAM.update({
     "Cuma boş": "Fridays off",
     "Sabah yok": "No early mornings",
     "Güvenli kontenjan": "Safe capacity",
-    "Tercih edilen hocalar": "Preferred instructors",
     "Hafif yük": "Light workload",
     "Kısa not (isteğe bağlı)": "Short note (optional)",
     "Örn. BLG 223E dolarsa bu programa geç": "e.g. Switch to this plan if BLG 223E fills up",
@@ -1817,8 +1854,275 @@ TAM.update({
         "Paste your friend's shared link or CRNs: shared courses, matching sections, and "
         "common free slots are shown. You can add multiple friends (up to 4) to see group "
         "free slots as well. Your timetable does not change.",
+    # ---- Faz 177 — 8 yeni özellik
+    "%30 İngilizce kredi denetimi": "30% English credit check",
+    "%100 İngilizce program takibi": "100% English program tracking",
+    "— Geçilen İngilizce dersler": "— Completed English courses",
+    "kr (+ bu dönem": "cr (+ this term",
+    "kr =": "cr =",
+    "kr) / toplam plan": "cr) / total plan",
+    "kr / toplam plan": "cr / total plan",
+    "kredi.": "credits.",
+    "kredi gerekir": "credits needed",
+    "İngilizce kredi": "English credits",
+    "Zorunlu İngilizce dersler dışında seçmeli havuzlardan en az":
+        "At least from elective pools besides required English courses:",
+    "kredi İngilizce ders seçilmelidir.": "credits of English courses must be chosen.",
+    "Bitirme çalışması (4901 / 4902) kapısı": "Senior Design (4901 / 4902) gate",
+    "Anadal planında bitirme çalışması kredi eşiği takip edilmektedir.":
+        "Senior design credit threshold is tracked in the major plan.",
+    "Bitirme açık": "Senior Design open",
+    "Zorunlu staj takibi": "Mandatory internship tracker",
+    "Hedef iş günü": "Target workdays",
+    "Tamamlanan iş günü": "Completed workdays",
+    "gün kaldı": "days left",
+    "tamamlandı": "completed",
+    "Zorunlu yaz stajı iş günü sayısı bölüme göre değişir; planlı yaz okulu ile tam zamanlı yaz stajı aynı yaz döneminde çakışabilir.":
+        "Mandatory summer internship workdays vary by department; planned summer school may collide with full-time summer internship.",
+    "Yaz okulu ve staj çakışma uyarısı:": "Summer school & internship collision warning:",
+    "%30 İngilizce kredi öngörüsü:": "30% English credit projection:",
+    "Kepler kayıt sabahı hızlı sıra": "Kepler registration morning priority",
+    "Az boş yeri olan ve hızlı dolan CRN'ler öne alınmıştır.":
+        "Tightest and fast-filling CRNs are placed first.",
+    "Öncelik sırasını kopyala": "Copy priority order",
+    "Sekmeli kopyala (Kepler kutuları)": "Tab-separated copy (Kepler boxes)",
+    "Plan B CRN kopyala": "Copy Plan-B CRNs",
+    "Dersi değiştir ve kopyala": "Swap course & copy",
+    "Otomatik kontenjan takibi (make watch)": "Automated seat tracking (make watch)",
+    "Komut ve ayarı kopyala": "Copy command & config",
+    "Kayıt sabahında bu derslerde kontenjan açıldığında bildirim almak için":
+        "To receive notifications when seats open in these courses on registration morning, add this line to",
+    "dosyanıza aşağıdaki satırı ekleyip komutu çalıştırabilirsiniz:": "and run the command:",
+    "kritik doluş": "critical fill",
+    "hızlı doluyor": "filling fast",
+    "tükendi": "sold out",
+    "sakin": "steady",
+    "dengeli": "balanced",
+    "kritik doluş (doluluk %85 üzeri veya son 3 yer)":
+        "critical fill (85%+ full or last 3 seats)",
+    "hızlı doluyor (mevcut taramaya göre)": "filling fast (based on current snapshot)",
+    "sakin (geniş kontenjan)": "steady (ample capacity)",
+    "dengeli (mevcut taramaya göre)": "balanced (based on current snapshot)",
+    "Yerleşke ulaşım süreleri": "Campus transit times",
+    "Kurum içi yatay geçiş": "Internal transfer",
+    "Kurum içi yatay geçiş simülatörü": "Internal transfer simulator",
+    "Simülatörü aç": "Open simulator",
+    "Hedef GNO hesaplayıcı": "Target GPA calculator",
+    "Bu dönem alacağınız kredi": "Credits taken this term",
+    "Gerekli dönem sonu GNO tahmini için transkript notlarınızın girilmiş olması gerekir.":
+        "Transcript grades are required to estimate the target end-of-term GPA.",
+    "Hedef lisans programları": "Target undergraduate programs",
+    "Program veya ders kodu ile süz": "Filter by program or course code",
+    "Ör. BLGE, Makina, MAT 103E…": "e.g. BLGE, Mechanical, MAT 103E…",
+    "Aramaya uyan lisans programı bulunamadı.":
+        "No undergraduate programs match your search.",
+    "Dil": "Lang",
+    "Transfer kredi": "Transferred cr.",
+    "Plan yuvası": "Plan slots",
+    "dil eşi": "language twin",
+    "%100 EN": "100% EN",
+    "%30 EN": "30% EN",
+    "mevcut GNO bu hedefi zaten karşılıyor": "current GPA already meets this target",
+    "Bilinen yatay geçiş şartlarından en az biri şu anda sağlanmamaktadır.":
+        "At least one verifiable internal transfer requirement is not currently met.",
+    "Şartların hiçbiri değerlendirilememektedir. Başarılan dersler girildiğinde GNO şartı hesaplanır.":
+        "None of the requirements can be evaluated yet. Enter completed courses to calculate the GPA check.",
+    "Denetlenebilen şartlar sağlanmaktadır. ÖSYM yerleştirme puanı, kontenjan sıralaması ve İngilizce yeterlik belgesi kurum tarafından ayrıca doğrulanır (yukarıda “—”).":
+        "Verifiable criteria are met. YKS/ÖSYM score, quota ranking, and English proficiency are verified separately by the university (“—” above).",
+    "Danışman / FYK Dilekçe Taslağı Üretici": "Advisor / FYK Petition Draft Generator",
+    "Ad ve öğrenci numarası hiçbir yere kaydedilmez; yalnızca bellek içi önizleme ve yazdırma içindir.":
+        "Name and student ID are never saved anywhere; kept in memory only for preview and printing.",
+    "Dilekçe türü": "Petition type",
+    "Ders denklik / intibak dilekçesi": "Course equivalence / adaptation petition",
+    "ÇAP yarıyıl kredi alt sınırı muafiyeti": "Double major min-credit waiver petition",
+    "Azami dönem kredi artırımı": "Maximum term credit load increase petition",
+    "Kontenjan / saat çakışması istisnası":
+        "Capacity / timetable clash exception petition",
+    "Makam / Fakülte": "Office / Faculty",
+    "İlgili Fakülte Dekanlığına": "To the Dean's Office",
+    "Adı Soyadı (yalnız bellek içi)": "Full Name (memory-only)",
+    "Ad Soyad": "Full Name",
+    "Öğrenci Numarası (yalnız bellek içi)": "Student ID (memory-only)",
+    "Ek gerekçe (isteğe bağlı)": "Additional reason (optional)",
+    "Ör. Mezuniyet dönemim olduğundan bu ders gereklidir…":
+        "e.g. Required in my graduating semester…",
+    "Düzenlenebilir taslak": "Editable draft",
+    "Taslağı kopyala": "Copy draft",
+    "Dilekçeyi yazdır (A4)": "Print petition (A4)",
+    "Dilekçe taslağı üretici": "Petition draft generator",
+    "Şifreli QR / bağlantı": "Encrypted QR / link",
+    "Şifreli QR / cihaz aktarımı": "Encrypted QR / device transfer",
+    "Cihazlar arası aktarım": "Cross-device transfer",
+    "Şifreli QR kod ve bağlantı": "Encrypted QR code and link",
+    "Transkriptiniz, programlarınız ve tarayıcı kayıtlarınız yalnızca bu tarayıcıda parolanızla (AES-256-GCM) şifrelenir; sunucuya gönderilmez.":
+        "Your transcript, programs, and browser data are encrypted locally with your password (AES-256-GCM); nothing is sent to any server.",
+    "1. Bu cihazdan dışa aktar": "1. Export from this device",
+    "Aktarım parolası (en az 4 karakter)": "Transfer password (min 4 characters)",
+    "Güçlü bir aktarım parolası belirleyin": "Choose a strong transfer password",
+    "Şifreli QR ve bağlantı üret": "Generate encrypted QR & link",
+    "Şifreli aktarım bağlantısı (#sync=…)": "Encrypted transfer link (#sync=…)",
+    "Bağlantıyı kopyala": "Copy link",
+    "2. Başka cihazdan yükle": "2. Import from another device",
+    "Şifreli bağlantı veya #sync kodu": "Encrypted link or #sync code",
+    "Çözme parolası": "Decryption password",
+    "Gönderen cihazda belirlediğiniz parola": "Password entered on the sender device",
+    "Paketi çöz ve önizle": "Decrypt & preview",
+    "Paket çözüldü": "Package decrypted",
+    "Bu cihaza uygula": "Apply on this device",
+    "Uygulanıyor…": "Applying…",
+    "denetlenebilen şartlar sağlanmaktadır · 2 şart bu araçla denetlenemez · uygun program bulunmamaktadır":
+        "verifiable criteria met · 2 criteria cannot be verified here · no matching program",
+    # ★ Faz 178 — haftalık çalışma ve ders materyalleri
+    "Haftalık çalışma": "Weekly study",
+    "Haftalık çalışma açıklaması": "Weekly study description",
+    "Çalışılacak dersi seçiniz": "Choose a course to study",
+    "Kaydedilen derslerinize hafta bazlı tahta fotoğrafı, ders notu, PDF, sunum ve çalışma kodu ekleyebilirsiniz. Görselleri doğrudan bir haftaya sürükleyebilir veya panodan yapıştırabilirsiniz (Ctrl+V).":
+        "Attach whiteboard photos, lecture notes, PDFs, slides, and code snippets week by week for your saved courses. Drag and drop images onto any week or paste from your clipboard (Ctrl+V).",
+    "Dosyalar ve görseller yalnızca bu cihazda (tarayıcı deposunda; yerel uygulamada ise bilgisayarınızdaki kullanıcı veritabanında) saklanır ve hiçbir sunucuya gönderilmez.":
+        "Files and images stay strictly on this device (browser IndexedDB, or local user SQLite database in the desktop app) and are never sent to any external server.",
+    "Haftalık çalışma: kaydedilen derslerinize hafta bazlı görsel, tahta fotoğrafı, PDF, kod ve çalışma notları ekleyin.":
+        "Weekly study: attach images, whiteboard photos, PDFs, code, and study notes week by week for saved courses.",
+    "Haftalık çalışma ve ders dosyaları": "Weekly study & course files",
+    "Genel / İzlence": "General / Syllabus",
+    "Vize hazırlık": "Midterm prep",
+    "Final hazırlık": "Final prep",
+    "Ders notu": "Lecture notes",
+    "Tahta / Slayt": "Board / Slides",
+    "Ödev / Lab": "Homework / Lab",
+    "Çıkmış soru": "Past exam",
+    "Özet": "Summary",
+    "başlanmadı": "not started",
+    "çalışıldı ✓": "studied ✓",
+    "tekrar et": "review needed",
+    "Başlanmadı": "Not started",
+    "Çalışıldı ✓": "Studied ✓",
+    "Tekrar edilecek": "Needs review",
+    "Çalışıldı": "Studied",
+    "bu hafta": "this week",
+    "Konu": "Topic",
+    "Örn. Ağaç yapıları, Laplace dönüşümü": "e.g. Tree structures, Laplace transform",
+    "Çalışma notu": "Study notes",
+    "Önemli formüller, vurgulanan noktalar, kaynak sayfaları…":
+        "Key formulas, instructor highlights, textbook pages…",
+    "Kısa açıklama (isteğe bağlı, ör. Salı tahtası)":
+        "Short caption (optional, e.g. Tuesday board)",
+    "Görsel / dosya ekle": "Add image / file",
+    "Dosyaları buraya sürükleyebilir veya ekran görüntüsünü yapıştırabilirsiniz (Ctrl+V).":
+        "Drop files here or paste a screenshot (Ctrl+V).",
+    "Haftaları süz": "Filter weeks",
+    "Dosyası olanlar": "With files",
+    "Görselli": "With images",
+    "Haftalık not ve dosyalarda ara": "Search weekly notes and files",
+    "Konu, not veya dosya adı ara": "Search topic, notes, or filename",
+    "Büyük görselleri küçült (>1.5 MB)": "Compress large images (>1.5 MB)",
+    "Tümünü aç": "Expand all",
+    "Tümünü daralt": "Collapse all",
+    "Arşiv indir": "Export archive",
+    "Arşiv yükle…": "Import archive…",
+    "Süzgece uyan hafta bulunmamaktadır.": "No weeks match the current filter.",
+    "not var": "has notes",
+    "görsel": "image",
+    "pdf": "pdf",
+    "metin": "text",
+    "slayt": "slides",
+    "arşiv": "archive",
+    "belge": "file",
+    "Önizle": "Preview",
+    "Sil": "Delete",
+    "Silinsin mi?": "Delete?",
+    "Silinsin mi? Onaylayınız": "Confirm delete?",
+    "← Önceki": "← Previous",
+    "Sonraki →": "Next →",
+    "ilk 256 KB gösteriliyor": "showing first 256 KB",
+    "Dosya silindi": "File deleted",
+    "Dosya içeriği bu cihazda bulunamadı": "File content was not found on this device",
+    "Görsel bu cihazda bulunamadı": "Image was not found on this device",
+    "Arşiv okunamadı (geçersiz JSON).": "Could not read archive (invalid JSON).",
+    "Bu dosya geçerli bir çalışma arşivi değildir.": "This file is not a valid study archive.",
+    ": kaydedilen derslerinize hafta bazlı görsel, tahta fotoğrafı, PDF, kod ve çalışma notları ekleyin.":
+        ": attach images, whiteboard photos, PDFs, code, and study notes week by week for saved courses.",
+    "/ 14 hafta çalışıldı": "/ 14 weeks studied",
+    "dosya": "files",
 })
 KALIPLAR[:0] = [
+    (r"^Genel / İzlence çalışma durumu$", "General / Syllabus study status"),
+    (r"^Genel / İzlence materyal türü$", "General / Syllabus material category"),
+    (r"^Genel / İzlence dosya açıklaması$", "General / Syllabus file caption"),
+    (r"^Vize hazırlık çalışma durumu$", "Midterm prep study status"),
+    (r"^Vize hazırlık materyal türü$", "Midterm prep material category"),
+    (r"^Vize hazırlık dosya açıklaması$", "Midterm prep file caption"),
+    (r"^Final hazırlık çalışma durumu$", "Final prep study status"),
+    (r"^Final hazırlık materyal türü$", "Final prep material category"),
+    (r"^Final hazırlık dosya açıklaması$", "Final prep file caption"),
+    (r"^(\d+)\. Hafta çalışma durumu$", "Week $1 study status"),
+    (r"^(\d+)\. Hafta materyal türü$", "Week $1 material category"),
+    (r"^(\d+)\. Hafta dosya açıklaması$", "Week $1 file caption"),
+    (r"^(\d+)\. Hafta$", "Week $1"),
+    (r"^Haftalık çalışma \((\d+)\)$", "Weekly study ($1)"),
+    (r"^(\d+) görsel$", "$1 images"),
+    (r"^(\d+) dosya$", "$1 files"),
+    (r"^· (\d+) dosya$", "· $1 files"),
+    (r"^(\d+) / 14 hafta çalışıldı$", "$1 / 14 weeks studied"),
+    (r"^Haftalık çalışma ilerlemesi %(\d+)$", "Weekly study progress $1%"),
+    (r"^(.+) materyal türü$", "$1 material category"),
+    (r"^(.+) çalışma durumu$", "$1 study status"),
+    (r"^(.+) dosya açıklaması$", "$1 file caption"),
+    (r"^(.+) görselini büyüt$", "Enlarge image $1"),
+    (r"^(\d+) dosya eklendi\.?$", "$1 file(s) added."),
+    (r"^Çalışma arşivi indirildi \((\d+) dosya\)\.$", "Study archive downloaded ($1 files)."),
+    (r"^Arşiv içe aktarıldı \((\d+) dosya\)\.$", "Archive imported ($1 files)."),
+    (r"^“(.+)” çok büyük \(en çok 10 MB eklenebilir\)\.$", "“$1” is too large (max 10 MB per file)."),
+    (r"^“(.+)” 10 MB sınırını aşıyor \((.+)\)\.$", "“$1” exceeds the 10 MB limit ($2)."),
+    (r"^/ (\d+) iş günü ·$", "/ $1 workdays ·"),
+    (r"^(\d+) gün kaldı$", "$1 days left"),
+    (r"^staj kredisi \(≥([\d.]+) kr\) sağlanıyor$",
+     "internship credits (≥$1 cr) met"),
+    (r"^([\d.]+) kredi önerilir$", "$1 credits recommended"),
+    (r"^· %30 için \+([\d.]+) kr$", "· +$1 cr for 30%"),
+    (r"^≥%30 sağlandı$", "≥30% met"),
+    (r"^%30 için \+([\d.]+) kr$", "+$1 cr for 30%"),
+    (r"^(\d+) sıkışık kampüs geçişi$", "$1 tight campus transfers"),
+    (r"^(.+) yedeği$", "$1 backup"),
+    (r"^Plan B CRN zincirini uygula \((\d+)\)$", "Apply Plan-B CRN chain ($1)"),
+    (r"^bu dönem en az ([\d.]+) dönem ortalaması gerekir$",
+     "at least $1 term GPA needed this term"),
+    (r"^Hedef ([\d.]+)$", "Target $1"),
+    (r"^([\d.]+) gerekir \(tek dönemde 4\.00 üstü — çoklu dönem gerekir\)$",
+     "$1 needed (above 4.00 — multi-term needed)"),
+    (r"^tahmini kalan: (\d+) dönem$", "est. remaining: $1 terms"),
+    (r"^denetlenebilen şartlar sağlanmaktadır · (\d+) şart bu araçla denetlenemez · (\d+) lisans programı tarandı$",
+     "verifiable criteria met · $1 criteria cannot be verified here · $2 undergraduate programs scanned"),
+    (r"^denetlenebilen şartlar sağlanmaktadır · (\d+) şart bu araçla denetlenemez · uygun program bulunmamaktadır$",
+     "verifiable criteria met · $1 criteria cannot be verified here · no matching programs"),
+    (r"^bir şart sağlanmamaktadır · (\d+) lisans programı tarandı$",
+     "at least one criterion not met · $1 undergraduate programs scanned"),
+    (r"^şartlar değerlendirilememektedir.*$", "criteria cannot be evaluated yet"),
+    (r"^(.+) → (.+) \(ara (\d+) dk · (.+) · (.+)\)$",
+     "$1 → $2 (gap $3 min · $4 · $5)"),
+    (r"^(.+) \((\d+) taramada \+(\d+) kayıt\)$",
+     "$1 (+$3 enrolled across $2 snapshots)"),
+    (r"^Planınızda yaz okulu dönemi yer alıyor ve henüz (\d+) iş günü zorunlu stajınız bulunuyor\. İTÜ yaz okulu \(~7 hafta\) ile 20\+ iş günlük kesintisiz staj dönemi yaz takviminde çakışabilir\.$",
+     "Your roadmap includes a summer term while $1 mandatory internship workdays remain. ITU summer school (~7 weeks) may overlap with a 20+ workday summer internship."),
+    (r"^Planlanan İngilizce derslerle toplam oran %([\d.]+) seviyesine ulaşmaktadır \(%30 sınırı için en az ([\d.]+) kredi daha İngilizce ders seçmeniz gerekir\)\.$",
+     "With planned English courses the ratio reaches $1% (at least $2 more English credits needed for the 30% minimum)."),
+    (r"^İlk 80 program gösteriliyor; aramayı daraltarak tüm (\d+) sonucu süzebilirsiniz\.$",
+     "Showing top 80 programs; filter to narrow down all $1 results."),
+    # Çevrimdışı / önbellek şeridi (Faz 60)
+    (r"^\. Planınız, CRN'leriniz ve yedekleriniz kullanılabilir durumdadır; ancak şube/kontenjan "
+     r"verisi bugün tazelendi \((.+)\)\. Kontenjanlar değişmiş olabilir;$",
+     ". Your timetable, CRNs, and backups are available; however, section/quota data was "
+     "refreshed today ($1). Quotas may have changed;"),
+    (r"^\. Planınız, CRN'leriniz ve yedekleriniz kullanılabilir durumdadır; ancak şube/kontenjan "
+     r"verisi dün tazelendi \((.+)\)\. Kontenjanlar değişmiş olabilir;$",
+     ". Your timetable, CRNs, and backups are available; however, section/quota data was "
+     "refreshed yesterday ($1). Quotas may have changed;"),
+    (r"^\. Planınız, CRN'leriniz ve yedekleriniz kullanılabilir durumdadır; ancak şube/kontenjan "
+     r"verisi (\d+) gün önce tazelendi \((.+)\)\. Kontenjanlar değişmiş olabilir;$",
+     ". Your timetable, CRNs, and backups are available; however, section/quota data was "
+     "refreshed $1 days ago ($2). Quotas may have changed;"),
+    (r"^\. Planınız, CRN'leriniz ve yedekleriniz kullanılabilir durumdadır; ancak (.+)\. "
+     r"Kontenjanlar değişmiş olabilir;$",
+     ". Your timetable, CRNs, and backups are available; however, $1. Quotas may have changed;"),
     # Veri yaşı — "dün" ve "N gün önce" (Playwright CI düzeltmesi)
     (r"^şube/kontenjan verisi dün tazelendi \((.+)\)$",
      "section/quota data refreshed yesterday ($1)"),

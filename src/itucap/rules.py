@@ -422,6 +422,19 @@ def ingilizce_esi(con: sqlite3.Connection | None, code: str | None) -> str | Non
     return dil_esi(con, code)
 
 
+def ingilizce_ders_mi(code: str | None, language: str | None = None) -> bool:
+    """Ders İngilizce mi? Dil sütunu öncelikli; yoksa kodun dil ekine ('E'/'EL') bakar."""
+    # ★ "İ".casefold() → "i̇" (i + birleşik nokta): önce Türkçe büyük İ'yi indir.
+    dil = (language or "").strip().replace("İ", "i").casefold()
+    if dil:
+        if "ingilizce" in dil or "english" in dil:
+            return True
+        if "türkçe" in dil or "turkce" in dil or "turkish" in dil:
+            return False
+    m = _KOD_PARCA.match((code or "").strip().upper())
+    return bool(m and m.group(2) == "E")
+
+
 def _dil_esi(con: sqlite3.Connection, code: str) -> str | None:
     # ★ Faz 113 — laboratuvar eki dil ekinden SONRA: 'FIZ 101L' ↔ 'FIZ 101EL'.
     # Eskiden 'FIZ 101LE' aranıyordu (yok): lab dersinin eşi hiç bulunmuyordu,

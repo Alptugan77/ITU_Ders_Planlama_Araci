@@ -15,7 +15,6 @@ Kullanıcı 23.09.2026: *"continue your work to improve"*. Faz 57'nin
 """
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile

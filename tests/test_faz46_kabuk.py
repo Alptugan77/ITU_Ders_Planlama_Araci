@@ -235,8 +235,9 @@ def test_ONBELLEK_SONUCU_DEGISTIRMIYOR():
              aday("BBB 102", [sube("3", "BBB 102", 1, 540, 660)]),
              aday("CCC 103", [sube("4", "CCC 103", 2, 540, 660),
                               sube("5", "CCC 103", 3, 540, 660)])]
-    imza = lambda r: [sorted((p.candidate.course, p.section.crn) for p in s.picks)
-                      for s in r]
+    def imza(r):
+        return [sorted((p.candidate.course, p.section.crn) for p in s.picks)
+                          for s in r]
     bir = imza(REC.build_schedules(havuz, max_load=35, limit=3))
     iki = imza(REC.build_schedules(havuz, max_load=35, limit=3))
     assert bir == iki and bir

@@ -12,7 +12,6 @@ yazıyordu; öğrenci hangi sınıfa gideceğini OBS'de ayrıca arıyordu.
 gönderilir ve arayüz bunu SÖYLER — "--" bir sınıf adı değil.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile

@@ -45,6 +45,7 @@ from . import yolharitasi as YH
 from . import notlar as ND
 # ★★ Faz 150 — final sınav takvimi (yalnız okuma; çekme `sources/obs_final`).
 from . import finaller as FIN
+from . import changes as CH
 
 
 def _dil_esi(code: str) -> list[str]:
@@ -156,7 +157,8 @@ def _acik_denklikler(con, equivalences, expanded, gereken, allowed,
         for s in _dil_esi(code):                    # iki dil varyantının şubeleri
             for sec in REC.load_sections(con, s, allowed):
                 if sec.crn not in crn:
-                    crn.add(sec.crn); secs.append(sec)
+                    crn.add(sec.crn)
+                    secs.append(sec)
         acik_yazim = [s for s in _dil_esi(code) if REC.load_sections(con, s, allowed)]
         dilekcesiz = [sec.crn for sec in secs if any(
             str(r[0]).strip().upper() in kendi for r in con.execute(
@@ -363,6 +365,29 @@ def _basvuru_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
             con.row_factory = old
     except Exception:                                          # noqa: BLE001
         # Tarama arayüzün ana işini engellememeli: veri eksikse bölüm gizlenir.
+        return None
+
+
+def _yatay_gecis_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
+                      student_id: int, settings, donem: int = 0,
+                      current_term_credits: float = 18.0) -> dict | None:
+    """Kurum içi yatay geçiş başvuru ve ders saydırma simülatörü verisi (Faz 177)."""
+    from . import basvuru as B
+
+    try:
+        exclude = {settings.anadal_program, *(s[3] for s in settings.seconds)}
+        old, con.row_factory = con.row_factory, sqlite3.Row
+        try:
+            return B.yatay_survey(
+                con, ucon, student_id,
+                exclude=exclude,
+                anadal=settings.anadal_program,
+                donem=int(donem or 0),
+                current_term_credits=float(current_term_credits or 18.0),
+            )
+        finally:
+            con.row_factory = old
+    except Exception:                                          # noqa: BLE001
         return None
 
 
@@ -741,6 +766,9 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             "byCategory": [{"key": k, "done": v[0], "total": v[1]}
                            for k, v in stats["by_category"].items()],
             "remaining": open_codes,
+            "englishRatio": POL.ingilizce_kredi_durumu(
+                con, plan_id, plan["program_code"], grades, equivalences
+            ),
             **_panel_donemleri(con, plan_id, stats["open_slots"]),
         })
 
@@ -818,10 +846,12 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # (aynı dersin iki şubesinin sınavı farklı gün olabiliyor). Tablo yoksa
     # (eski katalog) boş — arayüz final bölümünü hiç göstermiyor.
     _finaller = FIN.by_crn(con)
+    _hiz = CH.fill_velocity(con)
 
     def section_json(sec: REC.Section) -> dict:
         return {
             "finals": _finaller.get(sec.crn, []),
+            "velocity": _hiz.get(sec.crn),
             "crn": sec.crn, "capacity": sec.capacity, "enrolled": sec.enrolled,
             "free": sec.free,
             # ★ 24.08.2026 — öğretim üyesi motorda taşınıyordu ama arayüze hiç
@@ -870,7 +900,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         for sched in scheds:
             alts = REC.alternatives(sched, pool)
             _yuva = dict(zip((p.candidate.course for p in sched.picks),
-                             _yuvalar_ata([p.candidate for p in sched.picks])))
+                             _yuvalar_ata([p.candidate for p in sched.picks]), strict=False))
             out.append({
                 "ects": sched.ects, "credits": sched.credits, "load": sched.load,
                 "score": sched.score,
@@ -1240,6 +1270,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             # "henüz bakamıyoruz" farklı şeyler.
             "noTranscript": not grades,
         },
+        "englishRatio": next((p.get("englishRatio") for p in panels if p.get("role") == "ANADAL"), None),
+        "milestones": POL.staj_bitirme_ozeti(con, grades, plan_courses, have_credits),
     }
 
     # ★ Kademeler arasındaki ÖNŞART BAĞLARI (kullanıcı isteği 22.08.2026).
@@ -1381,6 +1413,11 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "blockers": blockers,
         # ★ FAZ 12 — "başvurabilir miyim" (yapılacaklar 1.3).
         "basvuru": _basvuru_info(con, ucon, student_id, settings),
+        "yatayGecis": _yatay_gecis_info(
+            con, ucon, student_id, settings,
+            donem=donem,
+            current_term_credits=float(limit_credits or 18.0),
+        ),
         # ★ Almam gereken bir dersin DENKLİĞİ bu dönem açıksa (kullanıcı
         # isteği 27.08.2026). Aday listesinden ayrı: burada gösterilen ders
         # planımda olmayabilir ama denklikle bir gereksinimi karşılıyor.
@@ -2215,7 +2252,7 @@ def cap_bitisleri(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id:
     açılırken kurmak statik sitede (Pyodide) saniyeler sürerdi.
     """
     g = _harita_girdisi(con, ucon, student_id, settings, bu_donem, max_load)
-    anadal_id, term, max_load = g["anadal_id"], g["term"], g["max_load"]
+    term, max_load = g["term"], g["max_load"]
     grades, equivalences, donem, bu = g["grades"], g["equivalences"], g["donem"], g["bu"]
     taban = POL.second_floor(donem + 1) if donem else None
     anadal = g["anadal"]
@@ -2342,7 +2379,7 @@ def _program_sekli(sched) -> dict:
         "gaps": sum(
             max(0, b - a)
             for gun in gunler.values()
-            for (_, a), (b, _) in zip(sorted(gun), sorted(gun)[1:])),
+            for (_, a), (b, _) in zip(sorted(gun), sorted(gun)[1:], strict=False)),
     }
 
 
@@ -4260,6 +4297,9 @@ section[id]{scroll-margin-top:16px}
    gereken tek şey var ve o yukarıda duruyor. */
 body.kurulum #panels,
 body.kurulum #savedSection,
+body.kurulum #devamSection,
+body.kurulum #calismaSection,
+body.kurulum #takvimSection,
 body.kurulum #schedSection,
 body.kurulum #creditSection,
 body.kurulum #suggestSection,
@@ -4563,7 +4603,7 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
     color:var(--kagit-murekkep) !important;box-shadow:none !important;
     print-color-adjust:economy;-webkit-print-color-adjust:economy}
   .blk .mono{color:var(--kagit-murekkep)}
-  .eforbutce,#kisiselTarihlerBar,#takvimSection,#yaklasanTarihler,.ozetlejant button,#hizliAraBtn{display:none !important}
+  .eforbutce,#kisiselTarihlerBar,#takvimSection,#yaklasanTarihler,#calismaSection,#devamSection,.ozetlejant button,#hizliAraBtn{display:none !important}
   /* ★ CRN listesi kâğıtta ASIL İŞ — ızgaranın altına basılıyor.
      Ekranda pencerede duruyor; yazdırırken pencere açık olmayabilir. */
   #printCrn{display:block !important}
@@ -5408,6 +5448,132 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .grid .blk.mesgul[data-btur="kulup"]{background:var(--ok-soft);border-left-color:var(--ok);color:var(--ink)}
 .grid .blk.mesgul[data-btur="calisma"]{background:var(--warn-soft);border-left-color:var(--warn);color:var(--ink)}
 .grid .blk.mesgul[data-btur="kisisel"]{background:var(--surface-2);border-left-color:var(--ink-2);color:var(--ink)}
+.kgsavas{margin:var(--sp-3) 0;padding:var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface-2);display:grid;gap:var(--sp-2)}
+.kgsavasust{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
+.kgonceliksatir{display:flex;gap:var(--sp-1);flex-wrap:wrap}
+.kgsavasdugmeler{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.kgwatchkutu{margin-top:var(--sp-4);padding:var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface-2)}
+.kgwatchozet{cursor:pointer;font-size:var(--fs-md);font-weight:600;color:var(--seal)}
+.kgwatchkod{margin:var(--sp-2) 0 0;padding:var(--sp-2);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface);font-size:var(--fs-xs);overflow-x:auto}
+.yerdurum.hizkritik{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.yerdurum.hizhizli{background:var(--warn-soft);color:var(--warn)}
+.yerdurum.hizrahat{background:var(--ok-soft);color:var(--ok)}
+.ingkutu{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:var(--line-hair) solid var(--border)}
+.ingdetay{flex:2;min-width:0;font-size:var(--fs-md);color:var(--ink-2)}
+.stajkutu{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:var(--line-hair) solid var(--border);display:grid;gap:var(--sp-3)}
+.stajalt{align-items:flex-start}
+.stajgirdiler{display:flex;gap:var(--sp-3);flex-wrap:wrap;margin:var(--sp-2) 0}
+.stajgirdiler label{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2)}
+.stajgirdiler input{max-width:5rem;padding:var(--sp-1) var(--sp-2);border:var(--line-hair) solid var(--border-control);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--ink)}
+.ingpanelnot{margin-top:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2);display:flex;gap:var(--sp-1);flex-wrap:wrap;align-items:baseline}
+.yhstajnot{margin-top:var(--sp-3);border-left-color:var(--warn)}
+.yataymark{font-weight:700;font-size:var(--fs-lg);min-width:var(--hit-min);text-align:center}
+.yatayozet{border-top:var(--line-hair) solid var(--border);padding-top:var(--sp-3);margin-top:var(--sp-2)}
+.yatayhedefkutu{margin-top:var(--sp-4);padding:var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface-2);display:grid;gap:var(--sp-2)}
+.yatayhedefust{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.yataykredilabel{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2)}
+.yataykredilabel input{max-width:5rem;padding:var(--sp-1) var(--sp-2);border:var(--line-hair) solid var(--border-control);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--ink)}
+.yatayhedefliste{display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
+.yatayhedefsatir{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.dilekcekutu{margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:var(--line-rule) solid var(--border);display:grid;gap:var(--sp-3)}
+.dilekcebas h3{margin:0 0 var(--sp-1)}
+.dilekcealanlar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.dilekcetam{grid-column:1 / -1}
+.dilekceonizleme{width:100%;font-size:var(--fs-xs);line-height:var(--lh-loose);padding:var(--sp-2);
+  border:var(--line-hair) solid var(--border-control);border-radius:var(--r-sm);background:var(--surface);color:var(--ink)}
+.dilekcedugmeler{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.dilekcebaski{white-space:pre-wrap;font-family:var(--font-sans);font-size:var(--fs-md);line-height:var(--lh-loose)}
+.sifreliiki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);margin-top:var(--sp-3)}
+.sifrelikutu{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
+  background:var(--surface-2);display:grid;gap:var(--sp-2);align-content:start}
+.sifrelikutu h3{margin:0;font-size:var(--fs-md)}
+.sifrelidugmeler{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.qrkutu{margin-top:var(--sp-2);padding:var(--sp-2);background:var(--surface);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);display:flex;justify-content:center}
+.qrsvg{max-width:14rem;width:100%;height:auto;display:block}
+.syncozet{padding:var(--sp-2);border-left:var(--line-accent) solid var(--ok);background:var(--surface);
+  border-radius:var(--r-sm);font-size:var(--fs-sm)}
+.savedcalisma{margin-top:var(--sp-2);display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.calismakaynak{font-size:var(--fs-sm);color:var(--ink-2);margin-top:var(--sp-2)}
+.calismadersbar{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
+.calismadersbtn{display:inline-flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);
+  border:var(--line-hair) solid var(--border-control);border-radius:var(--r-sm);background:var(--surface-2);
+  color:var(--ink);cursor:pointer;text-align:left;min-height:var(--hit-min);font-size:var(--fs-sm);
+  --accent:var(--anadal);--tonhedef:var(--accent);--tonoran:0%}
+.calismadersbtn.ikinci{--accent:var(--cap)}
+.calismadersbtn[aria-pressed="true"]{border-color:var(--seal);background:var(--seal-soft)}
+.calismadersrenk{width:6px;align-self:stretch;border-radius:var(--r-sm);
+  background:color-mix(in oklab,var(--accent),var(--tonhedef) var(--tonoran))}
+.calismadersmetin{display:grid;gap:0;line-height:var(--lh-snug)}
+.calismadersad{font-size:var(--fs-xs);color:var(--ink-3);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calismaarac{margin-top:var(--sp-3);display:grid;gap:var(--sp-2)}
+.calismaozetbar{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
+  background:var(--surface-2);display:grid;gap:var(--sp-2)}
+.calismaozetmetin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--ink-2)}
+.calismailerleme{height:6px;border-radius:var(--r-round);background:var(--border);overflow:hidden}
+.calismailerleme i{display:block;height:100%;background:var(--ok);border-radius:var(--r-round)}
+.calismasuzbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.calismasuzbar input[type="search"]{flex:1 1 200px;min-width:0;padding:var(--sp-2) var(--sp-3);
+  border:var(--line-hair) solid var(--border-control);border-radius:var(--r-sm);
+  background:var(--surface);color:var(--ink);font-size:var(--fs-sm)}
+.calismaarsivdugmeler{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.calismaliste{display:grid;gap:var(--sp-2);margin-top:var(--sp-3)}
+.calismahafta{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);overflow:hidden}
+.calismahafta[data-surukle="1"]{border-color:var(--seal);background:var(--seal-soft)}
+.calismahaftabas{list-style:none;cursor:pointer;padding:var(--sp-3);display:flex;align-items:center;
+  justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
+.calismahaftabas::-webkit-details-marker{display:none}
+.calismahaftabasl,.calismahaftasag{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.calismatarih{font-size:var(--fs-xs);color:var(--ink-3)}
+.calismakonucip{font-size:var(--fs-xs);color:var(--ink-2);padding:var(--sp-1) var(--sp-2);
+  border-radius:var(--r-sm);background:var(--surface);border:var(--line-hair) solid var(--border)}
+.calismadurum{font-size:var(--fs-xs);font-weight:600;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);
+  background:var(--surface);color:var(--ink-3);border:var(--line-hair) solid var(--border)}
+.calismadurum.calisildi{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.calismadurum.tekrar{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.calismahaftaic{padding:0 var(--sp-3) var(--sp-3);border-top:var(--line-hair) solid var(--border);
+  display:grid;gap:var(--sp-3);padding-top:var(--sp-3)}
+.calismahaftaust{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-3);align-items:end}
+.calismadurumgrup{display:flex;gap:var(--sp-1);flex-wrap:wrap}
+.calismadurumgrup button[aria-pressed="true"]{border-color:var(--seal);background:var(--seal-soft);color:var(--seal)}
+.calismakonu,.calismanot{display:grid;gap:var(--sp-1);font-size:var(--fs-xs);color:var(--ink-2)}
+.calismakonu input,.calismanot textarea,.calismaeklebar input,.calismaeklebar select{
+  padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border-control);
+  border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:var(--fs-sm);font-family:var(--font-sans)}
+.calismaeklebar{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.calismaeklebar input[type="text"]{flex:1 1 180px;min-width:0}
+.calismabiraknot{font-size:var(--fs-xs)}
+.calismagaleri{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--sp-2)}
+.calismagorsel{margin:0;border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
+  background:var(--surface);overflow:hidden;display:grid}
+.calismatumbbtn{padding:0;border:0;background:var(--ground);cursor:pointer;display:block;width:100%;aspect-ratio:4 / 3;overflow:hidden}
+.calismatumb{width:100%;height:100%;object-fit:cover;display:block}
+.calismatumb.yukleniyor{opacity:0.4}
+.calismagorselalt{padding:var(--sp-2);display:grid;gap:var(--sp-1);font-size:var(--fs-xs)}
+.calismagorselad,.calismadosyaad{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calismaack{font-size:var(--fs-xs);color:var(--ink-2)}
+.calismagorseldugme{display:flex;gap:var(--sp-1);flex-wrap:wrap;margin-top:var(--sp-1)}
+.calismadosyaliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+.calismadosya{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap;
+  padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface)}
+.calismaturrozet{font-size:var(--fs-xs);font-weight:700;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);
+  background:var(--seal-soft);color:var(--seal)}
+.calismadosyabilgi{flex:1 1 200px;min-width:0;display:grid;gap:0}
+.calismadosyadugmeler{display:flex;gap:var(--sp-1);flex-wrap:wrap}
+.calismaonizlekab{margin:var(--sp-3) 0;padding:var(--sp-2);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--ground);text-align:center}
+.calismaonizleimg{max-width:100%;max-height:68vh;object-fit:contain;display:block;margin:0 auto;border-radius:var(--r-sm)}
+.calismaonizlebar{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-3)}
+.calismakodkutu{margin:var(--sp-3) 0;padding:var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--fs-xs);line-height:var(--lh-body);
+  max-height:60vh;overflow:auto;white-space:pre-wrap;word-break:break-word}
+@media (max-width:700px){.dilekcealanlar,.sifreliiki,.calismahaftaust{grid-template-columns:1fr}}
 /* ★ Her açılır pencerenin sol üstünde kapatma (×) düğmesi. */
 dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .dlgx{position:absolute;top:var(--sp-3);left:var(--sp-3);
@@ -5625,12 +5791,15 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
         <li><b>Devam takibi</b>: dönem boyunca her derse gelip gelmediğinizi
           işaretleyin; devam oranı ve kalan devamsızlık hakkı (%70 teorik, %80
           uygulama) hesaplanır.</li>
+        <li><b>Haftalık çalışma</b>: kaydedilen derslerinize hafta bazlı görsel,
+          tahta fotoğrafı, PDF, kod ve çalışma notları ekleyin.</li>
         <li><b>Vize ve teslim takvimi</b>: vize, ödev, proje, lab ve quiz
           tarihlerinizi GG/AA/YYYY biçiminde aylık takvimde takip edin, finaller ve
           akademik takvimle birlikte <code>.ics</code> dosyasına aktarın.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="changeSection">Son değişiklikler</button>
       <button type="button" class="ghost mini" data-git="devamSection">Devam takibi</button>
+      <button type="button" class="ghost mini" data-git="calismaSection">Haftalık çalışma</button>
       <button type="button" class="ghost mini" data-git="takvimSection">Vize ve teslim takvimi</button>
     </div>
   </div>
@@ -5711,6 +5880,28 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   <div id="devamKaynak" class="devamkaynak"></div>
   <div id="devamBugun"></div>
   <div id="devamBody" class="devamliste"></div>
+</section>
+
+<!-- ★★ FAZ 178 — HAFTALIK ÇALIŞMA VE MATERYALLER (kaydedilen derslere hafta bazlı görsel & dosya). -->
+<section class="card pad" id="calismaSection" hidden>
+  <div class="sechead"><div class="eyebrow">Bu dönem</div><div class="rule"></div></div>
+  <div class="basliksatir">
+    <h2>Haftalık çalışma</h2>
+    <button type="button" class="ibtn" data-ibilgi="calismaBilgi" aria-expanded="false"
+      aria-controls="calismaBilgi" aria-label="Haftalık çalışma açıklaması" title="Açıklamayı göster">i</button>
+  </div>
+  <div class="ikutu" id="calismaBilgi" hidden>
+    <p class="aciklama">Kaydedilen derslerinize hafta bazlı tahta fotoğrafı, ders notu,
+      PDF, sunum ve çalışma kodu ekleyebilirsiniz. Görselleri doğrudan bir haftaya
+      sürükleyebilir veya panodan yapıştırabilirsiniz (Ctrl+V).</p>
+    <p class="devamnot">Dosyalar ve görseller yalnızca bu cihazda (tarayıcı deposunda;
+      yerel uygulamada ise bilgisayarınızdaki kullanıcı veritabanında) saklanır ve
+      hiçbir sunucuya gönderilmez.</p>
+  </div>
+  <div id="calismaKaynak" class="calismakaynak"></div>
+  <div id="calismaDersSec" class="calismadersbar" role="group" aria-label="Çalışılacak dersi seçiniz"></div>
+  <div id="calismaArac" class="calismaarac"></div>
+  <div id="calismaBody"></div>
 </section>
 
 <!-- ★★ FAZ 171 — VİZE, ÖDEV, PROJE VE SINAV TAKVİMİ (GG/AA/YYYY). -->
@@ -5957,6 +6148,7 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
        Şartlar + program tablosu sayfanın en uzun bölümüydü ve her açılışta
        oradaydı; oysa dönemde birkaç kez bakılan bir şey. -->
   <div class="basvuruline" id="basvuruSummary"></div>
+  <div class="basvuruline" id="yataySummary"></div>
 </section>
 
 <!-- ★ Faz 155 — ders renkleri ayarı. -->
@@ -6803,7 +6995,7 @@ function setupBar(){
 const YEDEK_YEREL_ANAHTARLAR = [
   "devam", "kisiselTarihler", "donemPuan", "planNotlari",
   "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
-  "notSenaryo", "notSenaryoTekrar", "dersRenk",
+  "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
   "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
 ];
 function yerelVeriOzet(yerel){
@@ -6871,13 +7063,22 @@ function yerelVeriOku(metin){
   }
   return {yedek, ozet: {...yerelVeriOzet(yedek.yerel), tarih: yedek.tarih || ""}};
 }
-function yerelVeriUygula(yedek){
+async function yerelVeriUygula(yedek){
+  const yazilacak = {};
   YEDEK_YEREL_ANAHTARLAR.forEach(k => {
     try{
-      if(typeof yedek.yerel[k] === "string") localStorage.setItem("itucap." + k, yedek.yerel[k]);
-      else localStorage.removeItem("itucap." + k);
+      if(typeof yedek.yerel[k] === "string"){
+        localStorage.setItem("itucap." + k, yedek.yerel[k]);
+        yazilacak[k] = yedek.yerel[k];
+      }else{
+        localStorage.removeItem("itucap." + k);
+        yazilacak[k] = null;
+      }
     }catch(e){ /* gizli sekme */ }
   });
+  if(LIVE){
+    try{ await api("/api/kv", {items: yazilacak}); }catch(e){ /* sessiz */ }
+  }
   location.reload();
 }
 function yerelVeriKutusu(){
@@ -6890,6 +7091,7 @@ function yerelVeriKutusu(){
     <div class="veridugmeler">
       <button class="ghost" id="yerelYedekIndir" type="button">Tarayıcı yedeğini indir</button>
       <button class="ghost" id="yerelYedekSec" type="button">Yedekten yükle…</button>
+      <button class="ghost" id="yerelSifreliBtn" type="button">Şifreli QR / bağlantı</button>
     </div>
     <div class="veriyedek" id="yerelVeriDurum" role="status" aria-live="polite"></div>
   </div>`;
@@ -6897,6 +7099,8 @@ function yerelVeriKutusu(){
 function wireYerelVeriKutusu(){
   if(!$("#yerelVeriKutusu")) return;
   const durum = $("#yerelVeriDurum");
+  const yb = $("#yerelSifreliBtn");
+  if(yb) yb.addEventListener("click", () => sifreliAktarimDialog());
   $("#yerelYedekIndir").addEventListener("click", () => {
     const n = yerelVeriIndir();
     durum.textContent = `Tarayıcı yedeği indirildi (${n} alan).`;
@@ -6950,6 +7154,7 @@ function veriKutusu(){
     <div class="veridugmeler">
       <button class="ghost" id="yedekIndir">Tam yedek indir</button>
       <button class="ghost" id="yedekSec">Yedekten yükle…</button>
+      <button class="ghost" id="siteSifreliBtn" type="button">Şifreli QR / bağlantı</button>
     </div>
     <div class="verikalici" id="veriKalici"></div>
     <div class="veriyedek" id="veriYedek" role="status" aria-live="polite"></div>
@@ -7009,6 +7214,8 @@ async function wireVeriKutusu(){
     }catch(e){ hataBildir($("#yedekIndir"), e); }
   });
   $("#yedekSec").addEventListener("click", () => yedekDosyaSec(durum));
+  const sb = $("#siteSifreliBtn");
+  if(sb) sb.addEventListener("click", () => sifreliAktarimDialog());
   /* Kalıcı depolama: tarayıcı SORULMADAN temizleyebilir mi? Soru tarayıcıya
      yalnız DÜĞMEYLE gidiyor — Firefox izin penceresi açıyor, habersiz
      açılması şaşırtırdı. */
@@ -10208,6 +10415,65 @@ function binaGecisAnalizi(liste){
   return uyarilar;
 }
 
+const KAMPUS_ULASIM_TABLOSU = {
+  "Ayazağa|Gümüşsuyu": [60, "M2 Metro + yürüyüş · ~50 dk"],
+  "Ayazağa|Maçka": [60, "M2 Metro + yürüyüş · ~50 dk"],
+  "Ayazağa|Taşkışla": [60, "M2 Metro + yürüyüş · ~45 dk"],
+  "Gümüşsuyu|Maçka": [30, "yürüyüş · ~20 dk"],
+  "Gümüşsuyu|Taşkışla": [20, "Taksim yürüyüş · ~12 dk"],
+  "Maçka|Taşkışla": [25, "Maçka Parkı / Teleferik · ~15 dk"],
+  "Ayazağa|Tuzla": [120, "Marmaray + M2 Metro · ~110 dk"],
+  "Gümüşsuyu|Tuzla": [110, "Marmaray + M2 Metro · ~95 dk"],
+  "Maçka|Tuzla": [110, "Marmaray + M2 Metro · ~95 dk"],
+  "Taşkışla|Tuzla": [110, "Marmaray + M2 Metro · ~95 dk"],
+};
+function kisaKampus(k){
+  return String(k || "").trim().split(/\s+/)[0] || "";
+}
+function kampusUlasimBilgisi(a, b){
+  const ka = kisaKampus(a), kb = kisaKampus(b);
+  if(!ka || !kb || ka === kb) return null;
+  const key = ka.localeCompare(kb, "tr") <= 0 ? `${ka}|${kb}` : `${kb}|${ka}`;
+  const row = KAMPUS_ULASIM_TABLOSU[key];
+  return row ? {min: row[0], route: row[1]} : {min: 60, route: "yerleşkeler arası ulaşım"};
+}
+function kampusGecisAnalizi(secimler){
+  const duz = [];
+  (secimler || []).forEach(p => {
+    const s = p && p.sec;
+    const ders = p && p.cand && p.cand.course;
+    if(!s || !ders || s.online) return;
+    (s.meetings || []).forEach(m => {
+      if(m.day && m.campus) duz.push({ders, day: m.day, start: m.start, end: m.end, campus: m.campus});
+    });
+  });
+  const uyarilar = [];
+  for(let gun = 1; gun <= 5; gun++){
+    const g = duz.filter(x => x.day === gun).sort((a, b) => a.start - b.start);
+    for(let i = 1; i < g.length; i++){
+      const once = g[i - 1], sonra = g[i];
+      const u = kampusUlasimBilgisi(once.campus, sonra.campus);
+      if(!u) continue;
+      const ara = sonra.start - once.end;
+      if(ara >= 0 && ara < u.min){
+        uyarilar.push({
+          day: gun,
+          onceDers: once.ders,
+          sonraDers: sonra.ders,
+          nereden: kisaKampus(once.campus),
+          nereye: kisaKampus(sonra.campus),
+          ara,
+          esik: u.min,
+          yol: u.route,
+          bitis: once.end,
+          baslangic: sonra.start,
+        });
+      }
+    }
+  }
+  return uyarilar;
+}
+
 /* --- #7 Kontenjan açılma farkı & izleme bildirimi --- */
 function kontenjanFarkHesapla(once, simdi, izlenenSet){
   const degisen = [];
@@ -10468,11 +10734,26 @@ function mesgulTurKaydet(day, start, end, tur){
   localStorage_set("mesgulTurleri", JSON.stringify(m));
 }
 
+function hizliCebimYaz(saved){
+  if(!LIVE) return;
+  const items = (saved || []).filter(p => p && p.course && p.crn)
+    .map(p => ({course: p.course, crn: p.crn}));
+  if(items.length){
+    localStorage_set("hizliCebim", JSON.stringify({
+      term: DATA.termLabel || DATA.term || "",
+      picks: items,
+    }));
+  }else{
+    try{ localStorage.removeItem("itucap.hizliCebim"); }catch(e){}
+  }
+}
+
 function renderSaved(){
   renderKayitDenetim();                     // Faz 163
   const sec = $("#savedSection");
   if(!sec) return;
   const saved = (DATA.savedPicks && DATA.savedPicks.picks) || [];
+  hizliCebimYaz(saved);
   sec.hidden = !saved.length && !(DATA.alternatives || []).length;
   renderAlternatifler();                     // Faz 77
   if(!saved.length){
@@ -10489,10 +10770,16 @@ function renderSaved(){
   const sorunlu = kayitSorunlari();                        // Faz 163
   const sorunSatiri = p => sorunlu.filter(x => x.course === p.course)
     .map(x => `<div class="miss">${esc(kayitSorunMetni(x))}</div>`).join("");
+  const calismaBtn = ders => {
+    const n = typeof calismaDersOzet === "function" ? calismaDersOzet(ders).dosyaSayisi : 0;
+    return `<div class="savedcalisma"><button type="button" class="ghost mini" data-calisma-ders="${esc(ders)}">Haftalık çalışma${
+      n ? ` (${n})` : ""}</button></div>`;
+  };
   const kart = saved.map(p => {
     const hit = findSection(p.course, p.crn);
     if(!hit){ eksik++; return `<div class="savedcard">
       <b class="mono">${esc(p.course)}</b><span class="crn mono">${esc(p.crn)}</span>
+      ${calismaBtn(p.course)}
       ${sorunSatiri(p) || `<div class="miss">şube bu dönemin verisinde bulunmamaktadır</div>`}</div>`; }
     kredi += hit.cand.credits || 0; akts += hit.cand.ects || 0;
     const saat = (hit.sec.meetings || []).map(m =>
@@ -10501,7 +10788,7 @@ function renderSaved(){
       style="${tonStil(p.course, hit.cand.role)}" ${drOz(p.course, hit.cand.role)}>
       <b class="mono">${esc(p.course)}</b><span class="crn mono">${esc(p.crn)}</span>
       <div class="when">${esc(hit.cand.name || "")}</div>
-      <div class="when mono">${esc(saat)}</div>${sorunSatiri(p)}</div>`;
+      <div class="when mono">${esc(saat)}</div>${calismaBtn(p.course)}${sorunSatiri(p)}</div>`;
   }).join("");
 
   $("#savedList").innerHTML = `${planNotuHTML("__ANA__")}
@@ -10515,6 +10802,7 @@ function renderSaved(){
   $("#savedActions").innerHTML =
     `<button class="ghost primary" id="savedOpen">Programa yükle</button>
      <button class="ghost" id="savedCrn">CRN listesi</button>
+     <button type="button" class="ghost" id="savedCalisma">Haftalık çalışma</button>
      <button type="button" class="ghost" id="savedNotBtn">Etiket / not</button>${
        uyariKapali ? `<button type="button" class="ghost" id="kdGoster">Değişiklik uyarısını göster</button>` : ""}`;
   $("#savedOpen").addEventListener("click", () => {
@@ -10541,6 +10829,11 @@ function renderSaved(){
         <input type="text" class="mono" readonly value="${esc(line)}"></label>
       `);
   });
+  $("#savedList").querySelectorAll("[data-calisma-ders]").forEach(b => b.addEventListener("click", () => {
+    if(typeof calismaDerseGit === "function") calismaDerseGit(b.dataset.calismaDers);
+  }));
+  const sc = $("#savedCalisma");
+  if(sc) sc.addEventListener("click", () => gorunumAc("calismaSection", true));
   const sNot = $("#savedNotBtn");
   if(sNot) sNot.addEventListener("click", () => planNotDialog("__ANA__", "Kaydedilen program"));
   const goster = $("#kdGoster");
@@ -10711,6 +11004,7 @@ function currentKey(){
 function renderSaveState(){
   renderSaved();                 // kaydedilen bölüm her çizimde güncel kalsın
   renderDevam();                 // Faz 170 — kaydedilen program değişince devam da
+  if(typeof renderCalisma === "function") renderCalisma();  // Faz 178
   const btn = $("#savePicks"), mark = $("#savedMark");
   const saved = DATA.savedPicks || {picks: [], savedAt: ""};
   const dirty = currentKey() !== savedKey();
@@ -12449,10 +12743,128 @@ function danismanOzeti(){
   </div>`;
 }
 
+function dilekceMetniUret(tur, meta){
+  const tarih = new Date().toLocaleDateString("tr-TR");
+  const ad = (meta && meta.ad ? meta.ad : "").trim() || "[AD SOYAD]";
+  const no = (meta && meta.no ? meta.no : "").trim() || "[ÖĞRENCİ NO]";
+  const fak = (meta && meta.fak ? meta.fak : "").trim() || "İlgili Fakülte Dekanlığına / Fakülte Yönetim Kuruluna";
+  const gerekce = (meta && meta.gerekce ? meta.gerekce : "").trim();
+  const anadal = DATA.anadal || SETUP.anadalProgram || "[ANADAL]";
+  const gno = (DATA.gpa && DATA.gpa.value != null) ? Number(DATA.gpa.value).toFixed(2) : "—";
+  const donem = DATA.donem ? `${DATA.donem}. yarıyıl` : "mevcut yarıyıl";
+  const ps = picks();
+  const topKredi = totals().credits;
+  const maxKredi = DATA.maxLoad || "—";
+
+  let konu = "", govde = "", ek = "";
+  if(tur === "denklik"){
+    const eqListe = (DATA.openEquivalents || []).slice(0, 4).map(e => `${e.course} (${(e.replaces || []).join(", ")})`);
+    konu = "Ders Denklik / İntibak Talebi Hk.";
+    govde = `${anadal} programı ${no} numaralı öğrencisiyim. Aşağıda belirtilen ders(ler)in önceki başarım veya resmi denklik tabloları kapsamında mezuniyet planıma sayılmasını / intibakının yapılmasını talep ediyorum.${
+      eqListe.length ? `\n\nİlgili açık eşdeğerlikler: ${eqListe.join("; ")}.` : "\n\nSayılacak ders(ler): [SAYILACAK DERS KODU ↔ HEDEF DERS KODU]."
+    }\n\nDayanak: İTÜ Lisans Eğitim ve Öğretim Yönetmeliği Ders Saydırma / İntibak Esasları.`;
+    ek = "Transkript belgesi, ders içerikleri";
+  }else if(tur === "taban_indirim"){
+    const minTaban = (DATA.secondFloor && DATA.secondFloor.min) || "ilgili alt sınır";
+    konu = "ÇAP Yarıyıl Kredi Alt Sınırı Muafiyet Talebi Hk.";
+    govde = `${anadal} anadal ve ${SECONDS().map(s => s.program).join(", ") || "[İKİNCİ ANADAL]"} ÇAP öğrencisiyim. ${donem} kapsamında ÇAP tarafından önerilebilecek veya açılabilecek ders arzı/önşart durumu nedeniyle, ÇAP yarıyıl asgari kredi sınırının (${minTaban} kredi) bu dönem için düşürülmesi veya muafiyet tanınması hususunda gereğini arz ederim.\n\nDayanak: İTÜ Çift Anadal Programı (ÇAP) Yönergesi Madde 11 ve Madde 12.`;
+    ek = "Güncel dönem ders programı, ÇAP durum dökümü";
+  }else if(tur === "kredi_asim"){
+    konu = "Azami Dönem Kredi Yükü Artırım Talebi Hk.";
+    govde = `${anadal} programı ${no} numaralı öğrencisiyim (GNO: ${gno}). ${donem} ders planlamamda mezuniyet takvimimi aksatmamak amacıyla azami dönem kredi sınırımın (${maxKredi} kredi) üzerinde ${topKredi || "[TALEP EDİLEN KREDİ]"} kredi ders alabilmem için kredi artırımına izin verilmesini arz ederim.\n\nDayanak: İTÜ Lisans Eğitim ve Öğretim Yönetmeliği Madde 17 (Dönemlik Kredi Yükü).`;
+    ek = "Güncel transkript, taslak ders kayıt listesi";
+  }else{
+    const cakisan = ps.filter(p => (p.sec && !p.sec.free)).map(p => `${p.cand.course} (CRN ${p.sec.crn})`);
+    const kapali = (DATA.blockers || []).slice(0, 4).map(b => b.course);
+    konu = "Ders Çakışması / Kontenjan İstisna Talebi Hk.";
+    govde = `${anadal} programı ${no} numaralı öğrencisiyim. ${donem} ders kaydında zorunlu veya mezuniyet kritik dersler arasındaki saat çakışması / kontenjan yetersizliği nedeniyle mağduriyet yaşamamak adına ekteki dersler için kontenjan veya çakışma kolaylığı sağlanmasını arz ederim.${
+      cakisan.length || kapali.length ? `\n\nEtkilenen dersler: ${[...cakisan, ...kapali].slice(0, 6).join(", ")}.` : "\n\nEtkilenen ders/CRN: [DERS KODU / CRN]."
+    }\n\nDayanak: İTÜ Lisans Eğitim ve Öğretim Yönetmeliği ve Akademik Danışmanlık İlkeleri.`;
+    ek = "Ders programı çıktısı";
+  }
+  if(gerekce) govde += `\n\nÖğrenci ek açıklaması: ${gerekce}`;
+  return `${fak.toUpperCase()}\nTarih: ${tarih}\n\nKonu: ${konu}\n\nSayın Yetkili,\n\n${govde}\n\nBilgilerinizi ve gereğini saygılarımla arz ederim.\n\nAdı Soyadı : ${ad}\nÖğrenci No : ${no}\nBölüm      : ${anadal}\nİmza       : __________________\n\nEk: ${ek}`;
+}
+
+function dilekceBolumuHTML(){
+  return `<section class="dilekcekutu" id="dilekceKutu">
+    <div class="dilekcebas">
+      <h3>Danışman / FYK Dilekçe Taslağı Üretici</h3>
+      <span class="meta">Ad ve öğrenci numarası hiçbir yere kaydedilmez; yalnızca bellek içi önizleme ve yazdırma içindir.</span>
+    </div>
+    <div class="dilekcealanlar">
+      <label class="field"><span>Dilekçe türü</span>
+        <select id="dilTur">
+          <option value="denklik">Ders denklik / intibak dilekçesi</option>
+          <option value="taban_indirim">ÇAP yarıyıl kredi alt sınırı muafiyeti</option>
+          <option value="kredi_asim">Azami dönem kredi artırımı</option>
+          <option value="cakisma">Kontenjan / saat çakışması istisnası</option>
+        </select>
+      </label>
+      <label class="field"><span>Makam / Fakülte</span>
+        <input type="text" id="dilFakulte" autocomplete="off" placeholder="İlgili Fakülte Dekanlığına">
+      </label>
+      <label class="field"><span>Adı Soyadı (yalnız bellek içi)</span>
+        <input type="text" id="dilAdSoyad" autocomplete="off" placeholder="Ad Soyad">
+      </label>
+      <label class="field"><span>Öğrenci Numarası (yalnız bellek içi)</span>
+        <input type="text" id="dilOgrNo" autocomplete="off" placeholder="1502XXXXX">
+      </label>
+      <label class="field dilekcetam"><span>Ek gerekçe (isteğe bağlı)</span>
+        <input type="text" id="dilGerekce" autocomplete="off" placeholder="Ör. Mezuniyet dönemim olduğundan bu ders gereklidir…">
+      </label>
+    </div>
+    <label class="field"><span>Düzenlenebilir taslak</span>
+      <textarea id="dilMetin" rows="10" class="mono dilekceonizleme"></textarea>
+    </label>
+    <div class="dilekcedugmeler">
+      <button type="button" class="ghost mini" id="dilKopyala">Taslağı kopyala</button>
+      <button type="button" class="ghost primary mini" id="dilYazdir">Dilekçeyi yazdır (A4)</button>
+    </div>
+  </section>`;
+}
+
+function wireDilekce(){
+  const guncelle = () => {
+    const out = $("#dilMetin");
+    if(!out) return;
+    out.value = dilekceMetniUret($("#dilTur").value, {
+      ad: $("#dilAdSoyad").value,
+      no: $("#dilOgrNo").value,
+      fak: $("#dilFakulte").value,
+      gerekce: $("#dilGerekce").value,
+    });
+  };
+  ["#dilTur", "#dilAdSoyad", "#dilOgrNo", "#dilFakulte", "#dilGerekce"].forEach(s => {
+    const el = $(s);
+    if(el) el.addEventListener("input", guncelle);
+    if(el && s === "#dilTur") el.addEventListener("change", guncelle);
+  });
+  guncelle();
+  const k = $("#dilKopyala");
+  if(k) k.addEventListener("click", () => {
+    const metin = $("#dilMetin").value || "";
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(metin).catch(() => {});
+    say2("Dilekçe taslağı kopyalandı");
+  });
+  const y = $("#dilYazdir");
+  if(y) y.addEventListener("click", () => {
+    const kab = $("#ozetBaski");
+    if(kab.parentElement !== document.body) document.body.appendChild(kab);
+    kab.innerHTML = `<div class="dozet"><pre class="dilekcebaski">${esc($("#dilMetin").value || "")}</pre></div>`;
+    document.body.classList.add("ozetbaski");
+    $("#detail").close();
+    const bitti = () => { document.body.classList.remove("ozetbaski"); kab.innerHTML = "";
+                          removeEventListener("afterprint", bitti); };
+    addEventListener("afterprint", bitti);
+    window.print();
+  });
+}
+
 function danismanDialog(){
   const html = danismanOzeti();
   openDialog(html + `<div style="margin-top:12px">
-    <button class="ghost primary" id="ozetYazdir">Yazdır</button></div>`);
+    <button class="ghost primary" id="ozetYazdir">Yazdır</button></div>` + dilekceBolumuHTML());
   $("#ozetYazdir").addEventListener("click", () => {
     /* Baskı kuralı body'nin DOĞRUDAN çocuklarını gizliyor; kap bir
        sarmalayıcının içinde kalırsa sayfa BOŞ basılıyordu (ölçüldü). */
@@ -12466,6 +12878,7 @@ function danismanDialog(){
     addEventListener("afterprint", bitti);
     window.print();
   });
+  wireDilekce();
 }
 
 /* ---------- ★★ FAZ 58 — PROGRAMIN RESMİ (PNG) ----------
@@ -12781,7 +13194,485 @@ function paylasBaglantisi(){
   return crns.length ? `${kok}#crn=${crns.join(",")}` : "";
 }
 
+/* ★★ Faz 177 (#8) — SIFIR-BİLGİ ŞİFRELİ QR VE BAĞLANTI AKTARIMI.
+   Üçüncü taraf sunucuya veya harici kütüphaneye sıfır istek: tamamen tarayıcı içi
+   WebCrypto (PBKDF2 SHA-256 + AES-GCM 256-bit + CompressionStream gzip) ve
+   saf JavaScript ISO/IEC 18004 Bayt-kipi QR kod üreteci. */
+const _QR_EC_L = [
+  null,
+  [19, 7, 1, 19, 0, 0],
+  [34, 10, 1, 34, 0, 0],
+  [55, 15, 1, 55, 0, 0],
+  [80, 20, 1, 80, 0, 0],
+  [108, 26, 1, 108, 0, 0],
+  [136, 18, 2, 68, 0, 0],
+  [156, 20, 2, 78, 0, 0],
+  [194, 24, 2, 97, 0, 0],
+  [232, 30, 2, 116, 0, 0],
+  [274, 18, 2, 68, 2, 69],
+  [324, 20, 4, 81, 0, 0],
+  [370, 24, 2, 92, 2, 93],
+  [428, 26, 4, 107, 0, 0],
+  [461, 30, 3, 115, 1, 116],
+  [523, 22, 5, 87, 1, 88],
+  [589, 24, 5, 98, 1, 99],
+  [647, 28, 1, 107, 5, 108],
+  [721, 30, 5, 120, 1, 121],
+  [795, 28, 3, 113, 4, 114],
+  [861, 28, 3, 107, 5, 108],
+];
+const _QR_HIZALA = [
+  [], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+  [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62],
+  [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78],
+  [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90],
+];
+const _QR_GF_EXP = new Uint8Array(512);
+const _QR_GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for(let i = 0; i < 255; i++){
+    _QR_GF_EXP[i] = x;
+    _QR_GF_LOG[x] = i;
+    x <<= 1;
+    if(x & 256) x ^= 0x11d;
+  }
+  for(let i = 255; i < 512; i++) _QR_GF_EXP[i] = _QR_GF_EXP[i - 255];
+})();
+function _qrGfMul(a, b){
+  return (a === 0 || b === 0) ? 0 : _QR_GF_EXP[_QR_GF_LOG[a] + _QR_GF_LOG[b]];
+}
+function _qrRsGen(ecSay){
+  let poly = [1];
+  for(let i = 0; i < ecSay; i++){
+    const next = new Array(poly.length + 1).fill(0);
+    const alfa = _QR_GF_EXP[i];
+    for(let j = 0; j < poly.length; j++){
+      next[j] ^= poly[j];
+      next[j + 1] ^= _qrGfMul(poly[j], alfa);
+    }
+    poly = next;
+  }
+  return poly;
+}
+function _qrRsKalan(veri, ecSay){
+  const gen = _qrRsGen(ecSay);
+  const res = veri.concat(new Array(ecSay).fill(0));
+  for(let i = 0; i < veri.length; i++){
+    const k = res[i];
+    if(!k) continue;
+    for(let j = 1; j < gen.length; j++) res[i + j] ^= _qrGfMul(gen[j], k);
+  }
+  return res.slice(veri.length);
+}
+function _qrBchFormat(mask){
+  const d = (1 << 3) | mask;
+  let v = d << 10;
+  for(let b = 14; b >= 10; b--) if((v >> b) & 1) v ^= 0x537 << (b - 10);
+  return ((d << 10) | v) ^ 0x5412;
+}
+function _qrBchSurum(ver){
+  let v = ver << 12;
+  for(let b = 17; b >= 12; b--) if((v >> b) & 1) v ^= 0x1f25 << (b - 12);
+  return (ver << 12) | v;
+}
+function _qrMaskKural(m, r, c){
+  if(m === 0) return (r + c) % 2 === 0;
+  if(m === 1) return r % 2 === 0;
+  if(m === 2) return c % 3 === 0;
+  if(m === 3) return (r + c) % 3 === 0;
+  if(m === 4) return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+  if(m === 5) return ((r * c) % 2) + ((r * c) % 3) === 0;
+  if(m === 6) return ((((r * c) % 2) + ((r * c) % 3)) % 2) === 0;
+  return ((((r + c) % 2) + ((r * c) % 3)) % 2) === 0;
+}
+function _qrCezaPuan(g){
+  const n = g.length;
+  let puan = 0;
+  for(let r = 0; r < n; r++){
+    let runR = 1, runC = 1;
+    for(let i = 1; i < n; i++){
+      if(g[r][i] === g[r][i - 1]) runR++;
+      else{ if(runR >= 5) puan += 3 + (runR - 5); runR = 1; }
+      if(g[i][r] === g[i - 1][r]) runC++;
+      else{ if(runC >= 5) puan += 3 + (runC - 5); runC = 1; }
+    }
+    if(runR >= 5) puan += 3 + (runR - 5);
+    if(runC >= 5) puan += 3 + (runC - 5);
+  }
+  for(let r = 0; r < n - 1; r++) for(let c = 0; c < n - 1; c++){
+    const k = g[r][c];
+    if(k === g[r][c + 1] && k === g[r + 1][c] && k === g[r + 1][c + 1]) puan += 3;
+  }
+  return puan;
+}
+function qrMatrisUret(metin){
+  const bayt = new TextEncoder().encode(String(metin || ""));
+  let ver = 0;
+  for(let v = 1; v < _QR_EC_L.length; v++){
+    const bas = v < 10 ? 2 : 3;
+    if(bayt.length <= _QR_EC_L[v][0] - bas){ ver = v; break; }
+  }
+  if(!ver) return null;
+  const [topVeri, ecSay, b1, d1, b2, d2] = _QR_EC_L[ver];
+  const bitler = [];
+  const ekleBit = (v, n) => { for(let i = n - 1; i >= 0; i--) bitler.push((v >> i) & 1); };
+  ekleBit(0b0100, 4);
+  ekleBit(bayt.length, ver < 10 ? 8 : 16);
+  for(let i = 0; i < bayt.length; i++) ekleBit(bayt[i], 8);
+  const topBit = topVeri * 8;
+  ekleBit(0, Math.min(4, Math.max(0, topBit - bitler.length)));
+  while(bitler.length % 8 !== 0) bitler.push(0);
+  let dolgu = 0;
+  while(bitler.length < topBit){ ekleBit(dolgu % 2 ? 0x11 : 0xec, 8); dolgu++; }
+  const kodlar = [];
+  for(let i = 0; i < bitler.length; i += 8){
+    let b = 0;
+    for(let j = 0; j < 8; j++) b = (b << 1) | bitler[i + j];
+    kodlar.push(b);
+  }
+  const blokVeri = [], blokEc = [];
+  let idx = 0;
+  for(let i = 0; i < b1 + b2; i++){
+    const len = i < b1 ? d1 : d2;
+    const parca = kodlar.slice(idx, idx + len);
+    idx += len;
+    blokVeri.push(parca);
+    blokEc.push(_qrRsKalan(parca, ecSay));
+  }
+  const sonAkis = [];
+  const maxLen = Math.max(d1, d2);
+  for(let c = 0; c < maxLen; c++) for(let r = 0; r < blokVeri.length; r++) if(c < blokVeri[r].length) sonAkis.push(blokVeri[r][c]);
+  for(let c = 0; c < ecSay; c++) for(let r = 0; r < blokEc.length; r++) sonAkis.push(blokEc[r][c]);
+
+  const N = 17 + 4 * ver;
+  const g = Array.from({length: N}, () => new Int8Array(N).fill(-1));
+  const f = Array.from({length: N}, () => new Uint8Array(N));
+  const koy = (r, c, v) => { if(r >= 0 && r < N && c >= 0 && c < N){ g[r][c] = v ? 1 : 0; f[r][c] = 1; } };
+  const bulucu = (r0, c0) => {
+    for(let dr = -1; dr <= 7; dr++) for(let dc = -1; dc <= 7; dc++){
+      const r = r0 + dr, c = c0 + dc;
+      if(r < 0 || r >= N || c < 0 || c >= N) continue;
+      const koyu = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+        (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+      koy(r, c, koyu ? 1 : 0);
+    }
+  };
+  bulucu(0, 0); bulucu(0, N - 7); bulucu(N - 7, 0);
+  const hz = _QR_HIZALA[ver];
+  for(let i = 0; i < hz.length; i++) for(let j = 0; j < hz.length; j++){
+    const r0 = hz[i], c0 = hz[j];
+    if(f[r0][c0]) continue;
+    for(let dr = -2; dr <= 2; dr++) for(let dc = -2; dc <= 2; dc++){
+      koy(r0 + dr, c0 + dc, (Math.max(Math.abs(dr), Math.abs(dc)) !== 1) ? 1 : 0);
+    }
+  }
+  for(let i = 8; i < N - 8; i++){
+    if(!f[6][i]) koy(6, i, (i % 2 === 0) ? 1 : 0);
+    if(!f[i][6]) koy(i, 6, (i % 2 === 0) ? 1 : 0);
+  }
+  koy(4 * ver + 9, 8, 1);
+  for(let i = 0; i < 9; i++){ if(!f[8][i]) koy(8, i, 0); if(!f[i][8]) koy(i, 8, 0); }
+  for(let i = 0; i < 8; i++){ if(!f[8][N - 1 - i]) koy(8, N - 1 - i, 0); }
+  for(let i = 0; i < 7; i++){ if(!f[N - 1 - i][8]) koy(N - 1 - i, 8, 0); }
+  if(ver >= 7){
+    const vs = _qrBchSurum(ver);
+    for(let i = 0; i < 18; i++){
+      const bit = (vs >> i) & 1;
+      const a = Math.floor(i / 3), b = N - 11 + (i % 3);
+      koy(a, b, bit); koy(b, a, bit);
+    }
+  }
+  const akisBit = [];
+  for(const by of sonAkis) for(let b = 7; b >= 0; b--) akisBit.push((by >> b) & 1);
+  let bitI = 0, yukari = -1;
+  for(let sag = N - 1; sag >= 1; sag -= 2){
+    if(sag === 6) sag--;
+    for(let adim = 0; adim < N; adim++){
+      const r = yukari < 0 ? N - 1 - adim : adim;
+      for(let s = 0; s < 2; s++){
+        const c = sag - s;
+        if(!f[r][c]){
+          g[r][c] = bitI < akisBit.length ? akisBit[bitI++] : 0;
+        }
+      }
+    }
+    yukari = -yukari;
+  }
+  let enIyiMask = 0, enAzCeza = Infinity, enIyiGrid = null;
+  for(let mask = 0; mask < 8; mask++){
+    const cand = g.map((row, r) => row.map((val, c) =>
+      f[r][c] ? val : (val ^ (_qrMaskKural(mask, r, c) ? 1 : 0))));
+    const fmt = _qrBchFormat(mask);
+    for(let i = 0; i < 6; i++){ cand[8][i] = (fmt >> (14 - i)) & 1; cand[N - 1 - i][8] = (fmt >> i) & 1; }
+    cand[8][7] = (fmt >> 8) & 1; cand[8][8] = (fmt >> 7) & 1; cand[7][8] = (fmt >> 6) & 1;
+    for(let i = 9; i < 15; i++) cand[14 - i][8] = (fmt >> (14 - i)) & 1;
+    for(let i = 0; i < 8; i++) cand[8][N - 8 + i] = (fmt >> (7 - i)) & 1;
+    const p = _qrCezaPuan(cand);
+    if(p < enAzCeza){ enAzCeza = p; enIyiMask = mask; enIyiGrid = cand; }
+  }
+  return enIyiGrid;
+}
+function qrSvgUret(metin){
+  const m = qrMatrisUret(metin);
+  if(!m) return "";
+  const n = m.length, pad = 4, t = n + pad * 2;
+  const parcalar = [];
+  for(let r = 0; r < n; r++) for(let c = 0; c < n; c++){
+    if(m[r][c]) parcalar.push(`M${c + pad},${r + pad}h1v1h-1z`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" class="qrsvg" role="img" aria-label="Şifreli aktarım QR kodu"><rect width="${t}" height="${t}" fill="white"/><path d="${parcalar.join("")}" fill="black"/></svg>`;
+}
+function b64UrlKodla(u8){
+  let s = "";
+  for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64UrlCoz(metin){
+  const b64 = String(metin || "").trim().replace(/-/g, "+").replace(/_/g, "/");
+  const pad = b64 + "===".slice((b64.length + 3) % 4);
+  const bin = atob(pad);
+  const out = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function _akiTuket(stream){
+  const r = stream.getReader();
+  const parcalar = [];
+  let top = 0;
+  for(;;){
+    const {done, value} = await r.read();
+    if(done) break;
+    parcalar.push(value);
+    top += value.length;
+  }
+  const out = new Uint8Array(top);
+  let off = 0;
+  for(const p of parcalar){ out.set(p, off); off += p.length; }
+  return out;
+}
+async function _hamSikistir(u8){
+  if(typeof CompressionStream !== "function") return {flag: 0, data: u8};
+  const cs = new CompressionStream("gzip");
+  const w = cs.writable.getWriter();
+  w.write(u8); w.close();
+  return {flag: 1, data: await _akiTuket(cs.readable)};
+}
+async function _hamAc(u8, flag){
+  if(!flag || typeof DecompressionStream !== "function") return u8;
+  const ds = new DecompressionStream("gzip");
+  const w = ds.writable.getWriter();
+  w.write(u8); w.close();
+  return await _akiTuket(ds.readable);
+}
+async function sifreliPaketUret(nesne, parola){
+  if(!globalThis.crypto || !globalThis.crypto.subtle) throw new Error("Tarayıcı WebCrypto API desteklemiyor");
+  const pass = String(parola || "");
+  if(pass.length < 4) throw new Error("Parola en az 4 karakter olmalıdır");
+  const salt = crypto.getRandomValues(new Uint8Array(12));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ham = new TextEncoder().encode(JSON.stringify(nesne));
+  const {flag, data} = await _hamSikistir(ham);
+  const keyMat = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    {name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256"},
+    keyMat, {name: "AES-GCM", length: 256}, false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, data));
+  const out = new Uint8Array(25 + ct.length);
+  out.set(salt, 0); out.set(iv, 12); out[24] = flag; out.set(ct, 25);
+  return "v1." + b64UrlKodla(out);
+}
+async function sifreliPaketCoz(kod, parola){
+  if(!globalThis.crypto || !globalThis.crypto.subtle) throw new Error("Tarayıcı WebCrypto API desteklemiyor");
+  let temiz = String(kod || "").trim();
+  const hm = /[#&]sync=([A-Za-z0-9_.-]+)/.exec(temiz);
+  if(hm) temiz = hm[1];
+  if(!temiz.startsWith("v1.")) throw new Error("Geçersiz aktarım paketi biçimi");
+  const ham = b64UrlCoz(temiz.slice(3));
+  if(ham.length < 28) throw new Error("Paket bozuk veya eksik");
+  const salt = ham.subarray(0, 12);
+  const iv = ham.subarray(12, 24);
+  const flag = ham[24];
+  const ct = ham.subarray(25);
+  const keyMat = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(parola || "")), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    {name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256"},
+    keyMat, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  let dec;
+  try{
+    dec = new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv}, key, ct));
+  }catch(e){
+    throw new Error("Parola hatalı veya paket bozulmuş");
+  }
+  const plain = await _hamAc(dec, flag);
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function aktifDurumPaketiTopla(){
+  const yerel = {};
+  YEDEK_YEREL_ANAHTARLAR.forEach(k => {
+    const v = localStorage_get(k);
+    if(v !== null) yerel[k] = v;
+  });
+  const s = SETUP || {};
+  return {
+    tur: "itucap-sync",
+    surum: 1,
+    tarih: new Date().toISOString().slice(0, 10),
+    setup: {
+      anadalProgram: s.anadalProgram || "",
+      secondKind: s.secondKind || "",
+      secondPrograms: s.secondPrograms || [],
+      programCodes: s.programCodes || s.derivedPrograms || [],
+      donem: Number(s.donem || DATA.donem || 0),
+      capBaslangic: Number(s.capBaslangic || 0),
+      maxLoad: Number(DATA.maxLoad || 0),
+      maxLoadAuto: Boolean(s.maxLoadAuto),
+    },
+    transcript: (s.transcript || []).map(t => ({
+      course: t.course, grade: t.grade || "", inProgress: t.status === "IN_PROGRESS",
+    })),
+    picks: picks().map(p => ({course: p.cand.course, crn: p.sec.crn})),
+    local: yerel,
+  };
+}
+async function aktifDurumPaketiUygula(paket){
+  if(!paket || paket.tur !== "itucap-sync") throw new Error("Beklenen aktarım nesnesi değil");
+  if(paket.local && typeof paket.local === "object"){
+    YEDEK_YEREL_ANAHTARLAR.forEach(k => {
+      if(typeof paket.local[k] === "string"){
+        try{ localStorage.setItem("itucap." + k, paket.local[k]); }catch(e){}
+      }
+    });
+  }
+  let son = null;
+  const s = paket.setup || {};
+  if(s.anadalProgram){
+    son = await api("/api/programs", {
+      anadalProgram: s.anadalProgram,
+      secondKind: s.secondKind || "",
+      secondPrograms: s.secondPrograms || [],
+      programCodes: s.programCodes || [],
+    });
+  }
+  if(Array.isArray(paket.transcript)){
+    son = await api("/api/transcript", {items: paket.transcript, replace: true});
+  }
+  if(s.donem){
+    son = await api("/api/donem", {donem: s.donem, capBaslangic: s.capBaslangic || 0});
+  }
+  if(s.maxLoad && !s.maxLoadAuto){
+    son = await api("/api/maxload", {maxLoad: s.maxLoad});
+  }
+  if(Array.isArray(paket.picks) && paket.picks.length){
+    son = await api("/api/picks", {picks: paket.picks});
+  }
+  if(LIVE && paket.local) _kvGonder(paket.local);
+  STAJ_KAYIT = null;
+  if(/^#sync=/.test(location.hash || "")) history.replaceState(null, "", location.href.split("#")[0]);
+  if(son) applyState(son);
+  else location.reload();
+}
+function sifreliAktarimDialog(gelenKod){
+  const kisaKod = String(gelenKod || "").trim();
+  const s = aktifDurumPaketiTopla();
+  openDialog(`
+    <div class="eyebrow">Cihazlar arası aktarım</div>
+    <h2>Şifreli QR kod ve bağlantı</h2>
+    <div class="aciklama">Transkriptiniz, programlarınız ve tarayıcı kayıtlarınız <b>yalnızca bu tarayıcıda</b> parolanızla (AES-256-GCM) şifrelenir; sunucuya gönderilmez.</div>
+    <div class="sifreliiki">
+      <section class="sifrelikutu">
+        <h3>1. Bu cihazdan dışa aktar</h3>
+        <div class="meta">Mevcut: <b class="mono">${esc(s.setup.anadalProgram || "bölüm yok")}</b> · <b class="mono">${s.transcript.length}</b> ders · <b class="mono">${s.picks.length}</b> seçili CRN</div>
+        <label class="field"><span>Aktarım parolası (en az 4 karakter)</span>
+          <input type="password" id="syncSifreUret" autocomplete="new-password" placeholder="Güçlü bir aktarım parolası belirleyin">
+        </label>
+        <div class="sifrelidugmeler">
+          <button type="button" class="ghost primary" id="syncUretBtn">Şifreli QR ve bağlantı üret</button>
+        </div>
+        <div id="syncCikti" hidden>
+          <label class="field"><span>Şifreli aktarım bağlantısı (#sync=…)</span>
+            <input type="text" id="syncBaglantiMetin" class="mono" readonly>
+          </label>
+          <div class="sifrelidugmeler">
+            <button type="button" class="ghost mini" id="syncKopyalaBtn">Bağlantıyı kopyala</button>
+          </div>
+          <div class="qrkutu" id="syncQrKutu"></div>
+        </div>
+        <div class="msg" id="syncUretHata" role="status"></div>
+      </section>
+      <section class="sifrelikutu">
+        <h3>2. Başka cihazdan yükle</h3>
+        <label class="field"><span>Şifreli bağlantı veya #sync kodu</span>
+          <textarea id="syncGelenKod" rows="3" class="mono" placeholder="https://…#sync=v1.… veya v1.…">${esc(kisaKod)}</textarea>
+        </label>
+        <label class="field"><span>Çözme parolası</span>
+          <input type="password" id="syncSifreCoz" autocomplete="off" placeholder="Gönderen cihazda belirlediğiniz parola">
+        </label>
+        <div class="sifrelidugmeler">
+          <button type="button" class="ghost" id="syncCozBtn">Paketi çöz ve önizle</button>
+        </div>
+        <div id="syncOnizleme" class="syncozet" hidden></div>
+        <div class="msg" id="syncCozHata" role="status"></div>
+      </section>
+    </div>`);
+  let cozulenPaket = null;
+  $("#syncUretBtn").addEventListener("click", async () => {
+    const err = $("#syncUretHata"); err.textContent = "";
+    const par = $("#syncSifreUret").value;
+    try{
+      const kod = await sifreliPaketUret(aktifDurumPaketiTopla(), par);
+      const url = `${location.href.split("#")[0]}#sync=${kod}`;
+      $("#syncBaglantiMetin").value = url;
+      const svg = qrSvgUret(url);
+      $("#syncQrKutu").innerHTML = svg || `<div class="meta">Paket boyutu (${url.length} bayt) tek QR kod sınırını aşıyor; bağlantıyı kopyalayıp güvenle paylaşabilirsiniz.</div>`;
+      $("#syncCikti").hidden = false;
+      say2("Şifreli aktarım paketi oluşturuldu");
+    }catch(e){
+      err.textContent = e.message;
+    }
+  });
+  $("#syncKopyalaBtn").addEventListener("click", () => {
+    const metin = $("#syncBaglantiMetin").value || "";
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(metin).catch(() => {});
+    say2("Şifreli aktarım bağlantısı kopyalandı");
+  });
+  $("#syncCozBtn").addEventListener("click", async () => {
+    const err = $("#syncCozHata"); const box = $("#syncOnizleme");
+    err.textContent = ""; box.hidden = true; cozulenPaket = null;
+    try{
+      const p = await sifreliPaketCoz($("#syncGelenKod").value, $("#syncSifreCoz").value);
+      cozulenPaket = p;
+      const nDers = (p.transcript || []).length;
+      const nSecim = (p.picks || []).length;
+      const anadal = (p.setup && p.setup.anadalProgram) || "bölüm yok";
+      box.innerHTML = `<div><b>Paket çözüldü</b> (${esc(p.tarih || "")}): <b class="mono">${esc(anadal)}</b> · <b class="mono">${nDers}</b> ders · <b class="mono">${nSecim}</b> seçili şube.</div>
+        <div class="sifrelidugmeler" style="margin-top:var(--sp-2)">
+          <button type="button" class="ghost primary" id="syncUygulaBtn">Bu cihaza uygula</button>
+        </div>`;
+      box.hidden = false;
+      $("#syncUygulaBtn").addEventListener("click", async () => {
+        const b = $("#syncUygulaBtn"); b.disabled = true; b.textContent = "Uygulanıyor…";
+        try{
+          await aktifDurumPaketiUygula(cozulenPaket);
+          $("#detail").close();
+          say2("Şifreli aktarım tamamlandı");
+        }catch(e){
+          b.disabled = false; b.textContent = "Bu cihaza uygula";
+          err.textContent = e.message;
+        }
+      });
+    }catch(e){
+      err.textContent = e.message;
+    }
+  });
+}
+
 function baglantidanYukle(){
+  const sm = /[#&]sync=([A-Za-z0-9_.-]+)/.exec(location.hash || "");
+  if(sm && sm[1]){
+    sifreliAktarimDialog(sm[1]);
+    return true;
+  }
   const m = /[#&]crn=([\d,]+)/.exec(location.hash || "");
   if(!m || !LIVE) return false;
   const liste = m[1].split(",").filter(Boolean);
@@ -12866,6 +13757,101 @@ function kayitKontrol(){
       tazelemesine aittir.</span></div>`;
 }
 
+function subeHizEtiketi(sec){
+  const v = sec && sec.velocity;
+  if(!v || !v.band) return null;
+  const ad = {
+    kritik: "kritik doluş",
+    hizli: "hızlı doluyor",
+    tukendi: "tükendi",
+    rahat: "sakin",
+    dengeli: "dengeli",
+  }[v.band] || "";
+  if(!ad) return null;
+  const detay = v.snapshots >= 2 && v.delta > 0
+    ? `${v.snapshots} taramada +${v.delta} kayıt`
+    : (v.band === "kritik" ? "doluluk %85 üzeri veya son 3 yer"
+      : v.band === "rahat" ? "geniş kontenjan" : "mevcut taramaya göre");
+  return {band: v.band, label: ad, title: `${ad} (${detay})`};
+}
+function subeHizRozet(sec){
+  const h = subeHizEtiketi(sec);
+  if(!h || h.band === "tukendi" || h.band === "dengeli") return "";
+  if(h.band === "rahat" && (!(sec.velocity && sec.velocity.snapshots >= 2))) return "";
+  return ` <span class="yerdurum hiz${esc(h.band)}" title="${esc(h.title)}">${esc(h.label)}</span>`;
+}
+function watchYapilandirmaHTML(dersler){
+  const liste = [...new Set((dersler || []).filter(Boolean).map(String))].slice(0, 12);
+  if(!liste.length) return "";
+  const toml = `izleme = [${liste.map(c => `"${c}"`).join(", ")}]`;
+  const komut = `make watch ARGS="--kayit"`;
+  return `<details class="field kgwatchkutu">
+    <summary class="kgwatchozet">Otomatik kontenjan takibi (make watch)</summary>
+    <div class="why">Kayıt sabahında bu derslerde kontenjan açıldığında bildirim almak için <span class="mono">settings.toml</span> dosyanıza aşağıdaki satırı ekleyip komutu çalıştırabilirsiniz:</div>
+    <pre class="mono kgwatchkod">${esc(toml)}
+${esc(komut)}</pre>
+    <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-2)">
+      <button type="button" class="ghost mini" data-watch-kopyala="${esc(toml + "\n" + komut)}">Komut ve ayarı kopyala</button>
+    </div>
+  </details>`;
+}
+function keplerYedekZinciri(list, altHarita){
+  const kitlikPuan = p => {
+    const s = p.sec || {};
+    const bos = Math.max(0, Number(s.free || 0));
+    const band = (s.velocity && s.velocity.band) || "";
+    const risk = band === "kritik" || band === "hizli" ? 200 : 0;
+    const yedekSay = ((altHarita && altHarita.get(p.cand.course)) || []).filter(o => !o.carpisan.length && o.s.free > 0).length;
+    const rolBonus = p.cand.role === "ANADAL" ? 10 : 0;
+    return (bos === 0 ? 1000 : Math.max(0, 100 - bos)) + risk + Math.max(0, 30 - yedekSay * 5) + rolBonus;
+  };
+  const oncelikSirasi = list.slice().sort((a, b) => kitlikPuan(b) - kitlikPuan(a) || a.cand.course.localeCompare(b.cand.course));
+  const sekmeSatiri = oncelikSirasi.map(p => p.sec.crn).filter(Boolean).join("\t");
+  const oncelikSatiri = oncelikSirasi.map(p => p.sec.crn).filter(Boolean).join(" ");
+  const adaylar = (M().candidates || []);
+  const seciliKodlar = new Set(list.map(p => p.cand.course));
+  const havuzYedek = new Map();
+  list.forEach(p => {
+    const havuzlar = (p.cand.slots || []).filter(Boolean);
+    if(!havuzlar.length) return;
+    const disindaki = list.filter(q => q.cand.course !== p.cand.course);
+    const bulunan = [];
+    adaylar.forEach(c => {
+      if(c.course === p.cand.course || seciliKodlar.has(c.course)) return;
+      const ayniHavuz = (c.slots || []).find(sl => havuzlar.includes(sl));
+      if(!ayniHavuz) return;
+      const acikSube = (c.sections || []).slice()
+        .filter(s => s.free > 0 && !disindaki.some(q => clash(s, q.sec)))
+        .sort((x, y) => Number(y.free || 0) - Number(x.free || 0))[0];
+      if(acikSube) bulunan.push({course: c.course, sec: acikSube, pool: ayniHavuz});
+    });
+    if(bulunan.length) havuzYedek.set(p.cand.course, bulunan.slice(0, 3));
+  });
+  const planB = [];
+  const degisiklik = [];
+  oncelikSirasi.forEach(p => {
+    const band = (p.sec.velocity && p.sec.velocity.band) || "";
+    if(p.sec.free > 0 && band !== "kritik"){
+      planB.push(p.sec.crn);
+      return;
+    }
+    const ayniYedek = ((altHarita && altHarita.get(p.cand.course)) || []).find(o => !o.carpisan.length && o.s.free > 0);
+    if(ayniYedek){
+      planB.push(ayniYedek.s.crn);
+      degisiklik.push({fromCourse: p.cand.course, toCourse: p.cand.course, crn: ayniYedek.s.crn, kind: "sube"});
+      return;
+    }
+    const hv = (havuzYedek.get(p.cand.course) || [])[0];
+    if(hv){
+      planB.push(hv.sec.crn);
+      degisiklik.push({fromCourse: p.cand.course, toCourse: hv.course, crn: hv.sec.crn, kind: "havuz"});
+      return;
+    }
+    planB.push(p.sec.crn);
+  });
+  return {oncelikSirasi, sekmeSatiri, oncelikSatiri, havuzYedek, planB: planB.join(" "), degisiklik};
+}
+
 function crnDialog(){
   const ps = picks();
   if(!ps.length){ openDialog(`<div class="empty">Programda ders bulunmamaktadır.</div>`); return; }
@@ -12884,6 +13870,7 @@ function crnDialog(){
     return {course: p.cand.course, sec: p.sec, others};
   }).filter(x => x.others.length);
   const altHarita = new Map(alts.map(a => [a.course, a.others]));
+  const savas = keplerYedekZinciri(list, altHarita);
   const tamamSay = list.filter(p => kayitKontrolAl(p.sec.crn)).length;
   openDialog(`
     <div class="eyebrow">Kayıt günü</div>
@@ -12895,12 +13882,27 @@ function crnDialog(){
     ${bilgiKutuHTML("crnBilgi", `Ders kaydı ${disLink("kepler")} üzerinden, “Ders Kayıt İşlemleri” ekranına CRN girilerek yapılır. Araç, ders kaydını sizin adınıza yapmaz; bu liste kayıt ekranına elle girilmek üzere hazırlanmıştır. Kayıttan hemen önce güncel kontenjan ${disLink("obsProgram")} sayfasından kontrol edilebilir.`)}
     ${kayitTakvimiHTML()}
     ${kayitKontrol()}
+    <div class="kgsavas" id="kgSavasKutu">
+      <div class="kgsavasust">
+        <b>Kepler kayıt sabahı hızlı sıra</b>
+        <span class="meta">Az boş yeri olan ve hızlı dolan CRN'ler öne alınmıştır.</span>
+      </div>
+      <div class="kgonceliksatir mono">${savas.oncelikSirasi.map(p =>
+        `<span class="chip">${esc(p.sec.crn)} · ${esc(p.cand.course)}</span>`).join("")}</div>
+      <div class="kgsavasdugmeler">
+        <button type="button" class="ghost mini" id="kgOncelikKopyala">Öncelik sırasını kopyala</button>
+        <button type="button" class="ghost mini" id="kgSekmeliKopyala">Sekmeli kopyala (Kepler kutuları)</button>
+        ${savas.degisiklik.length ? `<button type="button" class="ghost mini primary" id="kgPlanBUygula">Plan B CRN zincirini uygula (${savas.degisiklik.length})</button>` : `<button type="button" class="ghost mini" id="kgPlanBKopyala">Plan B CRN kopyala</button>`}
+      </div>
+    </div>
     <label class="field"><span>Tümü (kopyala)</span>
       <input type="text" id="crnLine" class="mono" readonly value="${esc(line)}">
       <span class="hint" id="crnCopied"></span></label>
     <div class="kgliste" id="kgListe">${list.map(p => {
       const ok = kayitKontrolAl(p.sec.crn);
       const yedekler = (altHarita.get(p.cand.course) || []).filter(o => !o.carpisan.length);
+      const havuzlar = savas.havuzYedek.get(p.cand.course) || [];
+      const toplamYedek = yedekler.length + havuzlar.length;
       const saat = p.sec.meetings.length
         ? p.sec.meetings.map(m => `${DAYS[m.day-1]} ${hhmm(m.start)}`).join(", ")
         : saatsizYazi(p.sec, "kisa");
@@ -12911,18 +13913,21 @@ function crnDialog(){
             <b class="mono">${esc(p.sec.crn)}</b>
             <b class="mono">${esc(p.cand.course)}</b>
             <span class="tag ${p.cand.role === "ANADAL" ? "ANADAL" : "CAP"}">${esc(p.cand.role)}</span>
-            <span class="meta mono">${esc(saat)} · <span class="${p.sec.free ? "" : "over"}">${p.sec.free ? p.sec.free + " boş" : "dolu"}</span></span>
+            <span class="meta mono">${esc(saat)} · <span class="${p.sec.free ? "" : "over"}">${p.sec.free ? p.sec.free + " boş" : "dolu"}</span></span>${subeHizRozet(p.sec)}
           </label>
           <span style="display:flex;gap:var(--sp-1);flex-wrap:wrap">
             <button type="button" class="ghost mini" data-kg-kopyala="${esc(p.sec.crn)}">Kopyala</button>
-            ${yedekler.length ? `<button type="button" class="ghost mini" data-kg-yedekac="${esc(p.cand.course)}">Doldu — yedek (${yedekler.length})</button>` : ""}
+            ${toplamYedek ? `<button type="button" class="ghost mini" data-kg-yedekac="${esc(p.cand.course)}">Doldu — yedek (${toplamYedek})</button>` : ""}
           </span>
         </div>
-        ${yedekler.length ? `<div class="kgyedek" data-kg-yedekkutu="${esc(p.cand.course)}" hidden>${yedekler.slice(0, 4).map(o => `<div class="kgyedeksatir">
+        ${toplamYedek ? `<div class="kgyedek" data-kg-yedekkutu="${esc(p.cand.course)}" hidden>${yedekler.slice(0, 4).map(o => `<div class="kgyedeksatir">
           <span><b class="mono">${esc(o.s.crn)}</b> · <span class="mono">${o.s.free ? o.s.free + " boş" : "dolu"}</span> ·
             <span class="meta mono">${o.s.meetings.length ? o.s.meetings.map(m => `${DAYS[m.day-1]} ${hhmm(m.start)}`).join(", ") : "saati yok"}</span>${
               o.s.instructor ? ` · ${esc(o.s.instructor)}` : ""}</span>
           <button type="button" class="ghost mini" data-kg-gec="${esc(p.cand.course)}" data-crn="${esc(o.s.crn)}">Buna geç ve kopyala</button>
+        </div>`).join("")}${havuzlar.map(h => `<div class="kgyedeksatir">
+          <span><span class="chip">${esc(h.pool)} yedeği</span> <b class="mono">${esc(h.course)}</b> · <b class="mono">${esc(h.sec.crn)}</b> · <span class="mono">${h.sec.free} boş</span></span>
+          <button type="button" class="ghost mini" data-kg-havuzgec="${esc(p.cand.course)}" data-yeni="${esc(h.course)}" data-crn="${esc(h.sec.crn)}">Dersi değiştir ve kopyala</button>
         </div>`).join("")}</div>` : ""}
       </div>`;
     }).join("")}</div>
@@ -12958,7 +13963,8 @@ function crnDialog(){
             <button type="button" class="ghost mini" data-kg-altyukle="${idx}">Bu plana geç</button>
           </div>
           <input type="text" class="mono" readonly value="${esc(a.picks.map(p => p.crn).join(" "))}"></div>`;
-      }).join("")}</details>` : ""}`);
+      }).join("")}</details>` : ""}
+    ${watchYapilandirmaHTML(list.map(p => p.cand.course))}`);
   const kopyalaMetin = (txt, btn) => {
     const done = () => { if(btn){ const e = btn.textContent; btn.textContent = "✓"; setTimeout(() => { btn.textContent = e; }, 1200); } };
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -12968,6 +13974,35 @@ function crnDialog(){
       try{ document.execCommand("copy"); }catch(e){} t.remove(); done();
     }
   };
+  const oncBtn = $("#kgOncelikKopyala");
+  if(oncBtn) oncBtn.addEventListener("click", () => {
+    kopyalaMetin(savas.oncelikSatiri, oncBtn);
+    say2("Öncelik sırası CRN listesi kopyalandı");
+  });
+  const sekBtn = $("#kgSekmeliKopyala");
+  if(sekBtn) sekBtn.addEventListener("click", () => {
+    kopyalaMetin(savas.sekmeSatiri, sekBtn);
+    say2("Sekme ayrımlı CRN listesi kopyalandı");
+  });
+  const pbKBtn = $("#kgPlanBKopyala");
+  if(pbKBtn) pbKBtn.addEventListener("click", () => {
+    kopyalaMetin(savas.planB, pbKBtn);
+    say2("Plan B CRN listesi kopyalandı");
+  });
+  const pbUBtn = $("#kgPlanBUygula");
+  if(pbUBtn) pbUBtn.addEventListener("click", () => {
+    savas.degisiklik.forEach(d => {
+      if(d.kind === "sube") choose(d.toCourse, d.crn);
+      else{
+        sel = sel.filter(x => x.course !== d.fromCourse);
+        sel.push({course: d.toCourse, crn: d.crn});
+      }
+    });
+    render();
+    kopyalaMetin(savas.planB, pbUBtn);
+    say2(`Plan B uygulandı (${savas.degisiklik.length} ders) ve CRN'ler kopyalandı`);
+    crnDialog();
+  });
   const input = $("#crnLine");
   if(input){
     input.addEventListener("click", () => {
@@ -12989,6 +14024,10 @@ function crnDialog(){
     kopyalaMetin(b.dataset.kgKopyala, b);
     say2(`CRN ${b.dataset.kgKopyala} kopyalandı`);
   }));
+  $("#detailBody").querySelectorAll("[data-watch-kopyala]").forEach(b => b.addEventListener("click", () => {
+    kopyalaMetin(b.dataset.watchKopyala || "", b);
+    say2("İzleme yapılandırması kopyalandı");
+  }));
   $("#detailBody").querySelectorAll("[data-kg-yedekac]").forEach(b => b.addEventListener("click", () => {
     const kutu = $("#detailBody").querySelector(`[data-kg-yedekkutu="${CSS.escape(b.dataset.kgYedekac)}"]`);
     if(kutu) kutu.hidden = !kutu.hidden;
@@ -12997,6 +14036,14 @@ function crnDialog(){
     choose(b.dataset.kgGec, b.dataset.crn);
     kopyalaMetin(b.dataset.crn);
     say2(`${b.dataset.kgGec} → CRN ${b.dataset.crn} (kopyalandı)`);
+    crnDialog();
+  }));
+  $("#detailBody").querySelectorAll("[data-kg-havuzgec]").forEach(b => b.addEventListener("click", () => {
+    sel = sel.filter(x => x.course !== b.dataset.kgHavuzgec);
+    sel.push({course: b.dataset.yeni, crn: b.dataset.crn});
+    render();
+    kopyalaMetin(b.dataset.crn);
+    say2(`${b.dataset.kgHavuzgec} → ${b.dataset.yeni} CRN ${b.dataset.crn} (kopyalandı)`);
     crnDialog();
   }));
   $("#detailBody").querySelectorAll("[data-kg-altyukle]").forEach(b => b.addEventListener("click", () => {
@@ -13087,15 +14134,142 @@ function catalogCreditHtml(info){
 }
 
 /* ---------- kredi eşiği ---------- */
+let STAJ_KAYIT = null;
+function stajKayitOku(){
+  if(STAJ_KAYIT) return STAJ_KAYIT;
+  const varsHedef = (DATA.credits && DATA.credits.milestones && DATA.credits.milestones.defaultDays) || 45;
+  let o = {hedef: varsHedef, tamam: 0};
+  try{
+    const raw = localStorage_get("stajKayit");
+    if(raw){
+      const p = JSON.parse(raw);
+      if(p && typeof p === "object"){
+        const h = Number(p.hedef); const t = Number(p.tamam);
+        o = {
+          hedef: isFinite(h) && h >= 0 ? Math.min(180, Math.round(h)) : varsHedef,
+          tamam: isFinite(t) && t >= 0 ? Math.min(180, Math.round(t)) : 0,
+        };
+      }
+    }
+  }catch(e){}
+  STAJ_KAYIT = o;
+  return o;
+}
+function stajKayitYaz(hedef, tamam){
+  const h = Math.max(0, Math.min(180, Math.round(Number(hedef) || 0)));
+  const t = Math.max(0, Math.min(180, Math.round(Number(tamam) || 0)));
+  STAJ_KAYIT = {hedef: h, tamam: t};
+  localStorage_set("stajKayit", JSON.stringify(STAJ_KAYIT));
+}
+function stajKalanGun(){
+  if(!(DATA.credits && DATA.credits.milestones)) return 0;
+  const s = stajKayitOku();
+  return Math.max(0, s.hedef - s.tamam);
+}
+function ingilizceDersMiJS(code){
+  return /\b\d{3,4}E[A-Z]*$/.test(String(code || "").trim().toUpperCase());
+}
+function ingilizceSeciliKredi(){
+  return Math.round(picks()
+    .filter(p => p.cand.role === "ANADAL" && ingilizceDersMiJS(p.cand.course))
+    .reduce((a, p) => a + Number(p.cand.credits || 0), 0) * 10) / 10;
+}
+function ingilizceKrediEsikHTML(info){
+  const er = info && info.englishRatio;
+  if(!er || !er.totalCredits) return "";
+  const planEn = ingilizceSeciliKredi();
+  const yeniEn = Math.round((Number(er.englishDone || 0) + planEn) * 10) / 10;
+  const yeniOran = Math.round(1000 * yeniEn / er.totalCredits) / 10;
+  const hedef = Number(er.targetCredits || er.totalCredits);
+  const eksikSimdi = Math.max(0, Math.round((hedef - yeniEn) * 10) / 10);
+  const barYuzde = er.mode === "yuzde30"
+    ? Math.min(100, Math.round(1000 * yeniEn / hedef) / 10)
+    : Math.min(100, Math.round(10 * yeniOran) / 10);
+  const ok = er.mode === "yuzde30" ? yeniEn + 1e-9 >= hedef : er.ok;
+  return `<div class="gauge ingkutu" id="ingKrediKutu">
+    <div class="gaugebar" style="max-width:230px">
+      <div class="track"><i class="${ok ? "ok" : ""}" style="width:${Math.max(2, barYuzde)}%"></i></div>
+      <div class="gaugelabel"><b class="mono">%${yeniOran}</b>${er.mode === "yuzde30" ? " / %30" : " / %100"}
+        ${ok ? "· <b>şart sağlandı</b>"
+             : `· <b class="mono">${eksikSimdi}</b> kredi gerekir`}</div>
+    </div>
+    <div class="ingdetay">
+      <b>${er.mode === "yuzde30" ? "%30 İngilizce kredi denetimi" : "%100 İngilizce program takibi"}</b> —
+      Geçilen İngilizce dersler <span class="mono">${er.englishDone}</span> kr${
+        planEn ? ` (+ bu dönem <span class="mono">${planEn}</span> kr = <b class="mono">${yeniEn}</b> kr)` : ""} /
+      toplam plan <span class="mono">${er.totalCredits}</span> kredi.
+      ${er.mode === "yuzde30" && er.electiveEnglishNeeded > 0
+        ? `<div class="meta" style="margin-top:var(--sp-1)">Zorunlu İngilizce dersler dışında seçmeli havuzlardan en az <b class="mono">${er.electiveEnglishNeeded}</b> kredi İngilizce ders seçilmelidir.</div>`
+        : ""}
+      ${er.source ? `<div class="meta" style="margin-top:var(--sp-1)">${esc(er.source)}</div>` : ""}
+    </div>
+  </div>`;
+}
+function stajBitirmeHTML(info){
+  const ms = info && info.milestones;
+  if(!ms) return "";
+  const st = stajKayitOku();
+  const kalan = Math.max(0, st.hedef - st.tamam);
+  const bitPct = ms.bitirmeMinCredits ? Math.min(100, Math.round(1000 * (info.earned || 0) / ms.bitirmeMinCredits) / 10) : 100;
+  const stajPct = st.hedef > 0 ? Math.min(100, Math.round(1000 * st.tamam / st.hedef) / 10) : 100;
+  return `<div class="stajkutu" id="stajBitirmeKutu">
+    <div class="gauge stajalt">
+      <div class="gaugebar" style="max-width:230px">
+        <div class="track"><i class="${ms.bitirmeReady ? "ok" : ""}" style="width:${Math.max(2, bitPct)}%"></i></div>
+        <div class="gaugelabel"><b class="mono">${info.earned || 0}</b> / ${ms.bitirmeMinCredits} kredi
+          ${ms.bitirmeReady ? "· <b>Bitirme açık</b>"
+                            : `· <b class="mono">${ms.bitirmeMissing}</b> kredi eksik`}</div>
+      </div>
+      <div class="ingdetay">
+        <b>Bitirme çalışması (4901 / 4902) kapısı</b> —
+        ${ms.bitirmeCourses && ms.bitirmeCourses.length
+          ? `Plan dersleri: <span class="mono">${ms.bitirmeCourses.map(esc).join(", ")}</span>.`
+          : "Anadal planında bitirme çalışması kredi eşiği takip edilmektedir."}
+      </div>
+    </div>
+    <div class="gauge stajalt">
+      <div class="gaugebar" style="max-width:230px">
+        <div class="track"><i class="${kalan === 0 ? "ok" : ""}" style="width:${Math.max(2, stajPct)}%"></i></div>
+        <div class="gaugelabel" id="stajOzetLbl"><b class="mono">${st.tamam}</b> / ${st.hedef} iş günü
+          ${kalan === 0 ? "· <b>tamamlandı</b>"
+                        : `· <b class="mono">${kalan}</b> gün kaldı`}</div>
+      </div>
+      <div class="ingdetay">
+        <b>Zorunlu staj takibi</b>
+        <span class="chip">${ms.internshipEligibleNow ? "staj kredisi (≥" + ms.internshipMinCredits + " kr) sağlanıyor" : ms.internshipMinCredits + " kredi önerilir"}</span>
+        <div class="stajgirdiler">
+          <label>Hedef iş günü <input type="number" id="stajHedefGun" class="mono" min="0" max="180" value="${st.hedef}"></label>
+          <label>Tamamlanan iş günü <input type="number" id="stajTamamGun" class="mono" min="0" max="180" value="${st.tamam}"></label>
+        </div>
+        <div class="meta">${esc(ms.note)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+function ingilizcePanelSatirHTML(p){
+  const er = p && p.englishRatio;
+  if(!er || !er.totalCredits) return "";
+  const planEn = p.role === "ANADAL" ? ingilizceSeciliKredi() : 0;
+  const yeni = Math.round((Number(er.englishDone || 0) + planEn) * 10) / 10;
+  const yeniOran = Math.round(1000 * yeni / er.totalCredits) / 10;
+  const durum = er.mode === "yuzde30"
+    ? (yeni + 1e-9 >= (er.targetCredits || 0) ? "≥%30 sağlandı"
+      : `%30 için +${Math.round(((er.targetCredits || 0) - yeni) * 10) / 10} kr`)
+    : `${er.englishDone} / ${er.totalCredits} kr`;
+  return `<div class="ingpanelnot"><span>İngilizce kredi</span> <b class="mono">%${er.currentRatio}</b>${
+    planEn ? ` <span class="arrow">→</span> <b class="mono gain">%${yeniOran}</b>` : ""} <span class="meta">· ${esc(durum)}</span></div>`;
+}
+
 function renderCredits(){
   const info = DATA.credits;
   const hasGpa = (DATA.gpa && DATA.gpa.counted) || (DATA.load && DATA.load.max);
-  if(!info || !info.rules || !info.rules.length){
+  const extra = info && (info.englishRatio || info.milestones);
+  if((!info || !info.rules || !info.rules.length) && !extra){
     $("#creditBody").innerHTML = "";
     $("#creditSection").hidden = !hasGpa; return;
   }
   $("#creditSection").hidden = false;
-  $("#creditBody").innerHTML = info.rules.map(r => {
+  $("#creditBody").innerHTML = (info.rules || []).map(r => {
     const pct = Math.min(100, Math.round(1000 * info.earned / r.min) / 10);
     return `<div class="gauge" style="margin-bottom:12px">
       <div class="gaugebar" style="max-width:230px">
@@ -13120,9 +14294,22 @@ function renderCredits(){
        kuralın dışında kalan dersleri buraya yazmasak, motor onları eler ve
        kullanıcı sebebini hiçbir yerde göremezdi. */
     + catalogCreditHtml(info)
+    + ingilizceKrediEsikHTML(info)
+    + stajBitirmeHTML(info)
     + `<div class="modenote" style="margin-top:8px">Kural
        <span class="mono">config/kurallar.toml</span> dosyasında tanımlanır; mevzuat
        değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.</div>`;
+  const hInp = $("#stajHedefGun");
+  const tInp = $("#stajTamamGun");
+  if(hInp && tInp){
+    const guncelle = () => {
+      stajKayitYaz(hInp.value, tInp.value);
+      renderCredits();
+      if(typeof renderRoadmap === "function") renderRoadmap();
+    };
+    hInp.addEventListener("change", guncelle);
+    tInp.addEventListener("change", guncelle);
+  }
 }
 
 /* ---------- ilerleme panelleri ---------- */
@@ -13191,6 +14378,7 @@ function panelHTML(p, plan){
         plan.required ? ` <span class="arrow">→</span>
           <b class="mono gain">${p.openRequired - plan.required}</b>` : ""}</span>
     </div>
+    ${bilinmiyor ? "" : ingilizcePanelSatirHTML(p)}
     <div class="cats">${p.byCategory.map(c =>
       `<span class="cat${(bilinmiyor || c.done) ? "" : " zero"}"${
         c.key === "OTHER" ? ` title="Kaynakta bu havuzun kategorisi yazmıyor` +
@@ -13579,11 +14767,17 @@ function haftaSekli(){
     ${bilgiDugmeHTML("binaGecisBilgi", "Bina geçiş süreleri")}
   </div>${bilgiKutuHTML("binaGecisBilgi", binaGecis.map(g =>
     `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk, tahmini yürüme ~${g.yurumeDk} dk · ${esc(g.onceDers)} → ${esc(g.sonraDers)})</p>`).join(""))}` : "";
+  const kampusGecis = typeof kampusGecisAnalizi === "function" ? kampusGecisAnalizi(picks()) : [];
+  const kampusHTML = kampusGecis.length ? `<div class="ozetsekil" style="margin-top:var(--sp-1);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+    <span class="yerdurum az">${kampusGecis.length} sıkışık kampüs geçişi</span>
+    ${bilgiDugmeHTML("kampusGecisBilgi", "Yerleşke ulaşım süreleri")}
+  </div>${bilgiKutuHTML("kampusGecisBilgi", kampusGecis.map(g =>
+    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})</p>`).join(""))}` : "";
   return `<div class="ozetsekil"><span class="aciklamali" title="Yüz yüze dersin
     olduğu günler (çevrimiçi şube sayılmıyor)"><b class="mono">${gunler.length}</b>
     gün kampüste</span> · ${gunler.map(d => DAYS[d - 1]).join(" ")} ·
     <span class="mono">${hhmm(ilk)}–${hhmm(son)}</span>${ara >= 60
-      ? ` · en uzun ara <span class="mono">${saat(ara)}</span> (${DAYS[araGun - 1]})` : ""}</div>${binaHTML}`;
+      ? ` · en uzun ara <span class="mono">${saat(ara)}</span> (${DAYS[araGun - 1]})` : ""}</div>${binaHTML}${kampusHTML}`;
 }
 
 /* ★★ FAZ 57 — DOLU ŞUBEDEN BOŞ ŞUBEYE TEK DOKUNUŞ.
@@ -14820,6 +16014,1114 @@ document.addEventListener("change", ev => {
   devamOdakGeri(`#devamBody [data-devam-esik="${CSS.escape(ders)}"]`);
 });
 
+/* ★★ FAZ 178 — HAFTALIK ÇALIŞMA VE MATERYALLER.
+   Kaydedilen programdaki (yoksa haftalık programdaki) dersler için hafta hafta
+   görsel, dosya, konu ve çalışma notu düzenleme alanı.
+   * Metin/meta: `itucap.haftalikCalisma` (localStorage + user_kv).
+   * İkili görsel/dosya içeriği: `IndexedDB("itucap_materyal")` (+ `make app` yerelde
+     SQLite `course_material` tablosu; `localStorage` 5 MB sınırını şişirmez).
+   * Güvenlik: SVG görseller HTML/IMG olarak gömülmez (`belge` indirilir), tüm
+     dosya adları ve metinler `esc()` ile kaçar. */
+const CALISMA_TEK_SINIR = 10 * 1024 * 1024;
+const CALISMA_BOLUMLERI = [
+  {no: 0, kod: "genel", ad: "Genel / İzlence"},
+  ...Array.from({length: 14}, (_, i) => ({no: i + 1, kod: "h" + (i + 1), ad: `${i + 1}. Hafta`})),
+  {no: 15, kod: "vize", ad: "Vize hazırlık"},
+  {no: 16, kod: "final", ad: "Final hazırlık"},
+];
+const CALISMA_ETIKETLER = {
+  not: "Ders notu",
+  tahta: "Tahta / Slayt",
+  odev: "Ödev / Lab",
+  cikmis: "Çıkmış soru",
+  ozet: "Özet",
+};
+const CALISMA_DURUMLAR = {
+  yok: "başlanmadı",
+  calisildi: "çalışıldı ✓",
+  tekrar: "tekrar et",
+};
+const CALISMA_TUR_AD = {
+  gorsel: "görsel",
+  pdf: "pdf",
+  metin: "metin",
+  slayt: "slayt",
+  arsiv: "arşiv",
+  belge: "belge",
+};
+const CALISMA_GORSEL_UZ = new Set(["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"]);
+const CALISMA_METIN_UZ = new Set([
+  "txt", "md", "markdown", "py", "c", "cpp", "cc", "h", "hpp", "java", "js", "ts",
+  "tsx", "jsx", "json", "csv", "sql", "toml", "yaml", "yml", "sh", "m", "r", "tex",
+  "ini", "cfg", "log",
+]);
+const CALISMA_SLAYT_UZ = new Set(["ppt", "pptx", "key", "odp", "doc", "docx", "odt", "xls", "xlsx", "ods"]);
+const CALISMA_ARSIV_UZ = new Set(["zip", "rar", "7z", "tar", "gz", "tgz"]);
+let CALISMA_META = null;
+function calismaDonemAnahtari(){
+  return (typeof DATA !== "undefined" && DATA && DATA.term) ? String(DATA.term) : "aktif";
+}
+function boyutFormatla(bayt){
+  const n = Math.max(0, Number(bayt) || 0);
+  if(n < 1024) return `${n} B`;
+  if(n < 1048576) return `${Math.round(n / 1024)} KB`;
+  return `${(n / 1048576).toFixed(1)} MB`;
+}
+function dosyaTuruBelirle(ad, mime){
+  const kucukAd = String(ad || "").trim().toLowerCase();
+  const nokta = kucukAd.lastIndexOf(".");
+  const uz = nokta >= 0 ? kucukAd.slice(nokta + 1) : "";
+  const m = String(mime || "").trim().toLowerCase();
+  if(uz === "svg" || m.includes("svg")) return "belge";
+  if(CALISMA_GORSEL_UZ.has(uz) || (m.startsWith("image/") && !m.includes("svg"))) return "gorsel";
+  if(uz === "pdf" || m === "application/pdf") return "pdf";
+  if(CALISMA_METIN_UZ.has(uz) || m.startsWith("text/")) return "metin";
+  if(CALISMA_SLAYT_UZ.has(uz)) return "slayt";
+  if(CALISMA_ARSIV_UZ.has(uz)) return "arsiv";
+  return "belge";
+}
+function calismaHaftaAraliklari(term){
+  if(typeof AKADEMIK_TAKVIM === "undefined") return {};
+  const tk = AKADEMIK_TAKVIM[term || calismaDonemAnahtari()];
+  if(!tk || !tk.bas || !tk.son || typeof tarihG !== "function") return {};
+  const out = {};
+  const sonSinir = tarihG(tk.son);
+  const bugun = gunKodu(new Date());
+  const tatilMi = iso => (tk.tatil || []).some(([a, b]) => iso >= a && iso <= b);
+  let no = 1;
+  for(let pzt = tarihG(tk.bas); pzt <= sonSinir && no <= 14; pzt.setDate(pzt.getDate() + 7)){
+    let acikGun = 0;
+    let ilkAcik = null, sonAcik = null;
+    for(let i = 0; i < 5; i++){
+      const g = new Date(pzt); g.setDate(pzt.getDate() + i);
+      if(g > sonSinir) break;
+      const iso = gunKodu(g);
+      if(!tatilMi(iso)){
+        acikGun++;
+        if(!ilkAcik) ilkAcik = iso;
+        sonAcik = iso;
+      }
+    }
+    if(!acikGun) continue;
+    const cum = new Date(pzt); cum.setDate(pzt.getDate() + 4);
+    const basIso = gunKodu(pzt);
+    const sonIso = cum <= sonSinir ? gunKodu(cum) : sonAcik;
+    out[no] = {
+      bas: basIso,
+      son: sonIso,
+      yazi: typeof aralikYazi === "function" ? aralikYazi(basIso, sonIso) : `${basIso}–${sonIso}`,
+      buHafta: bugun >= basIso && bugun <= sonIso,
+    };
+    no++;
+  }
+  return out;
+}
+function calismaMetaOku(){
+  if(CALISMA_META) return CALISMA_META;
+  try{
+    const o = JSON.parse(localStorage_get("haftalikCalisma") || "{}");
+    CALISMA_META = o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  }catch(e){ CALISMA_META = {}; }
+  return CALISMA_META;
+}
+function calismaMetaKaydet(){
+  localStorage_set("haftalikCalisma", JSON.stringify(calismaMetaOku()));
+}
+function calismaHaftaKaydi(ders, haftaNo, yaz){
+  const tum = calismaMetaOku();
+  const d = calismaDonemAnahtari();
+  const hk = String(Number(haftaNo) || 0);
+  const donem = tum[d] || (yaz ? (tum[d] = {}) : null);
+  if(!donem) return {durum: "yok", konu: "", not: "", dosyalar: []};
+  const dk = donem[ders] || (yaz ? (donem[ders] = {weeks: {}}) : null);
+  if(!dk) return {durum: "yok", konu: "", not: "", dosyalar: []};
+  if(!dk.weeks) dk.weeks = {};
+  const w = dk.weeks[hk] || (yaz ? (dk.weeks[hk] = {durum: "yok", konu: "", not: "", dosyalar: []}) : null);
+  if(!w) return {durum: "yok", konu: "", not: "", dosyalar: []};
+  if(!Array.isArray(w.dosyalar)) w.dosyalar = [];
+  if(!w.durum) w.durum = "yok";
+  return w;
+}
+function calismaHaftaTemizle(ders, haftaNo){
+  const tum = calismaMetaOku();
+  const d = calismaDonemAnahtari();
+  const hk = String(Number(haftaNo) || 0);
+  const dk = tum[d] && tum[d][ders];
+  if(!dk || !dk.weeks || !dk.weeks[hk]) return;
+  const w = dk.weeks[hk];
+  if((w.durum === "yok" || !w.durum) && !(w.konu || "").trim()
+     && !(w.not || "").trim() && !(w.dosyalar || []).length){
+    delete dk.weeks[hk];
+    if(!Object.keys(dk.weeks).length) delete tum[d][ders];
+    if(!Object.keys(tum[d]).length) delete tum[d];
+  }
+}
+function calismaHaftaGuncelle(ders, haftaNo, alanlar){
+  const w = calismaHaftaKaydi(ders, haftaNo, true);
+  if(alanlar.durum != null){
+    w.durum = CALISMA_DURUMLAR[alanlar.durum] ? alanlar.durum : "yok";
+  }
+  if(alanlar.konu != null) w.konu = String(alanlar.konu).trim().slice(0, 120);
+  if(alanlar.not != null) w.not = String(alanlar.not).trim().slice(0, 2000);
+  calismaHaftaTemizle(ders, haftaNo);
+  calismaMetaKaydet();
+  return calismaHaftaKaydi(ders, haftaNo, false);
+}
+function calismaDosyaMetaEkle(ders, haftaNo, meta){
+  const w = calismaHaftaKaydi(ders, haftaNo, true);
+  const kayit = {
+    id: String(meta.id || ""),
+    name: String(meta.name || "dosya").slice(0, 160),
+    mime: String(meta.mime || "application/octet-stream").slice(0, 120),
+    kind: String(meta.kind || dosyaTuruBelirle(meta.name, meta.mime)),
+    size: Math.max(0, Number(meta.size) || 0),
+    tag: CALISMA_ETIKETLER[meta.tag] ? meta.tag : "not",
+    aciklama: String(meta.aciklama || "").trim().slice(0, 120),
+    ts: String(meta.ts || new Date().toISOString().slice(0, 16)),
+  };
+  w.dosyalar.push(kayit);
+  calismaMetaKaydet();
+  return kayit;
+}
+function calismaDosyaMetaSil(ders, haftaNo, id){
+  const w = calismaHaftaKaydi(ders, haftaNo, false);
+  const once = w.dosyalar.length;
+  w.dosyalar = w.dosyalar.filter(x => x.id !== id);
+  if(w.dosyalar.length === once) return false;
+  calismaHaftaTemizle(ders, haftaNo);
+  calismaMetaKaydet();
+  return true;
+}
+function calismaDersOzet(ders){
+  const donem = calismaMetaOku()[calismaDonemAnahtari()] || {};
+  const weeks = (donem[ders] && donem[ders].weeks) || {};
+  let dosyaSayisi = 0, gorselSayisi = 0, belgeSayisi = 0, toplamBayt = 0;
+  let calisilanHafta = 0, tekrarHafta = 0, doluHafta = 0;
+  Object.values(weeks).forEach(w => {
+    const ds = Array.isArray(w.dosyalar) ? w.dosyalar : [];
+    const g = ds.filter(x => x.kind === "gorsel").length;
+    dosyaSayisi += ds.length;
+    gorselSayisi += g;
+    belgeSayisi += ds.length - g;
+    ds.forEach(x => { toplamBayt += Number(x.size) || 0; });
+    if(w.durum === "calisildi") calisilanHafta++;
+    if(w.durum === "tekrar") tekrarHafta++;
+    if(ds.length || (w.konu || "").trim() || (w.not || "").trim() || (w.durum && w.durum !== "yok"))
+      doluHafta++;
+  });
+  return {dosyaSayisi, gorselSayisi, belgeSayisi, toplamBayt, calisilanHafta, tekrarHafta, doluHafta};
+}
+function calismaToplamDosyaSayisi(dersListesi){
+  const donem = calismaMetaOku()[calismaDonemAnahtari()] || {};
+  const hedef = dersListesi ? dersListesi.map(String) : Object.keys(donem);
+  return hedef.reduce((t, d) => t + calismaDersOzet(d).dosyaSayisi, 0);
+}
+function calismaHaftaEslesirMi(haftaKayit, haftaAd, filtre, aranan){
+  const f = filtre || "hepsi";
+  const ds = (haftaKayit && haftaKayit.dosyalar) || [];
+  if(f === "dosyali" && !ds.length) return false;
+  if(f === "gorselli" && !ds.some(x => x.kind === "gorsel")) return false;
+  if(f === "calisildi" && (!haftaKayit || haftaKayit.durum !== "calisildi")) return false;
+  if(f === "tekrar" && (!haftaKayit || haftaKayit.durum !== "tekrar")) return false;
+  const q = String(aranan || "").trim().toLocaleLowerCase("tr");
+  if(!q) return true;
+  const metin = [
+    haftaAd,
+    haftaKayit && haftaKayit.konu,
+    haftaKayit && haftaKayit.not,
+    ...ds.flatMap(d => [d.name, d.aciklama, CALISMA_ETIKETLER[d.tag] || d.tag]),
+  ].filter(Boolean).join(" ").toLocaleLowerCase("tr");
+  return metin.includes(q);
+}
+
+const CALISMA_IDB_ADI = "itucap_materyal";
+const CALISMA_IDB_DEPO = "dosyalar";
+const _CALISMA_BELLEK = new Map();
+const _CALISMA_URL_HARITA = new Map();
+let CALISMA_AKTIF_DERS = "";
+let CALISMA_FILTRE = "hepsi";
+let CALISMA_ARAMA = "";
+let CALISMA_SIKISTIR = true;
+const CALISMA_ACIK_HAFTA = new Map();
+let CALISMA_SURUKLE_HAFTA = null;
+let _calismaNotZaman = null;
+
+function _calismaSunucuMu(){
+  return !!(typeof LIVE !== "undefined" && LIVE && !window.__ITUCAP_API__);
+}
+function _calismaIdUret(){
+  if(globalThis.crypto && crypto.randomUUID) return "m_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+  return "m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+function _u8ToB64(u8){
+  let s = "";
+  for(let i = 0; i < u8.length; i += 0x8000)
+    s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function _b64ToU8(b64){
+  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+}
+function calismaIdbAc(){
+  if(typeof indexedDB === "undefined") return Promise.resolve(null);
+  return new Promise(ok => {
+    try{
+      const r = indexedDB.open(CALISMA_IDB_ADI, 1);
+      r.onupgradeneeded = () => {
+        if(!r.result.objectStoreNames.contains(CALISMA_IDB_DEPO))
+          r.result.createObjectStore(CALISMA_IDB_DEPO, {keyPath: "id"});
+      };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ok(null);
+    }catch(e){ ok(null); }
+  });
+}
+async function calismaBlobKaydet(kayit){
+  const buf = kayit.bytes instanceof Uint8Array ? kayit.bytes : new Uint8Array(kayit.bytes);
+  if(buf.byteLength > CALISMA_TEK_SINIR)
+    throw new Error(`Dosya 10 MB sınırını aşıyor (${boyutFormatla(buf.byteLength)}).`);
+  const depo = {
+    id: kayit.id, term: kayit.term, course: kayit.course, week: kayit.week,
+    name: kayit.name, mime: kayit.mime, size: buf.byteLength,
+    bytes: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+  };
+  _CALISMA_BELLEK.set(kayit.id, depo);
+  const db = await calismaIdbAc();
+  if(db){
+    await new Promise((ok, hata) => {
+      try{
+        const tx = db.transaction(CALISMA_IDB_DEPO, "readwrite");
+        tx.objectStore(CALISMA_IDB_DEPO).put(depo);
+        tx.oncomplete = () => ok();
+        tx.onerror = () => hata(tx.error);
+      }catch(e){ ok(); }
+    }).catch(() => {});
+  }
+  if(_calismaSunucuMu()){
+    await api("/api/materyal/kaydet", {
+      mat_id: kayit.id,
+      term: kayit.term,
+      course_code: kayit.course,
+      week_no: kayit.week,
+      file_name: kayit.name,
+      mime_type: kayit.mime,
+      data_b64: _u8ToB64(buf),
+    });
+  }
+}
+async function calismaBlobOku(id, mime){
+  if(_CALISMA_BELLEK.has(id)){
+    const o = _CALISMA_BELLEK.get(id);
+    return new Blob([o.bytes], {type: o.mime || mime || "application/octet-stream"});
+  }
+  const db = await calismaIdbAc();
+  if(db){
+    const hit = await new Promise(ok => {
+      try{
+        const req = db.transaction(CALISMA_IDB_DEPO, "readonly").objectStore(CALISMA_IDB_DEPO).get(id);
+        req.onsuccess = () => ok(req.result || null);
+        req.onerror = () => ok(null);
+      }catch(e){ ok(null); }
+    });
+    if(hit && hit.bytes){
+      _CALISMA_BELLEK.set(id, hit);
+      return new Blob([hit.bytes], {type: hit.mime || mime || "application/octet-stream"});
+    }
+  }
+  if(_calismaSunucuMu()){
+    const res = await api("/api/materyal/oku", {mat_id: id});
+    const m = res && res.materyal;
+    if(m && m.dataB64){
+      const u8 = _b64ToU8(m.dataB64);
+      const depo = {
+        id: m.id, term: m.term, course: m.course, week: m.week,
+        name: m.name, mime: m.mime, size: m.size,
+        bytes: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength),
+      };
+      _CALISMA_BELLEK.set(id, depo);
+      if(db){
+        try{
+          const tx = db.transaction(CALISMA_IDB_DEPO, "readwrite");
+          tx.objectStore(CALISMA_IDB_DEPO).put(depo);
+        }catch(e){}
+      }
+      return new Blob([u8], {type: m.mime || mime || "application/octet-stream"});
+    }
+  }
+  return null;
+}
+async function calismaBlobSil(id){
+  if(_CALISMA_URL_HARITA.has(id)){
+    try{ URL.revokeObjectURL(_CALISMA_URL_HARITA.get(id)); }catch(e){}
+    _CALISMA_URL_HARITA.delete(id);
+  }
+  _CALISMA_BELLEK.delete(id);
+  const db = await calismaIdbAc();
+  if(db){
+    await new Promise(ok => {
+      try{
+        const tx = db.transaction(CALISMA_IDB_DEPO, "readwrite");
+        tx.objectStore(CALISMA_IDB_DEPO).delete(id);
+        tx.oncomplete = () => ok();
+        tx.onerror = () => ok();
+      }catch(e){ ok(); }
+    });
+  }
+  if(_calismaSunucuMu()){
+    try{ await api("/api/materyal/sil", {mat_id: id}); }catch(e){}
+  }
+}
+async function calismaBlobUrlAl(id, mime){
+  if(_CALISMA_URL_HARITA.has(id)) return _CALISMA_URL_HARITA.get(id);
+  const blob = await calismaBlobOku(id, mime);
+  if(!blob) return "";
+  const url = URL.createObjectURL(blob);
+  _CALISMA_URL_HARITA.set(id, url);
+  return url;
+}
+async function gorselOptimizeEt(dosya, etkin){
+  const ham = new Uint8Array(await dosya.arrayBuffer());
+  const tur = String(dosya.type || "").toLowerCase();
+  if(!etkin || !/^image\/(jpeg|png|webp)$/.test(tur) || ham.byteLength <= 1500000
+     || typeof createImageBitmap !== "function")
+    return {bytes: ham, mime: dosya.type || "application/octet-stream", name: dosya.name};
+  try{
+    const bmp = await createImageBitmap(dosya);
+    const maxKenar = 2000;
+    const olcek = Math.min(1, maxKenar / Math.max(bmp.width || 1, bmp.height || 1));
+    const w = Math.max(1, Math.round((bmp.width || 1) * olcek));
+    const h = Math.max(1, Math.round((bmp.height || 1) * olcek));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if(!ctx){ bmp.close(); return {bytes: ham, mime: dosya.type, name: dosya.name}; }
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const outBlob = await new Promise(ok => canvas.toBlob(ok, "image/jpeg", 0.84));
+    if(outBlob && outBlob.size > 0 && outBlob.size < ham.byteLength){
+      const outU8 = new Uint8Array(await outBlob.arrayBuffer());
+      const yeniAd = dosya.name.replace(/\.[^.]+$/, "") + ".jpg";
+      return {bytes: outU8, mime: "image/jpeg", name: yeniAd};
+    }
+  }catch(e){}
+  return {bytes: ham, mime: dosya.type || "application/octet-stream", name: dosya.name};
+}
+
+function calismaDersleri(){
+  const kayitli = (DATA.savedPicks && DATA.savedPicks.picks) || [];
+  let kaynak = "program";
+  let liste;
+  if(kayitli.length){
+    kaynak = "kayitli";
+    liste = kayitli.map(p => {
+      const hit = findSection(p.course, p.crn);
+      if(hit) return {cand: hit.cand, sec: hit.sec};
+      const c = typeof candOf === "function" ? candOf(p.course) : null;
+      return {
+        cand: c || {course: p.course, name: "", role: "ANADAL"},
+        sec: {crn: p.crn, meetings: []},
+      };
+    });
+  }else{
+    liste = picks().filter(p => !p.sec.busy);
+  }
+  const mevcut = new Set(liste.map(x => x.cand.course));
+  const donem = calismaMetaOku()[calismaDonemAnahtari()] || {};
+  Object.keys(donem).forEach(k => {
+    if(!mevcut.has(k) && calismaDersOzet(k).doluHafta > 0){
+      const c = typeof candOf === "function" ? candOf(k) : null;
+      liste.push({
+        cand: c || {course: k, name: "", role: "ANADAL"},
+        sec: {crn: "", meetings: []},
+      });
+      mevcut.add(k);
+    }
+  });
+  return {kaynak, liste};
+}
+function calismaAcikSet(ders, araliklar){
+  if(!CALISMA_ACIK_HAFTA.has(ders)){
+    const s = new Set([0]);
+    const aktif = Object.entries(araliklar || {}).find(([, v]) => v.buHafta);
+    s.add(aktif ? Number(aktif[0]) : 1);
+    const weeks = ((calismaMetaOku()[calismaDonemAnahtari()] || {})[ders] || {}).weeks || {};
+    Object.entries(weeks).forEach(([k, w]) => {
+      if((w.dosyalar || []).length || (w.konu || "").trim() || (w.not || "").trim())
+        s.add(Number(k));
+    });
+    CALISMA_ACIK_HAFTA.set(ders, s);
+  }
+  return CALISMA_ACIK_HAFTA.get(ders);
+}
+function calismaDerseGit(ders){
+  CALISMA_AKTIF_DERS = String(ders || "");
+  renderCalisma();
+  gorunumAc("calismaSection", true);
+}
+function calismaHaftaDurumMetni(w){
+  const ds = (w && w.dosyalar) || [];
+  const g = ds.filter(x => x.kind === "gorsel").length;
+  const b = ds.length - g;
+  const parcalar = [];
+  if(g) parcalar.push(`${g} görsel`);
+  if(b) parcalar.push(`${b} dosya`);
+  if(!parcalar.length && ((w && w.konu) || (w && w.not))) parcalar.push("not var");
+  return parcalar.join(" · ");
+}
+function calismaKartOzetTazele(ders, haftaNo){
+  const kart = document.querySelector(`#calismaBody [data-calisma-hafta="${haftaNo}"]`);
+  if(!kart) return;
+  const w = calismaHaftaKaydi(ders, haftaNo, false);
+  const dChip = kart.querySelector(".calismadurum");
+  if(dChip){
+    dChip.className = `calismadurum ${esc(w.durum || "yok")}`;
+    dChip.textContent = CALISMA_DURUMLAR[w.durum || "yok"] || CALISMA_DURUMLAR.yok;
+  }
+  const sayEl = kart.querySelector(".calismasay");
+  if(sayEl) sayEl.textContent = calismaHaftaDurumMetni(w);
+  const basSol = kart.querySelector(".calismahaftabasl");
+  if(basSol){
+    let kip = basSol.querySelector(".calismakonucip");
+    if((w.konu || "").trim()){
+      if(!kip){
+        kip = document.createElement("span");
+        kip.className = "calismakonucip";
+        basSol.appendChild(kip);
+      }
+      kip.textContent = w.konu;
+    }else if(kip){
+      kip.remove();
+    }
+  }
+  const dersOz = calismaDersOzet(ders);
+  const bar = document.querySelector("#calismaArac .calismailerleme i");
+  if(bar) bar.style.width = `${Math.round(100 * dersOz.calisilanHafta / 14)}%`;
+  kart.querySelectorAll("[data-calisma-durum]").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.calismaDurum === (w.durum || "yok")));
+  });
+}
+function calismaGorselleriYukle(){
+  document.querySelectorAll("#calismaBody img[data-calisma-img]").forEach(img => {
+    const id = img.dataset.calismaImg;
+    const mime = img.dataset.calismaMime || "image/png";
+    calismaBlobUrlAl(id, mime).then(url => {
+      if(!url || !img.isConnected) return;
+      img.src = url;
+      img.classList.remove("yukleniyor");
+    });
+  });
+}
+async function calismaDosyaYukle(ders, haftaNo, files, kaynakTur){
+  const liste = [...(files || [])].filter(Boolean);
+  if(!ders || !liste.length) return;
+  const turSec = $(`#calismaBody [data-calisma-hafta="${haftaNo}"] [data-calisma-tur]`);
+  const ackIn = $(`#calismaBody [data-calisma-hafta="${haftaNo}"] [data-calisma-aciklama]`);
+  const tag = kaynakTur || (turSec && turSec.value) || "not";
+  const aciklama = (ackIn && ackIn.value ? ackIn.value : "").trim();
+  const durumEl = $("#calismaIslemDurum");
+  let eklenen = 0;
+  for(const dosya of liste){
+    if(dosya.size > CALISMA_TEK_SINIR * 3){
+      if(durumEl) durumEl.textContent = `“${dosya.name}” çok büyük (en çok 10 MB eklenebilir).`;
+      continue;
+    }
+    const hazir = await gorselOptimizeEt(dosya, CALISMA_SIKISTIR);
+    if(hazir.bytes.byteLength > CALISMA_TEK_SINIR){
+      if(durumEl) durumEl.textContent = `“${dosya.name}” 10 MB sınırını aşıyor (${boyutFormatla(hazir.bytes.byteLength)}).`;
+      continue;
+    }
+    const id = _calismaIdUret();
+    try{
+      await calismaBlobKaydet({
+        id,
+        term: calismaDonemAnahtari(),
+        course: ders,
+        week: haftaNo,
+        name: hazir.name || dosya.name,
+        mime: hazir.mime || dosya.type || "application/octet-stream",
+        bytes: hazir.bytes,
+      });
+      calismaDosyaMetaEkle(ders, haftaNo, {
+        id,
+        name: hazir.name || dosya.name,
+        mime: hazir.mime || dosya.type || "application/octet-stream",
+        kind: dosyaTuruBelirle(hazir.name || dosya.name, hazir.mime || dosya.type),
+        size: hazir.bytes.byteLength,
+        tag,
+        aciklama,
+      });
+      eklenen++;
+    }catch(err){
+      if(durumEl) durumEl.textContent = err.message || String(err);
+    }
+  }
+  if(eklenen){
+    if(ackIn) ackIn.value = "";
+    const aralik = calismaHaftaAraliklari(calismaDonemAnahtari());
+    calismaAcikSet(ders, aralik).add(Number(haftaNo));
+    renderCalisma();
+    renderSaved();
+    raySayilari();
+    const sEl = $("#calismaIslemDurum");
+    if(sEl) sEl.textContent = `${eklenen} dosya eklendi.`;
+    say2(`${eklenen} dosya eklendi`);
+  }
+}
+async function calismaDosyaIndir(dosya){
+  const url = await calismaBlobUrlAl(dosya.id, dosya.mime);
+  if(!url){ say2("Dosya içeriği bu cihazda bulunamadı"); return; }
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = dosya.name || "dosya";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+async function calismaGorselOnizle(ders, haftaNo, dosyaId){
+  const donem = calismaMetaOku()[calismaDonemAnahtari()] || {};
+  const weeks = (donem[ders] && donem[ders].weeks) || {};
+  const tum = [];
+  CALISMA_BOLUMLERI.forEach(h => {
+    const w = weeks[String(h.no)];
+    (w && w.dosyalar || []).filter(x => x.kind === "gorsel").forEach(d => tum.push({h, d}));
+  });
+  const i = tum.findIndex(x => x.d.id === dosyaId);
+  if(i < 0) return;
+  const {h, d} = tum[i];
+  const url = await calismaBlobUrlAl(d.id, d.mime);
+  if(!url){ say2("Görsel bu cihazda bulunamadı"); return; }
+  openDialog(`
+    <div class="eyebrow">${esc(ders)} · ${esc(h.ad)}</div>
+    <h2>${esc(d.name)}</h2>
+    <div class="meta">${esc(CALISMA_ETIKETLER[d.tag] || d.tag)} · <span class="mono">${esc(boyutFormatla(d.size))}</span>${
+      d.aciklama ? ` · ${esc(d.aciklama)}` : ""}</div>
+    <div class="calismaonizlekab"><img class="calismaonizleimg" src="${esc(url)}" alt="${esc(d.aciklama || d.name)}"></div>
+    <div class="calismaonizlebar">
+      <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
+        ${i > 0 ? `<button type="button" class="ghost mini" id="onizleOnceki">← Önceki</button>` : ""}
+        ${i + 1 < tum.length ? `<button type="button" class="ghost mini" id="onizleSonraki">Sonraki →</button>` : ""}
+      </div>
+      <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
+        <button type="button" class="ghost mini" id="onizleIndir">İndir</button>
+        <button type="button" class="ghost danger mini" id="onizleSil">Sil</button>
+      </div>
+    </div>`);
+  const oBtn = $("#onizleOnceki");
+  if(oBtn) oBtn.addEventListener("click", () => calismaGorselOnizle(ders, tum[i - 1].h.no, tum[i - 1].d.id));
+  const sBtn = $("#onizleSonraki");
+  if(sBtn) sBtn.addEventListener("click", () => calismaGorselOnizle(ders, tum[i + 1].h.no, tum[i + 1].d.id));
+  const iBtn = $("#onizleIndir");
+  if(iBtn) iBtn.addEventListener("click", () => calismaDosyaIndir(d));
+  const silBtn = $("#onizleSil");
+  if(silBtn) silBtn.addEventListener("click", async () => {
+    if(silBtn.dataset.onay !== "1"){
+      silBtn.dataset.onay = "1"; silBtn.textContent = "Silinsin mi? Onaylayınız"; return;
+    }
+    await calismaBlobSil(d.id);
+    calismaDosyaMetaSil(ders, h.no, d.id);
+    $("#detail").close();
+    renderCalisma(); renderSaved(); raySayilari();
+    say2("Dosya silindi");
+  });
+}
+async function calismaBelgeOnizle(ders, haftaNo, dosya){
+  const blob = await calismaBlobOku(dosya.id, dosya.mime);
+  if(!blob){ say2("Dosya içeriği bu cihazda bulunamadı"); return; }
+  if(dosya.kind === "pdf"){
+    const url = await calismaBlobUrlAl(dosya.id, dosya.mime);
+    if(url){
+      const w = window.open(url, "_blank", "noopener,noreferrer");
+      if(!w) await calismaDosyaIndir(dosya);
+    }
+    return;
+  }
+  const kesildi = blob.size > 262144;
+  const metin = await blob.slice(0, 262144).text();
+  const h = CALISMA_BOLUMLERI.find(x => x.no === Number(haftaNo));
+  openDialog(`
+    <div class="eyebrow">${esc(ders)} · ${esc((h && h.ad) || "")}</div>
+    <h2>${esc(dosya.name)}</h2>
+    <div class="meta">${esc(CALISMA_ETIKETLER[dosya.tag] || dosya.tag)} · <span class="mono">${esc(boyutFormatla(dosya.size))}</span>${
+      kesildi ? " · ilk 256 KB gösteriliyor" : ""}</div>
+    <pre class="mono calismakodkutu">${esc(metin)}</pre>
+    <div class="calismaonizlebar">
+      <button type="button" class="ghost mini" id="belgeIndir">İndir</button>
+      <button type="button" class="ghost" data-close>Kapat</button>
+    </div>`);
+  const bi = $("#belgeIndir");
+  if(bi) bi.addEventListener("click", () => calismaDosyaIndir(dosya));
+}
+async function calismaArsivIndir(){
+  const term = calismaDonemAnahtari();
+  const donem = calismaMetaOku()[term] || {};
+  const dosyalar = [];
+  const dersKodlari = Object.keys(donem);
+  for(const ders of dersKodlari){
+    const weeks = (donem[ders] && donem[ders].weeks) || {};
+    for(const [hk, w] of Object.entries(weeks)){
+      for(const d of (w.dosyalar || [])){
+        const blob = await calismaBlobOku(d.id, d.mime);
+        if(!blob) continue;
+        const u8 = new Uint8Array(await blob.arrayBuffer());
+        dosyalar.push({
+          id: d.id, term, course: ders, week: Number(hk),
+          name: d.name, mime: d.mime, size: u8.byteLength, dataB64: _u8ToB64(u8),
+        });
+      }
+    }
+  }
+  const arsiv = {
+    tur: "itucap-calisma-arsiv",
+    surum: 1,
+    term,
+    tarih: new Date().toISOString(),
+    meta: donem,
+    dosyalar,
+  };
+  const blob = new Blob([JSON.stringify(arsiv)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `itucap-calisma-${term}-${arsiv.tarih.slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const el = $("#calismaIslemDurum");
+  if(el) el.textContent = `Çalışma arşivi indirildi (${dosyalar.length} dosya).`;
+}
+async function calismaArsivYukle(dosya){
+  const el = $("#calismaIslemDurum");
+  let arsiv;
+  try{ arsiv = JSON.parse(await dosya.text()); }
+  catch(e){ if(el) el.textContent = "Arşiv okunamadı (geçersiz JSON)."; return; }
+  if(!arsiv || arsiv.tur !== "itucap-calisma-arsiv" || arsiv.surum !== 1
+     || typeof arsiv.meta !== "object"){
+    if(el) el.textContent = "Bu dosya geçerli bir çalışma arşivi değildir."; return;
+  }
+  const term = calismaDonemAnahtari();
+  const tum = calismaMetaOku();
+  const hedefDonem = tum[term] || (tum[term] = {});
+  for(const [ders, dk] of Object.entries(arsiv.meta || {})){
+    if(!dk || typeof dk !== "object" || typeof dk.weeks !== "object") continue;
+    const hDers = hedefDonem[ders] || (hedefDonem[ders] = {weeks: {}});
+    if(!hDers.weeks) hDers.weeks = {};
+    for(const [hk, w] of Object.entries(dk.weeks || {})){
+      const hw = hDers.weeks[hk] || (hDers.weeks[hk] = {durum: "yok", konu: "", not: "", dosyalar: []});
+      if(w.durum && hw.durum === "yok") hw.durum = CALISMA_DURUMLAR[w.durum] ? w.durum : "yok";
+      if(w.konu && !hw.konu) hw.konu = String(w.konu).slice(0, 120);
+      if(w.not && !hw.not) hw.not = String(w.not).slice(0, 2000);
+      const mevcut = new Set((hw.dosyalar || []).map(x => x.id));
+      (w.dosyalar || []).forEach(d => {
+        if(d && d.id && !mevcut.has(d.id)){
+          hw.dosyalar.push({
+            id: String(d.id),
+            name: String(d.name || "dosya").slice(0, 160),
+            mime: String(d.mime || "application/octet-stream").slice(0, 120),
+            kind: String(d.kind || dosyaTuruBelirle(d.name, d.mime)),
+            size: Number(d.size) || 0,
+            tag: CALISMA_ETIKETLER[d.tag] ? d.tag : "not",
+            aciklama: String(d.aciklama || "").slice(0, 120),
+            ts: String(d.ts || ""),
+          });
+        }
+      });
+    }
+  }
+  calismaMetaKaydet();
+  let yuklenen = 0;
+  for(const f of (arsiv.dosyalar || [])){
+    if(!f || !f.id || !f.dataB64) continue;
+    try{
+      const bytes = _b64ToU8(f.dataB64);
+      if(bytes.byteLength <= CALISMA_TEK_SINIR){
+        await calismaBlobKaydet({
+          id: String(f.id), term, course: String(f.course || ""),
+          week: Number(f.week) || 0, name: String(f.name || "dosya"),
+          mime: String(f.mime || "application/octet-stream"), bytes,
+        });
+        yuklenen++;
+      }
+    }catch(e){}
+  }
+  renderCalisma(); renderSaved(); raySayilari();
+  if(el) el.textContent = `Arşiv içe aktarıldı (${yuklenen} dosya).`;
+}
+
+function renderCalisma(){
+  const sec = $("#calismaSection");
+  if(!sec) return;
+  const {kaynak, liste} = calismaDersleri();
+  const gizli = !liste.length;
+  if(sec.hidden !== gizli){
+    sec.hidden = gizli;
+    if(typeof GORUNUM !== "undefined" && GORUNUM) renderSecNav();
+  }
+  if(gizli){
+    $("#calismaDersSec").innerHTML = "";
+    $("#calismaArac").innerHTML = "";
+    $("#calismaBody").innerHTML = "";
+    return;
+  }
+  if(!CALISMA_AKTIF_DERS || !liste.some(x => x.cand.course === CALISMA_AKTIF_DERS))
+    CALISMA_AKTIF_DERS = liste[0].cand.course;
+  const aktifDers = CALISMA_AKTIF_DERS;
+  const araliklar = calismaHaftaAraliklari(calismaDonemAnahtari());
+  const acikHaftalar = calismaAcikSet(aktifDers, araliklar);
+
+  $("#calismaKaynak").innerHTML = (kaynak === "kayitli"
+    ? `<span>Kaydedilen programdaki dersler.</span>`
+    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`);
+
+  $("#calismaDersSec").innerHTML = liste.map(p => {
+    const k = p.cand.course;
+    const oz = calismaDersOzet(k);
+    const secili = k === aktifDers;
+    const ton = typeof tonStil === "function" ? tonStil(k, p.cand.role || "ANADAL") : "";
+    return `<button type="button" class="calismadersbtn${p.cand.role === "ANADAL" ? "" : " ikinci"}"
+      data-calisma-sec-ders="${esc(k)}" aria-pressed="${secili}" style="${ton}">
+      <span class="calismadersrenk" aria-hidden="true"></span>
+      <span class="calismadersmetin"><b class="mono">${esc(k)}</b>${
+        p.cand.name ? `<span class="calismadersad">${esc(p.cand.name)}</span>` : ""}</span>
+      ${oz.dosyaSayisi ? `<span class="chip mono">${oz.dosyaSayisi}</span>` : ""}
+    </button>`;
+  }).join("");
+
+  const dersOz = calismaDersOzet(aktifDers);
+  const yuzde = Math.round(100 * dersOz.calisilanHafta / 14);
+  const filtreBtn = (k, ad) => `<button type="button" data-calisma-filtre="${k}"
+    aria-pressed="${CALISMA_FILTRE === k}">${ad}</button>`;
+  $("#calismaArac").innerHTML = `
+    <div class="calismaozetbar">
+      <div class="calismaozetmetin">
+        <b class="mono">${esc(aktifDers)}</b>
+        <span><b class="mono">${dersOz.gorselSayisi}</b> görsel</span>
+        <span aria-hidden="true">·</span>
+        <span><b class="mono">${dersOz.belgeSayisi}</b> dosya</span>
+        <span aria-hidden="true">·</span>
+        <span class="mono">${esc(boyutFormatla(dersOz.toplamBayt))}</span>
+        <span aria-hidden="true">·</span>
+        <span><b class="mono">${dersOz.calisilanHafta}</b> / 14 hafta çalışıldı</span>
+      </div>
+      <div class="calismailerleme" role="img" aria-label="Haftalık çalışma ilerlemesi %${yuzde}"><i style="width:${yuzde}%"></i></div>
+    </div>
+    <div class="calismasuzbar">
+      <div class="radios" role="group" aria-label="Haftaları süz">
+        ${filtreBtn("hepsi", "Tümü")}
+        ${filtreBtn("dosyali", "Dosyası olanlar")}
+        ${filtreBtn("gorselli", "Görselli")}
+        ${filtreBtn("calisildi", "Çalışıldı")}
+        ${filtreBtn("tekrar", "Tekrar edilecek")}
+      </div>
+      <input type="search" id="calismaAra" value="${esc(CALISMA_ARAMA)}"
+        aria-label="Haftalık not ve dosyalarda ara"
+        placeholder="Konu, not veya dosya adı ara">
+      <label class="tickbox"><input type="checkbox" id="calismaSikistir"${
+        CALISMA_SIKISTIR ? " checked" : ""}> Büyük görselleri küçült (&gt;1.5 MB)</label>
+      <div class="calismaarsivdugmeler">
+        <button type="button" class="ghost mini" id="calismaTumAc">Tümünü aç</button>
+        <button type="button" class="ghost mini" id="calismaTumKapat">Tümünü daralt</button>
+        <button type="button" class="ghost mini" id="calismaArsivIndir">Arşiv indir</button>
+        <button type="button" class="ghost mini" id="calismaArsivYukle">Arşiv yükle…</button>
+      </div>
+    </div>
+    <div class="meta" id="calismaIslemDurum" role="status" aria-live="polite"></div>`;
+
+  const haftalar = CALISMA_BOLUMLERI.filter(h =>
+    calismaHaftaEslesirMi(calismaHaftaKaydi(aktifDers, h.no, false), h.ad, CALISMA_FILTRE, CALISMA_ARAMA));
+
+  if(!haftalar.length){
+    $("#calismaBody").innerHTML = `<div class="empty">Süzgece uyan hafta bulunmamaktadır.</div>`;
+    return;
+  }
+
+  $("#calismaBody").innerHTML = `<div class="calismaliste">${haftalar.map(h => {
+    const w = calismaHaftaKaydi(aktifDers, h.no, false);
+    const aralik = araliklar[h.no];
+    const durum = w.durum || "yok";
+    const acik = acikHaftalar.has(h.no) || !!(CALISMA_ARAMA || CALISMA_FILTRE !== "hepsi");
+    const ozMetin = calismaHaftaDurumMetni(w);
+    const gorseller = (w.dosyalar || []).filter(d => d.kind === "gorsel");
+    const belgeler = (w.dosyalar || []).filter(d => d.kind !== "gorsel");
+    const durumBtn = (k, ad) => `<button type="button" class="ghost mini" data-calisma-durum="${k}"
+      aria-pressed="${durum === k}">${ad}</button>`;
+    return `<details class="calismahafta"${acik ? " open" : ""} data-calisma-hafta="${h.no}"${
+      CALISMA_SURUKLE_HAFTA === h.no ? ' data-surukle="1"' : ""}>
+      <summary class="calismahaftabas">
+        <span class="calismahaftabasl">
+          <b>${esc(h.ad)}</b>
+          ${aralik ? `<span class="calismatarih mono">${esc(aralik.yazi)}</span>` : ""}
+          ${aralik && aralik.buHafta ? `<span class="chip seal">bu hafta</span>` : ""}
+          ${w.konu ? `<span class="calismakonucip">${esc(w.konu)}</span>` : ""}
+        </span>
+        <span class="calismahaftasag">
+          <span class="calismasay meta">${esc(ozMetin)}</span>
+          <span class="calismadurum ${esc(durum)}">${esc(CALISMA_DURUMLAR[durum] || CALISMA_DURUMLAR.yok)}</span>
+        </span>
+      </summary>
+      <div class="calismahaftaic">
+        <div class="calismahaftaust">
+          <div class="calismadurumgrup" role="group" aria-label="${esc(h.ad)} çalışma durumu">
+            ${durumBtn("yok", "Başlanmadı")}
+            ${durumBtn("calisildi", "Çalışıldı ✓")}
+            ${durumBtn("tekrar", "Tekrar edilecek")}
+          </div>
+          <label class="calismakonu"><span>Konu</span>
+            <input type="text" data-calisma-konu="${h.no}" maxlength="120"
+              value="${esc(w.konu || "")}" placeholder="Örn. Ağaç yapıları, Laplace dönüşümü"></label>
+        </div>
+        <label class="calismanot"><span>Çalışma notu</span>
+          <textarea rows="2" data-calisma-not="${h.no}" maxlength="2000"
+            placeholder="Önemli formüller, vurgulanan noktalar, kaynak sayfaları…">${esc(w.not || "")}</textarea></label>
+        <div class="calismaeklebar">
+          <select data-calisma-tur="${h.no}" aria-label="${esc(h.ad)} materyal türü">
+            ${Object.entries(CALISMA_ETIKETLER).map(([k, ad]) =>
+              `<option value="${k}">${esc(ad)}</option>`).join("")}
+          </select>
+          <input type="text" data-calisma-aciklama="${h.no}" maxlength="120"
+            aria-label="${esc(h.ad)} dosya açıklaması"
+            placeholder="Kısa açıklama (isteğe bağlı, ör. Salı tahtası)">
+          <input type="file" multiple hidden data-calisma-girdi="${h.no}">
+          <button type="button" class="ghost mini" data-calisma-sec="${h.no}">Görsel / dosya ekle</button>
+          <span class="meta calismabiraknot">Dosyaları buraya sürükleyebilir veya ekran görüntüsünü yapıştırabilirsiniz (Ctrl+V).</span>
+        </div>
+        ${gorseller.length ? `<div class="calismagaleri">${gorseller.map(d => `
+          <figure class="calismagorsel" data-calisma-kart="${esc(d.id)}">
+            <button type="button" class="calismatumbbtn" data-calisma-onizle="${esc(d.id)}"
+              aria-label="${esc(d.name)} görselini büyüt">
+              <img class="calismatumb yukleniyor" data-calisma-img="${esc(d.id)}"
+                data-calisma-mime="${esc(d.mime)}" alt="${esc(d.aciklama || d.name)}">
+            </button>
+            <figcaption class="calismagorselalt">
+              <div class="calismagorselad" title="${esc(d.name)}">${esc(d.name)}</div>
+              <div class="meta">${esc(CALISMA_ETIKETLER[d.tag] || d.tag)} · <span class="mono">${esc(boyutFormatla(d.size))}</span></div>
+              ${d.aciklama ? `<div class="calismaack">${esc(d.aciklama)}</div>` : ""}
+              <div class="calismagorseldugme">
+                <button type="button" class="ghost mini" data-calisma-indir="${esc(d.id)}">İndir</button>
+                <button type="button" class="ghost mini" data-calisma-sil="${esc(d.id)}">Sil</button>
+              </div>
+            </figcaption>
+          </figure>`).join("")}</div>` : ""}
+        ${belgeler.length ? `<ul class="calismadosyaliste">${belgeler.map(d => `
+          <li class="calismadosya" data-calisma-kart="${esc(d.id)}">
+            <span class="calismaturrozet mono">${esc(CALISMA_TUR_AD[d.kind] || CALISMA_TUR_AD.belge)}</span>
+            <span class="calismadosyabilgi">
+              <b class="calismadosyaad">${esc(d.name)}</b>
+              <span class="meta">${esc(CALISMA_ETIKETLER[d.tag] || d.tag)} · <span class="mono">${esc(boyutFormatla(d.size))}</span>${
+                d.aciklama ? ` · ${esc(d.aciklama)}` : ""}</span>
+            </span>
+            <span class="calismadosyadugmeler">
+              ${d.kind === "pdf" || d.kind === "metin"
+                ? `<button type="button" class="ghost mini" data-calisma-belge="${esc(d.id)}">Önizle</button>` : ""}
+              <button type="button" class="ghost mini" data-calisma-indir="${esc(d.id)}">İndir</button>
+              <button type="button" class="ghost mini" data-calisma-sil="${esc(d.id)}">Sil</button>
+            </span>
+          </li>`).join("")}</ul>` : ""}
+      </div>
+    </details>`;
+  }).join("")}</div>`;
+  calismaGorselleriYukle();
+}
+
+document.addEventListener("click", async ev => {
+  const inCalisma = ev.target.closest && ev.target.closest("#calismaSection");
+  if(!inCalisma) return;
+  const secDers = ev.target.closest("[data-calisma-sec-ders]");
+  if(secDers){
+    CALISMA_AKTIF_DERS = secDers.dataset.calismaSecDers;
+    renderCalisma();
+    return;
+  }
+  const fBtn = ev.target.closest("[data-calisma-filtre]");
+  if(fBtn){
+    CALISMA_FILTRE = fBtn.dataset.calismaFiltre || "hepsi";
+    renderCalisma();
+    return;
+  }
+  const tumAc = ev.target.closest("#calismaTumAc");
+  if(tumAc){
+    const s = calismaAcikSet(CALISMA_AKTIF_DERS, {});
+    CALISMA_BOLUMLERI.forEach(h => s.add(h.no));
+    renderCalisma();
+    return;
+  }
+  const tumKapat = ev.target.closest("#calismaTumKapat");
+  if(tumKapat){
+    calismaAcikSet(CALISMA_AKTIF_DERS, {}).clear();
+    renderCalisma();
+    return;
+  }
+  const arsivIndir = ev.target.closest("#calismaArsivIndir");
+  if(arsivIndir){
+    await calismaArsivIndir();
+    return;
+  }
+  const arsivYukle = ev.target.closest("#calismaArsivYukle");
+  if(arsivYukle){
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "application/json,.json"; inp.hidden = true;
+    document.body.appendChild(inp);
+    inp.addEventListener("change", async () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if(f) await calismaArsivYukle(f);
+    });
+    inp.click();
+    return;
+  }
+  const kart = ev.target.closest("[data-calisma-hafta]");
+  if(!kart) return;
+  const haftaNo = Number(kart.dataset.calismaHafta);
+  const dBtn = ev.target.closest("[data-calisma-durum]");
+  if(dBtn){
+    calismaHaftaGuncelle(CALISMA_AKTIF_DERS, haftaNo, {durum: dBtn.dataset.calismaDurum});
+    calismaKartOzetTazele(CALISMA_AKTIF_DERS, haftaNo);
+    return;
+  }
+  const secBtn = ev.target.closest("[data-calisma-sec]");
+  if(secBtn){
+    const inp = kart.querySelector(`[data-calisma-girdi="${haftaNo}"]`);
+    if(inp) inp.click();
+    return;
+  }
+  const w = calismaHaftaKaydi(CALISMA_AKTIF_DERS, haftaNo, false);
+  const onizleBtn = ev.target.closest("[data-calisma-onizle]");
+  if(onizleBtn){
+    await calismaGorselOnizle(CALISMA_AKTIF_DERS, haftaNo, onizleBtn.dataset.calismaOnizle);
+    return;
+  }
+  const belgeBtn = ev.target.closest("[data-calisma-belge]");
+  if(belgeBtn){
+    const d = (w.dosyalar || []).find(x => x.id === belgeBtn.dataset.calismaBelge);
+    if(d) await calismaBelgeOnizle(CALISMA_AKTIF_DERS, haftaNo, d);
+    return;
+  }
+  const indirBtn = ev.target.closest("[data-calisma-indir]");
+  if(indirBtn){
+    const d = (w.dosyalar || []).find(x => x.id === indirBtn.dataset.calismaIndir);
+    if(d) await calismaDosyaIndir(d);
+    return;
+  }
+  const silBtn = ev.target.closest("[data-calisma-sil]");
+  if(silBtn){
+    if(silBtn.dataset.onay !== "1"){
+      silBtn.dataset.onay = "1";
+      silBtn.textContent = "Silinsin mi?";
+      return;
+    }
+    const id = silBtn.dataset.calismaSil;
+    await calismaBlobSil(id);
+    calismaDosyaMetaSil(CALISMA_AKTIF_DERS, haftaNo, id);
+    renderCalisma(); renderSaved(); raySayilari();
+    say2("Dosya silindi");
+  }
+});
+
+document.addEventListener("change", async ev => {
+  const inCalisma = ev.target.closest && ev.target.closest("#calismaSection");
+  if(!inCalisma) return;
+  if(ev.target.id === "calismaSikistir"){
+    CALISMA_SIKISTIR = !!ev.target.checked;
+    return;
+  }
+  if(ev.target.matches && ev.target.matches("[data-calisma-girdi]")){
+    const haftaNo = Number(ev.target.dataset.calismaGirdi);
+    const dosyalar = [...(ev.target.files || [])];
+    ev.target.value = "";
+    await calismaDosyaYukle(CALISMA_AKTIF_DERS, haftaNo, dosyalar);
+  }
+});
+
+document.addEventListener("input", ev => {
+  const inCalisma = ev.target.closest && ev.target.closest("#calismaSection");
+  if(!inCalisma) return;
+  if(ev.target.id === "calismaAra"){
+    CALISMA_ARAMA = ev.target.value || "";
+    renderCalisma();
+    const el = $("#calismaAra");
+    if(el){
+      el.focus();
+      try{ el.setSelectionRange(CALISMA_ARAMA.length, CALISMA_ARAMA.length); }catch(e){}
+    }
+    return;
+  }
+  if(ev.target.matches && (ev.target.matches("[data-calisma-konu]") || ev.target.matches("[data-calisma-not]"))){
+    const kart = ev.target.closest("[data-calisma-hafta]");
+    if(!kart) return;
+    const haftaNo = Number(kart.dataset.calismaHafta);
+    const kayit = () => {
+      const konuEl = kart.querySelector(`[data-calisma-konu="${haftaNo}"]`);
+      const notEl = kart.querySelector(`[data-calisma-not="${haftaNo}"]`);
+      calismaHaftaGuncelle(CALISMA_AKTIF_DERS, haftaNo, {
+        konu: konuEl ? konuEl.value : "",
+        not: notEl ? notEl.value : "",
+      });
+      calismaKartOzetTazele(CALISMA_AKTIF_DERS, haftaNo);
+    };
+    clearTimeout(_calismaNotZaman);
+    _calismaNotZaman = setTimeout(kayit, 250);
+  }
+});
+document.addEventListener("focusout", ev => {
+  const inCalisma = ev.target.closest && ev.target.closest("#calismaSection");
+  if(!inCalisma) return;
+  if(ev.target.matches && (ev.target.matches("[data-calisma-konu]") || ev.target.matches("[data-calisma-not]"))){
+    const kart = ev.target.closest("[data-calisma-hafta]");
+    if(!kart) return;
+    const haftaNo = Number(kart.dataset.calismaHafta);
+    clearTimeout(_calismaNotZaman);
+    const konuEl = kart.querySelector(`[data-calisma-konu="${haftaNo}"]`);
+    const notEl = kart.querySelector(`[data-calisma-not="${haftaNo}"]`);
+    calismaHaftaGuncelle(CALISMA_AKTIF_DERS, haftaNo, {
+      konu: konuEl ? konuEl.value : "",
+      not: notEl ? notEl.value : "",
+    });
+    calismaKartOzetTazele(CALISMA_AKTIF_DERS, haftaNo);
+  }
+});
+
+document.addEventListener("toggle", ev => {
+  const k = ev.target;
+  if(!k || !k.matches || !k.matches("#calismaBody [data-calisma-hafta]")) return;
+  if(!CALISMA_AKTIF_DERS) return;
+  const s = calismaAcikSet(CALISMA_AKTIF_DERS, {});
+  const no = Number(k.dataset.calismaHafta);
+  if(k.open) s.add(no); else s.delete(no);
+}, true);
+
+document.addEventListener("dragover", ev => {
+  const k = ev.target.closest && ev.target.closest("#calismaBody [data-calisma-hafta]");
+  if(!k) return;
+  ev.preventDefault();
+  k.dataset.surukle = "1";
+  CALISMA_SURUKLE_HAFTA = Number(k.dataset.calismaHafta);
+});
+document.addEventListener("dragleave", ev => {
+  const k = ev.target.closest && ev.target.closest("#calismaBody [data-calisma-hafta]");
+  if(!k || (ev.relatedTarget && k.contains(ev.relatedTarget))) return;
+  k.removeAttribute("data-surukle");
+  CALISMA_SURUKLE_HAFTA = null;
+});
+document.addEventListener("drop", async ev => {
+  const k = ev.target.closest && ev.target.closest("#calismaBody [data-calisma-hafta]");
+  if(!k) return;
+  ev.preventDefault();
+  k.removeAttribute("data-surukle");
+  CALISMA_SURUKLE_HAFTA = null;
+  const files = ev.dataTransfer && ev.dataTransfer.files;
+  if(files && files.length)
+    await calismaDosyaYukle(CALISMA_AKTIF_DERS, Number(k.dataset.calismaHafta), files);
+});
+document.addEventListener("paste", async ev => {
+  if(typeof GORUNUM === "undefined" || GORUNUM !== "calismaSection") return;
+  const items = [...((ev.clipboardData && ev.clipboardData.items) || [])];
+  const gorseller = items.filter(x => x.kind === "file").map(x => x.getAsFile()).filter(Boolean);
+  if(!gorseller.length) return;
+  const kart = (ev.target && ev.target.closest && ev.target.closest("#calismaBody [data-calisma-hafta]"))
+    || $("#calismaBody [data-calisma-hafta][open]")
+    || $("#calismaBody [data-calisma-hafta]");
+  if(!kart) return;
+  ev.preventDefault();
+  await calismaDosyaYukle(CALISMA_AKTIF_DERS, Number(kart.dataset.calismaHafta), gorseller, "tahta");
+});
+
 function render(){
   /* ★ FAZ 40 — ton dağıtımı HER ŞEYDEN ÖNCE. Haftalık program ve kaydedilen
      program aynı haritayı kullanmalı, yoksa aynı ders iki yerde iki tonda
@@ -14837,10 +17139,12 @@ function render(){
   renderYaklasanTarihler();  // Faz 171 — yaklaşan vize ve teslim şeridi
   renderTakvim();            // Faz 171 — aylık vize/ödev/sınav takvimi (GG/AA/YYYY)
   renderDevam();             // Faz 170 — devam takibi (kayıtlı yoksa bu program)
+  renderCalisma();           // Faz 178 — haftalık çalışma (kayıtlı ders dosyaları/görselleri)
   renderDevamRiskSerit();    // Faz 175 (#5) — devamsızlık riski & bugünkü hızlı işaret
   renderKontenjanFark();     // Faz 175 (#7) — kontenjan açılma farkı
   raySayilari();             // Faz 46 — raydaki sayılar kip değişince de doğru
   renderPanels();
+  if(typeof renderCredits === "function") renderCredits();
   const t = totals();
   const over = DATA.maxLoad && t.load > DATA.maxLoad;
   /* ★ Plan dışı ders SAYILIYOR ama SAYILMIYOR: kredisi dönem yüküne girer
@@ -15497,7 +17801,7 @@ function optionRow(cand, section, note){
           style="margin-left:6px">çevrimiçi</span>` : ""}
         <div class="meta">${esc(cand.name)} · ${cand.credits} kredi / ${cand.ects} AKTS
           · puan ${cand.score}${note ? " · " + esc(note) : ""}</div>
-        <div style="margin-top:4px">${doluluk([section])}</div></span>
+        <div style="margin-top:4px">${doluluk([section])}${typeof subeHizRozet === "function" ? subeHizRozet(section) : ""}</div></span>
       <span class="meta mono" style="text-align:right;white-space:nowrap">
         CRN ${esc(section.crn)}<br>${times}
         ${section.instructor
@@ -15934,6 +18238,9 @@ function courseDialog(course){
       ${kilitButonu(cand.course, cur.crn)}
       ${watchButton(cand.course)}
       <button type="button" class="ghost" id="dpAcBtn">Dönem içi puan</button>
+      <button type="button" class="ghost" id="calismaAcBtn">Haftalık çalışma${
+        typeof calismaDersOzet === "function" && calismaDersOzet(cand.course).dosyaSayisi
+          ? ` (${calismaDersOzet(cand.course).dosyaSayisi})` : ""}</button>
       <button type="button" class="ghost" id="cekilmeBtn">Çekilme (W) simüle et</button>
     </div>
     ${kilitAralikSatiri(cand)}
@@ -15963,6 +18270,11 @@ function courseDialog(course){
     gorunumAc("creditSection", true);
     const selEl = $("#dpDers");
     if(selEl) selEl.focus();
+  });
+  const caBtn = $("#calismaAcBtn");
+  if(caBtn) caBtn.addEventListener("click", () => {
+    $("#detail").close();
+    if(typeof calismaDerseGit === "function") calismaDerseGit(course);
   });
   const cekBtn = $("#cekilmeBtn");
   if(cekBtn) cekBtn.addEventListener("click", () => cekilmeDialog(course));
@@ -16007,7 +18319,7 @@ function mevcutSube(cand, crn){
         ? `<span class="chip online">çevrimiçi</span>` : ""}</div>
     <div class="mssaat">${saat}</div>
     <div class="msalt">${hocaHtml}
-      ${doluluk([s])}</div>
+      ${doluluk([s])}${typeof subeHizRozet === "function" ? subeHizRozet(s) : ""}</div>
   </div>`;
 }
 
@@ -16487,16 +18799,19 @@ function yerleskeGecisi(p, m){
   });
   if(!onceki || !onceki.m.campus || onceki.m.campus === m.campus) return null;
   const ara = m.start - onceki.m.end;
-  return ara < YERLESKE_ESIK_DK
+  const ulasim = typeof kampusUlasimBilgisi === "function"
+    ? kampusUlasimBilgisi(onceki.m.campus, m.campus) : null;
+  const esik = ulasim ? ulasim.min : YERLESKE_ESIK_DK;
+  return ara < esik
     ? {ders: onceki.p.cand.course, nereden: kisaYerleske(onceki.m.campus),
-       nereye: kisaYerleske(m.campus), ara} : null;
+       nereye: kisaYerleske(m.campus), ara, esik, yol: ulasim ? ulasim.route : ""} : null;
 }
 function gecisNotu(p, m){
   const g = yerleskeGecisi(p, m);
   if(!g) return "";
   const t = `Önceki ders (${g.ders}) ${g.nereden} yerleşkesinde, bu ders ${g.nereye} ` +
     `yerleşkesinde; arada ${g.ara} dakika var. Yerleşkeler arası yol bu sürede ` +
-    `yetişmeyebilir.`;
+    `yetişmeyebilir.${g.yol ? ` Tahmini ulaşım: ${g.yol}.` : ""}`;
   return ` <span class="yerdurum az gecis" title="${esc(t)}">⚠ ${esc(g.nereden)} → ${
     esc(g.nereye)} · ${g.ara} dk</span>`;
 }
@@ -17124,11 +19439,91 @@ Hiçbir dersi elemez; yalnızca sıralamayı değiştirir."
 /* ⚠️ `localStorage` bazı bağlamlarda (gizli sekme, site verisi engelli)
    ERİŞİLDİĞİNDE bile hata fırlatıyor. Kapatma tercihi kaybolabilir ama
    sayfa çalışmayı sürdürmeli. */
+let _kvKuyruk = {};
+let _kvZaman = null;
+let _kvSessiz = false;
+function _kvGonder(items){
+  if(!LIVE || !items || !Object.keys(items).length) return;
+  api("/api/kv", {items}).catch(() => {});
+}
+function _kvSirala(k, v){
+  if(_kvSessiz || !LIVE || !YEDEK_YEREL_ANAHTARLAR.includes(k)) return;
+  _kvKuyruk[k] = typeof v === "string" ? v : null;
+  clearTimeout(_kvZaman);
+  _kvZaman = setTimeout(() => {
+    const g = _kvKuyruk;
+    _kvKuyruk = {};
+    _kvGonder(g);
+  }, 150);
+}
 function localStorage_get(k){
   try{ return localStorage.getItem("itucap." + k); }catch(e){ return null; }
 }
 function localStorage_set(k, v){
   try{ localStorage.setItem("itucap." + k, v); }catch(e){ /* önemli değil */ }
+  _kvSirala(k, String(v));
+}
+function istemciKvEsle(){
+  if(!LIVE || !DATA.clientKv || typeof DATA.clientKv !== "object") return;
+  const sunucu = DATA.clientKv;
+  const eksik = {};
+  let degistiTema = false, degistiDil = false, degistiDevam = false, degistiYogun = false, degistiRenk = false, degistiStaj = false, degistiCalisma = false;
+  _kvSessiz = true;
+  try{
+    for(const k of YEDEK_YEREL_ANAHTARLAR){
+      const yerel = localStorage_get(k);
+      if(yerel === null && typeof sunucu[k] === "string"){
+        try{ localStorage.setItem("itucap." + k, sunucu[k]); }catch(e){}
+        if(k === "tema") degistiTema = true;
+        else if(k === "dil") degistiDil = true;
+        else if(k === "devam") degistiDevam = true;
+        else if(k === "izgaraYogunluk") degistiYogun = true;
+        else if(k === "dersRenk") degistiRenk = true;
+        else if(k === "stajKayit") degistiStaj = true;
+        else if(k === "haftalikCalisma") degistiCalisma = true;
+      }else if(yerel !== null && !(k in sunucu)){
+        eksik[k] = yerel;
+      }
+    }
+  }finally{
+    _kvSessiz = false;
+  }
+  if(degistiStaj){
+    STAJ_KAYIT = null;
+    if(typeof renderCredits === "function") renderCredits();
+  }
+  if(degistiCalisma){
+    if(typeof CALISMA_META !== "undefined") CALISMA_META = null;
+    if(typeof renderCalisma === "function") renderCalisma();
+    if(typeof renderSaved === "function") renderSaved();
+  }
+  if(degistiTema){
+    const t = localStorage_get("tema");
+    if(t === "dark" || t === "light"){
+      document.documentElement.setAttribute("data-theme", t);
+      temaRenginiUygula();
+    }
+  }
+  if(degistiDevam){
+    try{
+      const o = JSON.parse(localStorage_get("devam") || "{}");
+      DEVAM_KAYIT = o && typeof o === "object" ? o : {};
+    }catch(e){}
+  }
+  if(degistiYogun){
+    GRID_YOGUNLUK = localStorage_get("izgaraYogunluk") === "siki" ? "siki" : "rahat";
+  }
+  if(degistiRenk && typeof renkAyariUygula === "function"){
+    RENK = renkAyariUygula();
+  }
+  if(degistiDil && typeof dilUygula === "function"){
+    const yeniDil = localStorage_get("dil") === "en" ? "en" : "tr";
+    if(yeniDil !== DIL){
+      DIL = yeniDil;
+      dilUygula();
+    }
+  }
+  if(Object.keys(eksik).length) _kvGonder(eksik);
 }
 
 /* ---------- bölüm çubuğu ----------
@@ -17151,6 +19546,8 @@ const SECTIONS = [
   ["savedSection", "Kaydedilen program", "PLANLA", "Kayıtlı", true],
   /* Faz 170 — devam takibi; dönem boyunca her hafta dönülen yer. */
   ["devamSection", "Devam takibi", "PLANLA", "Yoklama", true],
+  /* Faz 178 — kaydedilen dersler için hafta bazlı görsel, dosya ve çalışma notları. */
+  ["calismaSection", "Haftalık çalışma", "PLANLA", "Çalışma", true],
   /* Faz 171 — vize, ödev, proje, lab ve sınav takvimi (GG/AA/YYYY). */
   ["takvimSection", "Vize ve teslim takvimi", "PLANLA", "Takvim", true],
   ["panels", "İlerleme durumu", "DURUM", "İlerleme", false],
@@ -17276,6 +19673,7 @@ const RAY_SIMGE = {
   blockSection: "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z", /* prohibit */
   savedSection: "M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z", /* bookmark-simple */
   devamSection: "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z", /* calendar-check */
+  calismaSection: "M245,110.64A16,16,0,0,0,232,104H216V88a16,16,0,0,0-16-16H130.67L102.94,51.2a16.14,16.14,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V208h0a8,8,0,0,0,8,8H211.1a8,8,0,0,0,7.59-5.47l28.49-85.47A16.05,16.05,0,0,0,245,110.64ZM93.34,64l27.73,20.8a16.12,16.12,0,0,0,9.6,3.2H200v16H69.77a16,16,0,0,0-15.18,10.94L40,158.7V64Zm112,136H43.1l26.67-80H232Z", /* folder-open */
   takvimSection: "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208ZM140,132a12,12,0,1,1-12-12A12,12,0,0,1,140,132Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,132ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,140,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z", /* calendar-dots */
   panels: "M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z", /* graduation-cap */
   roadmapSection: "M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z", /* map-trifold */
@@ -18096,8 +20494,28 @@ function renderRoadmap(){
      aşağıda. Şimdi: bitiş kartları → bu dönem alınacak ders (kayıt
      kararı) → varsayımlar (Faz 57: planın üstünde) → PLAN → "ya şöyle
      olursa" kutuları (yaz okulu, kalma riski). */
+  const stajKalan = typeof stajKalanGun === "function" ? stajKalanGun() : 0;
+  const stajUyari = ((R.summerInternshipNote || (R.scenario && (R.scenario.plannedSummers || []).length)) && stajKalan > 0)
+    ? `<div class="note yhstajnot"><b>Yaz okulu ve staj çakışma uyarısı:</b>
+         Planınızda yaz okulu dönemi yer alıyor ve henüz <span class="mono">${stajKalan}</span> iş günü
+         zorunlu stajınız bulunuyor. İTÜ yaz okulu (~7 hafta) ile 20+ iş günlük kesintisiz
+         staj dönemi yaz takviminde çakışabilir.</div>` : "";
+  const er = DATA.credits && DATA.credits.englishRatio;
+  const ingProjUyarilar = (er && er.mode === "yuzde30" && er.totalCredits)
+    ? (R.programs || []).map(p => p.englishProjected)
+      .filter(Boolean)
+      .map(e => {
+        const toplamIng = er.englishDone + Number(e.plannedFuture || 0);
+        const oran = Math.round(1000 * toplamIng / er.totalCredits) / 10;
+        const eksik = er.targetCredits ? Math.max(0, Math.round((er.targetCredits - toplamIng) * 10) / 10) : 0;
+        if(eksik <= 0) return "";
+        return `<div class="note yhstajnot"><b>%30 İngilizce kredi öngörüsü:</b>
+          Planlanan İngilizce derslerle toplam oran <b class="mono">%${oran}</b> seviyesine ulaşmaktadır
+          (%30 sınırı için en az <span class="mono">${eksik}</span> kredi daha İngilizce ders seçmeniz gerekir).</div>`;
+      }).join("")
+    : "";
   body.innerHTML = `${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}${serit}<div class="yhprogramlar">${programlar}</div>${
-    simdi}${varsayim}${zincir}${donemler}${kalan}${yhDegisimPaneli(T)}${yaz || kalmaHesaplanabilir()
+    simdi}${varsayim}${stajUyari}${ingProjUyarilar}${zincir}${donemler}${kalan}${yhDegisimPaneli(T)}${yaz || kalmaHesaplanabilir()
       ? `<h3 class="yhbolum">Bitişi değiştirebilecek durumlar</h3>` : ""}${yaz}<div data-kalma="yh">${kalmaPanelIcerik()}</div>`;
   kalmaBagla(); kalmaOto();        // Faz 75
   yhDegisimBagla(body);            // Faz 169
@@ -18216,12 +20634,16 @@ function raySayilari(){
   yaz("blockSection", (DATA.blockers || []).length || null);
   yaz("changeSection", (DATA.changes || []).length || null);
   yaz("savedSection", ((DATA.savedPicks && DATA.savedPicks.picks) || []).length || null);
+  if(typeof calismaToplamDosyaSayisi === "function")
+    yaz("calismaSection", calismaToplamDosyaSayisi() || null);
   const bugunIso = gunKodu(new Date());
   yaz("takvimSection", kisiselTarihler().filter(k => !k.done && k.date >= bugunIso).length || null);
 }
 
 const BASVURU_KINDS = [["cap", "Çift anadal", "ÇAP planları"],
                        ["yandal", "Yandal", "Yandal planları"]];
+const YATAY_KINDS = [...BASVURU_KINDS, ["yatay", "Yatay geçiş", "Kurum içi yatay geçiş simülatörü"]];
+let yatayArama = "";
 
 /* ★ Faz 84 — Kredi penceresi değerlendirilemediğinde (transkript yok) beyan
    edilen dönem yine bir şey söylüyor: pencere 30 krediden (2. sınıf, 3.
@@ -18238,9 +20660,10 @@ function basvuruDonemNotu(s){
    bakılan bir şey sayfanın en uzun bölümü olmamalı. */
 function renderBasvuru(){
   const all = DATA.basvuru;
+  const yg = DATA.yatayGecis;
   const sec = $("#basvuruSection");
-  if(!all || !sec) return;
-  const satirlar = BASVURU_KINDS.filter(([k]) => all[k]).map(([k, lbl, btn]) => {
+  if((!all && !yg) || !sec) return;
+  const satirlar = all ? BASVURU_KINDS.filter(([k]) => all[k]).map(([k, lbl, btn]) => {
     const s = all[k];
     const iyi = s.eligible;
     /* ★ Faz 84 — HİÇBİR şart değerlendirilemiyorsa (transkript yok) "✓
@@ -18261,12 +20684,39 @@ function renderBasvuru(){
         >${belirsiz ? "—" : iyi ? "✓" : "✗"}</span>
       <span class="what"><b>${lbl}</b><span class="why">${esc(durum)} · ${esc(sayi)}</span></span>
       <button class="ghost" data-k="${k}">${btn}</button></div>`;
-  }).join("");
-  if(!satirlar){ sec.hidden = true; return; }
+  }).join("") : "";
+  const yataySum = $("#yataySummary");
+  let yatayHTML = "";
+  if(yg){
+    const iyi = yg.eligible;
+    const bilinen = (yg.checks || []).filter(c => c.ok !== null).length;
+    const belirsiz = iyi && !bilinen;
+    const durum = !iyi ? "bir şart sağlanmamaktadır"
+      : belirsiz ? `şartlar değerlendirilememektedir${DATA.load && DATA.load.noTranscript
+          ? " (başarılan dersler girilmemiştir)" : ""}`
+      : yg.unknownCount ? `denetlenebilen şartlar sağlanmaktadır · ${yg.unknownCount} şart bu araçla denetlenemez`
+      : "denetlenebilen tüm şartlar sağlanmaktadır";
+    const sayi = yg.optionCount ? `${yg.optionCount} lisans programı tarandı` : "uygun program bulunmamaktadır";
+    yatayHTML = `<div class="basvuruitem yatayozet">
+      <span class="yataymark" style="color:${belirsiz ? "var(--ink-3)" : iyi ? "var(--ok)" : "var(--danger)"}"
+        >${belirsiz ? "—" : iyi ? "✓" : "✗"}</span>
+      <span class="what"><b>Kurum içi yatay geçiş</b><span class="why">${esc(durum)} · ${esc(sayi)}</span></span>
+      <button class="ghost" type="button" id="yatayAcBtn">Simülatörü aç</button></div>`;
+  }
+  if(!satirlar && !yatayHTML){
+    sec.hidden = true;
+    if(yataySum) yataySum.innerHTML = "";
+    return;
+  }
   sec.hidden = false;
   $("#basvuruSummary").innerHTML = satirlar;
   $("#basvuruSummary").querySelectorAll("button[data-k]").forEach(b =>
     b.addEventListener("click", () => openBasvuru(b.dataset.k)));
+  if(yataySum){
+    yataySum.innerHTML = yatayHTML;
+    const yBtn = $("#yatayAcBtn");
+    if(yBtn) yBtn.addEventListener("click", () => openBasvuru("yatay"));
+  }
 }
 
 function openBasvuru(kind){
@@ -18276,11 +20726,128 @@ function openBasvuru(kind){
   $("#basvuruDlg").showModal();
 }
 
+function yatayGerekenDonemGno(hedef, donemKredi, yg){
+  const gno = Number(yg && yg.gpa);
+  const gKredi = Number(yg && yg.gpaCredits);
+  const gPuan = isFinite(Number(yg && yg.gpaPoints)) ? Number(yg.gpaPoints) : (gno * gKredi);
+  const dKredi = Number(donemKredi);
+  if(!isFinite(gno) || !isFinite(gKredi) || gKredi <= 0 || !isFinite(dKredi) || dKredi <= 0) return null;
+  const req = ((hedef * (gKredi + dKredi)) - gPuan) / dKredi;
+  return {
+    target: hedef,
+    requiredTermGpa: Math.round(req * 100) / 100,
+    alreadyMet: gno >= hedef - 1e-9,
+    achievable: req <= 4.0 + 1e-9,
+  };
+}
+
+function renderYatayBody(y){
+  if(!y){ $("#basvuruBody").innerHTML = `<div class="empty">veri yok</div>`; return; }
+  const mark = c => c.ok === null ? "—" : (c.ok ? "✓" : "✗");
+  const color = c => c.ok === null ? "var(--ink-3)"
+    : (c.ok ? "var(--ok)" : "var(--danger)");
+  const checks = (y.checks || []).map(c => `
+    <div class="blockitem" style="border-left:5px solid ${color(c)}">
+      <b style="color:${color(c)}">${mark(c)}</b> ${esc(c.label)}
+      <div class="why">${esc(c.detail)}${c.source
+        ? ` <span style="opacity:.7">· ${esc(c.source)}</span>` : ""}</div>
+    </div>`).join("");
+  const verdict = !y.eligible
+    ? `<b style="color:var(--danger)">Bilinen yatay geçiş şartlarından en az biri şu anda sağlanmamaktadır.</b>`
+    : !(y.checks || []).some(c => c.ok !== null)
+      ? `<b>Şartların hiçbiri değerlendirilememektedir.</b> Başarılan dersler girildiğinde GNO şartı hesaplanır.`
+      : y.unknownCount
+        ? `<b style="color:var(--ok)">Denetlenebilen şartlar sağlanmaktadır.</b> ÖSYM yerleştirme puanı, kontenjan sıralaması ve İngilizce yeterlik belgesi kurum tarafından ayrıca doğrulanır (yukarıda “—”).`
+        : `<b style="color:var(--ok)">Denetlenebilen tüm şartlar sağlanmaktadır.</b>`;
+  const kokKod = c => String(c || "").toUpperCase().replace(/E$/, "");
+  const anadalKok = kokKod(y.anadal);
+
+  const tabloCiz = (filtre) => {
+    const q = String(filtre || "").trim().toLocaleLowerCase("tr");
+    const liste = (y.options || []).filter(o => !q
+      || String(o.code || "").toLocaleLowerCase("tr").includes(q)
+      || String(o.name || "").toLocaleLowerCase("tr").includes(q)
+      || (o.already || []).some(c => c.toLocaleLowerCase("tr").includes(q)));
+    if(!liste.length) return `<div class="empty">Aramaya uyan lisans programı bulunamadı.</div>`;
+    return `<div style="overflow-x:auto"><table class="list">
+      <thead><tr><th>Kod</th><th>Program</th><th>Dil</th><th>Sayılan ders</th><th>Transfer kredi</th><th>Plan yuvası</th></tr></thead>
+      <tbody>${liste.slice(0, 80).map(o => {
+        const kod = String(o.code || "").toUpperCase();
+        const dilEsi = anadalKok && kokKod(kod) === anadalKok && kod !== String(y.anadal || "").toUpperCase();
+        return `<tr>
+          <td class="mono"><b>${esc(o.code)}</b>${dilEsi ? ` <span class="chip">dil eşi</span>` : ""}</td>
+          <td>${o.name ? esc(o.name) : `<span style="color:var(--ink-3)">(adı katalogda yok)</span>`}${
+            o.estimatedTermsLeft ? `<div class="why">tahmini kalan: ${o.estimatedTermsLeft} dönem</div>` : ""}</td>
+          <td><span class="chip">${kod.endsWith("E") ? "%100 EN" : "%30 EN"}</span></td>
+          <td class="mono">${o.alreadyCount ? `<b style="color:var(--ok)">${o.alreadyCount}</b>` : "0"}${
+            o.alreadyCount ? `<div class="why mono">${o.already.slice(0, 4).map(esc).join(", ")}${o.alreadyCount > 4 ? " …" : ""}</div>` : ""}</td>
+          <td class="mono">${o.transferredCredits || 0}</td>
+          <td class="mono">${o.slotsTotal}</td>
+        </tr>`;
+      }).join("")}</tbody></table></div>${
+        liste.length > 80 ? `<div class="why" style="margin-top:var(--sp-2)">İlk 80 program gösteriliyor; aramayı daraltarak tüm ${liste.length} sonucu süzebilirsiniz.</div>` : ""}`;
+  };
+
+  const hedefGnoCiz = (dk) => {
+    const kutu = $("#yatayHedefListe");
+    if(!kutu) return;
+    if(y.gpa == null || !y.gpaCredits){
+      kutu.innerHTML = `<div class="meta">Gerekli dönem sonu GNO tahmini için transkript notlarınızın girilmiş olması gerekir.</div>`;
+      return;
+    }
+    const hedefler = (y.targetTermGpa && y.targetTermGpa.length)
+      ? y.targetTermGpa.map(x => Number(x.targetGpa)).filter(n => isFinite(n) && n > 0)
+      : [2.5, 3.0, 3.25];
+    kutu.innerHTML = hedefler.map(t => {
+      const h = yatayGerekenDonemGno(t, dk, y);
+      if(!h) return "";
+      const metin = h.alreadyMet ? "mevcut GNO bu hedefi zaten karşılıyor"
+        : h.achievable ? `bu dönem en az ${h.requiredTermGpa.toFixed(2)} dönem ortalaması gerekir`
+        : `${h.requiredTermGpa.toFixed(2)} gerekir (tek dönemde 4.00 üstü — çoklu dönem gerekir)`;
+      return `<div class="yatayhedefsatir"><span class="chip mono">Hedef ${t.toFixed(2)}</span> <span>${esc(metin)}</span></div>`;
+    }).join("");
+  };
+
+  const varsDk = Number(y.currentTermCredits || (DATA.load && DATA.load.max) || 18);
+  $("#basvuruBody").innerHTML = `
+    <div class="note" style="margin:12px 0">${verdict}</div>
+    <div class="blocklist" style="margin-bottom:8px">${checks}</div>
+    <div class="yatayhedefkutu">
+      <div class="yatayhedefust">
+        <b>Hedef GNO hesaplayıcı</b>
+        <label class="yataykredilabel">Bu dönem alacağınız kredi
+          <input type="number" id="yatayKrediGirdi" class="mono" min="1" max="45" step="0.5" value="${esc(String(varsDk))}">
+        </label>
+      </div>
+      <div id="yatayHedefListe" class="yatayhedefliste"></div>
+    </div>
+    <div class="chipline" style="margin-top:var(--sp-4)">
+      <span class="eyebrow">Hedef lisans programları</span>
+      <span class="chip credit">${y.optionCount}</span>
+    </div>
+    <label class="field" style="margin-top:var(--sp-2)"><span>Program veya ders kodu ile süz</span>
+      <input type="search" id="yatayAra" value="${esc(yatayArama)}" placeholder="Ör. BLGE, Makina, MAT 103E…">
+    </label>
+    <div id="yatayTablo">${tabloCiz(yatayArama)}</div>`;
+
+  hedefGnoCiz(varsDk);
+  const kg = $("#yatayKrediGirdi");
+  if(kg) kg.addEventListener("input", () => hedefGnoCiz(kg.value));
+  const ara = $("#yatayAra");
+  if(ara) ara.addEventListener("input", () => {
+    yatayArama = ara.value;
+    const tb = $("#yatayTablo");
+    if(tb) tb.innerHTML = tabloCiz(yatayArama);
+  });
+}
+
 function renderBasvuruBody(){
-  const all = DATA.basvuru;
+  const all = DATA.basvuru || {};
+  const yg = DATA.yatayGecis;
+  const gecerliTurler = YATAY_KINDS.filter(([k]) => k === "yatay" ? Boolean(yg) : Boolean(all[k]));
   $("#basvuruDlgTitle").textContent =
-    (BASVURU_KINDS.find(([k]) => k === basvuruKind) || [,, "Planlar"])[2];
-  $("#basvuruTabs").innerHTML = BASVURU_KINDS.filter(([k]) => all[k])
+    (YATAY_KINDS.find(([k]) => k === basvuruKind) || [,, "Planlar"])[2];
+  $("#basvuruTabs").innerHTML = gecerliTurler
     .map(([k, lbl]) => `<button class="tab" role="tab" data-k="${k}"
        aria-selected="${k === basvuruKind}">${lbl}</button>`).join("");
   $("#basvuruTabs").querySelectorAll(".tab").forEach(b =>
@@ -18288,6 +20855,10 @@ function renderBasvuruBody(){
   $("#basvuruDlg").querySelectorAll("[data-close]").forEach(b =>
     b.addEventListener("click", () => $("#basvuruDlg").close()));
 
+  if(basvuruKind === "yatay"){
+    renderYatayBody(yg);
+    return;
+  }
   const s = all[basvuruKind];
   if(!s){ $("#basvuruBody").innerHTML = `<div class="empty">veri yok</div>`; return; }
 
@@ -18508,12 +21079,35 @@ if(DATA.lessonCount < 5000){
     <span class="mono">${DATA.lessonCount}</span> şube bulunmaktadır. Dönem başlarında
     ilanlar kademeli olarak yayımlanır; "açılmamış" görünen dersler sonradan açılabilir.</div>`;
 }
+const watchKodlar = [
+  ...(groups.ACILMAMIS || []).map(b => b.course),
+  ...(groups.PROGRAMA_KAPALI || []).map(b => b.course),
+  ...(M().candidates || []).filter(c => (c.sections || []).some(s =>
+    s.velocity && (s.velocity.band === "kritik" || s.velocity.band === "hizli")))
+    .map(c => c.course),
+].filter(Boolean);
+if(bhtml && watchKodlar.length && typeof watchYapilandirmaHTML === "function"){
+  bhtml += watchYapilandirmaHTML(watchKodlar);
+}
 $("#blockers").innerHTML = bhtml || `<div class="empty">Engel yok.</div>`;
 $("#blockers").querySelectorAll(".watchmini").forEach(b =>
   b.addEventListener("click", async () => {
     b.disabled = true; b.textContent = "…";
     try{ applyState(await api("/api/watch", {course: b.dataset.course}), {koru: true}); }
     catch(err){ b.disabled = false; b.textContent = "hata"; }
+  }));
+$("#blockers").querySelectorAll("[data-watch-kopyala]").forEach(b =>
+  b.addEventListener("click", () => {
+    const metin = b.dataset.watchKopyala || "";
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(metin).catch(() => {});
+    }else{
+      const t = document.createElement("textarea"); t.value = metin;
+      document.body.appendChild(t); t.select();
+      try{ document.execCommand("copy"); }catch(e){}
+      t.remove();
+    }
+    say2("İzleme yapılandırması kopyalandı");
   }));
 $("#blockSection").hidden = !DATA.blockers.length;
 }
@@ -18942,6 +21536,7 @@ addEventListener("resize", () => requestAnimationFrame(drawTierLinks));
 /** `onceki` yoksa İLK açılış; varsa `applyState`ten geliyor (Faz 53). */
 function boot(onceki){
   bildirimBolgesi();      /* canlı bölge ÖNCE var olsun (Faz 51) */
+  if(!onceki) istemciKvEsle();
   setupBar();
   renderHeader();
   renderGpa();
@@ -18976,6 +21571,7 @@ function boot(onceki){
   }
   renderSaved();      // useMode'dan SONRA: MODES aday havuzu kurulmuş olmalı
   renderDevam();      // Faz 170 — renderSecNav'dan önce: görünürlüğü belli olsun
+  if(typeof renderCalisma === "function") renderCalisma();  // Faz 178
   renderSecNav();     // en sona: hangi bölümlerin açık olduğu ancak burada belli
   // ★ Paylaşılan bağlantı (#crn=…) EN SON: kaydedilen programı da eziyor,
   // çünkü kullanıcı o bağlantıya bilerek tıkladı. ⚠️ Yalnız İLK açılışta —
@@ -19244,6 +21840,19 @@ function paletVerisi(){
   const ogeler = [];
   const gorulduDers = new Set();
   const selSet = new Set(sel.map(x => x.course));
+  const enMetin = (s) => {
+    const t = String(s || "");
+    const c = cevir(t);
+    return c && c !== t ? c : "";
+  };
+  const araBirlestir = (parcalar) => {
+    const hepsi = parcalar.flatMap(p => {
+      const s = String(p || "");
+      const e = enMetin(s);
+      return e ? [s, e] : [s];
+    }).join(" ");
+    return hepsi.toLocaleLowerCase("tr") + " " + hepsi.toLowerCase();
+  };
   const adayKaynak = Object.values(TUM_CAND());
   adayKaynak.forEach(c => {
     if(!c || !c.course || gorulduDers.has(c.course)) return;
@@ -19257,7 +21866,8 @@ function paletVerisi(){
       grup: programda ? "Programdaki dersler" : "Alınabilecek dersler",
       baslik: c.course,
       alt: [c.name, hocalar.slice(0, 2).join(", "), programda ? "programda" : `${crnler.length} şube`].filter(Boolean).join(" · "),
-      ara: [c.course, c.name, ...crnler, ...hocalar, ...yerler].join(" ").toLocaleLowerCase("tr"),
+      ara: araBirlestir([c.course, c.name, ...crnler, ...hocalar, ...yerler,
+                         programda ? "programda in timetable" : "alınabilir available"]),
       eylem: () => { if(selSet.has(c.course)) courseDialog(c.course); else addDialog(c.course); },
     });
   });
@@ -19266,28 +21876,32 @@ function paletVerisi(){
       grup: "Bölümler",
       baslik: ad,
       alt: grp,
-      ara: [ad, grp, id].join(" ").toLocaleLowerCase("tr"),
+      ara: araBirlestir([ad, grp, id]),
       eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc(id, true); },
     });
   });
   [
-    ["Kayıt günü CRN listesi", "crn kayıt kepler yedek", crnDialog],
-    ["Takvime aktar & Vize/teslim tarihleri", "ics takvim vize ödev proje teslim", takvimDialog],
-    ["Resim / Duvar kâğıdı (PNG) & Yazdır", "png resim duvar kağıdı telefon yazdır", resimDialog],
-    ["Programları karşılaştır", "kıyas karşılaştır alternatif plan", () => karsilastirDialog()],
-    ["Danışman özeti", "danışman özet dilekçe", danismanDialog],
-    ...(LIVE ? [["Öğretim üyesi tercihleri", "hoca tercih sıralama seç", () => { const d = $("#detail"); if(d && d.open) d.close(); tercihDialog(); }]] : []),
-    ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan("", true); gorunumAc("creditSection", true); }],
-    ["Dersten çekilme (W) simülatörü", "çekilme drop bırak w kredi taban mezuniyet", () => { const d = $("#detail"); if(d && d.open) d.close(); cekilmeDialog(); }],
-    ["Tek sayfa dönem özeti (PDF)", "yazdır pdf özet vize final crn program", () => { const d = $("#detail"); if(d && d.open) d.close(); donemOzetiYazdir(); }],
-    ["Toplu vize / ödev içe aktar", "csv toplu vize ödev takvim aktar", () => { const d = $("#detail"); if(d && d.open) d.close(); topluTakvimDialog(); }],
-    ["Tam yedek indir / yükle", "yedek cihaz aktar devam takvim", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("setupbar", true); }],
+    ["Kayıt günü CRN listesi", "crn kayıt kepler yedek registration day checklist", crnDialog],
+    ["Takvime aktar & Vize/teslim tarihleri", "ics takvim vize ödev proje teslim export calendar midterm homework deadline", takvimDialog],
+    ["Resim / Duvar kâğıdı (PNG) & Yazdır", "png resim duvar kağıdı telefon yazdır image wallpaper phone print", resimDialog],
+    ["Programları karşılaştır", "kıyas karşılaştır alternatif plan compare timetables plans", () => karsilastirDialog()],
+    ["Danışman özeti", "danışman özet dilekçe advisor summary petition", danismanDialog],
+    ...(LIVE ? [["Öğretim üyesi tercihleri", "hoca tercih sıralama seç instructor preferences", () => { const d = $("#detail"); if(d && d.open) d.close(); tercihDialog(); }]] : []),
+    ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla midterm in-semester score final target", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan("", true); gorunumAc("creditSection", true); }],
+    ["Dersten çekilme (W) simülatörü", "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); cekilmeDialog(); }],
+    ["Tek sayfa dönem özeti (PDF)", "yazdır pdf özet vize final crn program one-page semester pdf", () => { const d = $("#detail"); if(d && d.open) d.close(); donemOzetiYazdir(); }],
+    ["Toplu vize / ödev içe aktar", "csv toplu vize ödev takvim aktar bulk import csv", () => { const d = $("#detail"); if(d && d.open) d.close(); topluTakvimDialog(); }],
+    ["Tam yedek indir / yükle", "yedek cihaz aktar devam takvim full backup restore transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("setupbar", true); }],
+    ["Kurum içi yatay geçiş simülatörü", "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); openBasvuru("yatay"); }],
+    ["Dilekçe taslağı üretici", "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft", () => { const d = $("#detail"); if(d && d.open) d.close(); danismanDialog(); }],
+    ["Şifreli QR / cihaz aktarımı", "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); sifreliAktarimDialog(); }],
+    ["Haftalık çalışma ve ders dosyaları", "haftalık çalışma ders notu fotoğraf pdf slayt dosya week study files images", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("calismaSection", true); }],
   ].forEach(([ad, anahtar, fn]) => {
     ogeler.push({
       grup: "Hızlı işlemler",
       baslik: ad,
       alt: "eylem",
-      ara: (ad + " " + anahtar).toLocaleLowerCase("tr"),
+      ara: araBirlestir([ad, anahtar]),
       eylem: fn,
     });
   });
@@ -19298,7 +21912,7 @@ function paletVerisi(){
       grup: "Alınamayan dersler",
       baslik: b.course,
       alt: [b.name, (LABELS[b.reason] || [b.reason])[0]].filter(Boolean).join(" · "),
-      ara: [b.course, b.name, b.reason].join(" ").toLocaleLowerCase("tr"),
+      ara: araBirlestir([b.course, b.name, b.reason, (LABELS[b.reason] || [b.reason])[0]]),
       eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("blockSection", true); },
     });
   });
@@ -19309,7 +21923,7 @@ function paletVerisi(){
       grup: "Önşart grafı (Kademeler)",
       baslik: c.course,
       alt: [c.name, `Kademe ${t.tier}`].filter(Boolean).join(" · "),
-      ara: [c.course, c.name, "kademe önşart"].join(" ").toLocaleLowerCase("tr"),
+      ara: araBirlestir([c.course, c.name, "kademe önşart tier prerequisite", `Kademe ${t.tier}`]),
       eylem: () => {
         const d = $("#detail"); if(d && d.open) d.close();
         gorunumAc("tierSection", true);
@@ -19332,10 +21946,12 @@ function hizliAraDialog(){
     <div id="paletSonuc" class="paletlist" role="listbox" aria-label="Arama sonuçları"></div>`);
   const inp = $("#paletAra"), kutu = $("#paletSonuc");
   const ciz = () => {
-    const q = (inp.value || "").trim().toLocaleLowerCase("tr");
-    const parcalar = q ? q.split(/\s+/).filter(Boolean) : [];
-    const eslesen = parcalar.length
-      ? tum.filter(o => parcalar.every(p => o.ara.includes(p))).slice(0, 24)
+    const qRaw = (inp.value || "").trim();
+    const parcalarTr = qRaw ? qRaw.toLocaleLowerCase("tr").split(/\s+/).filter(Boolean) : [];
+    const parcalarEn = qRaw ? qRaw.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const eslesen = parcalarTr.length
+      ? tum.filter(o => parcalarTr.every(p => o.ara.includes(p))
+                      || parcalarEn.every(p => o.ara.includes(p))).slice(0, 24)
       : tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler").slice(0, 16);
     gorunen = eslesen;
     if(secIdx >= gorunen.length) secIdx = 0;

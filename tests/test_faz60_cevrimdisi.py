@@ -76,7 +76,8 @@ def test_SURUM_katalog_ve_motordan_PYODIDE_haric(tmp_path):
     s2 = site_kur.cevrimdisi_katman(tmp_path).read_text()
     (tmp_path / "katalog.sqlite3.gz").write_bytes(b"b")
     s3 = site_kur.cevrimdisi_katman(tmp_path).read_text()
-    surum = lambda s: re.search(r'const SURUM = "(\w+)";', s).group(1)
+    def surum(s):
+        return re.search(r'const SURUM = "(\w+)";', s).group(1)
     assert surum(s1) == surum(s2), "Pyodide değişince kabuk önbelleği boşuna silindi"
     assert surum(s1) != surum(s3), "katalog değişti ama eski kopya yeni sanılacaktı"
     dosyalar = json.loads(re.search(r"const DOSYALAR = (\[.*?\]);", s3).group(1))

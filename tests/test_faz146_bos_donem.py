@@ -53,9 +53,10 @@ def test_SUNUCU_dogruluyor(monkeypatch):
 
 def test_HARITA_bos_donemi_atliyor(tmp_path):
     con = _katalog(tmp_path, [("AAA 401", 7, 3, [(1, 510, 630)])])
-    kur = lambda bos=(): YH.kur(con, {}, [{"planId": 1, "role": "ANADAL", "label": "anadal",
-                                         "program": "AAA"}], term="202710", donem=5,
-                                max_load=21, bu_donem=[], bos=bos)
+    def kur(bos=()):
+        return YH.kur(con, {}, [{"planId": 1, "role": "ANADAL", "label": "anadal",
+                                             "program": "AAA"}], term="202710", donem=5,
+                                    max_load=21, bu_donem=[], bos=bos)
     once = {t["code"]: t for t in kur()["terms"]}
     sonra = {t["code"]: t for t in kur(YH.bos_siralari("202710", ["202810"]))["terms"]}
     assert any(i["course"] == "AAA 401" for i in once["202810"]["items"])
@@ -123,5 +124,5 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     assert o["dugme"] == "Boş dönemleri kaydet (2027-2028 Güz)", o
     assert o["kayit"] == {"saved": ["202810"], "applied": [2]}, o
     assert o["atlanan"] == ["202810"] and not o["senaryoAcik"] and o["secili"] == 1, o
-    assert all(b >= a for a, b in zip(o["once"], o["sonra"])) and o["sonra"] != o["once"], o
+    assert all(b >= a for a, b in zip(o["once"], o["sonra"], strict=False)) and o["sonra"] != o["once"], o
     assert o["yenidenYukle"] == ["202810"], o

@@ -27,7 +27,8 @@ def beyan(tmp_path, monkeypatch):
     monkeypatch.setattr(DEC, "CATALOG_PATH", dosya)
 
     def yaz(metin):
-        import os, time
+        import os
+        import time
         dosya.write_text(metin, encoding="utf-8")
         os.utime(dosya, ns=(time.time_ns(), time.time_ns() + 1_000_000))
     return yaz

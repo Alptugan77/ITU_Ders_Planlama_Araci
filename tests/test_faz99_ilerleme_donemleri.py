@@ -127,7 +127,7 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     s = json.loads(c["SERIT"])
     donem = s["donem"]
     assert donem and len(s["hucre"]) == len(s["terms"]) == 8
-    for (no, sinif), t in zip(s["hucre"], s["terms"]):
+    for (no, sinif), t in zip(s["hucre"], s["terms"], strict=False):
         assert no == t["term"]
         assert ("simdi" in sinif) == (no == donem), (no, sinif)
         assert ("geride" in sinif) == (no < donem and t["done"] < t["total"]), (no, sinif)

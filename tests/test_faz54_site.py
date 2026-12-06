@@ -25,9 +25,7 @@ gezildi. Çıkanlar, ağırlığına göre:
 6. Sitede hiç çalışmayacak "tazele" düğmesi; sitede "bu dosya notlarını
    içerir" (dosya yok); ilk kartta kapalı adımların metni 2,0–3,5:1.
 """
-import gzip
 import json
-import os
 import pathlib
 import re
 import shutil

@@ -8,6 +8,8 @@ hazır bir kontrol listesi üretir; kullanıcı yalnızca not sütununu doldurur
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -625,3 +627,174 @@ def clear_picks(ucon: sqlite3.Connection, student_id: int, term: str) -> int:
     n = cur.rowcount + _eski_satirlari_sil(ucon, "saved_pick", student_id, term)
     ucon.commit()
     return n
+
+
+# ★ Faz 176 — istemci tarafındaki JSON/tercih anahtarlarının SQLite karşılığı.
+YEREL_ANAHTARLAR: tuple[str, ...] = (
+    "devam", "kisiselTarihler", "donemPuan", "planNotlari",
+    "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
+    "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
+    "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
+)
+_YEREL_KUME = frozenset(YEREL_ANAHTARLAR)
+KV_MAX_LEN = 512_000
+
+
+def load_kv(ucon: sqlite3.Connection, student_id: int) -> dict[str, str]:
+    """`user_kv` tablosundan istemci anahtarlarını okur."""
+    try:
+        rows = ucon.execute(
+            "SELECT key, value FROM user_kv WHERE student_id=?",
+            (student_id,),
+        ).fetchall()
+    except sqlite3.Error:
+        return {}
+    return {str(k): str(v) for k, v in rows if k in _YEREL_KUME and v is not None}
+
+
+def save_kv(ucon: sqlite3.Connection, student_id: int, items: dict) -> dict[str, str]:
+    """İzinli `YEREL_ANAHTARLAR` değerlerini `user_kv` tablosuna yazar/siler."""
+    if not isinstance(items, dict):
+        raise ValueError("geçersiz kv nesnesi")
+    now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
+    for k, v in items.items():
+        if k not in _YEREL_KUME:
+            raise ValueError(f"bilinmeyen istemci anahtarı: {k}")
+        if v is None:
+            ucon.execute("DELETE FROM user_kv WHERE student_id=? AND key=?",
+                         (student_id, k))
+        elif isinstance(v, str):
+            if len(v) > KV_MAX_LEN:
+                raise ValueError(f"değer çok büyük ({k})")
+            ucon.execute(
+                """INSERT INTO user_kv(student_id, key, value, updated_at)
+                   VALUES (?,?,?,?)
+                   ON CONFLICT(student_id, key) DO UPDATE SET
+                     value=excluded.value, updated_at=excluded.updated_at""",
+                (student_id, k, v, now),
+            )
+        else:
+            raise ValueError(f"metin bekleniyordu ({k})")
+    ucon.commit()
+    return load_kv(ucon, student_id)
+
+
+# ★ Faz 178 — Kaydedilen dersler için hafta bazlı görsel/dosya materyalleri.
+MATERYAL_MAX_BAYT = 10 * 1024 * 1024
+_MATERYAL_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
+
+
+def _materyal_id_gecerli(mat_id: str) -> str:
+    temiz = str(mat_id or "").strip()
+    if not _MATERYAL_ID_RE.fullmatch(temiz):
+        raise ValueError("geçersiz materyal kimliği")
+    return temiz
+
+
+def _dosya_adi_temizle(ad: str) -> str:
+    temiz = str(ad or "").replace("\\", "/").split("/")[-1]
+    temiz = "".join(c for c in temiz if ord(c) >= 32).strip()
+    return (temiz or "dosya")[:160]
+
+
+def save_material(ucon: sqlite3.Connection, student_id: int, *,
+                  mat_id: str, term: str, course_code: str, week_no: int,
+                  file_name: str, mime_type: str, data_b64: str) -> dict:
+    """Ders/hafta bazlı ikili materyali (`course_material`) doğrular ve kaydeder."""
+    mid = _materyal_id_gecerli(mat_id)
+    try:
+        hafta = int(week_no)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("geçersiz hafta numarası") from exc
+    if not (0 <= hafta <= 16):
+        raise ValueError("hafta 0–16 arasında olmalıdır")
+    ders = normalize_course_code(course_code) or str(course_code or "").strip().upper()
+    if not ders:
+        raise ValueError("ders kodu boş olamaz")
+    donem = str(term or "donemsiz").strip()[:24] or "donemsiz"
+    ad = _dosya_adi_temizle(file_name)
+    mime = (str(mime_type or "application/octet-stream").strip()[:120]
+            or "application/octet-stream")
+    b64 = str(data_b64 or "").strip()
+    if b64.startswith("data:") and "," in b64:
+        b64 = b64.split(",", 1)[1]
+    if not b64:
+        raise ValueError("dosya içeriği boş")
+    try:
+        ham = base64.b64decode(b64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("geçersiz dosya verisi (base64)") from exc
+    if not ham or len(ham) > MATERYAL_MAX_BAYT:
+        raise ValueError(
+            f"dosya boyutu sınırı aşıyor (en çok {MATERYAL_MAX_BAYT // (1024 * 1024)} MB)"
+        )
+    now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
+    ucon.execute(
+        """INSERT INTO course_material
+           (id, student_id, term, course_code, week_no, file_name, mime_type,
+            byte_size, data, created_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(id) DO UPDATE SET
+             term=excluded.term, course_code=excluded.course_code,
+             week_no=excluded.week_no, file_name=excluded.file_name,
+             mime_type=excluded.mime_type, byte_size=excluded.byte_size,
+             data=excluded.data, created_at=excluded.created_at""",
+        (mid, student_id, donem, ders, hafta, ad, mime, len(ham), ham, now),
+    )
+    ucon.commit()
+    return {"id": mid, "course": ders, "week": hafta, "name": ad,
+            "mime": mime, "size": len(ham), "createdAt": now}
+
+
+def load_material(ucon: sqlite3.Connection, student_id: int, mat_id: str) -> dict | None:
+    """Kimliği verilen materyali ikili içeriğiyle (`dataB64`) döndürür."""
+    mid = _materyal_id_gecerli(mat_id)
+    row = ucon.execute(
+        """SELECT id, term, course_code, week_no, file_name, mime_type,
+                  byte_size, data, created_at
+           FROM course_material WHERE student_id=? AND id=?""",
+        (student_id, mid),
+    ).fetchone()
+    if row is None:
+        return None
+    return {
+        "id": str(row[0]),
+        "term": str(row[1]),
+        "course": str(row[2]),
+        "week": int(row[3]),
+        "name": str(row[4]),
+        "mime": str(row[5]),
+        "size": int(row[6]),
+        "dataB64": base64.b64encode(bytes(row[7])).decode("ascii"),
+        "createdAt": str(row[8]),
+    }
+
+
+def delete_material(ucon: sqlite3.Connection, student_id: int, mat_id: str) -> bool:
+    """Kimliği verilen materyali siler."""
+    mid = _materyal_id_gecerli(mat_id)
+    cur = ucon.execute(
+        "DELETE FROM course_material WHERE student_id=? AND id=?",
+        (student_id, mid),
+    )
+    ucon.commit()
+    return cur.rowcount > 0
+
+
+def list_materials(ucon: sqlite3.Connection, student_id: int, term: str = "") -> list[dict]:
+    """Kayıtlı materyallerin ikili içerik dışındaki üstverilerini listeler."""
+    q = """SELECT id, term, course_code, week_no, file_name, mime_type, byte_size, created_at
+           FROM course_material WHERE student_id=?"""
+    params: list = [student_id]
+    if term:
+        q += " AND term=?"
+        params.append(str(term))
+    q += " ORDER BY week_no, created_at, id"
+    return [
+        {
+            "id": str(r[0]), "term": str(r[1]), "course": str(r[2]),
+            "week": int(r[3]), "name": str(r[4]), "mime": str(r[5]),
+            "size": int(r[6]), "createdAt": str(r[7]),
+        }
+        for r in ucon.execute(q, params).fetchall()
+    ]

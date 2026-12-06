@@ -9,7 +9,6 @@ vardı (ISL 224E Maçka → BLG 351E Ayazağa). Motor bunu görmüyordu, arayüz
 de söylemiyordu. Ayrıca katalogdaki 67 binanın 32'sinin yerleşkesi boştu.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile

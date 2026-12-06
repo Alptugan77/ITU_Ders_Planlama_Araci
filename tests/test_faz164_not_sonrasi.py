@@ -111,7 +111,7 @@ def test_UCTAN_UCA_not_notu():
     assert r["once"] is False and r["gorunur"] is True
     a, b, c = r["kod"]
     m = r["metin"]
-    assert f"Yeni geçilen (2)" in m and a in m and b in m, m
+    assert "Yeni geçilen (2)" in m and a in m and b in m, m
     assert "Kalınan (1)" in m and c in m and "FF" in m, m
     assert "GNO (tahmini)" in m and "Tamamlanan kredi" in m and "Tahmini bitiş" in m, m
     assert r["dataTasimaz"] is False

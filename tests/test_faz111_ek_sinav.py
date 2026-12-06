@@ -14,7 +14,7 @@ sanıyordu: programa açık olanlar öneriye girebiliyor, "-" programlılar
 """
 import pytest
 
-from itucap import config, db, progress as PR, recommend as REC, ui as UI, yolharitasi as YH
+from itucap import db, progress as PR, recommend as REC, ui as UI, yolharitasi as YH
 from test_crn_yukle import state  # noqa: F401  (fixture)
 from test_recommend import dbs  # noqa: F401  (fixture)
 

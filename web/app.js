@@ -457,9 +457,82 @@ function cevrimdisiKatmanKur(){
   });
 }
 
+function hizliCebimGoster(){
+  const kap = el("yukKabin");
+  if(!kap) return;
+  let ham = null;
+  try{ ham = localStorage.getItem("itucap.hizliCebim"); }catch(e){ return; }
+  if(!ham) return;
+  let veri;
+  try{ veri = JSON.parse(ham); }catch(e){ return; }
+  const picks = Array.isArray(veri && veri.picks)
+    ? veri.picks.filter(p => p && p.course && p.crn)
+    : [];
+  if(!picks.length) return;
+
+  kap.textContent = "";
+  const bas = document.createElement("div");
+  bas.id = "yukKabinBas";
+  const b = document.createElement("strong");
+  b.textContent = DIL_EN ? "Saved CRNs (instant peek)" : "Kayıtlı CRN’ler (hızlı bakış)";
+  const sag = document.createElement("span");
+  const term = typeof veri.term === "string" && veri.term.trim() ? veri.term.trim() : "";
+  sag.textContent = term
+    ? `${term} · ${picks.length} ${DIL_EN ? "courses" : "ders"}`
+    : `${picks.length} ${DIL_EN ? "courses" : "ders"}`;
+  bas.appendChild(b);
+  bas.appendChild(sag);
+
+  const liste = document.createElement("div");
+  liste.id = "yukKabinListe";
+  for(const p of picks){
+    const cip = document.createElement("span");
+    cip.className = "yukCip";
+    const kod = document.createElement("b");
+    kod.textContent = String(p.course);
+    const crn = document.createElement("code");
+    crn.textContent = String(p.crn);
+    cip.appendChild(kod);
+    cip.appendChild(crn);
+    liste.appendChild(cip);
+  }
+
+  const btn = document.createElement("button");
+  btn.id = "yukKabinKopya";
+  btn.type = "button";
+  const kopyaEtiketi = DIL_EN ? "Copy all CRNs" : "Tüm CRN’leri kopyala";
+  btn.textContent = kopyaEtiketi;
+  const crnMetni = picks.map(p => String(p.crn)).join(", ");
+  btn.addEventListener("click", () => {
+    const done = () => {
+      btn.textContent = DIL_EN ? "Copied!" : "Kopyalandı!";
+      setTimeout(() => { btn.textContent = kopyaEtiketi; }, 1600);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(crnMetni).then(done).catch(() => {});
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = crnMetni;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try{ if(document.execCommand("copy")) done(); }catch(e){}
+    ta.remove();
+  });
+
+  kap.appendChild(bas);
+  kap.appendChild(liste);
+  kap.appendChild(btn);
+  kap.hidden = false;
+}
+
 /* ------------------------------------------------------------------ boot */
 async function calistir(){
   yukleyiciyiCevir();
+  hizliCebimGoster();
   const t0 = performance.now();
   const manifest = await (await _asilFetch("./manifest.json")).json();
   izlemeyiBaslat(manifest);
@@ -615,7 +688,7 @@ def _cagir(path, govde):
   const YEDEK_YEREL_ANAHTARLAR = [
     "devam", "kisiselTarihler", "donemPuan", "planNotlari",
     "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
-    "notSenaryo", "notSenaryoTekrar", "dersRenk",
+    "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
     "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
   ];
   const yerelTopla = () => {

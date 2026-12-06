@@ -165,7 +165,7 @@ def report(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
 
 
 def _cap_programs(ucon: sqlite3.Connection, student_id: int) -> set[str]:
-    from . import config, student as S
+    from . import config
 
     settings = config.Settings.load()
     return settings.allowed_programs or {settings.second_program}

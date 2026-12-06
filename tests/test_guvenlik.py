@@ -8,8 +8,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -113,7 +111,6 @@ h.shutdown()
 
 def test_XSS_tarayicida_CALISMIYOR(tmp_path, monkeypatch):
     """★★ Asıl kanıt: enjekte script gerçek tarayıcıda ÇALIŞMAMALI."""
-    import os
     monkeypatch.setenv("ITUCAP_SRC",
                        str(Path(UI.__file__).resolve().parents[1]))
     sonuc = _canli_xss_denemesi(tmp_path)

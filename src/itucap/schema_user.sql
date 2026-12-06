@@ -101,3 +101,30 @@ CREATE TABLE IF NOT EXISTS equivalence_source (
     min_grade      TEXT DEFAULT 'DD',
     PRIMARY KEY (equivalence_id, course_code)
 );
+
+-- ★ Faz 176 — tarayıcı tarafında tutulan durum (devam, takvim, dönem içi puanlar,
+--   tercihler) user.sqlite3 ile birleştirildi: yerel sunucu başka bir portta
+--   açıldığında (8770 → 8771) veriler kaybolmaz.
+CREATE TABLE IF NOT EXISTS user_kv (
+    student_id INTEGER REFERENCES student(id) ON DELETE CASCADE,
+    key        TEXT,
+    value      TEXT NOT NULL,
+    updated_at TEXT,
+    PRIMARY KEY (student_id, key)
+);
+
+-- ★ Faz 178 — Kaydedilen derslerin hafta bazlı görsel/dosya materyalleri.
+CREATE TABLE IF NOT EXISTS course_material (
+    id          TEXT PRIMARY KEY,
+    student_id  INTEGER REFERENCES student(id) ON DELETE CASCADE,
+    term        TEXT NOT NULL,
+    course_code TEXT NOT NULL,
+    week_no     INTEGER NOT NULL,
+    file_name   TEXT NOT NULL,
+    mime_type   TEXT NOT NULL,
+    byte_size   INTEGER NOT NULL,
+    data        BLOB NOT NULL,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_material_lookup
+    ON course_material(student_id, term, course_code, week_no);
