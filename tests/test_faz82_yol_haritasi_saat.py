@@ -10,7 +10,6 @@ saatlerine hiç bakmıyordu.
 """
 import pathlib
 
-import pytest
 
 from itucap import db
 from itucap import prereq as P

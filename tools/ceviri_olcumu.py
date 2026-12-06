@@ -77,8 +77,9 @@ def olc() -> dict[str, list[str]]:
             pg.on("pageerror", lambda e: hata.append(str(e)))
             pg.goto(adres, wait_until="networkidle")
             pg.wait_for_timeout(800)
-            pg.click("#dilBtn")
-            pg.wait_for_timeout(600)
+            if pg.evaluate("DIL") != "en":
+                pg.click("#dilBtn")
+                pg.wait_for_timeout(600)
             for g in pg.evaluate("acikGorunumler().map(x => x[0])"):
                 pg.evaluate(f"gorunumAc({json.dumps(g)})")
                 pg.wait_for_timeout(400)
@@ -102,12 +103,27 @@ def olc() -> dict[str, list[str]]:
             tel.on("pageerror", lambda e: hata.append(str(e)))
             tel.goto(adres, wait_until="networkidle")
             tel.wait_for_timeout(800)
-            tel.click("#dilBtn")
-            tel.wait_for_timeout(500)
+            if tel.evaluate("DIL") != "en":
+                tel.click("#dilBtn")
+                tel.wait_for_timeout(500)
             for g in tel.evaluate("acikGorunumler().map(x => x[0])"):
                 tel.evaluate(f"gorunumAc({json.dumps(g)})")
                 tel.wait_for_timeout(300)
                 sonuc["telefon:" + g] = tel.evaluate(TOPLA, None)
+            # Statik site (canRefresh=false + yedek kutusu + çevrimdışı notu) her zaman ölçülür.
+            pg.evaluate("""() => {
+              DATA.canRefresh = false;
+              window.__ITUCAP_YEDEK__ = window.__ITUCAP_YEDEK__ || {};
+              window.__ITUCAP_ONBELLEK__ = true;
+              renderHeader(); renderVeriYasi(); cevrimdisiDurumu();
+              wireRefresh(); setupBar();
+            }""")
+            statik_metinler = []
+            for sg in ("changeSection", "setupbar"):
+                pg.evaluate(f"gorunumAc({json.dumps(sg)})")
+                pg.wait_for_timeout(250)
+                statik_metinler.extend(pg.evaluate(TOPLA, None))
+            sonuc["statikSite"] = statik_metinler
             sonuc["_hata"] = hata
             b.close()
     finally:
@@ -119,6 +135,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--liste", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--denetle", action="store_true",
+                    help="çevrilmemiş metin ya da sayfa hatası varsa çıkış kodu 1 döner")
     a = ap.parse_args()
     s = olc()
     if a.json:
@@ -129,9 +147,13 @@ def main() -> None:
         if not k.startswith("_"):
             print(f"{len(v):4d}  {k}")
     print(f"{len(hepsi):4d}  TOPLAM (tekil)")
-    if a.liste:
+    if a.liste or (a.denetle and hepsi):
         print()
         print("\n".join(hepsi))
+    if a.denetle and (hepsi or s.get("_hata")):
+        if s.get("_hata"):
+            print("\nHATA:", s["_hata"], file=sys.stderr)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -38,7 +38,6 @@ import sqlite3
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import Iterable
 from urllib.parse import parse_qs, urlparse
 
@@ -87,7 +86,8 @@ def can_refresh() -> bool:
 READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
-                             "/api/kalmariski", "/api/olasiprogram"})
+                             "/api/kalmariski", "/api/olasiprogram",
+                             "/api/materyal/oku", "/api/materyal/liste"})
 
 
 class State:
@@ -168,6 +168,7 @@ class State:
                                            self.kayit_donemi())   # Faz 77/140
         data["savedCheck"] = self.saved_check(data["savedPicks"], data["alternatives"])
         data["alternativesMax"] = S.ALT_MAX
+        data["clientKv"] = S.load_kv(self.ucon, self.student_id)
         # cevaplarındaki kayıt sayacıyla çakışıyordu (test yakaladı).
         return data
 
@@ -315,6 +316,31 @@ class State:
             return self.save_busy(b.get("day") or 0, b.get("start") or 0,
                                   b.get("end") or 0, str(b.get("label") or ""),
                                   str(b.get("remove") or ""))
+        if path == "/api/kv":
+            return {"clientKv": S.save_kv(self.ucon, self.student_id, b.get("items") or {})}
+        if path == "/api/materyal/kaydet":
+            return {"materyal": S.save_material(
+                self.ucon, self.student_id,
+                mat_id=str(b.get("mat_id") or ""),
+                term=str(b.get("term") or self.kayit_donemi() or "donemsiz"),
+                course_code=str(b.get("course_code") or ""),
+                week_no=b.get("week_no"),
+                file_name=str(b.get("file_name") or ""),
+                mime_type=str(b.get("mime_type") or ""),
+                data_b64=str(b.get("data_b64") or ""),
+            )}
+        if path == "/api/materyal/oku":
+            return {"materyal": S.load_material(
+                self.ucon, self.student_id, str(b.get("mat_id") or "")
+            )}
+        if path == "/api/materyal/sil":
+            return {"deleted": S.delete_material(
+                self.ucon, self.student_id, str(b.get("mat_id") or "")
+            )}
+        if path == "/api/materyal/liste":
+            return {"items": S.list_materials(
+                self.ucon, self.student_id, str(b.get("term") or "")
+            )}
         return None
 
     def dispatch(self, path: str, body: dict) -> dict | None:
@@ -340,6 +366,8 @@ class State:
         # dosya boş çıkıyordu. Kip artık tarayıcıda TRUNCATE ama bu çağrı
         # kuşak farkı olan (eskiden WAL açılmış) veritabanlarını da kurtarıyor.
         db.checkpoint(self.ucon)
+        if path in ("/api/kv", "/api/materyal/kaydet", "/api/materyal/sil"):
+            return extra
         return {**extra, **self.snapshot()}
 
     def setup(self) -> dict:
@@ -1601,7 +1629,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(403, "oturum anahtarı geçersiz; lütfen sayfayı yenileyiniz")
         url = urlparse(self.path)
         try:
-            sinir = (12 << 20) if url.path == "/api/transcript/pdf" else MAX_BODY
+            sinir = (16 << 20) if url.path == "/api/materyal/kaydet" else (
+                (12 << 20) if url.path == "/api/transcript/pdf" else MAX_BODY
+            )
             body = self._body(sinir)
             with self.state.lock:
                 # Yönlendirme State.dispatch'te — aynı sözleşmeyi tarayıcıdaki

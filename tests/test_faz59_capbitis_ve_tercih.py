@@ -13,7 +13,6 @@ Kullanıcı 24.09.2026: *"continue on your improvements and changes"*.
 """
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile

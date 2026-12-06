@@ -152,7 +152,6 @@ def test_acilanlarda_dil_cifti_TEKLESTIRILIYOR(dbs):
     """★ Ölçüm (24.08.2026): önşart ağacı 'MAT 201' ve 'MAT 201E'yi ayrı
     düğüm olarak taşıyor. İkisini birden yazmak "iki ders açılıyor" demek
     olurdu — BLG planında MAT 102 için tam olarak bu oluyordu."""
-    from itucap import student as S
     con, ucon, sid = dbs
     # BLG 351E'nin Türkçe eşi de katalogda olsun ve plana girsin
     con.execute("INSERT INTO course(code,name,ects,prereq_raw) "

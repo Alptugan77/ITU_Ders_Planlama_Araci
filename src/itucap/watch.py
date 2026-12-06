@@ -33,7 +33,6 @@ yok, OBS'yi yormanın anlamı da.
 """
 from __future__ import annotations
 
-import shlex
 import subprocess
 import sys
 import time

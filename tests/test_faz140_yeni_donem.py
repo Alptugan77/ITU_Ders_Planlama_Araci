@@ -139,10 +139,10 @@ def test_ARAYUZ_kart_boot_ta_ve_sonraki_adimlar_gizleniyor():
 
 def test_CSS_yalniz_jeton():
     import re
-    kurallar = [l for l in K.splitlines() if l.startswith(".yenidonem") or
-                l.startswith(".note.yenidonem") or l.startswith("  padding:var(--sp-6)")]
+    kurallar = [ln for ln in K.splitlines() if ln.startswith(".yenidonem") or
+                ln.startswith(".note.yenidonem") or ln.startswith("  padding:var(--sp-6)")]
     assert kurallar
-    assert not any(re.search(r"\d+px", l) for l in kurallar), kurallar
+    assert not any(re.search(r"\d+px", ln) for ln in kurallar), kurallar
 
 
 # ------------------------------------------------------------ uçtan uca

@@ -171,3 +171,71 @@ def format_diff(diff: Diff, watching: int = 0) -> str:
     body += block("ŞUBE KAPANDI", diff.closed,
                   lambda i: f"{i['course']:<12} CRN {i['crn']}")
     return "\n".join(head + body)
+
+
+def fill_velocity(con: sqlite3.Connection) -> dict[str, dict]:
+    """Şube bazında kontenjan dolma hızı / doluluk riski sınıflandırması (Faz 177).
+
+    En az 2 anlık görüntü (`snapshot_run`) varsa ardışık doluluk artışı ile
+    penceredeki artışı birleştirir; tek/sıfır görüntüde anlık doluluk oranından
+    yalnız mevcut risk kademesini (`kritik` / `rahat` / `dengeli` / `tukendi`)
+    çıkarır.
+    """
+    out: dict[str, dict] = {}
+    have = stamps(con)
+    if len(have) >= 2:
+        new = _rows(con, have[0])
+        prev = _rows(con, have[1])
+        old = _rows(con, have[-1])
+        for crn, row in new.items():
+            cap = int(row["capacity"] or 0)
+            if cap <= 0:
+                continue
+            enr = int(row["enrolled"] or 0)
+            free = max(0, cap - enr)
+            prev_enr = int((prev.get(crn) or row)["enrolled"] or 0)
+            old_enr = int((old.get(crn) or row)["enrolled"] or 0)
+            delta_recent = max(0, enr - prev_enr)
+            delta_window = max(0, enr - old_enr)
+            ratio = enr / cap
+            if free == 0:
+                band = "tukendi"
+            elif (ratio >= 0.85 or delta_recent >= max(3, int(0.20 * cap))
+                  or delta_window >= max(5, int(0.35 * cap))):
+                band = "hizli"
+            elif ratio < 0.40 and free >= 8 and delta_recent <= 1:
+                band = "rahat"
+            else:
+                band = "dengeli"
+            out[str(crn)] = {
+                "band": band,
+                "delta": delta_window,
+                "recentDelta": delta_recent,
+                "snapshots": len(have),
+            }
+        return out
+
+    for crn, cap_raw, enr_raw in con.execute(
+            "SELECT crn, capacity, enrolled FROM lesson"):
+        cap = int(cap_raw or 0)
+        if cap <= 0:
+            continue
+        enr = int(enr_raw or 0)
+        free = max(0, cap - enr)
+        ratio = enr / cap
+        if free == 0:
+            band = "tukendi"
+        elif ratio >= 0.85 or free <= 3:
+            band = "kritik"
+        elif ratio < 0.35 and free >= 10:
+            band = "rahat"
+        else:
+            band = "dengeli"
+        out[str(crn)] = {
+            "band": band,
+            "delta": 0,
+            "recentDelta": 0,
+            "snapshots": len(have),
+        }
+    return out
+

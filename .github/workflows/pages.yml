@@ -72,11 +72,9 @@ jobs:
           gh release download "$etiket" --pattern 'reference.sqlite3' --dir data
 
       - name: Pyodide indir
-        # ★ CDN yerine PAKETE alıyoruz. Sebep gizlilik: CDN kullansaydık her
-        # ziyaretçinin tarayıcısı üçüncü bir tarafa (jsdelivr) istek atardı.
-        # "Hiçbir şey tarayıcından çıkmıyor" diyen bir aracın, açılışta
-        # başkasına haber vermesi tutarsız olurdu. Yan fayda: CDN engellense
-        # ya da düşse site çalışmaya devam eder.
+        # ★ CDN yerine PAKETE alıyoruz. Sebep gizlilik ve güvenilirlik: CDN
+        # kullansaydık her ziyaretçinin tarayıcısı engine/wasm için üçüncü bir
+        # tarafa (jsdelivr) istek atardı ve CDN düşerse site açılmazdı.
         run: |
           # ★ Sürüm tek kaynaktan: tools/site_kur.py. Burada sabit yazsaydık
           # bir gün ayrışırdı — 22.08.2026'da tam olarak bu oldu ve site
@@ -96,7 +94,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: |
-          pip install -q -e .
+          pip install -q -e ".[icons]"
           python -m itucap.pipeline finaller
 
       - name: Öbür mevsimin geçen yılki şube saatleri
@@ -107,11 +105,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: |
-          pip install -q -e .
+          pip install -q -e ".[icons]"
           python -m itucap.pipeline onceki-donem
 
       - name: Siteyi kur
-        run: python tools/site_kur.py "$PYODIDE"
+        run: |
+          python -c "import PIL" 2>/dev/null || pip install -q -e ".[icons]"
+          python tools/site_kur.py "$PYODIDE"
 
       - name: Gizlilik denetimi
         # ★ Yayından ÖNCE son kontrol. Kurulan sitenin İÇİNİ tarıyor:

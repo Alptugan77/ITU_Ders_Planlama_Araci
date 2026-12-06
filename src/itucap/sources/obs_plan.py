@@ -120,16 +120,16 @@ def scrape_plan(client, con: sqlite3.Connection, meta: dict, fetch_pools: bool =
     # gereksinimi DEĞİL. Konuma güvenen eski kod hepsini zorunlu ders sanıyordu:
     # UCK yandalı 8 ders / 22,5 kredi iken 43 zorunlu ders görünüyordu.
     kinds = [_table_kind(t) for t in tables]
-    course_tables = [t for t, k in zip(tables, kinds) if k == "course"]
-    host_tables = [t for t, k in zip(tables, kinds) if k == "hosts"]
-    aux_tables = [t for t, k in zip(tables, kinds) if k == "aux"]
+    course_tables = [t for t, k in zip(tables, kinds, strict=False) if k == "course"]
+    host_tables = [t for t, k in zip(tables, kinds, strict=False) if k == "hosts"]
+    aux_tables = [t for t, k in zip(tables, kinds, strict=False) if k == "aux"]
 
     # ★ Sınıflandıramadığımız ama İÇİNDE DERS KODU olan tablo: sayfa düzeni
     # değişmiş olabilir. Sessizce atlarsak plan "OBS'de boş yayınlanmış"
     # görünür — bizim hatamızı kaynağın eksiği gibi göstermek, düzeltilmesi
     # en zor yalan türü. Bu yüzden hem raporluyoruz hem `has_course_table`'ı
     # dürüst tutuyoruz.
-    supheli = [t for t, k in zip(tables, kinds)
+    supheli = [t for t, k in zip(tables, kinds, strict=False)
                if k == "other" and _has_course_codes(t)]
     for table in supheli:
         dropped_rows.append((meta["plan_id"],
@@ -163,7 +163,7 @@ def scrape_plan(client, con: sqlite3.Connection, meta: dict, fetch_pools: bool =
     con.execute("DELETE FROM plan_host_program WHERE plan_id=?", (meta["plan_id"],))
 
     n = position = 0
-    for table, term_no in zip(course_tables, terms):
+    for table, term_no in zip(course_tables, terms, strict=False):
         for row in table.css("tr"):
             cells = row.css("td")
             if not cells:
@@ -497,10 +497,10 @@ def havuz_ders_bilgisi(tree) -> dict[str, tuple]:
         if not code:
             continue
 
-        def sutun(*adlar):
-            for i, b in enumerate(baslik):
-                if any(a == b for a in adlar) and i < len(cells):
-                    return cells[i].text(strip=True)
+        def sutun(*adlar, _baslik=baslik, _cells=cells):
+            for i, b in enumerate(_baslik):
+                if any(a == b for a in adlar) and i < len(_cells):
+                    return _cells[i].text(strip=True)
             return ""
         parcalar = [x.strip() for x in cells[0].text(separator="\n", strip=True).split("\n")]
         ad = next((x for x in parcalar[1:] if x), "")

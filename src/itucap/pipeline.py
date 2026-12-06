@@ -552,7 +552,7 @@ def cmd_refresh(args) -> int:
           f"{stats['failed']} çözülemedi")
 
     # ★ Anlık görüntü: bir sonraki tazelemede "ne değişti" diyebilmek için.
-    stamp = changes.take(con)
+    changes.take(con)
     diff = changes.compare(con)
     if not diff.empty:
         print(f"\n🔔 Son tazelemeden bu yana {diff.count()} değişiklik "
@@ -591,7 +591,7 @@ def adim_raporu(con, baslangic: str) -> list[str]:
         return []
     print("\n=== Adım raporu ===")
     dusen = []
-    for step, st, rows, msg, bas, bit in satirlar:
+    for step, st, rows, msg, _bas, _bit in satirlar:
         if st == "ok":
             print(f"  ✅ {step:<26} {rows or 0:>7} satır")
         elif st == "skip":
@@ -659,7 +659,7 @@ def cmd_plans(args) -> int:
             print(f"{meta['plan_id']:>6}  host={host:<8} {meta['title']}")
         if not metas:
             print("Bu (tip, program) çifti için OBS plan döndürmedi.")
-            print(f"Hangi tiplerde plan var, görmek için:")
+            print("Hangi tiplerde plan var, görmek için:")
             print(f"  make plans P={args.program} ARGS=--tara")
     finally:
         client.close()
@@ -697,7 +697,7 @@ def cmd_kesif(args) -> int:
         if not kontrol:
             print("  ❌ Kontrol isteği de boş — ayrıştırma ya da uç sorunu, "
                   "veri yokluğu değil.")
-            print(f"  Ham cevap (ilk 400 karakter):\n    "
+            print("  Ham cevap (ilk 400 karakter):\n    "
                   + repr(kontrol_ham)[:400])
             print("\n  Bu çıktıyı paylaş; cevabın biçimine göre ayrıştırıcı "
                   "düzeltilecek.")
@@ -733,7 +733,7 @@ def cmd_kesif(args) -> int:
         if args.planlar:
             print(f"\nHer kod için plan listesi ({len(toplam)} istek daha)…\n")
             planli = 0
-            for fid, ad, kod in toplam:
+            for _fid, _ad, kod in toplam:
                 try:
                     metas = obs_plan.list_plans(client, tip, kod)
                 except Exception as exc:                       # noqa: BLE001
@@ -1009,7 +1009,7 @@ def cmd_equivalence(args) -> int:
                        ORDER BY e.confidence, e.target_course""").fetchall()]
             except sqlite3.Error:
                 continue
-        for kaynak, baglanti, row in rows:
+        for _kaynak, baglanti, row in rows:
             srcs = [r[0] for r in baglanti.execute(
                 "SELECT course_code FROM equivalence_source WHERE equivalence_id=?", (row[0],))]
             print(f"  [{row['confidence']:<17}] {' + '.join(srcs)} -> {row['target_course']}")
@@ -1370,12 +1370,12 @@ def main(argv=None) -> int:
                     help="indirme yapma, data/ituhelper'daki dosyayı kullan")
     di.set_defaults(func=cmd_donem_izle)
 
-    l = sub.add_parser("plans", help="bir program için OBS planlarını listele")
-    l.add_argument("program", help="OBS program kodu, ör. BLG_LS")
-    l.add_argument("--plan-type", default="cap", choices=config.PLAN_TYPES)
-    l.add_argument("--tara", action="store_true",
-                   help="tüm plan tiplerini dene — hangisinde plan var?")
-    l.set_defaults(func=cmd_plans)
+    pl = sub.add_parser("plans", help="bir program için OBS planlarını listele")
+    pl.add_argument("program", help="OBS program kodu, ör. BLG_LS")
+    pl.add_argument("--plan-type", default="cap", choices=config.PLAN_TYPES)
+    pl.add_argument("--tara", action="store_true",
+                    help="tüm plan tiplerini dene — hangisinde plan var?")
+    pl.set_defaults(func=cmd_plans)
 
     k = sub.add_parser("kesif",
                        help="OBS'ye sor: bu plan tipinde hangi programlar var")

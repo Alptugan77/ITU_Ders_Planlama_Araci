@@ -47,7 +47,8 @@ def katalog(tmp_path):
 
 
 def test_KALITE_bos_denklik_tablosunu_soyluyor(katalog):
-    bul = lambda: [f for f in Q.run(katalog) if f.check_id == "official_equivalence_empty"]
+    def bul():
+        return [f for f in Q.run(katalog) if f.check_id == "official_equivalence_empty"]
     assert bul() and "DersPlanDenklikleri" in bul()[0].detail
     _denklik(katalog, "YENI 101", "ESKI 101")
     assert not bul()

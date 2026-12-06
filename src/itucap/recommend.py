@@ -568,6 +568,32 @@ DEFERRABLE_SECTIONS = 10
 YERLESKE_ESIK_DK = 60
 SIKISIK_GECIS_CEZASI = 30.0
 
+KAMPUS_ULASIM: dict[tuple[str, str], tuple[int, str]] = {
+    ("Ayazağa", "Gümüşsuyu"): (60, "M2 Metro + yürüyüş · ~50 dk"),
+    ("Ayazağa", "Maçka"): (60, "M2 Metro + yürüyüş · ~50 dk"),
+    ("Ayazağa", "Taşkışla"): (60, "M2 Metro + yürüyüş · ~45 dk"),
+    ("Gümüşsuyu", "Maçka"): (30, "yürüyüş · ~20 dk"),
+    ("Gümüşsuyu", "Taşkışla"): (20, "Taksim yürüyüş · ~12 dk"),
+    ("Maçka", "Taşkışla"): (25, "Maçka Parkı / Teleferik · ~15 dk"),
+    ("Ayazağa", "Tuzla"): (120, "Marmaray + M2 Metro · ~110 dk"),
+    ("Gümüşsuyu", "Tuzla"): (110, "Marmaray + M2 Metro · ~95 dk"),
+    ("Maçka", "Tuzla"): (110, "Marmaray + M2 Metro · ~95 dk"),
+    ("Taşkışla", "Tuzla"): (110, "Marmaray + M2 Metro · ~95 dk"),
+}
+
+
+def _kampus_kisa(k: str | None) -> str:
+    return (str(k or "").split() or [""])[0]
+
+
+def kampus_gecis_bilgisi(a: str | None, b: str | None) -> tuple[int, str] | None:
+    """Farklı iki İTÜ yerleşkesi için (asgari geçiş dk, ulaşım açıklaması)."""
+    ka, kb = _kampus_kisa(a), _kampus_kisa(b)
+    if not ka or not kb or ka == kb:
+        return None
+    anahtar = (ka, kb) if ka < kb else (kb, ka)
+    return KAMPUS_ULASIM.get(anahtar, (YERLESKE_ESIK_DK, "yerleşkeler arası ulaşım"))
+
 # ★★ FAZ 90 — KONTENJAN, GERÇEK HALİYLE (ölçüm 25.09.2026, gerçek katalog).
 #
 # "Kontenjan kritik" bonusu ilk sürümden beri dersin EN DOLU şubesine
@@ -777,7 +803,8 @@ def score_all(cands: list[Candidate], oncelik: str = "birlikte") -> list[Candida
         c.reasons = []
         c.parts = []
 
-        def kat(anahtar: str, deger: float, etiket: str, sebep: str = "") -> None:
+        def kat(anahtar: str, deger: float, etiket: str, sebep: str = "",
+                cand: Candidate = c) -> None:
             """Puana ekle ve kırılımda sakla. Sıfır katkı KAYDEDİLMİYOR —
             listeyi 'bu terim seni etkilemedi' satırlarıyla doldurmak,
             gerçekten etkileyenleri gizler."""
@@ -785,10 +812,10 @@ def score_all(cands: list[Candidate], oncelik: str = "birlikte") -> list[Candida
             if not deger:
                 return
             score += deger
-            c.parts.append({"key": anahtar, "points": round(deger, 1),
-                            "label": etiket})
+            cand.parts.append({"key": anahtar, "points": round(deger, 1),
+                               "label": etiket})
             if sebep:
-                c.reasons.append(sebep)
+                cand.reasons.append(sebep)
 
         if c.critical and not anadal_once:
             kat("critical", WEIGHTS["critical"], "kritik yolda",
@@ -891,16 +918,13 @@ class Schedule:
                      - SIKISIK_GECIS_CEZASI * self.sikisik_gecisler(), 1)
 
     def sikisik_gecisler(self) -> int:
-        """★★ Faz 94 — arka arkaya, FARKLI yerleşkede ve arada < 60 dk olan
-        ders çifti sayısı.
+        """★★ Faz 94/177 — arka arkaya, FARKLI yerleşkede ve arada ulaşım
+        eşiğinin altında süre olan ders çifti sayısı.
 
         Ölçüm (25.09.2026, gerçek katalog, 11 profil): önerilerdeki 17
         yerleşke değişiminin 10'unda arada 1 DAKİKA vardı (ör. ISL 224E Maçka
-        11:29'da biter, BLG 351E Ayazağa 11:30'da başlar). `campus_changes`
-        üç saatlik arayı da bir dakikalık arayı da aynı sayıyordu ve yalnız
-        tercih açıksa sıralamaya giriyordu.
-        ⚠️ Katalogda yol süresi yok; eşik bir kabul. Yerleşkesi bilinmeyen
-        buluşma (çevrimiçi, bina ilan edilmemiş) sayılmıyor.
+        11:29'da biter, BLG 351E Ayazağa 11:30'da başlar). Faz 177 ile Tuzla/
+        Taksim yerleşkeleri için ulaşım matrisi uygulanır.
         """
         by_day: dict[int, list[tuple[int, int, str | None]]] = {}
         for pick in self.picks:
@@ -911,8 +935,9 @@ class Schedule:
         n = 0
         for slots in by_day.values():
             slots.sort()
-            for a, b in zip(slots, slots[1:]):
-                if a[2] and b[2] and a[2] != b[2] and b[0] - a[1] < YERLESKE_ESIK_DK:
+            for a, b in zip(slots, slots[1:], strict=False):
+                bilgi = kampus_gecis_bilgisi(a[2], b[2])
+                if bilgi and b[0] - a[1] < bilgi[0]:
                     n += 1
         return n
 
@@ -983,7 +1008,7 @@ class Schedule:
         changes = 0
         for slots in by_day.values():
             slots.sort()
-            for (_, a), (_, b) in zip(slots, slots[1:]):
+            for (_, a), (_, b) in zip(slots, slots[1:], strict=False):
                 if a and b and a != b:
                     changes += 1
         return changes
@@ -1333,7 +1358,8 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
                 dolu_maske.pop()
                 chosen.pop()
                 if paylas:
-                    ust.pop(); taban.pop()
+                    ust.pop()
+                    taban.pop()
         if not must:
             search(index + 1, chosen, load)
 

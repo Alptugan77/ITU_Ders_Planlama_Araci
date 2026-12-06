@@ -19,7 +19,7 @@ KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
 
 
 def test_kaliplar_baştan_sona_ve_derleniyor():
-    for desen, yerine in C.KALIPLAR:
+    for desen, _yerine in C.KALIPLAR:
         assert desen.startswith("^") and desen.endswith("$"), desen
         re.compile(desen)                         # JS ile ortak alt küme
     for desen, _ in C.PARCA:

@@ -20,7 +20,6 @@ veri kapsamı.
 """
 import pathlib
 import re
-import shutil
 import sqlite3
 import subprocess
 import sys

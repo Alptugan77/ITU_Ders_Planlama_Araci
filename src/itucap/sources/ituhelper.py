@@ -159,7 +159,7 @@ def load_course_plans(con: sqlite3.Connection, src: Path,
         for row in con.execute("SELECT code, name FROM program")
     }
     text = (src / "course_plans.txt").read_text(encoding="utf-8")
-    faculty = program_name = iteration = None
+    program_name = iteration = None
     program_code = None
     term_no = 0
     plan_id = None
@@ -184,7 +184,6 @@ def load_course_plans(con: sqlite3.Connection, src: Path,
             iteration = plan_id = None
             continue
         if line.startswith("# "):
-            faculty = line[2:].strip()
             continue
         if plan_id is None:
             continue

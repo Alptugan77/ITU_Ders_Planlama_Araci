@@ -149,6 +149,50 @@ götüren düğmelerle birlikte anlatır.
   şeridini kullanın); her ders için devam oranı ve İTÜ sınırına (derslerde
   %70, laboratuvar ve atölyede %80; ders başına değiştirilebilir) kadar kalan
   devamsızlık hakkı gösterilir. Kayıtlar tarayıcınızda kalır.
+* **Kişisel takvim ve sınav/ödev yoğunluk analizi.** Vize, ödev, laboratuvar
+  ve proje teslim tarihleri eklenebilir ya da CSV/yapıştırma ile toplu içe
+  aktarılabilir. Aynı güne veya yoğun haftalara denk gelen değerlendirmeler
+  uyarılır; ağırlıklar tek tıkla not senaryosuna aktarılabilir.
+* **Çekilme (W) simülasyonu ve Ayazağa bina geçişleri.** Bir dersten
+  çekilmenin dönem yüküne, önşart zincirine ve mezuniyet yoluna etkisi
+  denenebilir; arka arkaya derslerde Ayazağa binaları arasındaki tahmini
+  yürüme süreleri kontrol edilir.
+* **Plan etiketleri, istek listesi ve grup boş saatleri.** Kaydedilen
+  programlara etiket ve not düşülebilir, seçmeliler yıldızlı istek
+  listesinde toplanabilir, ders başına Ninova bağlantısı ve not saklanabilir
+  ve birden fazla arkadaşın ortak boş saatleri bulunabilir.
+* **İki dilli komut paleti (`Ctrl+K`), duvar kâğıdı ve hızlı CRN önizlemesi.**
+  Türkçe veya İngilizce sorgularla tüm ders ve araçlara klavyeden ulaşılır;
+  program `9:19.5` telefon duvar kâğıdı ya da A4 dönem özeti olarak dışa
+  aktarılabilir ve web sürümünün yükleme ekranında kayıtlı CRN'ler motor
+  açılırken anında görüntülenip kopyalanabilir.
+* **%30 / %100 İngilizce kredi denetimi, Bitirme (95 kredi) ve Staj kapıları.**
+  Geçilen, bu dönem seçilen ve yol haritasında planlanan İngilizce (`E`/`EL`)
+  ders kredileri MADDE 16 sınırlarına göre izlenir; `4901`/`4902` Bitirme
+  Tasarımı kredi koşulu ile zorunlu staj iş günü takibi sunulur ve yaz okulu
+  ile staj çakışmaları yol haritasında uyarılır.
+* **Kepler kayıt sabahı hızlı sıra, kontenjan doluş hızı ve `make watch` özeti.**
+  CRN'ler kıtlık sırasına dizilir, Kepler kutuları için sekmeli kopyalanır,
+  dolu/riskli şubeler için çakışmasız aynı ders ve aynı havuz yedekleriyle
+  Plan B CRN zinciri tek tıkla uygulanır; şube dolma hızı rozetleri ve
+  kopyalanabilir `settings.toml` / `make watch ARGS="--kayit"` kodu üretilir.
+* **Kampüsler arası ulaşım matrisi ve kurum içi yatay geçiş simülatörü.**
+  Ayazağa, Maçka, Taşkışla, Gümüşsuyu ve Tuzla arasında M2 Metro / Marmaray /
+  Teleferik süre eşikleri denetlenir; yatay geçiş sekmesinde hedef GNO için
+  gereken dönem sonu not ortalaması ve sayılan dersler program bazında
+  simüle edilir.
+* **FYK dilekçe taslağı üretici ve sıfır-bilgi şifreli QR cihaz aktarımı.**
+  Danışman özeti penceresinde ad ve öğrenci numarasını yalnızca bellekte tutarak
+  mevzuat maddeli dilekçe taslakları (denklik, taban muafiyeti, kredi artırımı,
+  çakışma) hazırlanır ve A4 yazdırılır; tarayıcı içi WebCrypto (`AES-GCM`) ile
+  şifreli `#sync=` bağlantısı ve saf JS QR kodu üretilerek cihazlar arasında
+  aktarım yapılır.
+* **Kaydedilen dersler için hafta bazlı çalışma alanı.** Kaydedilen her dersin
+  `Genel / İzlence`, `1.–14. Hafta`, `Vize hazırlık` ve `Final hazırlık`
+  kartlarına tahta fotoğrafı, ekran görüntüsü (`Ctrl+V` / sürükle-bırak), PDF,
+  kod dosyası ve çalışma notları eklenebilir; tamamlanma durumu izlenip görsel
+  ve metin dosyaları uygulama içinde önizlenerek çalışma arşivi olarak
+  yedeklenebilir.
 
 ### İlerleme ve mezuniyet planı
 
@@ -357,6 +401,7 @@ girilebilir ya da OBS'den kopyalanan metin yapıştırılarak yüklenebilir.
 | `make vitrin` | Uydurma bir örnek öğrenciyle arayüzü açar (`ARGS="--ekran DIZIN"`: ekran görüntüleri) |
 | `make gizlilik` | Depoya ya da siteye kişisel veri sızıp sızmadığını denetler |
 | `make tasarim` | CSS envanterini çıkarır (`ARGS=--denetle`: ölçek dışı değer var mı) |
+| `make lint` | Kod kalitesi denetimini çalıştırır (`ruff check src tools tests`) |
 | `make test` | Test takımını ve gizlilik denetimini çalıştırır |
 
 Tüm komutların listesi için `make help` kullanılabilir.
@@ -416,10 +461,14 @@ gösterilir.
 
 ## Gizlilik ve güvenlik
 
-* **Web sürümünde sunucu bulunmaz.** Tüm hesaplar tarayıcıda yapılır;
-  veriler tarayıcıda saklanır ve hiçbir yere gönderilmez. Pyodide ve yazı
-  tipleri de siteyle birlikte sunulur; açılışta üçüncü taraf bir hizmete
-  istek yapılmaz. Bu durum otomatik testle denetlenir.
+* **Web sürümünde kişisel veriler tarayıcının dışına çıkmaz.** Tüm
+  hesaplamalar cihazınızda (Pyodide üzerinde) yapılır; transkript, not ve
+  tercihleriniz tarayıcıda saklanır ve hiçbir sunucuya gönderilmez. Pyodide
+  ve yazı tipleri CDN yerine siteyle birlikte sunulur. Yalnız yayımlanan
+  GitHub Pages sürümünde toplu ziyaretçi sayısını ölçmek için çerezsiz
+  **Cloudflare Web Analytics** betiği yer alır (kayıtlı notlar ya da
+  katalogla hiçbir veri paylaşmaz; yerel `make app` ve `make ui`
+  çıktılarında bu betik bulunmaz).
 * **Verinin yedeklenmesi.** Web sürümünde veriler yalnızca kullanılan
   tarayıcıda bulunur. Tarayıcı verileri silindiğinde ya da cihaz
   değiştirildiğinde kaybolur. Ayar bölümündeki **Yedek indir** düğmesiyle
@@ -427,8 +476,11 @@ gösterilir.
 * **Çevrimdışı kullanım.** Web sürümü bir kez açıldıktan sonra bağlantı
   olmadan da açılabilir; bu durumda verinin tarihi ekranda belirtilir.
 * **Yerel sürüm.** Kişisel veriler yalnızca `data/user.sqlite3` dosyasında
-  tutulur; `data/` dizini sürüm denetimine dahil edilmez. Yerel sunucu
-  yalnızca `127.0.0.1` adresinden erişilebilir.
+  tutulur; tarayıcı tercihleri, devam takibi, kişisel takvim ve not
+  senaryosu da aynı veritabanındaki `user_kv` tablosuna eşlenir, böylece
+  yerel sunucu portu değişse bile veriler korunur. `data/` dizini sürüm
+  denetimine dahil edilmez ve yerel sunucu yalnızca `127.0.0.1`
+  adresinden erişilebilir.
 * `make ui` ile üretilen `data/itucap.html` dosyası kişisel notları içerir;
   paylaşılmamalıdır.
 * Araç OBS şifresi istemez, OBS'de oturum açmaz ve ders kaydı yapmaz.
@@ -513,6 +565,8 @@ make test
   verisi bulunursa yayımlama durdurulur.
 * Tasarım denetimi, arayüzde tasarım ölçeği dışında bir değer
   kullanılmadığını doğrular.
+* Kod kalitesi (`make lint`) tüm Python ve test dosyalarını `ruff` ile,
+  çeviri denetimi ise İngilizce arayüz kapsamını ölçer.
 
 ## Web sürümünün yayımlanması
 

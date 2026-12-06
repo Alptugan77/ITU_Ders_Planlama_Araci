@@ -120,7 +120,7 @@ def main() -> int:
 
     # Düzeltme yürürlükte mi: gerçek alternatifler ÖNE geçiyor mu?
     kotu = 0
-    for kod, eski, gercek in r["kesilen"]:
+    for _kod, eski, gercek in r["kesilen"]:
         eksik = set(eski) | set(gercek)
         metin, _ = REC._onsart_ayikla(eksik, r["katalog"])
         if not any(g in metin for g in gercek):

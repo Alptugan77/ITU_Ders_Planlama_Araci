@@ -213,7 +213,8 @@ def test_cubuk_bulundugun_bolumu_isaretliyor(page_ui):
     """⚠️ Faz 46: işaret artık `aria-current="page"` — "bulunduğun sayfa",
     eskiden "true" ("kaydırılan bölüm"). Anlam değişti, öznitelik de."""
     p, errors = page_ui
-    isaretli = lambda: p.locator('#secnav a[aria-current="page"]')
+    def isaretli():
+        return p.locator('#secnav a[aria-current="page"]')
     assert isaretli().count() == 1
     ilk = isaretli().get_attribute("href")
     baglar = p.locator("#secnav a")

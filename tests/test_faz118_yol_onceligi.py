@@ -162,7 +162,8 @@ def test_SIRA_anahtari():
     a = N(roller={"ANADAL"}, yukseklik=1, donem_no=5, havuz="", anahtar="a")
     c = N(roller={"CAP"}, yukseklik=3, donem_no=7, havuz="", anahtar="c")
     ortak = N(roller={"ANADAL", "CAP"}, yukseklik=1, donem_no=6, havuz="", anahtar="o")
-    sirala = lambda s: [x.anahtar for x in sorted([a, c, ortak], key=YH.sira_anahtari(s))]
+    def sirala(s):
+        return [x.anahtar for x in sorted([a, c, ortak], key=YH.sira_anahtari(s))]
     assert sirala("kritik") == ["c", "a", "o"]
     assert sirala("anadal_once") == ["a", "o", "c"]
     assert sirala("ikinci_once") == ["c", "o", "a"]

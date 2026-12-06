@@ -10,7 +10,6 @@ dersinin YUVASINA bağlanıyor. Plan dersi de açıksa denk ders puan cezası
 alıyor (öneri planın dersini seçer). Gerçek katalogda 127 planda 430 denk
 aday; 290'ında plandaki ders bu dönem açık değil.
 """
-import pytest
 
 from itucap import normalize as N, prereq as P, recommend as REC
 from test_crn_yukle import state  # noqa: F401  (fixture)

@@ -445,8 +445,8 @@ def css_kagit() -> str:
 # ---------------------------------------------------------------------------
 def jetonlar_json() -> dict:
     """Design System artifact biçiminde jetonlar — `tools/tasarim_sistemi.py`."""
-    renk = [{"name": ad, "value": {"dark": g, "light": l}, "usage": not_}
-            for ad, g, l, not_ in RENKLER]
+    renk = [{"name": ad, "value": {"dark": g, "light": lgt}, "usage": not_}
+            for ad, g, lgt, not_ in RENKLER]
     renk += [{"name": ad, "value": f"{{{hedef}}}", "usage": not_}
              for ad, hedef, not_ in TAKMA_ADLAR]
     renk.append({"name": "scrim", "value": {"dark": TEMA_DIGER[0][1],
@@ -511,8 +511,8 @@ def jetonlar_json() -> dict:
         "spacing": grup(ARALIK),
         "radius": grup(KOSE),
         "shadow": {"tokens": [
-            {"name": a, "value": {"dark": g, "light": l}, "usage": n}
-            for a, g, l, n in TEMA_DIGER[1:]]},
+            {"name": a, "value": {"dark": g, "light": lgt}, "usage": n}
+            for a, g, lgt, n in TEMA_DIGER[1:]]},
         "fontSize": grup(YAZI_BOYU),
         "lineHeight": grup(SATIR_ARALIGI),
         "letterSpacing": grup(HARF_ARALIGI),

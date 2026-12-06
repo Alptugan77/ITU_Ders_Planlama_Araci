@@ -8,7 +8,6 @@ Functional-MT dersleri 5–8. yarıyılın dört yuvasına; motor bir dönemde o
 gruptan en çok BİR ders önerebiliyordu.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile

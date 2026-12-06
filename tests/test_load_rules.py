@@ -298,7 +298,8 @@ def test_plus_grades_parse_in_prerequisites():
 def test_plus_grade_satisfies_a_lower_threshold():
     from itucap import rules as R
     from itucap import db as _db
-    import tempfile, pathlib
+    import tempfile
+    import pathlib
     tmp = pathlib.Path(tempfile.mkdtemp())
     con = _db.connect(tmp / "r.sqlite3", "schema.sql")
     con.execute("INSERT INTO course(code,name,prereq_raw) VALUES ('XYZ 200','x','WQR 100 MIN CC')")

@@ -312,7 +312,7 @@ def test_TARAYICIDA_cubuk_GERCEK_BAYTI_izliyor(sunucu):
         b.close(); pw.stop()
     farkli = sorted(set(ornek))
     assert len(farkli) >= 4, f"Python indirilirken çubuk kıpırdamadı: {farkli[:6]}"
-    assert all(b2 >= a for a, b2 in zip(ornek, ornek[1:])), "çubuk geri gitti"
+    assert all(b2 >= a for a, b2 in zip(ornek, ornek[1:], strict=False)), "çubuk geri gitti"
     assert son["sayilan"] == son["beklenen"] > 0, \
         f"baytların hepsi sayılmadı: {son['sayilan']} / {son['beklenen']}"
     # Son adım 1,5 sn sürüyor: o sırada çubuk ÖLÇÜLDÜ ve %100 DEĞİL.

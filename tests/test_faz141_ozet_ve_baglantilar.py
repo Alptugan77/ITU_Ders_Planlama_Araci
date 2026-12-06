@@ -56,10 +56,10 @@ def test_BAGLANTILAR_parantezsiz_ve_telefonda_liste():
 
 
 def test_CSS_yeni_kurallar_yalniz_jeton():
-    satirlar = [l for l in K.splitlines()
-                if re.match(r"\s*\.(hafifsatir|hafiflet \.hafifnot|ozetzorluk \.zorlukay|kaynaklar \.(baglar|yararli))", l)]
+    satirlar = [ln for ln in K.splitlines()
+                if re.match(r"\s*\.(hafifsatir|hafiflet \.hafifnot|ozetzorluk \.zorlukay|kaynaklar \.(baglar|yararli))", ln)]
     assert len(satirlar) >= 6, satirlar
-    assert not any(re.search(r"\d+px", l) for l in satirlar), satirlar
+    assert not any(re.search(r"\d+px", ln) for ln in satirlar), satirlar
 
 
 _CANLI = r'''

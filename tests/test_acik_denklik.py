@@ -6,7 +6,6 @@ açıksa onları listeleyip bilgilerini gösteren bir kısım ekler misin"*
 Denklik yönü: `{kaynaklar} → hedef`. Kaynak dersleri alınca hedef sağlanır.
 Yani gereken 'hedef' yerine bu dönem AÇIK olan 'kaynak' alınabilir.
 """
-import sqlite3
 
 import pytest
 

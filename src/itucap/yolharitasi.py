@@ -361,8 +361,10 @@ def _birimler(con, planlar, grades, equivalences, names) -> list[Birim]:
             b._plan = plan                     # type: ignore[attr-defined]
             # Faz 156 — AKTS: plan satırı ya da katalog. Havuz yuvasında plan
             # çoğu zaman yazmıyor; seçeneklerin HEPSİ aynı AKTS'deyse o.
+            from . import notlar as _ND
             akts = row["akts"] or (havuz_aktsleri(con).get(row["id"])
-                                   if row["slot_kind"] != "REQUIRED" else None)
+                                   if row["slot_kind"] != "REQUIRED"
+                                   else _ND.ders_aktsi(con, row["course_code"]))
             b.akts = float(akts) if akts else None
             out[b.anahtar] = b
     return list(out.values())
@@ -877,12 +879,12 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                      float(p.get("credits") or 0) for p in bu_donem), 1),
                  "items": [{"course": p["course"], "name": names.get(p["course"], ""),
                             "credits": p.get("credits") or 0,
-                            "ects": aktsler.get(p["course"]),          # Faz 156
+                            "ects": (aktsler.get(p["course"])
+                                     or akts_of(p["course"], p.get("slotId"))),  # Faz 156/102
                             "roles": [p.get("role") or ""], "pool": "",
                             # Faz 79 — havuz yuvası; istek üzerine kurulan
                             # haritalar (senaryo, ÇAP seçenekleri) geri gönderiyor.
                             "slotId": p.get("slotId") or 0,
-                            "ects": akts_of(p["course"]),                 # Faz 102
                             "difficulty": zorluk_ozeti(p["course"])}     # Faz 85
                            for p in sorted(bu_donem, key=lambda x: x["course"])],
                  "floorGap": None}]
@@ -973,7 +975,8 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             "floorGap": None,
             "items": [{
                 "course": b.ders, "name": b.ad, "credits": b.kredi,
-                "ects": akts_of(b.ders, getattr(b, "_slot", None)),
+                "ects": (b.akts if b.akts is not None
+                         else akts_of(b.ders, getattr(b, "_slot", None))),
                 "roles": sorted(b.roller), "pool": "", "season": "30",
                 "seasonSource": "yaz", "chain": b.yukseklik,
                 "unparsed": b.ders in okunamayan,
@@ -1146,7 +1149,8 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                              "credits": round(sum(b.kredi for b, _ in taninan), 1),
                              "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi,
                                         "roles": sorted(b.roller), "pool": b.havuz,
-                                        "ects": akts_of(b.ders, getattr(b, "_slot", None)),
+                                        "ects": (b.akts if b.akts is not None
+                                                 else akts_of(b.ders, getattr(b, "_slot", None))),
                                         "exchange": {"name": e["ad"], "ects": e["akts"]}}
                                        for b, e in taninan],
                              "floorGap": None, "skipped": True,
@@ -1173,45 +1177,47 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         uygun.sort(key=sira_anahtari(sira))
         secilen, toplam, cap_kredi = [], 0.0, 0.0
 
-        def al(b: Birim) -> None:
+        def al(b: Birim, _secilen=secilen) -> None:
             nonlocal toplam, cap_kredi
-            secilen.append(b)
+            _secilen.append(b)
             toplam += b.kredi
             if "CAP" in b.roller:
                 cap_kredi += b.kredi
 
-        def zora_sigar(b: Birim) -> bool:
+        def zora_sigar(b: Birim, _secilen=secilen, _ert=ertelenen_zor) -> bool:
             """★ Faz 89 — senaryo: bu dönemde zor ders sınırı dolmadı mı.
             Havuz (ders belli değil) ve verisiz ders sayılmıyor — zorluğu
             bilinmeyen ders "zor" diye ertelenmez."""
             if not zor_siniri or not zor_mu(b.ders):
                 return True
-            if sum(1 for x in secilen if zor_mu(x.ders)) < zor_siniri:
+            if sum(1 for x in _secilen if zor_mu(x.ders)) < zor_siniri:
                 return True
-            ertelenen_zor.append(b.ders)
+            _ert.append(b.ders)
             return False
 
-        def saate_sigar(b: Birim) -> bool:
+        def saate_sigar(b: Birim, _secilen=secilen, _ert_butce=ertelenen_butce,
+                        _saat_bilinir=saat_bilinir, _rk=rk,
+                        _ert_saat=ertelenen_saat, _rakip=saat_rakip) -> bool:
             """Faz 82 — b eklenince (1) haftalık saat bütçesi aşılmıyor mu,
             (2) aynı mevsimde çakışmasız program kurulabiliyor mu."""
-            if sum(haftalik_dk(x) for x in secilen) + haftalik_dk(b) > bos_dk + 1e-9:
-                ertelenen_butce.append(b.ders or b.havuz)
+            if sum(haftalik_dk(x) for x in _secilen) + haftalik_dk(b) > bos_dk + 1e-9:
+                _ert_butce.append(b.ders or b.havuz)
                 return False
-            if not saat_bilinir or not b.ders or not saatli(b.ders, rk):
+            if not _saat_bilinir or not b.ders or not saatli(b.ders, _rk):
                 return True
-            ok = cakismasiz([x.ders for x in secilen if x.ders and saatli(x.ders, rk)]
-                            + [b.ders], rk)
+            ok = cakismasiz([x.ders for x in _secilen if x.ders and saatli(x.ders, _rk)]
+                            + [b.ders], _rk)
             if not ok:
-                ertelenen_saat.append(b.ders)
+                _ert_saat.append(b.ders)
                 # ★ Faz 121 — "neyle?" (kullanıcı: "GEO 307E ... ile ne
                 # çakışıyor"). Bütün şubeleri b'nin bütün şubeleriyle çakışan,
                 # yani b ile ASLA birlikte alınamayan dersler yazılıyor. Tek
                 # başına zorunlu çakışma yoksa (üçlü kombinasyon) liste boş
                 # kalıyor ve kart yalnız "saat çakışması" diyor.
-                saat_rakip[b.ders] = sorted(
-                    x.ders for x in secilen if x.ders and saatli(x.ders, rk)
+                _rakip[b.ders] = sorted(
+                    x.ders for x in _secilen if x.ders and saatli(x.ders, _rk)
                     and all(REC.section_conflict(p, q)
-                            for p in subeler(b.ders, rk) for q in subeler(x.ders, rk)))
+                            for p in subeler(b.ders, _rk) for q in subeler(x.ders, _rk)))
             return ok
 
         # ★★ Faz 149 — sabitlenenler ÖNCE ve koşulsuz; tutmayanlar yazılıyor.
@@ -1239,15 +1245,16 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             # 317E) tabanı dolduruyordu. Artık önce, sırada DAHA ÖNDEKİ bir
             # dersle kesin çakışmayan ÇAP dersleri; taban yine dolmuyorsa eski
             # kural (taban yönergeden, önce o).
-            def one_engel(b: Birim) -> bool:
-                if not saat_bilinir or not b.ders or not saatli(b.ders, rk):
+            def one_engel(b: Birim, _saat_bilinir=saat_bilinir,
+                          _rk=rk, _uygun=uygun) -> bool:
+                if not _saat_bilinir or not b.ders or not saatli(b.ders, _rk):
                     return False
-                for x in uygun:
+                for x in _uygun:
                     if x is b:
                         return False
-                    if ("CAP" not in x.roller and x.ders and saatli(x.ders, rk)
-                            and all(REC.section_conflict(p, q) for p in subeler(b.ders, rk)
-                                    for q in subeler(x.ders, rk))):
+                    if ("CAP" not in x.roller and x.ders and saatli(x.ders, _rk)
+                            and all(REC.section_conflict(p, q) for p in subeler(b.ders, _rk)
+                                    for q in subeler(x.ders, _rk))):
                         return True
                 return False
             for gecis in ((True, False) if taban_saatli else (False,)):
@@ -1278,7 +1285,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         donemler.append({
             "code": kod, "label": config.donem_adi(kod) or kod, "index": t,
             "current": False, "credits": round(toplam, 1),
-            "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi, "ects": b.akts,
+            "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi,
+                       "ects": (b.akts if b.akts is not None
+                                else akts_of(b.ders, getattr(b, "_slot", None))),  # Faz 156/102
                        "roles": sorted(b.roller), "pool": b.havuz,
                        "season": b.mevsim, "seasonSource": b.mevsim_kaynagi,
                        "alsoSeason": b.ek_mevsim,
@@ -1287,7 +1296,6 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                        "unparsed": b.ders in okunamayan,
                        "externalPrereq": b.dis_onsart,
                        "past": gecmis_donemleri(b.gecmis),                 # Faz 83
-                       "ects": akts_of(b.ders, getattr(b, "_slot", None)),  # Faz 102
                        "difficulty": zorluk_ozeti(b.ders),                 # Faz 85
                        "pinned": b.ders in sabit_sorun,                    # Faz 149
                        "pinIssues": sabit_sorun.get(b.ders) or []}
@@ -1395,6 +1403,14 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         ortak = ortak_program(con, plan.get("program", ""))
         if ortak:
             ortaklar.append(ortak)
+        # Ortak program (UOLP) / 30% İngilizce projeksiyonu
+        ing_proj = None
+        if rol == "ANADAL" and not str(plan.get("program") or "").upper().endswith("E"):
+            ing_plan = round(sum(
+                b.kredi for b in onun
+                if b.ders and R.ingilizce_ders_mi(b.ders) and b.yer is not None
+            ), 1)
+            ing_proj = {"plannedFuture": ing_plan}
         programlar.append({
             "role": rol, "label": plan.get("label") or rol,
             "nominal": None if ortak else nominal,
@@ -1413,6 +1429,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             # Dış önşartı VARSAYILARAK yerleşen ders sayısı — bitiş buna bağlı.
             "externalAssumed": sum(1 for b in onun if b.yer not in (None, 0) and b.dis_onsart),
             "chain": max((b.yukseklik for b in onun if b.yer != 0), default=0),
+            **({"englishProjected": ing_proj} if ing_proj is not None else {}),
         })
 
     # En uzun zincirin kendisi — "neden bu kadar sürüyor"un cevabı.
@@ -1514,6 +1531,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         "unknownSeason": bilinmeyen_mevsim,
         "summer": yaz_sonuc,
         "plannedSummers": planli_yazlar,
+        "summerInternshipNote": bool(planli_yazlar),
         # Geçmişte YAZ okulunda gerçekten açılmış, bu dönem alınmayan dersler —
         # "yazın alırsan ne değişir" sorusunun adayları (çağıran ölçüyor).
         "summerCandidates": [

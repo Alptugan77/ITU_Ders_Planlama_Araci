@@ -156,6 +156,45 @@ that take you to the relevant view.
   how many absences you have left before ITU's limit (70% for courses, 80%
   for labs and workshops, adjustable per course). Records stay in your
   browser.
+* **Personal deadline calendar & workload alerts.** Track midterms, assignments,
+  labs and projects or bulk-import them from CSV/text. Same-day clashes and
+  heavy weeks are flagged, and weights can be sent straight to the grade scenario.
+* **Withdrawal (`W`) simulation & Ayazağa walk alerts.** Preview how
+  withdrawing from a course affects term load, prerequisite chains and graduation
+  timing, and spot tight walking transitions between consecutive Ayazağa
+  buildings.
+* **Plan tags, elective wishlist & multi-friend free slots.** Tag and annotate
+  saved timetables, bookmark electives in a wishlist, store per-course Ninova
+  links/notes, and intersect schedules across multiple friends to find shared
+  free hours.
+* **Bilingual command palette (`Ctrl+K`), lock-screen wallpaper & instant CRN
+  peek.** Search courses, views and tools in either English or Turkish, export a
+  `9:19.5` phone wallpaper or printable A4 term summary, and view/copy your saved
+  CRNs immediately while the web runtime finishes loading.
+* **%30 / %100 English credit ratio & Senior Design / internship gates.** Track
+  completed, current-term and roadmap-projected English-course credits against
+  İTÜ MADDE 16 thresholds (`30%` / `100%`), check `95`-credit readiness for Senior
+  Design (`4901`/`4902`), log mandatory internship workdays with browser sync, and
+  spot summer-school vs. internship overlaps on the roadmap.
+* **Kepler Battle Mode, fill-velocity hints & `make watch` snippets.** Sort CRNs
+  by seat scarcity, copy tab-separated CRN sequences for Kepler boxes, switch to
+  clash-free same-course or same-pool backup CRNs in one click, inspect section
+  fill-velocity badges, and copy `settings.toml` `izleme = [...]` + `make watch`
+  commands directly.
+* **Multi-campus transit matrix & internal transfer simulator.** Check realistic
+  M2 Metro / Marmaray / Teleferik transit thresholds across Ayazağa, Maçka,
+  Taşkışla, Gümüşsuyu and Tuzla, and simulate intra-university transfer credit
+  transferability and required term GPA across İTÜ undergraduate curricula.
+* **FYK petition draft generator & zero-knowledge encrypted QR sync.** Generate
+  printable Turkish FYK petitions citing regulation articles (with memory-only
+  name/ID fields), and transfer transcripts, timetables and browser state
+  between devices locally via WebCrypto `AES-GCM` (`#sync=`) links and pure-JS
+  QR codes.
+* **Week-by-week study organizer for saved courses.** Attach whiteboard photos,
+  slide screenshots, PDFs, code snippets and study notes to each saved course
+  (`General / Syllabus`, `Weeks 1–14`, `Midterm prep`, `Final prep`) via file
+  picker, drag-and-drop or clipboard paste (`Ctrl+V`), with status tracking,
+  in-app image/code preview and offline archive backup.
 
 ### Progress and graduation plan
 
@@ -371,6 +410,7 @@ window, or loaded by pasting the text copied from OBS.
 | `make vitrin` | Opens the interface with a fictional sample student (`ARGS="--ekran DIR"`: screenshots) |
 | `make gizlilik` | Checks whether personal data has leaked into the repo or the site |
 | `make tasarim` | Prints the CSS inventory (`ARGS=--denetle`: any value outside the scale?) |
+| `make lint` | Runs static code quality checks (`ruff check src tools tests`) |
 | `make test` | Runs the test suite and the privacy check |
 
 `make help` lists every command.
@@ -429,19 +469,25 @@ data is.
 
 ## Privacy and security
 
-* **The web version has no server.** All computation happens in the
-  browser; data is stored there and sent nowhere. Pyodide and the fonts are
-  served with the site, so opening it makes no request to a third party.
-  An automated test checks this.
+* **Your personal data never leaves the browser on the web version.** All
+  computation runs locally via Pyodide; grades, transcripts, and client
+  preferences stay on your device and are sent nowhere. Pyodide and the
+  fonts are self-hosted with the site rather than fetched from third-party
+  CDNs. Only the published GitHub Pages build includes cookieless
+  **Cloudflare Web Analytics** to measure anonymous aggregate traffic (it
+  never reads grades or catalog data, and is absent from local `make app`
+  and `make ui` outputs).
 * **Backing up your data.** On the web version, data lives only in the
   browser you use. It is lost if browser data is cleared or you change
   devices. A file saved with **Yedek indir** (download backup) in settings can
   be restored on a new device with **Yedekten yükle** (restore from backup).
 * **Offline use.** Once opened, the web version also opens without a
   connection; the date of the data is shown on screen.
-* **Local version.** Personal data is kept only in `data/user.sqlite3`; the
-  `data/` folder is excluded from version control. The local server is only
-  reachable at `127.0.0.1`.
+* **Local version.** Personal data is kept only in `data/user.sqlite3`;
+  client preferences, attendance, personal deadlines, course notes, and GPA
+  scenarios are also synced to its `user_kv` table so switching local server
+  ports never drops client settings. The `data/` folder is excluded from
+  version control, and the local server is only reachable at `127.0.0.1`.
 * `data/itucap.html`, built by `make ui`, contains your grades; do not
   share it.
 * The tool never asks for your OBS password, never signs in to OBS and never

@@ -339,3 +339,41 @@ son_tarih  = "akademik takvimde ilan edilen, bir dersten tümüyle çekilme tari
 otomatik   = false        # ⚠️ true YAPMA — alınmamış kararı varsaymak olur
 dogrulandi = true
 kaynak     = "ÇAP/Yandal Yönergesi — aynı madde"
+
+# ---------------------------------------------------------------------------
+# %30 İNGİLİZCE PROGRAM KREDİ ORANI — Yönetmelik MADDE 16
+#
+# %30 İngilizce lisans programlarında mezuniyet için gereken toplam kredinin
+# en az %30'unun İngilizce ('E' kodlu) derslerden tamamlanması zorunludur.
+[ingilizce_kredi_orani]
+yuzde30_min_oran = 0.30
+dogrulandi       = true
+kaynak           = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 16"
+aciklama         = "%30 İngilizce lisans programlarında toplam kredinin en az %30'u İngilizce (E kodlu) derslerden tamamlanmalıdır."
+
+# ---------------------------------------------------------------------------
+# STAJ VE BİTİRME TASARIMI — İTÜ Lisans Staj Genel Esasları
+#
+# Zorunlu staj toplam iş günü sayısı bölüme göre (30–60 gün) değişir; burada
+# varsayılan 45 gün arayüzde kullanıcı tarafından bölüme göre güncellenebilir.
+[staj_ve_bitirme]
+toplam_is_gunu    = 45
+oneri_min_kredi   = 30
+bitirme_min_kredi = 95
+dogrulandi        = false
+kaynak            = "İTÜ Lisans Staj Genel Esasları (bölüme göre 30–60 iş günü)"
+aciklama          = "Zorunlu yaz stajı iş günü sayısı bölüme göre değişir; planlı yaz okulu ile tam zamanlı yaz stajı aynı yaz döneminde çakışabilir."
+
+# ---------------------------------------------------------------------------
+# KURUM İÇİ YATAY GEÇİŞ EŞİKLERİ
+#
+# Yönerge puan/sıralama/kontenjan şartları bölüm ilanına ve ÖSYM taban puanına
+# bağlıdır; burada GNO alt sınırı yalnız yol gösterici olarak yer alır.
+[yatay_gecis]
+min_gno    = 2.50
+min_kredi  = 30.0
+max_kredi  = 94.99
+dogrulandi = false
+kaynak     = "İTÜ Kurum İçi Yatay Geçiş Esasları"
+aciklama   = "Kurum içi yatay geçişte asgari GNO yanında ÖSYM taban puanı, İngilizce yeterlilik ve kontenjan şartları ayrıca aranır."
+

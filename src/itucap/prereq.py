@@ -470,7 +470,7 @@ def _parsed_trees(con: sqlite3.Connection) -> dict[str, Node]:
 def unlock_counts(trees: Mapping[str, Node]) -> dict[str, int]:
     """Her dersin KAÇ dersin önşartında geçtiği — Faz 5 skorlamasının girdisi."""
     counts: dict[str, int] = {}
-    for target, tree in trees.items():
+    for _target, tree in trees.items():
         for course in tree.courses():
             counts[course] = counts.get(course, 0) + 1
     return counts

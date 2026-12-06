@@ -87,7 +87,8 @@ def beyan_karsilastir(con: sqlite3.Connection) -> dict:
     # ★ Faz 109 — resmî sayfa kodları TABAN (E'siz) yazıyor ("BLG 252" ↔
     # "BBF 203"); karşılaştırma taban kodla. İlk koşuda E'li beyanların
     # hepsi "karşılıksız" çıkmıştı.
-    kok = lambda k: re.sub(r"(\d)E$", r"\1", k)
+    def kok(k):
+        return re.sub(r"(\d)E$", r"\1", k)
     baglar: set[frozenset] = set()
     for hedef, kaynaklar in con.execute(
             """SELECT e.target_course, group_concat(s.course_code, '|')
