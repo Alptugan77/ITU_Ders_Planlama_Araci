@@ -42,9 +42,15 @@ ARALIK_OZ = re.compile(
     r"|gap|row-gap|column-gap)\s*:\s*([^;}\"]+)")
 
 
+def _ui_kaynagi() -> str:
+    """Faz 187 — CSS/JS `arayuz/` altında; tek metin olarak birleştir."""
+    from itucap import ui
+    return ui.kaynak()
+
+
 def sablon() -> tuple[str, str]:
     """(şablonun elle yazılan CSS'i, </style> sonrası HTML+JS)."""
-    kaynak = UI.read_text(encoding="utf-8")
+    kaynak = _ui_kaynagi()
     t0 = kaynak.index('_TEMPLATE = r"""')
     s0 = kaynak.index("<style>", t0) + len("<style>")
     s1 = kaynak.index("</style>", t0)
@@ -60,7 +66,7 @@ def _yorumsuz(css: str) -> str:
 def bildirimler():
     """(nerede, satır, özellik, değer) — CSS ve satır içi stillerin hepsi."""
     css, govde = sablon()
-    kaynak = UI.read_text(encoding="utf-8")
+    kaynak = _ui_kaynagi()
     # Denetim bir kopya üzerinde de çalışabilsin (test ölçek dışı bir değer
     # ekleyip muhafızı deniyor): metin kaynakta yoksa satırlar 1'den sayılır.
     css_bas = kaynak[:max(0, kaynak.find(css))].count("\n") + 1

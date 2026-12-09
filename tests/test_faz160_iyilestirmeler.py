@@ -17,7 +17,7 @@ import site_kur  # noqa: E402
 # ------------------------------------------------ 1. site/itucap/ui.py soyma
 def test_site_ui_sablonu_soyuluyor_ve_gecerli_python():
     """Statik sitede Pyodide `UI.render()` çağırmıyor; ~728 KB şablon iki kez inmesin."""
-    ham = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+    ham = UI.kaynak()
     soyulmus = site_kur._ui_sablonunu_soy(ham)
     assert len(ham.encode("utf-8")) > 700_000
     assert len(soyulmus.encode("utf-8")) < 200_000
@@ -92,7 +92,7 @@ def test_ingilizce_ikincil_gorunumler_ve_gozcu_duraklatma():
         ("Not dağılımı", "Grade distribution"),
     ):
         assert p[tr] == en
-    kaynak = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+    kaynak = UI.kaynak()
     i = kaynak.index("const DIL_GOZCU = new MutationObserver(")
     govde = kaynak[i:kaynak.index("function dilUygula()", i)]
     assert "new Set()" in govde and "DIL_GOZCU.disconnect();" in govde

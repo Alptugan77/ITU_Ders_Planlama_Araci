@@ -11,7 +11,7 @@ from itucap import ceviri
 from itucap import ui as UI
 
 ROOT = Path(__file__).resolve().parents[1]
-_HTML = Path(UI.__file__).read_text(encoding="utf-8")
+_HTML = UI.kaynak()
 
 
 def _js_parca(bas: str, son: str) -> str:

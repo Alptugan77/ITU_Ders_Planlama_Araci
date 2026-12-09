@@ -19,7 +19,7 @@ from itucap import ui as UI                                   # noqa: E402
 
 from test_ui import _collect, dbs                             # noqa: E402,F401
 
-KAYNAK = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+KAYNAK = UI.kaynak()
 CSS = re.sub(r"/\*.*?\*/", " ",
              re.search(r"<style>(.*?)</style>", KAYNAK, re.S).group(1), flags=re.S)
 

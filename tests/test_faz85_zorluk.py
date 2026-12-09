@@ -20,7 +20,7 @@ from itucap import db
 from itucap import notlar as ND
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 # ------------------------------------------------------------ BL/BZ düzeltmesi

@@ -6,7 +6,6 @@ dersleri dağıtırsam ne zaman biterim" sorusunu soramıyordu. Danışman özet
 (Faz 61) zorluktan hiç söz etmiyordu.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -19,7 +18,7 @@ from itucap import prereq as P
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 ZOR = {"AA": 5, "CC": 40, "DD": 20, "FF": 25, "VF": 10}      # geçme %65 → çok zor
 KOLAY = {"AA": 60, "BA": 30, "BB": 10}
 # "zor" kademesi (4, çok zor DEĞİL): geçme %80 → 6.7, ortalama 1.80 → 7.3 → 6.9.

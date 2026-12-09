@@ -71,7 +71,7 @@ def test_BAGLANTI_statik():
     yh = (KOK / "src/itucap/yolharitasi.py").read_text(encoding="utf-8")
     assert "rk = None if saat_bilinir else ref_kodu.get(kod[4:])" in yh
     assert '"timeCheck": ("onceki" if rk else "var") if saat_bilinir else "yok"' in yh
-    ui = (KOK / "src/itucap/ui.py").read_text(encoding="utf-8")
+    ui = __import__("itucap.ui", fromlist=["kaynak"]).kaynak()
     assert 't.timeCheck === "onceki"' in ui
     pages = (KOK / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     assert "python -m itucap.pipeline onceki-donem" in pages

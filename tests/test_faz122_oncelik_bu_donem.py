@@ -13,14 +13,13 @@ anadal 9, ÇAP 8 — takas iki yönde de ölçülü görünüyor. Saatli taban k
 aramaya EK aday: 383 gerçek çiftte hiçbir sonuç kötüleşmedi, 13–34 çift
 iyileşti.
 """
-import pathlib
 
 from itucap import db, policy as POL, prereq as P
 from itucap import recommend as REC
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _aday(kod, rol, kritik=False):

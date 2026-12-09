@@ -26,7 +26,7 @@ from itucap import tasarim as T
 from itucap import ui as UI
 
 KOK = pathlib.Path(UI.__file__).resolve().parents[2]
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 sys.path.insert(0, str(KOK / "tools"))
 import ton_merdiveni as M  # noqa: E402
 

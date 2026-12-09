@@ -10,7 +10,7 @@ from itucap import ui as UI
 
 
 def _src() -> str:
-    return open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    return UI.kaynak()
 
 
 # ====================================== 1. önşart sinyali TEK yerde

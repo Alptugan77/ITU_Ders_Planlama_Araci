@@ -18,7 +18,7 @@ from itucap import yolharitasi as YH
 from test_faz82_yol_haritasi_saat import _katalog
 
 KOK = pathlib.Path(UI.__file__).resolve().parents[2]
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def test_GIRDI_cozumu_ve_temizlik():

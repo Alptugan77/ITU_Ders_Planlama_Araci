@@ -9,7 +9,6 @@ kredi sınırı 22'ye düştü, GNO hedefi "bu dönem yeterli değil" dedi. Hiç
 DD varsayımı ÖNŞART için doğru kalıyor (en kötü durum: "MIN CC" yanlışlıkla
 sağlanmaz); GNO'ya ise yalnız notu BİLİNEN ders giriyor.
 """
-import pathlib
 
 from itucap import basvuru as B
 from itucap import policy as POL
@@ -18,7 +17,7 @@ from itucap import student as S
 from itucap import ui as UI
 from test_ui import _collect, dbs  # noqa: F401
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _kredi(con):

@@ -3,11 +3,10 @@
 Geometri tek yerde (`itucap.simge_sekli`); üreteç ve program resmi oradan
 çiziyor. Bkz. docs/faz154-simge.md.
 """
-import pathlib
 
 from itucap import simge_sekli as S, ui as UI
 
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def test_SEKIL_turleri_ve_renkleri_bilinen():

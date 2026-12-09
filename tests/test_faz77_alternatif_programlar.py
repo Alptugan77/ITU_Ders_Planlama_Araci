@@ -6,7 +6,6 @@ gününde bir şube dolunca çoğu zaman bütün program değişiyor. Alternatif
 adlarıyla kullanıcı veritabanında; ana program dokunulmadan duruyor.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -19,7 +18,7 @@ from itucap import server as SRV
 from itucap import student as S
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 @pytest.fixture

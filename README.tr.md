@@ -515,7 +515,8 @@ src/itucap/
   plans.py       plan çözümleme (web sürümü için veri toplama bağımlılığı yoktur)
   istek.py       istek süresince önbellek
   server.py      uygulama durumu ve uç yönlendirmesi
-  ui.py          tek dosyalık HTML arayüz üreticisi
+  ui.py          HTML arayüz üreticisi (sayfa verisi + şablon)
+  arayuz/        arayüzün CSS'i (stil.css) ve JavaScript'i (uygulama.js)
   tasarim.py     tasarım sistemi (renk, yazı, aralık ölçekleri)
   fonts/         siteye gömülen yazı tipleri
   simge/         uygulama simgesi (ana ekran, sekme; tools/simge_uret.py üretir)

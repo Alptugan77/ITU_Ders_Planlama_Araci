@@ -21,7 +21,6 @@ durakta eksiksiz · 119 Tab durağının **0'ı** kapalı görünümde · pencer
 %200 yazıda taşma yok · kayan tek kutu kaydırma işaretini taşıyor ·
 kesilen ders adı yok.
 """
-import pathlib
 import re
 import shutil
 import subprocess
@@ -33,7 +32,7 @@ import pytest
 
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 # ⚠️ Faz 56: palet blokları şablonda değil `tasarim.py`de; CSS ÜRETİLEN
 # sayfadan okunuyor (kullanıcının aldığı CSS). Kurallar birebir aynı.
 CSS = re.search(r"<style>(.*?)</style>", UI.render({}), re.S).group(1)

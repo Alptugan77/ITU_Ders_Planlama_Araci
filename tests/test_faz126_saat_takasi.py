@@ -8,7 +8,6 @@ net etkisi yazılıyor. Kullanıcının verisinde: "birlikte" ayarında GEO 307E
 BLG 223E yerine → anadal aynı, ÇAP 2 dönem geç; "anadal" ayarında BLG 223E,
 GEO 307E yerine → anadal 1 dönem geç, ÇAP 4 dönem erken.
 """
-import pathlib
 from types import SimpleNamespace as N
 
 from itucap import config
@@ -63,7 +62,7 @@ def test_CAKISMA_YOKSA_takas_yok(tmp_path, monkeypatch):
 
 
 def test_ARAYUZ():
-    k = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+    k = UI.kaynak()
     assert "function yhTakas(x){" in k and "ile aynı saattedir" in k
     assert '${x.swap ? "" : ` — bu dönem alınırsa' in k           # takasta yarım kazanç yok
     assert "yerine dene</button>" in k

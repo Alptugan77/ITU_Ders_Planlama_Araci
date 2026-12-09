@@ -29,7 +29,6 @@ kilit tuttu, ortalama 1.0 başka ders kaydı.
    havuzunda YOK; kilidi orada da zorunlu saysaydık o kip de topyekûn
    boşalırdı (3 → 0 program). Kapsam dışı olmak, yok sayılmak değil.
 """
-import pathlib
 import re
 import shutil
 import subprocess
@@ -50,7 +49,7 @@ from itucap import config as C                                # noqa: E402
 from itucap import recommend as REC                           # noqa: E402
 from itucap import ui as UI                                   # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 # --------------------------------------------------------------- motor

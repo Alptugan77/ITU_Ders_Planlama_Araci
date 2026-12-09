@@ -81,7 +81,7 @@ def test_YABANCI_OGRENCI_dersi_denk_degil(dbs):  # noqa: F811
 
 def test_ARAYUZ_etiketi():
     from itucap import ui as UI
-    src = open(UI.__file__, encoding="utf-8").read()
+    src = UI.kaynak()
     assert '"denkOf": c.denk_of,' in src
     assert "${esc(c.denkOf)} yerine</span>" in src
 

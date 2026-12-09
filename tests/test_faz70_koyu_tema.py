@@ -7,7 +7,6 @@ soluk kalan küçük ikincil yazı. Bu test o dört ölçüyü sabitliyor — bi
 kayarsa kırmızı.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -22,7 +21,7 @@ import ton_merdiveni as TM  # noqa: E402
 from itucap import tasarim as T  # noqa: E402
 from itucap import ui as UI  # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 G = T.palet("gece")
 
 

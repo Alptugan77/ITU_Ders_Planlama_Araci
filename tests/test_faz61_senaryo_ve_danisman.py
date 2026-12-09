@@ -10,7 +10,6 @@ Kullanıcı 24.09.2026: *"can you continue on your improvements and aditions"*.
   ve yalnız ÖLÇÜLEN sorunlardan çıkan "danışmana sorulacaklar". Görünümlerle
   AYNI yardımcıları kullanıyor; yalnız özet basılıyor.
 """
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -24,7 +23,7 @@ from itucap import server as SRV
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _js(ad):

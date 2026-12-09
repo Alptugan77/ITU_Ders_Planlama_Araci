@@ -28,7 +28,7 @@ def no_real_waivers(monkeypatch, tmp_path):
 
 from itucap import ui as UI                                   # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 TOOLS = pathlib.Path(UI.__file__).resolve().parents[2] / "tools"
 sys.path.insert(0, str(TOOLS))
 

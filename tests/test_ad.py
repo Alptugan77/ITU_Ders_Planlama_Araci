@@ -99,7 +99,7 @@ def test_ADI_DEGISTIRINCE_SAYFA_DA_DEGISIYOR(monkeypatch):
 
 def test_JS_basligi_EZMIYOR():
     """Şablon başlığı yazıyorsa JS'in de yazması ikinci bir kaynak olurdu."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert '$("#doctitle").textContent =' not in src
 
 

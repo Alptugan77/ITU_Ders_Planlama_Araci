@@ -12,7 +12,6 @@ gezildi (HTAE + BLG ÇAP, 5. dönem):
   7,5 kredi (BLG 223E 3,5 + BLG 212E 3 + BLG 351E 1) — taban 9.
 """
 import json
-import pathlib
 import shutil
 import subprocess
 
@@ -20,7 +19,7 @@ import pytest
 
 from itucap import ui as UI
 
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def _js(ad):

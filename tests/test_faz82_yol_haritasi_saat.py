@@ -8,7 +8,6 @@ Harita her dönemi yalnız KREDİ sınırına kadar dolduruyordu: o derslerin ay
 hafta içinde çakışmadan alınıp alınamayacağına ve öğrencinin meşgul
 saatlerine hiç bakmıyordu.
 """
-import pathlib
 
 
 from itucap import db
@@ -17,7 +16,7 @@ from itucap import recommend as REC
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _katalog(tmp_path, dersler):

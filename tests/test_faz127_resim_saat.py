@@ -5,11 +5,10 @@ içine saat aralığını yazar mısın"*. Izgaradaki blokta saat vardı; indiri
 resimde yalnız ders kodu, adı ve CRN vardı. Saat artık ders kodunun hemen
 altında (en kısa blokta da görünsün diye addan önce); meşgul blokta da.
 """
-import pathlib
 
 from itucap import ui as UI
 
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def _resim():

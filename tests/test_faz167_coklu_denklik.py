@@ -10,7 +10,7 @@ import pytest
 from itucap import config, db, declared, discover, prereq as P, rules as R, student as S
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 @pytest.fixture(autouse=True)

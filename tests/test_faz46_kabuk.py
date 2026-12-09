@@ -43,7 +43,7 @@ from itucap import prereq as P                                # noqa: E402
 from itucap import recommend as REC                           # noqa: E402
 from itucap import ui as UI                                   # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 CSS = re.search(r"<style>(.*?)</style>", KAYNAK, re.S).group(1)
 
 

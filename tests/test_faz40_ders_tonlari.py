@@ -29,7 +29,7 @@ def no_real_waivers(monkeypatch, tmp_path):
 
 from itucap import ui as UI                                   # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 CSS = re.sub(r"/\*.*?\*/", " ",
              re.search(r"<style>(.*?)</style>", KAYNAK, re.S).group(1), flags=re.S)
 

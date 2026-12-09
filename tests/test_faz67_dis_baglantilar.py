@@ -12,7 +12,6 @@ helper gibi sitelere yönlendir ve bahset"*.
   bile karşı siteye gitmez.
 """
 import json
-import pathlib
 import re
 import subprocess
 import sys
@@ -25,7 +24,7 @@ from itucap import config
 from itucap import ui as UI
 from itucap.sources import obs_notdagilimi
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _js(ad):

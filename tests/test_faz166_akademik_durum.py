@@ -14,7 +14,7 @@ from itucap import policy as POL
 from itucap import ui as UI
 
 KOK = pathlib.Path(__file__).resolve().parents[1]
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def test_kural_dosyasi():

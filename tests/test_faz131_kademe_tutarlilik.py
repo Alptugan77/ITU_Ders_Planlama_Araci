@@ -24,7 +24,7 @@ import pytest
 from itucap import rules as R, sequence, ui as UI
 from test_sequence import con, no_real_waivers  # noqa: F401  (fixture)
 
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def _denk(hedef="BLG 102E", kaynak="BIL 105E"):

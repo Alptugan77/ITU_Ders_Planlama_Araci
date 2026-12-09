@@ -13,7 +13,6 @@ VF geçemeyenlere sayılmaya başlanınca bu cümle hesapla çelişiyordu.
 5. VF metni tutarlı.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -24,7 +23,7 @@ import pytest
 from itucap import notlar as ND
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 @pytest.mark.parametrize("sayilar,ortanca", [

@@ -24,7 +24,7 @@ import pytest
 from itucap import ui as UI
 
 KOK = pathlib.Path(UI.__file__).resolve().parents[2]
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def _fn(ad):

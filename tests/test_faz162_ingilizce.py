@@ -18,7 +18,7 @@ from itucap import ceviri as C
 from itucap import ui as UI
 
 KOK = pathlib.Path(__file__).resolve().parents[1]
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def test_kaliplar_gecerli_ve_bastan_sona():

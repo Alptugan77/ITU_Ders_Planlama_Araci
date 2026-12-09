@@ -27,7 +27,7 @@ from itucap import server as SRV
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 SUNUCU = pathlib.Path(SRV.__file__).read_text(encoding="utf-8")
 
 
