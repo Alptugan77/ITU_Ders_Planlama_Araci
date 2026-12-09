@@ -2253,6 +2253,17 @@ KALIPLAR[:0] = [
 ]
 
 
+# Faz 185 — ertelenen yol haritası hesapları.
+TAM.update({
+    "Bu dönem alınırsa bitişi değiştirecek dersler ve yaz okulu seçenekleri hesaplanıyor…":
+        "Working out which courses this term and which summer school options would change your graduation date…",
+})
+KALIPLAR[:0] = [
+    (r"^Bu dönem alınacak ders ve yaz okulu önerileri hesaplanamadı: (.+)$",
+     "Could not work out this-term and summer school suggestions: $1"),
+]
+
+
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
 

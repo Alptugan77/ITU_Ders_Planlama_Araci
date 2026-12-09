@@ -409,12 +409,15 @@ def kur(kok: Path) -> Path:
     return kok
 
 
-def ac(kok: Path | None = None) -> tuple[str, object]:
-    """Kurar ve yerel sunucuyu açar. (adres, sunucu) döner."""
+def ac(kok: Path | None = None, ertele: bool = False) -> tuple[str, object]:
+    """Kurar ve yerel sunucuyu açar. (adres, sunucu) döner.
+
+    `ertele` (Faz 185): yol haritası etkilerini statik sitedeki gibi ertele."""
     kok = kur(kok or Path(tempfile.mkdtemp(prefix="vitrin-")))
     from itucap import declared, server
     declared.DEFAULT_PATH = kok / "config" / "denklikler.toml"
     st = server.State(label="ben")
+    st.yol_etkisi_ertele = ertele
     h = server.build(st, host="127.0.0.1", port=0)
     threading.Thread(target=h.serve_forever, daemon=True).start()
     time.sleep(0.3)
