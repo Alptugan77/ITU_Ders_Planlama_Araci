@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import changes, config, db, declared, donem_izleyici, explore_prereq, finaller, notlar, prereq, quality, verify
@@ -1238,6 +1239,34 @@ def cmd_notdagilimi(args) -> int:
     return 0
 
 
+def cmd_kontenjan_arsivle(args) -> int:
+    """★ FAZ 198 — kayıt penceresinde itu-helper `lessons.psv`'den bir
+    kontenjan görüntüsü arşive (dizin: `--kok`). Pencere dışında hiçbir şey
+    yapmaz (`--donem` ile zorlanabilir: deneme)."""
+    import httpx
+
+    from . import kontenjan_arsivi as KA
+    from .canli_kontenjan import KAYNAK_URL
+
+    kok = Path(args.kok)
+    if args.ozet:
+        for d in sorted(p for p in kok.iterdir() if p.is_dir() and p.name.isdigit()):
+            o = KA.ozetle(d)
+            print(f"✅ {d.name}: {o['toplam']} şube · pencerede dolan {o['dolan']}"
+                  f" · arşiv başlarken dolu {o['bastaDolu']}")
+        return 0
+    if not args.donem and not KA.pencere(datetime.now(timezone.utc)):
+        print("⏸  kayıt penceresinde değiliz; arşivlenmedi")
+        return 0
+    settings = config.Settings.load()
+    r = httpx.get(KAYNAK_URL, timeout=60, follow_redirects=True,
+                  headers={"User-Agent": settings.user_agent})
+    r.raise_for_status()
+    sonuc = KA.arsivle(kok, r.text, donem=args.donem)
+    print(f"✅ {sonuc['durum']}: dönem {sonuc['donem']} · {sonuc['satir']} satır · {sonuc['dosya']}")
+    return 0
+
+
 def _finaller_kaydi(con, st: dict) -> None:
     """★ Faz 148 — final takvimi adımının sonucu kaynak durumuna."""
     db.adim_kaydet(con, "obs.finaller", "fail" if st["hata"] and not st["ok"] else "ok",
@@ -1509,6 +1538,13 @@ def main(argv=None) -> int:
                     help="yalnız bu ders (tekrarlanabilir)")
     nd.add_argument("--verbose", action="store_true")
     nd.set_defaults(func=cmd_notdagilimi)
+
+    ka = sub.add_parser("kontenjan-arsivle",
+                        help="kayıt penceresinde kontenjan görüntüsünü arşive ekle (Faz 198)")
+    ka.add_argument("--kok", default="kontenjan-arsivi", help="arşiv dizini (dal kökü)")
+    ka.add_argument("--donem", default=None, help="pencere dışında da yaz: bu dönem koduna")
+    ka.add_argument("--ozet", action="store_true", help="yalnız ozet.json'ları yeniden üret")
+    ka.set_defaults(func=cmd_kontenjan_arsivle)
 
     fn = sub.add_parser("finaller",
                         help="final sınav takvimini OBS'den çek (Faz 150)")
