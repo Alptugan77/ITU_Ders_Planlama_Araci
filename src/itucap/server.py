@@ -110,6 +110,8 @@ class State:
         self.ucon.row_factory = sqlite3.Row
         self.student_id = S.ensure_student(self.ucon, label)
         self.busy = False
+        # Faz 186 — son canlı kontenjan alımının özeti (statik site).
+        self.canli_kontenjan = None
         # ★★ Faz 185 — yol haritasının "bu dönem alırsan" / yaz okulu
         # hesapları ertelensin mi. Statik site (Pyodide, telefon) True
         # yapıyor: anlık görüntü bu 18 kurulumu atlıyor, görünüm açılınca
@@ -169,6 +171,9 @@ class State:
         self._yol_etkileri = (harita.pop("_etkiler", None)
                               if isinstance(harita, dict) else None)
         data["live"] = True
+        data["liveSeats"] = self.canli_kontenjan                   # Faz 186
+        from . import canli_kontenjan as _CK
+        data["liveSeatsSource"] = _CK.KAYNAK_URL
         data["token"] = self.token
         data["setup"] = self.setup()
         data["changes"] = self.changes()
@@ -303,6 +308,15 @@ class State:
             # Faz 158 — yol haritasındaki dönemin olası haftalık programı.
             return {"olasi": UI.olasi_program(self.con, self.settings(),
                                               b.get("term"), b.get("courses"))}
+        if path == "/api/kontenjan/canli":
+            # ★ Faz 186 — tarayıcının itu-helper'dan aldığı `lessons.psv`;
+            # yalnız kontenjan/yazılan katalog şubelerine yazılıyor.
+            from . import canli_kontenjan as CK
+            metin = b.get("psv")
+            if not isinstance(metin, str) or len(metin) > 8_000_000:
+                raise ValueError("kontenjan dosyası okunamadı")
+            self.canli_kontenjan = CK.uygula(self.con, metin)
+            return {"canliKontenjan": self.canli_kontenjan}
         if path == "/api/yoletki":
             # Faz 185 — ertelenen "bu dönem alırsan" / yaz okulu hesabı.
             bekleyen = self._yol_etkileri

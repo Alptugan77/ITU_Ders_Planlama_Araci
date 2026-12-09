@@ -2436,7 +2436,15 @@ def _veri_yasi(con: sqlite3.Connection) -> dict | None:
         t = _dt.datetime.fromisoformat(str(ham))
     except ValueError:
         return {"raw": str(ham), "days": None, "stale": None}
-    simdi = _dt.datetime.now(_dt.timezone.utc) if t.tzinfo else _dt.datetime.now()
+    if t.tzinfo:
+        # ★ Faz 186 — damga UTC; ekranda Türkiye saati (UTC+3, yaz saati
+        # yok). Tarayıcıdaki Python'un saat dilimi UTC: canlı kontenjan
+        # alındığında şerit "08:53", yanındaki not "11:53" diyordu.
+        tr = _dt.timezone(_dt.timedelta(hours=3))
+        t = t.astimezone(tr)
+        simdi = _dt.datetime.now(tr)
+    else:
+        simdi = _dt.datetime.now()
     gun = (simdi - t).total_seconds() / 86400
     # ⚠️ "bugün / dün" TAKVİM GÜNÜ demek, "24 saat" değil. Dün 12:50'de
     # tazelenen veri 13 saat sonra hâlâ "bugün" görünüyordu.
@@ -6814,6 +6822,76 @@ function gecmisDonemUyarisi(){
     esc(DATA.termLabel || DATA.term)} tamamlanmış görünüyor</b>`;
 }
 
+/* ★★ FAZ 186 — CANLI KONTENJAN (statik site). Katalog dönem başında
+   yayımlanıyor; kayıt günü kontenjan dakikalar içinde değişiyor. itu-helper
+   OBS Ders Programı'nı 5 dakikada bir tazeleyip `lessons.psv` olarak
+   yayımlıyor (raw.githubusercontent.com, CORS açık). Düğmeye basınca
+   tarayıcı dosyayı ALIYOR — OBS'ye ya da bize istek yok, notlarınız
+   gönderilmiyor — ve motor yalnız kontenjan/yazılan sayısını katalogdaki
+   şubelere yazıyor (`canli_kontenjan.uygula`). Kendiliğinden alınmıyor:
+   istek kullanıcının bastığı anda gidiyor. Kayıt haftasında düğme öne
+   çıkıyor. Programınızdaki bir şubede yer açıldıysa ya da şube dolduysa
+   bildirim adıyla söylüyor. */
+function kayitHaftasiMi(bugun){
+  const k = gunKodu(bugun || new Date());
+  return KAYIT_TAKVIMI.some(([a, b, ad]) => /kayd|ekle-bırak/.test(ad)
+    && k >= gunKodu(new Date(tarihG(a).getTime() - 86400000)) && k <= b);
+}
+function canliKontenjanParcasi(){
+  const L = DATA.liveSeats;
+  let not;
+  /* Saat şeritte (`veriYasiMetni`, Türkiye saati) yazıyor; burada tekrar yok. */
+  if(L && L.durum === "tamam")
+    not = `<span class="veriyazi sitenot">Kontenjan itu-helper'dan alınmıştır;
+      OBS'den 5 dakikaya kadar geride olabilir.</span>`;
+  else if(L && L.durum === "baska_donem")
+    not = `<span class="veriyazi sitenot">itu-helper verisi başka bir döneme aittir;
+      güncel kontenjan bilgisi ${disLink("obsProgram")} sayfasındadır.</span>`;
+  else
+    not = `<span class="veriyazi sitenot">Site dönem başında güncellenir;
+         güncel kontenjan bilgisi ${disLink("obsProgram")} sayfasındadır.</span>`;
+  const kayit = kayitHaftasiMi();
+  const etiket = L && L.durum === "tamam" ? "kontenjanı yenile"
+    : (kayit ? "Kayıt haftası: güncel kontenjanı al" : "güncel kontenjanı al");
+  return not + `<button class="${kayit ? "" : "ghost "}mini" id="veriCanli"
+    title="Kontenjan, itu-helper'ın 5 dakikada bir OBS'den tazelediği dosyadan alınır.
+Yalnız bu dosya indirilir; notlarınız ve planınız hiçbir yere gönderilmez.">${etiket}</button>`;
+}
+async function canliKontenjanAl(btn){
+  if(!btn || btn.disabled) return;
+  const geri = dugmeMesgul(btn, "Kontenjan alınıyor…");
+  const benim = new Map(picks().map(p => [String(p.sec.crn), p.cand.course]));
+  try{
+    /* Adres tek yerde: `canli_kontenjan.KAYNAK_URL` (Faz 67 kuralı). */
+    const res = await fetch(DATA.liveSeatsSource, {cache: "no-store", credentials: "omit",
+                                                  referrerPolicy: "no-referrer"});
+    if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
+    const psv = await res.text();
+    await bekleBoyansin();
+    const r = await api("/api/kontenjan/canli", {psv});
+    applyState(r);
+    const k = r.canliKontenjan || {};
+    if(k.durum === "baska_donem"){
+      say2("itu-helper verisi başka bir döneme aittir; kontenjan değiştirilmedi");
+      return;
+    }
+    if(k.durum !== "tamam"){
+      say2("Kontenjan dosyası boş geldi; kontenjan değiştirilmedi");
+      return;
+    }
+    const acilan = (k.acilan || []).filter(c => benim.has(c)).map(c => benim.get(c));
+    const dolan = (k.dolan || []).filter(c => benim.has(c)).map(c => benim.get(c));
+    const parca = [`Kontenjan güncellendi: ${k.degisen} şube değişti`];
+    if(acilan.length) parca.push(`programınızda yer açıldı: ${acilan.join(", ")}`);
+    if(dolan.length) parca.push(`programınızda dolan: ${dolan.join(", ")}`);
+    say2(parca.join("; "));
+  }catch(err){
+    say2("Güncel kontenjan alınamadı: " + (err.message || String(err)));
+  }finally{
+    geri();
+  }
+}
+
 function renderVeriYasi(){
   const el = $("#veriYasi");
   if(!el) return;
@@ -6828,11 +6906,12 @@ function renderVeriYasi(){
      düğme duruyordu ve basınca "bu ortamda yapılamıyor" diyordu — hiç
      çalışmayacak bir düğme. Yerine neden eski olduğu yazıyor. */
   el.innerHTML = `<span class="veriyazi">${esc(veriYasiMetni())}</span>`
-    + (siteMi() ? `<span class="veriyazi sitenot">Site dönem başında güncellenir;
-         güncel kontenjan bilgisi ${disLink("obsProgram")} sayfasındadır.</span>`
+    + (siteMi() ? canliKontenjanParcasi()
        : LIVE ? `<button class="ghost mini" id="veriTazele">tazele</button>` : "")
     + gecmisDonemUyarisi() + kaynakUyarisi();
   el.classList.toggle("stale", !!(DATA.dataAge && DATA.dataAge.stale) || dusenKaynaklar().length > 0);
+  const kb = $("#veriCanli");                                     // Faz 186
+  if(kb) kb.addEventListener("click", () => canliKontenjanAl(kb));
   const b = $("#veriTazele");
   if(b) b.addEventListener("click", () => {
     const asil = $("#refreshBtn");
