@@ -429,6 +429,107 @@ def survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                   plan_type_available=plan_type_available)
 
 
+# ★★ Faz 191 — "BU DÖNEM PROGRAMINA UYAN" DERSLER (liste 09.12.2026, madde 3).
+# Başvuru penceresi programları sayılan derse (Faz 12) ve tahmini bitişe
+# (Faz 59) göre sıralıyordu. Eksik soru: "bu programın derslerinden bu dönem
+# kaç tanesini, şimdiki haftalık programımı bozmadan alabilirdim?" Bu,
+# programın ÖĞRENCİYE uyup uymadığının en somut ölçüsü: ders saatleri sabit,
+# önşart ve şube bilgisi katalogda.
+#
+# Kurallar:
+# * Yalnız planın DERS slotları (havuz/seçmeli slotu değil: havuzun hangi
+#   dersi sayılacağı programdan programa değişiyor, bkz. `Option`).
+# * Slot zaten geçilmişse (dil eşi dahil) sayılmaz; haftalık programda zaten
+#   olan ders de (`bu`) sayılmaz.
+# * "Açık" = bu dönem katalogda şubesi var (ek sınav şubesi hariç, Faz 111).
+# * "Uyan" = açık + önşartı sağlanıyor + en az bir şubesi verilen dolu
+#   saatlerle (`dolu`: programdaki dersler ve meşgul bloklar) çakışmıyor.
+#   Saati olmayan (çevrimiçi/ilansız) şube çakışmaz sayılıyor ama ayrıca
+#   sayılıyor (`saatsiz`), çünkü sonradan saat alabilir.
+# * Önşartı çözülemeyen ders "uyan" sayılmıyor (`onsartBilinmiyor`); bilinmeyeni
+#   sağlanmış saymıyoruz.
+def bu_donem_uyumu(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
+                   plan_ids: list[int], dolu: list[dict] | None = None,
+                   bu: list[str] | None = None) -> dict:
+    from . import recommend as REC
+    from .rules import Status
+
+    graded = S.graded(ucon, student_id)
+    passed = {c for c, g in graded.items() if R.passed(g)}
+    passed |= {es for c in list(passed) if (es := R.dil_esi(con, c))}
+    bu_set = {str(c).upper() for c in (bu or []) if c}
+    bloklar = []
+    for d in dolu or []:
+        try:
+            bloklar.append((int(d["day"]), int(d["start"]), int(d["end"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+
+    # Tek sorgu (statik sitede Pyodide'da da hızlı): şube başına buluşmalar.
+    sube_bul: dict[str, list[tuple[int, int, int]]] = {}
+    sube_ders: dict[str, str] = {}
+    for crn, kod, yontem, g, b, e in con.execute(
+            """SELECT l.crn, l.course_code, l.teaching_method,
+                      m.day_of_week, m.start_min, m.end_min
+                 FROM lesson l LEFT JOIN lesson_meeting m ON m.crn = l.crn"""):
+        if REC.sinav_turu(yontem):
+            continue
+        sube_ders[crn] = (kod or "").upper()
+        ms = sube_bul.setdefault(crn, [])
+        if g is not None and b is not None and e is not None:
+            ms.append((int(g), int(b), int(e)))
+    subeler: dict[str, list[list[tuple[int, int, int]]]] = {}
+    for crn, kod in sube_ders.items():
+        subeler.setdefault(kod, []).append(sube_bul[crn])
+
+    def cakisir(ms):
+        return any(g == bg and b < be and bb < e for g, b, e in ms for bg, bb, be in bloklar)
+
+    onsart: dict[str, object] = {}
+
+    def onsart_ok(kod: str):
+        if kod not in onsart:
+            onsart[kod] = R.can_take(con, kod, graded).status
+        return onsart[kod]
+
+    out: dict[str, dict] = {}
+    for pid in [int(p) for p in plan_ids if p][:80]:
+        acik = uyan = saatsiz = engelli = bilinmiyor = 0
+        ornek: list[str] = []
+        for kod, alt in con.execute(
+                """SELECT course_code, alt_course_codes FROM plan_slot
+                   WHERE plan_id=? AND course_code IS NOT NULL""", (pid,)):
+            kodlar = [k for k in [kod, *(alt or "").split(",")] if k]
+            kodlar += [es for k in list(kodlar) if (es := R.ingilizce_esi(con, k))]
+            kodlar = list(dict.fromkeys(k.upper() for k in kodlar))
+            if any(k in passed or k in bu_set for k in kodlar):
+                continue
+            acilan = [k for k in kodlar if subeler.get(k)]
+            if not acilan:
+                continue
+            acik += 1
+            durum = [onsart_ok(k) for k in acilan]
+            if Status.OK not in durum:
+                if Status.UNKNOWN in durum:
+                    bilinmiyor += 1
+                else:
+                    engelli += 1
+                continue
+            uygun = [k for k, st in zip(acilan, durum, strict=True) if st == Status.OK]
+            sube = [ms for k in uygun for ms in subeler[k] if not cakisir(ms)]
+            if not sube:
+                continue
+            uyan += 1
+            if all(not ms for ms in sube):
+                saatsiz += 1
+            if len(ornek) < 5:
+                ornek.append(uygun[0])
+        out[str(pid)] = {"acik": acik, "uyan": uyan, "saatsiz": saatsiz,
+                         "onsartEngelli": engelli, "onsartBilinmiyor": bilinmiyor,
+                         "ornek": ornek}
+    return out
+
+
 def to_json(s: Survey, limit: int = 60) -> dict:
     """Arayüzün beklediği biçim. ⚠️ Kredi alanı YOK — bkz. `Option`."""
     return {

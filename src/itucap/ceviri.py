@@ -1316,6 +1316,26 @@ for _is, _is_en in [
             _Z_EN + _is_en + f"${_k + 1} students.{_az_en}"))
 
 
+# ★ Faz 191 — başvuru penceresinde "bu dönem uyan" sütunu.
+TAM.update({
+    "Bu dönem uyan": "Fits this term",
+    "Bu dönem uyana göre sırala": "Sort by fits this term",
+    "Sayılan derse göre sırala": "Sort by counted courses",
+    "Bitişe göre sırala": "Sort by finish",
+    "bu dönem açılan ders yok": "no courses offered this term",
+    "“Bu dönem uyan”: planın henüz başarılmamış derslerinden bu dönem açılan, önşartı sağlanan ve şubelerinden "
+    "en az biri şimdiki haftalık programınızla (meşgul saatler dahil) çakışmayanların sayısı. Havuz (seçmeli) "
+    "dersleri ve kontenjan hesaba katılmamıştır.":
+        "“Fits this term”: how many of the plan's courses you haven't passed are offered this term, have their "
+        "prerequisites met, and have at least one section that doesn't clash with your current timetable (busy "
+        "times included). Pool (elective) courses and seat limits are not counted.",
+})
+KALIPLAR[:0] = [
+    (r"^/ (\d+) açık$", "/ $1 offered"),
+    (r"^(\d+) dersin önşartı eksik$", "$1 courses missing a prerequisite"),
+    (r"^(\d+) dersin önşartı bilinmiyor$", "$1 courses with unknown prerequisites"),
+    (r"^(\d+) dersin saati belli değil$", "$1 courses without a set time"),
+]
 TAM.update({
     "çok kolay": "very easy", "kolay": "easy", "orta": "medium", "zor": "hard", "çok zor": "very hard",
     "; araç bu durumda yalnızca anadal için çalışır.": "; in that case the tool works for the major only.",

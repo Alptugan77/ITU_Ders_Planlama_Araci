@@ -14889,6 +14889,12 @@ function renderBasvuruBody(){
   const bitisVar = basvuruKind === "cap" && capBitisHesaplanabilir();
   const cb = bitisVar && CAP_BITIS && CAP_BITIS.veri;
   const sirali = s.options.slice();
+  /* ★ Faz 191 — bu dönem haftaya uyan ders sayısı (`/api/basvuruuyum`). */
+  const uy = BASVURU_UYUM && BASVURU_UYUM.anahtar === basvuruUyumAnahtari(s) && BASVURU_UYUM.veri;
+  if(uy && BASVURU_SIRA === "uyum"){
+    const n = o => { const r = uy[String(o.planId)]; return r ? r.uyan : -1; };
+    sirali.sort((a, b) => n(b) - n(a) || b.alreadyCount - a.alreadyCount);
+  }
   if(cb && BASVURU_SIRA === "bitis"){
     const ix = o => { const r = cb.results[String(o.planId)];
       return r && r.finish ? r.finish.index : 99; };
@@ -14902,6 +14908,7 @@ function renderBasvuruBody(){
         ? `<b style="color:var(--ok)">${o.alreadyCount}</b>` : "0"}
         ${o.alreadyCount ? `<div class="why mono">${o.already.slice(0,4).map(esc).join(", ")}${
           o.alreadyCount > 4 ? " …" : ""}</div>` : ""}</td>
+      <td data-uyum="${esc(String(o.planId))}">${basvuruUyumHucre(s, o.planId)}</td>
       ${bitisVar ? `<td data-bitis="${esc(String(o.planId))}">${capBitisHucre(o.planId)}</td>` : ""}</tr>`).join("");
 
   $("#basvuruBody").innerHTML = `
@@ -14912,14 +14919,20 @@ function renderBasvuruBody(){
     ${s.optionCount ? `
       <div class="chipline"><span class="eyebrow">Başvurulabilecek programlar</span>
         <span class="chip credit">${s.optionCount}</span>
-        ${cb && s.options.length > 1 ? `<button class="ghost mini" id="basvuruSira"
-          >${BASVURU_SIRA === "bitis" ? "Sayılan derse göre sırala"
-                                      : "Bitişe göre sırala"}</button>` : ""}</div>
+        ${s.options.length > 1 ? [["ders", "Sayılan derse göre sırala", true],
+                                  ["uyum", "Bu dönem uyana göre sırala", !!uy],
+                                  ["bitis", "Bitişe göre sırala", !!cb]]
+            .filter(([k, , var_]) => var_ && k !== BASVURU_SIRA)
+            .map(([k, ad]) => `<button class="ghost mini" data-basvuru-sira="${k}">${ad}</button>`).join("") : ""}</div>
       <div style="overflow-x:auto"><table class="list">
         <thead><tr><th>Kod</th><th>Program</th><th>Ders sayısı</th>
-          <th>Sayılan ders</th>${bitisVar ? "<th>Tahmini ÇAP bitişi</th>" : ""}</tr></thead>
+          <th>Sayılan ders</th><th>Bu dönem uyan</th>${bitisVar ? "<th>Tahmini ÇAP bitişi</th>" : ""}</tr></thead>
         <tbody>${rows}</tbody></table></div>
       ${bitisVar ? `<div class="why" id="capBitisNot" style="margin-top:8px">${capBitisNotu()}</div>` : ""}
+      <div class="why" style="margin-top:8px">“Bu dönem uyan”: planın henüz başarılmamış
+        derslerinden bu dönem açılan, önşartı sağlanan ve şubelerinden en az biri
+        şimdiki haftalık programınızla (meşgul saatler dahil) çakışmayanların sayısı.
+        Havuz (seçmeli) dersleri ve kontenjan hesaba katılmamıştır.</div>
       <div class="why" style="margin-top:8px">“Sayılan ders”: bu planda
         <b>ders kodu birebir eşleşen</b> başarılı dersler. Kalan kredi
         gösterilmemektedir; havuz slotlarının sayılma biçimi programdan programa
@@ -14950,12 +14963,59 @@ function renderBasvuruBody(){
         iş yükünü olduğundan fazla gösterir. Planları almak için:
         <span class="mono">make all-plans</span>.
       </div>` : "")}`;
-  const sira = $("#basvuruSira");
-  if(sira) sira.addEventListener("click", () => {
-    BASVURU_SIRA = BASVURU_SIRA === "bitis" ? "ders" : "bitis";
-    renderBasvuruBody();
-  });
+  $("#basvuruBody").querySelectorAll("[data-basvuru-sira]").forEach(b =>
+    b.addEventListener("click", () => { BASVURU_SIRA = b.dataset.basvuruSira; renderBasvuruBody(); }));
   if(bitisVar && !(CAP_BITIS && CAP_BITIS.anahtar === capBitisAnahtari())) capBitisYukle();
+  if(s.options.length && !(BASVURU_UYUM && BASVURU_UYUM.anahtar === basvuruUyumAnahtari(s))) basvuruUyumYukle(s);
+}
+
+/* ★★ FAZ 191 — "BU DÖNEM PROGRAMINA UYAN" (liste 09.12.2026, madde 3).
+   Sayılan ders (Faz 12) ve tahmini bitiş (Faz 59) programı uzun vadede
+   ölçüyordu; bu sütun bugünü ölçüyor: planın bu dönem açılan, önşartı
+   sağlanan ve şimdiki haftayla çakışmayan dersleri. Sunucu tarafı
+   `basvuru.bu_donem_uyumu`; salt okunur, ~0,1 sn. */
+let BASVURU_UYUM = null;
+function basvuruUyumGirdi(s){
+  const ps = typeof picks === "function" ? picks() : [];
+  const dolu = ps.flatMap(p => p.sec.online ? [] : (p.sec.meetings || [])
+                 .map(m => ({day: m.day, start: m.start, end: m.end})))
+    .concat((DATA.busy || []).filter(b => b && b.ok).map(b => ({day: b.day, start: b.start, end: b.end})));
+  return {plans: s.options.map(o => o.planId), dolu, bu: ps.map(p => p.cand.course)};
+}
+function basvuruUyumAnahtari(s){
+  const g = basvuruUyumGirdi(s);
+  return JSON.stringify([basvuruKind, g.plans, g.bu.slice().sort(),
+                         g.dolu.map(d => `${d.day}.${d.start}.${d.end}`).sort()]);
+}
+async function basvuruUyumYukle(s){
+  if(!(LIVE || window.__ITUCAP_API__)) return;
+  const anahtar = basvuruUyumAnahtari(s), kind = basvuruKind;
+  BASVURU_UYUM = {anahtar, veri: null, hata: ""};
+  try{
+    const r = await api("/api/basvuruuyum", basvuruUyumGirdi(s));
+    if(!BASVURU_UYUM || BASVURU_UYUM.anahtar !== anahtar) return;
+    BASVURU_UYUM.veri = r.uyum || {};
+  }catch(err){
+    if(BASVURU_UYUM && BASVURU_UYUM.anahtar === anahtar) BASVURU_UYUM.hata = err.message || "hata";
+  }
+  if($("#basvuruDlg").open && basvuruKind === kind) renderBasvuruBody();
+}
+function basvuruUyumHucre(s, planId){
+  if(!(LIVE || window.__ITUCAP_API__)) return `<span class="why">—</span>`;
+  const B = BASVURU_UYUM;
+  if(!B || B.anahtar !== basvuruUyumAnahtari(s) || (!B.veri && !B.hata)) return `<span class="why">hesaplanıyor…</span>`;
+  if(B.hata) return `<span class="why" title="${esc(B.hata)}">hesaplanamadı</span>`;
+  const r = B.veri[String(planId)];
+  if(!r) return `<span class="why">—</span>`;
+  if(!r.acik) return `<span class="why">bu dönem açılan ders yok</span>`;
+  const notlar = [];
+  if(r.onsartEngelli) notlar.push(`${r.onsartEngelli} dersin önşartı eksik`);
+  if(r.onsartBilinmiyor) notlar.push(`${r.onsartBilinmiyor} dersin önşartı bilinmiyor`);
+  if(r.saatsiz) notlar.push(`${r.saatsiz} dersin saati belli değil`);
+  return `<b class="mono"${r.uyan ? ` style="color:var(--ok)"` : ""}>${r.uyan}</b>
+    <span class="why">${esc(`/ ${r.acik} açık`)}</span>${r.ornek && r.ornek.length ? `<div class="why mono">${
+      esc(r.ornek.slice(0, 3).join(", ") + (r.uyan > 3 ? " …" : ""))}</div>` : ""}${
+      notlar.map(n => `<div class="why">${esc(n)}</div>`).join("")}`;
 }
 
 /* ★★ FAZ 59 — "YA ÇAP'I ŞU BÖLÜMDE YAPSAYDIM?" (fikirler Y.1).
