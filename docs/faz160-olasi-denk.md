@@ -1,5 +1,7 @@
 # Faz 160 — Olası programda saati bilinmeyen dersin yerine denki
 
+> Aynı numarayı taşıyan başka bir not var: `faz160-iyilestirmeler.md` (iki ayrı iş).
+
 **Tarih:** 03.12.2026
 **İstek:** "ders saati bilinmeyenleri denk derslerden bul ve seç yol haritası için"
 

@@ -1,5 +1,7 @@
 # Faz 162 — İngilizce arayüz tamamlandı (denetim N4'ün kalanı)
 
+> Aynı numarayı taşıyan başka bir not var: `faz162-ozellikler.md` (iki ayrı iş).
+
 **Tarih:** 03.12.2026
 **İstek:** "implement 1 to 8" — sıralı listenin 1. maddesi: yol haritası,
 uyarılar, engel sebepleri, kılavuz, danışman özeti ve dışa aktarımlar hâlâ

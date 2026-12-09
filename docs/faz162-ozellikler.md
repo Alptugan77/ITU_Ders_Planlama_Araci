@@ -1,5 +1,7 @@
 # Faz 162 — Yeni Özellikler (#1, #7, #8, #11, #12)
 
+> Aynı numarayı taşıyan başka bir not var: `faz162-ingilizce-tamam.md` (iki ayrı iş).
+
 Sıfır dış bağımlılık ve sıfır veri çıkışı ilkesiyle 5 yeni özellik eklendi (yerel `make app` ve GitHub Pages Pyodide statik sitesinde eksiksiz çalışır):
 
 ## 1. Etkileşimli GNO ve Tekrar Yükseltme Simülatörü (#1)

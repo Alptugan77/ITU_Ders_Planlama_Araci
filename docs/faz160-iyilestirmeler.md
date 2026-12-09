@@ -1,5 +1,9 @@
 # Faz 160 — üst çubuk logosu, güvenlik, hız, İngilizce kapsamı ve CI iyileştirmeleri
 
+> Aynı numarayı taşıyan başka bir not var: `faz160-olasi-denk.md` (iki ayrı iş;
+> numara çakışması 03.12.2026'da paralel çalışmadan). Bu dosya kullanıcının
+> doğrudan main'e ittiği iyileştirmeler.
+
 ## Üst çubuk ve paylaşım
 * **Üst çubuk logosu ([`src/itucap/ui.py`](../src/itucap/ui.py)):**
   `simge_svg_inline()` mevcut tek-kaynak geometriden (`simge_sekli.py`) gömülü
