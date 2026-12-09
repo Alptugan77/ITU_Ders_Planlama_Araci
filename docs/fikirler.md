@@ -1,5 +1,7 @@
 # Kalan eksikler ve geliştirilmesi gerekenler
 
+> **09.12.2026:** bu liste tarihî (Faz ~60'a kadar tutuldu). Güncel açık işler: `docs/acik-isler.md`.
+
 > **Faz 74–77 (24.09.2026):** programa sığanlar süzgeci, kalma riski, seçmelide
 > geçmiş not dağılımı, alternatif programlar ✅. Açık kalemler: aynı seçmelinin
 > birden çok havuz yuvasına aday olması (motor), alternatifleri yan yana
