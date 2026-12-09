@@ -303,6 +303,9 @@ with sync_playwright() as p:
 
     # 1. Hafta'ya hem PNG görseli hem Python kodu yükle, konu & not yaz, çalışıldı işaretle
     h1 = "#calismaBody [data-calisma-hafta='1']"
+    # ★ Faz 179 — dönem içindeyken yalnız BU haftanın kartı açık geliyor (calismaAcikSet);
+    # test 1. haftayı kendisi açıyor, yoksa sonucu takvim gününe bağlıydı.
+    pg.evaluate("(s) => { const d = document.querySelector(s); if(d) d.open = true; }", h1)
     pg.click(h1 + " [data-calisma-durum='calisildi']")
     pg.fill(h1 + " [data-calisma-konu='1']", "Ağaç Yapıları")
     pg.fill(h1 + " [data-calisma-not='1']", "BFS ve DFS karmaşıklığı O(V+E)")
