@@ -465,6 +465,29 @@ TAM = {
 
 # (düzenli ifade, yerine) — JavaScript RegExp, `u` bayrağı, baştan sona.
 KALIPLAR = [
+    # ★ Faz 181 — yeni dönem kartı (Faz 140) ve "dönem bitti" adımları; kart hiç çevrilmemişti
+    (r"^Yeni dönem: (.+)$", "New term: $1"),
+    (r"^(\d{4}-\d{4} \S+) notları$", "$1 grades"),
+    (r"^(\d{4}-\d{4} \S+) programı$", "$1 timetable"),
+    (r"^(\d{4}-\d{4} \S+) için kaydedilen programdaki$", "In the timetable saved for $1,"),
+    (r"^(\d{4}-\d{4} \S+) döneminde$", "In $1 you were recorded as"),
+    (r"^olarak kaydedilmiştir\. (.+) için bu değer$", ". For $1 this should be"),
+    (r"^Finallerin son günü (\d{1,2}) (\S+); notlar açıklanınca transkriptinizi yükleyiniz \(PDF ya da metin\)\. "
+     r"Notlar girilene kadar bu dersler “alınmamış” sayılır\.$",
+     "Finals end on $2 $1; upload your transcript (PDF or text) once grades are out. "
+     "Until grades are entered these courses count as not taken."),
+    (r"^Sonra: (.+) için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir\.$",
+     "Next: build your $1 timetable; registration dates are under Registration day."),
+    (r"^Notlar ve dönem tamam\. (.+) için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir\.$",
+     "Grades and semester are done. Build your $1 timetable; registration dates are under Registration day."),
+    (r"^Bu kart (.+) için bir daha gösterilmez\.$", "This card won't be shown again for $1."),
+    (r"^(\d+)\. döneme geç$", "Move to semester $1"),
+    (r"^(\S+ \S+) notu$", "$1 grade"),
+    (r"^(\d+) dersin sonucu kaydedildi$", "results saved for $1 courses"),
+    (r"^bulunulan dönem (\d+) olarak kaydedildi$", "current semester saved as $1"),
+    # ★ Faz 184 — takvim bilinmiyor notu
+    (r"^İTÜ'nün (.+) akademik takvimi araçta henüz yok; tarihler \(dönem başı, tatiller, haftalar\) tahminidir\. Esas olan$",
+     "ITU's $1 academic calendar isn't in the tool yet; dates (term start, holidays, weeks) are estimates. The official source is the"),
     # ★ Faz 170 — devam takibi
     (r"^%(\d+) · teorik$", "$1% · theory"),
     (r"^%(\d+) · uygulama$", "$1% · lab/applied"),
@@ -843,6 +866,25 @@ TAM.update({
     "Ayarlara git": "Go to settings",
     "Haftalık programa git": "Go to the weekly timetable",
     "Güne git": "Go to day",
+    "Yeni döneme geçiş adımları": "Steps to move to the new term",
+    "Geçen dönemin notları": "Last term's grades",
+    "Bulunulan dönem": "Current semester",
+    "(tamamlandı)": "(done)",
+    "dersin sonucu girilmemiştir. Sonucu girilmeyen ders alınmamış sayılır ve yeniden önerilir.":
+        "courses have no result yet. A course without a result counts as not taken and is suggested again.",
+    "dersin sonucu girilmemiştir. Sonucu girilmeyen ders alınmamış sayılır ve yeniden önerilir; “devam ediyor” işaretli ders ise hiç önerilmez ve sayılmaz.":
+        "courses have no result yet. A course without a result counts as not taken and is suggested again; a course marked “in progress” is neither suggested nor counted.",
+    "sonuç seçiniz": "choose a result",
+    "Notları kaydet": "Save grades",
+    "Transkripti yükle (PDF ya da metin)": "Upload transcript (PDF or text)",
+    "olmalıdır; “dönemlik + alttan” önerileri ve ÇAP yarıyıl tabanı buna bağlıdır.":
+        "; “semester + earlier” suggestions and the double-major semester floor depend on it.",
+    "Programı aç": "Open timetable",
+    "Bu dönem için gösterme": "Don't show for this term",
+    "önce en az bir dersin sonucunu seçiniz": "choose a result for at least one course first",
+    "Bir sonraki kayıt tarihleri araçta henüz yok;": "The next registration dates aren't in the tool yet;",
+    "ilan edilince eklenir.": "they will be added once announced.",
+    "İTÜ akademik takvimi": "ITU academic calendar",
     "Devam durumu ve bugünkü dersler": "Attendance status and today's classes",
     "Haftalık program küçük görünümü": "Weekly timetable thumbnail",
 
@@ -2232,6 +2274,15 @@ KALIPLAR[:0] = [
     (r"^programınızda yer açıldı: (.+)$", "seats opened in your timetable: $1"),
     (r"^programınızda dolan: (.+)$", "now full in your timetable: $1"),
     (r"^Güncel kontenjan alınamadı: (.+)$", "Could not get live seats: $1"),
+]
+# Faz 185 — ertelenen yol haritası hesapları.
+TAM.update({
+    "Bu dönem alınırsa bitişi değiştirecek dersler ve yaz okulu seçenekleri hesaplanıyor…":
+        "Working out which courses this term and which summer school options would change your graduation date…",
+})
+KALIPLAR[:0] = [
+    (r"^Bu dönem alınacak ders ve yaz okulu önerileri hesaplanamadı: (.+)$",
+     "Could not work out this-term and summer school suggestions: $1"),
 ]
 
 

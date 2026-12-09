@@ -86,6 +86,7 @@ def can_refresh() -> bool:
 READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
+                             "/api/yoletki",
                              "/api/kalmariski", "/api/olasiprogram",
                              "/api/materyal/oku", "/api/materyal/liste"})
 
@@ -111,6 +112,13 @@ class State:
         self.busy = False
         # Faz 186 — son canlı kontenjan alımının özeti (statik site).
         self.canli_kontenjan = None
+        # ★★ Faz 185 — yol haritasının "bu dönem alırsan" / yaz okulu
+        # hesapları ertelensin mi. Statik site (Pyodide, telefon) True
+        # yapıyor: anlık görüntü bu 18 kurulumu atlıyor, görünüm açılınca
+        # `/api/yoletki` bekleyen hesabı çalıştırıyor. Masaüstü sunucusu
+        # False: hepsi anlık görüntüde, davranış eskisi gibi.
+        self.yol_etkisi_ertele = False
+        self._yol_etkileri = None
         # ★★ Faz 28 GÖÇÜ — beyan denklikleri kullanıcı DB'sine taşındı.
         # İki iş: (1) katalogda kalmış eski satırları sil — o dosya
         # yayınlanan sitenin içine giriyor; (2) `denklikler.toml`'u kullanıcı
@@ -155,7 +163,13 @@ class State:
         # gelince belirsizleşiyor — liste o belirsizliği ortadan kaldırıyor.
         data = UI.collect(self.con, self.ucon, self.student_id, settings,
                           anadal_id, None, max_load=self.max_load,
-                          n_schedules=self.n_schedules, seconds=ikinci)
+                          n_schedules=self.n_schedules, seconds=ikinci,
+                          yol_etkisi=not self.yol_etkisi_ertele)
+        # Faz 185 — bekleyen hesap JSON'a girmiyor; son anlık görüntününki
+        # saklanıyor (her yazma yeni bir görüntü kurduğu için hep güncel).
+        harita = data.get("roadmap")
+        self._yol_etkileri = (harita.pop("_etkiler", None)
+                              if isinstance(harita, dict) else None)
         data["live"] = True
         data["liveSeats"] = self.canli_kontenjan                   # Faz 186
         from . import canli_kontenjan as _CK
@@ -303,6 +317,10 @@ class State:
                 raise ValueError("kontenjan dosyası okunamadı")
             self.canli_kontenjan = CK.uygula(self.con, metin)
             return {"canliKontenjan": self.canli_kontenjan}
+        if path == "/api/yoletki":
+            # Faz 185 — ertelenen "bu dönem alırsan" / yaz okulu hesabı.
+            bekleyen = self._yol_etkileri
+            return {"yolEtki": bekleyen() if bekleyen else None}
         if path == "/api/yolharitasi":
             # Faz 61 / 161 — yol haritası senaryosu (yük, boş dönemler, zor sınır, planlı yaz okulu).
             return {"senaryo": UI.yol_senaryosu(
