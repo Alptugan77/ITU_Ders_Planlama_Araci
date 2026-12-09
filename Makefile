@@ -157,7 +157,7 @@ lint:
 	$(BIN)/ruff check src tools tests
 
 test:
-	$(BIN)/python -m pytest -q
+	$(BIN)/python -m pytest -q -n auto
 	$(BIN)/python tools/gizlilik_denetimi.py
 
 clean:
