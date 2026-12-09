@@ -18,8 +18,7 @@ from itucap import ui as UI
 # --------------------------------------------------------------------- yardım
 def _oneriFarki_kaynagi() -> str:
     """`oneriFarki` + bağımlılıkları — node'da çalıştırılabilir hâlde."""
-    src = (UI.__file__).replace(".pyc", ".py")
-    metin = open(src, encoding="utf-8").read()
+    metin = UI.kaynak()      # Faz 187 — JS arayuz/uygulama.js'te
     govde = re.search(r"function oneriFarki\(s, i\)\{.*?\n\}", metin, re.S)
     assert govde, "oneriFarki bulunamadı"
     return (
