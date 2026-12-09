@@ -5596,6 +5596,14 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   .tkolay{font-size:var(--fs-xs)}
   .tkformgrid,.dersnotgrid{grid-template-columns:minmax(0,1fr)}
   .arkadasgrid{grid-template-columns:minmax(0,1fr)}
+  /* ★ Faz 179 — haftalık çalışmanın tür seçicisi telefonda 28px'ti (Faz 50 tabanı 34) */
+  .calismaeklebar select,.calismaeklebar input{min-height:44px}
+  /* ★ Faz 179 — dönem içi puan tablosu 390px'te sayfayı 409px'e itiyordu */
+  .dptablo th,.dptablo td{padding:var(--sp-1)}
+  .dptablo input[type="text"]{min-width:0}
+  .dptablo input[type="number"]{width:56px}
+  .ingdetay .chip{white-space:normal}
+  .ingdetay{min-width:0}
 }
 </style>
 </head>
