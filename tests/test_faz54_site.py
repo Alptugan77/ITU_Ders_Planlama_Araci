@@ -183,8 +183,9 @@ def test_KONTENJAN_tarihi_SON_TAZELEME():
 # ===================================================== 4. site ortamı
 def test_SITEDE_olu_dugme_ve_yanlis_cumle_YOK():
     v = _fn("renderVeriYasi")
-    assert re.search(r"siteMi\(\) \? `<span class=\"veriyazi sitenot\">", v), \
-        "sitede tazele düğmesi yine çiziliyor"
+    # Faz 186: sitede ölü "tazele" yerine ÇALIŞAN canlı kontenjan düğmesi.
+    assert "siteMi() ? canliKontenjanParcasi()" in v, "sitede tazele düğmesi yine çiziliyor"
+    assert 'id="veriTazele"' not in _fn("canliKontenjanParcasi")
     assert "return LIVE && DATA.canRefresh === false;" in _fn("siteMi")
     assert 'siteMi() ? "Notlarınız yalnızca bu tarayıcıda' in KAYNAK
 

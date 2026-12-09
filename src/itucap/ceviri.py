@@ -511,6 +511,8 @@ KALIPLAR = [
     (r"^\((\d+) sa (\d+) dk sonra\)$", "(in $1 h $2 min)"),
     (r"^\((\d+) sa sonra\)$", "(in $1 h)"),
     (r"^\((\d+) dk sonra\)$", "(in $1 min)"),
+    # Faz 186 — ders saatinde "Şimdi: … · bitiş 11:29" satırının son parçası
+    (r"^· bitiş (\d\d:\d\d)$", "· ends $1"),
     (r"^Bugün başka ders yok\. (\S+) ilk ders: (\d\d:\d\d)$",
      "No more classes today. First class on $1: $2"),
     (r"^(\d+) açık şube · dönem yükü sınırı (\d+(?:\.\d+)?) kredi \(yönetmelik\) · "
@@ -2206,6 +2208,30 @@ KALIPLAR[:0] = [
     (r"^(.+) istek listesine eklendi$", "$1 added to wishlist"),
     (r"^(.+) istek listesinden çıkarıldı$", "$1 removed from wishlist"),
     (r"^Herkesin ortak boş olduğu saatler \((\d+) kişi\)$", "Common free slots for everyone ($1 people)"),
+]
+
+
+# Faz 186 — canlı kontenjan.
+TAM.update({
+    "güncel kontenjanı al": "get live seats",
+    "kontenjanı yenile": "refresh seats",
+    "Kayıt haftası: güncel kontenjanı al": "Registration week: get live seats",
+    "Kontenjan alınıyor…": "Getting seats…",
+    "itu-helper verisi başka bir döneme aittir; güncel kontenjan bilgisi":
+        "itu-helper data is for another term; current seat counts are on the",
+    "itu-helper verisi başka bir döneme aittir": "itu-helper data is for another term",
+    "kontenjan değiştirilmedi": "seat counts were not changed",
+    "Kontenjan dosyası boş geldi": "The seat file came back empty",
+    "Kontenjan, itu-helper'ın 5 dakikada bir OBS'den tazelediği dosyadan alınır. Yalnız bu dosya indirilir; notlarınız ve planınız hiçbir yere gönderilmez.":
+        "Seats come from the file itu-helper refreshes from OBS every 5 minutes. Only that file is downloaded; your grades and plan are not sent anywhere.",
+    "Kontenjan itu-helper'dan alınmıştır; OBS'den 5 dakikaya kadar geride olabilir.":
+        "Seats are from itu-helper; they may lag OBS by up to 5 minutes.",
+})
+KALIPLAR[:0] = [
+    (r"^Kontenjan güncellendi: (\d+) şube değişti$", "Seats updated: $1 sections changed"),
+    (r"^programınızda yer açıldı: (.+)$", "seats opened in your timetable: $1"),
+    (r"^programınızda dolan: (.+)$", "now full in your timetable: $1"),
+    (r"^Güncel kontenjan alınamadı: (.+)$", "Could not get live seats: $1"),
 ]
 
 

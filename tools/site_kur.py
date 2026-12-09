@@ -76,7 +76,7 @@ PYODIDE_VERSION = "314.0.5"
 # Tarayıcıya giden motor modülleri. Tarama (`sources/`, `pipeline`, `http`) ve
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
-ENGINE = ["__init__", "basvuru", "ceviri", "changes", "config", "db", "declared",
+ENGINE = ["__init__", "basvuru", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
           "discover", "finaller", "istek", "kayit_denetimi", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
