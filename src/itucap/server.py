@@ -88,7 +88,8 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
                              "/api/kalmariski", "/api/olasiprogram",
-                             "/api/materyal/oku", "/api/materyal/liste"})
+                             "/api/materyal/oku", "/api/materyal/liste",
+                             "/api/bosderslik"})
 
 
 class State:
@@ -308,6 +309,14 @@ class State:
             # Faz 158 — yol haritasındaki dönemin olası haftalık programı.
             return {"olasi": UI.olasi_program(self.con, self.settings(),
                                               b.get("term"), b.get("courses"))}
+        if path == "/api/bosderslik":
+            # Faz 189 — o saatte programlı dersi olmayan derslikler.
+            from . import bos_derslik as BD
+            if b.get("binalar"):
+                return {"binalar": BD.bina_listesi(self.con)}
+            return {"bosDerslik": BD.bos_derslikler(
+                self.con, int(b.get("gun") or 0), int(b.get("dakika") or 0),
+                str(b.get("bina") or "") or None, int(b.get("enAz") or 0))}
         if path == "/api/kontenjan/canli":
             # ★ Faz 186 — tarayıcının itu-helper'dan aldığı `lessons.psv`;
             # yalnız kontenjan/yazılan katalog şubelerine yazılıyor.
