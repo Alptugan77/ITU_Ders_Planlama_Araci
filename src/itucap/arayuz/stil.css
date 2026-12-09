@@ -2713,6 +2713,12 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   border-left:var(--line-accent) solid var(--warn);border-radius:var(--r-sm);background:var(--warn-soft);
   font-size:var(--fs-sm);display:grid;gap:var(--sp-2)}
 .tkyogunsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+/* Faz 193 — geri bildirim. */
+.geribildirim{margin-top:var(--sp-3)}
+.gbonizleme{margin-top:var(--sp-3);font-size:var(--fs-sm)}
+.gbonizleme pre{white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;
+  padding:var(--sp-2);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface-2)}
+#gbAciklama{width:100%}
 .cekilmeozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
 .cekilmekart{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
