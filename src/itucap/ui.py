@@ -6996,7 +6996,7 @@ const YEDEK_YEREL_ANAHTARLAR = [
   "devam", "kisiselTarihler", "donemPuan", "planNotlari",
   "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
   "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
-  "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
+  "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
 ];
 function yerelVeriOzet(yerel){
   const o = {devamSayi: 0, takvimSayi: 0, puanSayi: 0, senaryoSayi: 0};
@@ -19612,6 +19612,15 @@ function gorunumAc(id, odakla){
   const acik = acikGorunumler();
   if(!acik.length){ GORUNUM = ""; return ""; }
   if(!acik.some(([x]) => x === id)) id = acik[0][0];
+  /* Faz 182 — rayda gizli bir bölüm (palet, bağlantı) açılıyorsa ray
+     yeniden çiziliyor: açık bölüm rayda her zaman görünür. */
+  const rayNav = $("#secnav");
+  if(rayNav && rayNav.querySelector("a[data-gorunum]")
+     && !rayNav.querySelector(`a[data-gorunum="${id}"]`) && GORUNUM !== id){
+    GORUNUM = id;
+    renderSecNav();                    // içinde gorunumAc(id) → artık rayda
+    return odakla ? gorunumAc(id, true) : id;
+  }
   GORUNUM = id;
   /* ★ Faz 47 — etkin görünüm KÖK ÖĞEDE de duruyor: haftalık program
      görünümü sayfayı GENİŞLETİYOR (aşağıdaki `.wrap` kuralı), metin ağırlıklı
@@ -19705,10 +19714,50 @@ document.addEventListener("keydown", ev => {
   if(ev.key === "Escape" && dahaKapat(true)) ev.preventDefault();
 });
 
+/* ★★ FAZ 182 — SADE GÖRÜNÜM VE MEVSİMLİK ARAÇLAR. Faz 161–178'in altı günde
+   eklediği ~40 özellikten sonra rayda 16 bölüm vardı; yeni bir öğrenci
+   "nereden başlamalıyım" sorusuna ray'dan cevap alamıyordu. İki kural:
+     · Mevsimlik: devam takibi yalnız ders haftalarında (tatil dahil),
+       haftalık çalışma ve vize/teslim takvimi yalnız dönem boyunca (finaller
+       dahil) rayda; içinde kaydı olan kullanıcıda HER ZAMAN.
+     · Sade görünüm: yeni kullanıcıda (ilk açılışta kurulum kartı varsa)
+       varsayılan AÇIK; ileri bölümler (sayılabilecek, denk dersler, son
+       değişiklikler, başvuru, kademeler) "Tüm araçlar" altında. Mevcut
+       kullanıcının rayı DEĞİŞMİYOR (varsayılan kapalı).
+   Hiçbir bölüm silinmiyor: Ctrl+K paleti ve bağlantılar hepsini açar, açık
+   olan bölüm rayda her zaman görünür, tek tık hepsini geri getirir. */
+const SADE_GIZLI = ["suggestSection", "denklikSection", "changeSection", "basvuruSection", "tierSection"];
+const MEVSIM_ANAHTAR = {devamSection: "devam", calismaSection: "haftalikCalisma", takvimSection: "kisiselTarihler"};
+function sadeMi(){
+  let v = localStorage_get("sade");
+  if(v !== "1" && v !== "0"){
+    v = DATA && DATA.onboarding ? "1" : "0";
+    localStorage_set("sade", v);
+  }
+  return v === "1";
+}
+function mevsimdeMi(id){
+  const d = typeof takvimDurumu === "function" ? takvimDurumu(SIMDI().tarih) : null;
+  if(!d) return true;                         // takvim bilinmiyorsa gizleme
+  if(id === "devamSection") return d.tur === "ders" || d.tur === "tatil";
+  return d.tur !== "once" && d.tur !== "sonra";
+}
+function kaydiVar(id){
+  const v = localStorage_get(MEVSIM_ANAHTAR[id]) || "";
+  return !!v && !/^\s*(\{\s*\}|\[\s*\])\s*$/.test(v);
+}
+function rayGizli(id){
+  if(id === GORUNUM) return false;
+  if(MEVSIM_ANAHTAR[id] && !mevsimdeMi(id) && !kaydiVar(id)) return true;
+  return sadeMi() && SADE_GIZLI.includes(id);
+}
+
 function renderSecNav(){
   const nav = $("#secnav");
   if(!nav) return;
-  const acik = acikGorunumler();
+  const hepsi = acikGorunumler();
+  const acik = hepsi.filter(([id]) => !rayGizli(id));
+  const sakli = hepsi.length - acik.length;
   /* Tek bölüm varsa ray gereksiz — ama o zaman o bölüm de açık kalmalı. */
   if(acik.length < 2){
     nav.innerHTML = "";
@@ -19728,6 +19777,12 @@ function renderSecNav(){
       >${raySimge(id)}<span class="rayad uzun">${lbl}</span><span class="rayad kisa">${kisa}</span
       ><span class="raysayi" data-sayi="${id}"></span></a>`;
   }).join("");
+  /* Faz 182 — sade görünüm anahtarı: masaüstünde rayın sonunda, telefonda
+     "Daha" yaprağında (bir alt öğe gibi). */
+  nav.insertAdjacentHTML("beforeend", `<a href="#" class="raysade" data-sade data-alt="1"
+      aria-pressed="${sadeMi() ? "true" : "false"}">${raySimge("daha")}<span class="rayad uzun">${
+        sadeMi() ? `Tüm araçları göster (${sakli})` : "Sade görünüm"}</span><span class="rayad kisa">${
+        sadeMi() ? "Tümü" : "Sade"}</span></a>`);
   /* ★ Telefonda dört sekme yazılı, gerisi "Daha"da. Kaydırmaya bırakmak
      ölçülmüş bir hataydı: 390px'te 10 çapanın 3'ü görünüyordu. */
   if(acik.some(([, , , , alt]) => alt))
@@ -19763,6 +19818,15 @@ function renderSecNav(){
       dahaKapat(false);
       gorunumAc(a.dataset.gorunum, true);
     }));
+  const sadeA = nav.querySelector("a[data-sade]");
+  if(sadeA) sadeA.addEventListener("click", ev => {
+    ev.preventDefault();
+    localStorage_set("sade", sadeMi() ? "0" : "1");
+    renderSecNav();
+    say2(sadeMi() ? "sade görünüm açık" : "bütün araçlar rayda");
+    const yeni = $("#secnav a[data-sade]");
+    if(yeni) yeni.focus();
+  });
   const daha = $("#rayDaha");
   let perde = $("#rayPerde");
   if(daha && !perde){

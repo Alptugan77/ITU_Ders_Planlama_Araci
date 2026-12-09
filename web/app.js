@@ -689,7 +689,7 @@ def _cagir(path, govde):
     "devam", "kisiselTarihler", "donemPuan", "planNotlari",
     "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
     "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
-    "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali",
+    "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
   ];
   const yerelTopla = () => {
     const out = {};
