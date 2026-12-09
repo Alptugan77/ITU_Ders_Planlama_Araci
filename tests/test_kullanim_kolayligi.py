@@ -147,7 +147,8 @@ def test_bolum_cubugu_yalniz_ACIK_bolumleri_gosteriyor(page_ui):
     "Açık" ölçütü artık `hidden` değil olmak; görünürlük tıklayınca
     doğrulanıyor — ders aynı, kontrol daha sıkı."""
     p, errors = page_ui
-    baglar = [a.get_attribute("href")[1:] for a in p.locator("#secnav a").all()]
+    # Faz 182: rayın sonundaki "Sade görünüm" anahtarı bölüm değil, sayılmıyor.
+    baglar = [a.get_attribute("href")[1:] for a in p.locator("#secnav a[data-gorunum]").all()]
     assert baglar, "ray boş"
     for hedef in baglar:
         assert p.locator(f"#{hedef}").count() == 1
@@ -163,7 +164,7 @@ def test_ray_GORUNUM_degistiriyor_KAYDIRMIYOR(page_ui):
     (sayfa 7,3 ekran, haftalık program 1825px aşağıda). Artık tıklamak
     sayfayı kaydırmıyor — görünümü değiştiriyor: tek bölüm açık kalıyor."""
     p, errors = page_ui
-    baglar = p.locator("#secnav a")
+    baglar = p.locator("#secnav a[data-gorunum]")
     assert baglar.count() >= 2
     once_id = p.evaluate("() => GORUNUM")
     i = 1 if baglar.nth(0).get_attribute("href")[1:] == once_id else 0

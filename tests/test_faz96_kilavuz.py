@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1400, "height": 1000})
     hatalar = []; pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
-    print("RAY:" + pg.evaluate("() => [...document.querySelectorAll('#secnav .raybaslik, #secnav a .rayad.uzun')].map(e => e.textContent).slice(-2).join('|')"))
+    print("RAY:" + pg.evaluate("() => [...document.querySelectorAll('#secnav .raybaslik, #secnav a[data-gorunum] .rayad.uzun')].map(e => e.textContent).slice(-2).join('|')"))
     pg.click("#kilavuzBtn"); pg.wait_for_timeout(200)
     print("BASLIK:" + pg.evaluate("() => GORUNUM + '|' + document.querySelector('#yardimSection').hasAttribute('data-disgorunum')"))
     sonuc = []

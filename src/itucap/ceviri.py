@@ -465,6 +465,8 @@ TAM = {
 
 # (düzenli ifade, yerine) — JavaScript RegExp, `u` bayrağı, baştan sona.
 KALIPLAR = [
+    # ★ Faz 182 — sade görünüm anahtarı
+    (r"^Tüm araçları göster \((\d+)\)$", "Show all tools ($1)"),
     # ★ Faz 181 — yeni dönem kartı (Faz 140) ve "dönem bitti" adımları; kart hiç çevrilmemişti
     (r"^Yeni dönem: (.+)$", "New term: $1"),
     (r"^(\d{4}-\d{4} \S+) notları$", "$1 grades"),
@@ -866,6 +868,10 @@ TAM.update({
     "Ayarlara git": "Go to settings",
     "Haftalık programa git": "Go to the weekly timetable",
     "Güne git": "Go to day",
+    "Sade görünüm": "Simple view",
+    "Sade": "Simple",
+    "sade görünüm açık": "simple view on",
+    "bütün araçlar rayda": "all tools shown",
     "Yeni döneme geçiş adımları": "Steps to move to the new term",
     "Geçen dönemin notları": "Last term's grades",
     "Bulunulan dönem": "Current semester",
