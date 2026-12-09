@@ -13275,6 +13275,106 @@ function renderYeniDonem(){
    ★ Kurulum bitince ekranda dokuz bölüm birden açılıyordu ve hiçbiri
    "şimdi şunu yap" demiyordu. Bir kerelik, kapatılabilir bir şerit:
    üç somut eylem, hepsi tıklanabilir. */
+/* ★★ FAZ 194 — "YENİLİKLER" (liste 09.12.2026, madde 6).
+   Bir haftada ~40 özellik eklendi; geri dönen öğrenci yeni araçları ancak
+   rastlarsa buluyordu. Son ziyaretten bu yana eklenenler kısa bir şeritte,
+   tamamı bir pencerede; her satırın yanında aracı açan düğme.
+   · Kayıt: `itucap.yenilikGoruldu` = görülen en yeni girişin tarihi.
+   · Yeni kullanıcıya gösterilmiyor (kurulum kartıyla yarışmasın): ilk
+     açılışta en yeni tarih "görüldü" sayılıyor.
+   · Anahtarı olmayan eski kullanıcıya yalnız son 30 günün girişleri.
+   ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
+   `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
+const YENILIKLER = [
+  {tarih: "2026-12-09", faz: 186, baslik: "Kayıt haftasında güncel kontenjan",
+   metin: "Programınızdaki şubelerin kontenjanı birkaç dakikada bir güncellenen kaynaktan yenilenebilir.",
+   ac: "schedSection"},
+  {tarih: "2026-12-09", faz: 181, baslik: "Dönem bitti: adım adım yeni döneme geçiş",
+   metin: "Notlar açıklanınca transkripti yükleme, dönemi ilerletme ve yeni programı kurma tek kartta sırayla.",
+   ac: "schedSection"},
+  {tarih: "2026-12-09", faz: 182, baslik: "Sade görünüm",
+   metin: "Yan menü yalnız sık kullanılan bölümleri gösterir; dönem dışında devam takibi gibi araçlar gizlenir. Menünün sonundaki düğme hepsini geri getirir.",
+   ac: ""},
+  {tarih: "2026-12-06", faz: 178, baslik: "Haftalık çalışma ve ders dosyaları",
+   metin: "Her ders için hafta hafta konu, not, görsel ve PDF saklayabilirsiniz.",
+   ac: "calismaSection"},
+  {tarih: "2026-12-06", faz: 177, baslik: "Şifreli QR ile başka cihaza aktarma",
+   metin: "Planınızı ve notlarınızı parolayla şifreleyip telefonunuza taşıyabilirsiniz.",
+   ac: "sifreliAktarimDialog"},
+  {tarih: "2026-12-04", faz: 175, baslik: "Dersten çekilme (W) simülatörü",
+   metin: "Bir dersi bırakmanın kredi yüküne, ÇAP tabanına ve önşart zincirine etkisi.",
+   ac: "cekilmeDialog"},
+  {tarih: "2026-12-04", faz: 171, baslik: "Vize ve teslim takvimi",
+   metin: "Vize, ödev, proje ve sınav tarihlerinizi girip takviminize aktarabilirsiniz.",
+   ac: "takvimSection"},
+  {tarih: "2026-12-03", faz: 170, baslik: "Devam takibi",
+   metin: "Derse girip girmediğinizi işaretleyin; kalan devamsızlık hakkınızı araç hesaplar.",
+   ac: "devamSection"},
+];
+const YENILIK_PENCERE_GUN = 30;
+function yenilikGorulen(){
+  let v = localStorage_get("yenilikGoruldu");
+  if(!v && DATA && DATA.onboarding){
+    v = YENILIKLER.length ? YENILIKLER[0].tarih : "";
+    if(v) localStorage_set("yenilikGoruldu", v);
+  }
+  if(!v){
+    const t = SIMDI().tarih;
+    t.setDate(t.getDate() - YENILIK_PENCERE_GUN);
+    v = t.toISOString().slice(0, 10);
+  }
+  return v;
+}
+function yeniGirisler(){
+  const gorulen = yenilikGorulen();
+  return YENILIKLER.filter(g => g.tarih > gorulen);
+}
+function yenilikAc(g){
+  const d = $("#detail"); if(d && d.open) d.close();
+  if(!g.ac) return;
+  const fn = window[g.ac];
+  if(typeof fn === "function"){ fn(); return; }
+  if(acikGorunumler().some(([x]) => x === g.ac)) gorunumAc(g.ac, true);
+  else say2("Bu bölüm şu an kullanılamıyor (ör. henüz programınız yok).");
+}
+function yenilikleriGorulduYap(){
+  if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
+  renderYenilikler();
+}
+function renderYenilikler(){
+  const el = $("#yenilikler");
+  if(!el) return;
+  const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
+  const yeni = yeniGirisler();
+  if(heroDuruyor || !yeni.length || DATA.yeniDonem){ el.hidden = true; return; }
+  el.hidden = false;
+  /* Tek satır: araç sayfasını aşağı itmesin (Faz 137 "plan yukarıda"). */
+  el.innerHTML = `<b id="ynBaslik">${esc(`Yenilikler (${yeni.length})`)}</b>
+    <span class="ynilk">${esc(yeni[0].baslik)}${yeni.length > 1 ? ` · <span>${esc(`ve ${yeni.length - 1} yenilik daha`)}</span>` : ""}</span>
+    <span class="ynbtn">
+      <button type="button" class="ghost mini" data-yn="hepsi">Göz at</button>
+      <button type="button" class="ghost mini kapat" data-yn="tamam">Tamam, gördüm</button>
+    </span>`;
+  el.querySelector('[data-yn="hepsi"]').addEventListener("click", yeniliklerDialog);
+  el.querySelector('[data-yn="tamam"]').addEventListener("click", yenilikleriGorulduYap);
+}
+function yeniliklerDialog(){
+  const gorulen = yenilikGorulen();
+  openDialog(`
+    <div class="eyebrow">Araçtaki değişiklikler</div>
+    <h2>Yenilikler</h2>
+    <ul class="ynpencere">${YENILIKLER.map((g, i) => `<li${g.tarih > gorulen ? ' class="yeni"' : ""}>
+      <div><b>${esc(g.baslik)}</b>${g.tarih > gorulen ? ` <span class="chip">yeni</span>` : ""}
+        <div class="meta">${esc(g.metin)}</div>
+        <div class="meta mono">${esc(g.tarih.split("-").reverse().join("."))}</div></div>
+      ${g.ac ? `<button type="button" class="ghost mini" data-yn-ac="${i}">Aç</button>` : ""}</li>`).join("")}</ul>`);
+  $("#detailBody").querySelectorAll("[data-yn-ac]").forEach(b =>
+    b.addEventListener("click", () => yenilikAc(YENILIKLER[Number(b.dataset.ynAc)])));
+  /* Pencereyi açan "gördüm" demiş sayılır. */
+  if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
+  renderYenilikler();
+}
+
 function renderSonraki(){
   const el = $("#sonraki");
   if(!el) return;
@@ -15546,6 +15646,7 @@ function boot(onceki){
   renderBlockers();
   renderHero();
   renderSonraki();
+  renderYenilikler();       // Faz 194
   renderNotSonrasi();       // Faz 164
   renderYeniDonem();        // Faz 140
   renderBasvuru();
@@ -15881,6 +15982,7 @@ function paletVerisi(){
     ["Resim / Duvar kâğıdı (PNG) & Yazdır", "png resim duvar kağıdı telefon yazdır image wallpaper phone print", resimDialog],
     ["Programları karşılaştır", "kıyas karşılaştır alternatif plan compare timetables plans", () => karsilastirDialog()],
     ["Danışman özeti", "danışman özet dilekçe advisor summary petition", danismanDialog],
+    ["Yenilikler", "yenilikler yeni özellik değişiklik neler yeni what's new changelog features", yeniliklerDialog],
     ...(LIVE ? [["Öğretim üyesi tercihleri", "hoca tercih sıralama seç instructor preferences", () => { const d = $("#detail"); if(d && d.open) d.close(); tercihDialog(); }]] : []),
     ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla midterm in-semester score final target", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan("", true); gorunumAc("creditSection", true); }],
     ["Dersten çekilme (W) simülatörü", "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); cekilmeDialog(); }],

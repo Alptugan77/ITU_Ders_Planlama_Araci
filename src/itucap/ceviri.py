@@ -1431,6 +1431,47 @@ KALIPLAR[:0] = [
 ]
 
 # ---- Faz 164: notlar gelince
+# ★ Faz 194 — yenilikler şeridi ve penceresi.
+TAM.update({
+    "Yenilikler": "What's new",
+    "Araçtaki değişiklikler": "Changes in the tool",
+    "Göz at": "Take a look",
+    "Tamam, gördüm": "OK, got it",
+    "Aç": "Open",
+    "yeni": "new",
+    "Bu bölüm şu an kullanılamıyor (ör. henüz programınız yok).":
+        "This section isn't available right now (for example, you don't have a timetable yet).",
+    "Kayıt haftasında güncel kontenjan": "Live seat counts in registration week",
+    "Programınızdaki şubelerin kontenjanı birkaç dakikada bir güncellenen kaynaktan yenilenebilir.":
+        "Seats for the sections in your timetable can be refreshed from a source updated every few minutes.",
+    "Dönem bitti: adım adım yeni döneme geçiş": "Term is over: step-by-step move to the new term",
+    "Notlar açıklanınca transkripti yükleme, dönemi ilerletme ve yeni programı kurma tek kartta sırayla.":
+        "Once grades are out: upload your transcript, move to the next term and build the new timetable, in order on one card.",
+    "Sade görünüm": "Simple view",
+    "Yan menü yalnız sık kullanılan bölümleri gösterir; dönem dışında devam takibi gibi araçlar gizlenir. "
+    "Menünün sonundaki düğme hepsini geri getirir.":
+        "The side menu shows only the sections you use most; tools like attendance hide outside the term. "
+        "The button at the end of the menu brings everything back.",
+    "Haftalık çalışma ve ders dosyaları": "Weekly study and course files",
+    "Her ders için hafta hafta konu, not, görsel ve PDF saklayabilirsiniz.":
+        "Keep topics, notes, images and PDFs week by week for each course.",
+    "Şifreli QR ile başka cihaza aktarma": "Move to another device with an encrypted QR code",
+    "Planınızı ve notlarınızı parolayla şifreleyip telefonunuza taşıyabilirsiniz.":
+        "Encrypt your plan and grades with a password and move them to your phone.",
+    "Dersten çekilme (W) simülatörü": "Course withdrawal (W) simulator",
+    "Bir dersi bırakmanın kredi yüküne, ÇAP tabanına ve önşart zincirine etkisi.":
+        "What dropping a course does to your credit load, double major minimum and prerequisite chain.",
+    "Vize ve teslim takvimi": "Midterm and deadline calendar",
+    "Vize, ödev, proje ve sınav tarihlerinizi girip takviminize aktarabilirsiniz.":
+        "Enter your midterm, homework, project and exam dates and export them to your calendar.",
+    "Devam takibi": "Attendance",
+    "Derse girip girmediğinizi işaretleyin; kalan devamsızlık hakkınızı araç hesaplar.":
+        "Mark whether you attended; the tool works out how many absences you have left.",
+})
+KALIPLAR[:0] = [
+    (r"^Yenilikler \((\d+)\)$", "What's new ($1)"),
+    (r"^ve (\d+) yenilik daha$", "and $1 more"),
+]
 TAM.update({
     "Notlar işlendi": "Grades processed",
     "Kalınan dersler önerilere yeniden eklendi.": "Failed courses were added back to the suggestions.",
