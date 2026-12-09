@@ -4405,6 +4405,18 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .yenidonem select{min-height:var(--hit-min);width:auto;flex:0 0 auto}
 .yenidonem .ydeylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 .yenidonem .ydalt{display:flex;justify-content:flex-end}
+/* ★ Faz 181 — üç adım */
+.yenidonem .ydadimlar{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);
+  font-size:var(--fs-sm);color:var(--ink-3)}
+.yenidonem .ydadimlar li{display:flex;align-items:center;gap:var(--sp-2)}
+.yenidonem .ydadimlar .ydno{display:inline-flex;align-items:center;justify-content:center;
+  width:var(--sp-8);height:var(--sp-8);border-radius:var(--r-round);border:var(--line-hair) solid var(--border-strong);
+  font-size:var(--fs-xs);font-weight:600}
+.yenidonem .ydadimlar li.simdi{color:var(--ink);font-weight:600}
+.yenidonem .ydadimlar li.simdi .ydno{border-color:var(--ink);background:var(--surface)}
+.yenidonem .ydadimlar li.tamam .ydno{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.yenidonem .ydbekle{font-weight:600;color:var(--ink)}
+.yenidonem .ydsonra{padding-top:var(--sp-3);border-top:var(--line-hair) solid var(--border)}
 /* Faz 142 — arkadaşla karşılaştır (paylaş penceresinin ikinci yarısı). */
 .arkadas{margin-top:var(--sp-8);padding-top:var(--sp-6);border-top:var(--line-hair) solid var(--border)}
 .arkadas .arkbaslik{font-size:var(--fs-lg);margin:0 0 var(--sp-2)}
@@ -19327,8 +19339,30 @@ function renderYeniDonem(){
   const eksik = yd.eksik || [];
   const onceki = yd.onceki;
   const d = yd.donem;
+  /* ★★ FAZ 181 — "DÖNEM BİTTİ" AKIŞI. Parçaların hepsi vardı (bu kart, PDF
+     transkript, "Notlar işlendi", dönem ilerletme, yol haritası, kayıt günü)
+     ama ayrı ayrı duruyordu; kart neyin bittiğini ve sırada ne olduğunu
+     söylemiyordu. Artık üç adımlı bir yol: 1) geçen dönemin notları,
+     2) bulunulan dönem, 3) yeni dönemin programı. Notlar henüz açıklanmadıysa
+     (takvimdeki final bitişinden önce ya da hemen sonra) bu söyleniyor. */
+  const adimlar = [
+    {ad: `${onceki ? esc(onceki.label) : "Geçen dönemin"} notları`, tamam: !eksik.length},
+    {ad: "Bulunulan dönem", tamam: !d},
+    {ad: `${esc(yd.termLabel)} programı`, tamam: false},
+  ];
+  const siradaki = adimlar.findIndex(a => !a.tamam);
+  const tk = onceki && AKADEMIK_TAKVIM[onceki.term];
+  const finalSonu = tk && tk.final && tk.final[1];
+  const notBekleniyor = eksik.length && finalSonu && gunKodu(SIMDI().tarih) <= finalSonu;
   el.innerHTML = `
     <h2 class="ydbaslik" id="ydBaslik">Yeni dönem: ${esc(yd.termLabel)}</h2>
+    <ol class="ydadimlar" aria-label="Yeni döneme geçiş adımları">${adimlar.map((a, i) => `
+      <li class="${a.tamam ? "tamam" : i === siradaki ? "simdi" : ""}"${i === siradaki ? ' aria-current="step"' : ""}>
+        <span class="ydno" aria-hidden="true">${a.tamam ? "✓" : i + 1}</span>
+        <span>${a.ad}${a.tamam ? '<span class="sr-only"> (tamamlandı)</span>' : ""}</span></li>`).join("")}</ol>
+    ${notBekleniyor ? `<p class="ydmetin ydbekle">Finallerin son günü ${esc(gunYazi(finalSonu))};
+      notlar açıklanınca transkriptinizi yükleyiniz (PDF ya da metin). Notlar
+      girilene kadar bu dersler &#8220;alınmamış&#8221; sayılır.</p>` : ""}
     ${eksik.length && onceki ? `<div class="ydblok">
       <p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
         <b>${eksik.length}</b> dersin sonucu girilmemiştir. Sonucu girilmeyen ders
@@ -19343,7 +19377,7 @@ function renderYeniDonem(){
           </select></label>`).join("")}</div>
       <div class="ydeylem">
         <button class="ghost primary" id="ydNotKaydet">Notları kaydet</button>
-        <button class="ghost" id="ydTranskript">Transkript yapıştır</button>
+        <button class="ghost" id="ydTranskript">Transkripti yükle (PDF ya da metin)</button>
       </div></div>` : ""}
     ${d ? `<div class="ydblok ydsatirdonem">
       <p class="ydmetin">${esc(d.beyanDonemiAdi)} döneminde <b>${d.simdi}. dönem</b>
@@ -19352,6 +19386,13 @@ function renderYeniDonem(){
         ve ÇAP yarıyıl tabanı buna bağlıdır.</p>
       <div class="ydeylem"><button class="ghost${eksik.length ? "" : " primary"}" id="ydDonem"
         >${d.oneri}. döneme geç</button></div></div>` : ""}
+    <div class="ydblok ydsonra">
+      <p class="ydmetin">${siradaki === 2 ? "Notlar ve dönem tamam. " : "Sonra: "}${esc(yd.termLabel)}
+        için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir.</p>
+      <div class="ydeylem">
+        <button class="ghost" id="ydProgram">Programı aç</button>
+        ${acikGorunumler().some(([x]) => x === "roadmapSection") ? `<button class="ghost" id="ydHarita">Yol haritası</button>` : ""}
+      </div></div>
     <div class="ydalt"><button class="ghost mini" id="ydKapat"
       title="Bu kart ${esc(yd.termLabel)} için bir daha gösterilmez."
       >Bu dönem için gösterme</button></div>`;
@@ -19376,7 +19417,16 @@ function renderYeniDonem(){
            `${items.length} dersin sonucu kaydedildi`);
   });
   const tr = el.querySelector("#ydTranskript");
-  if(tr) tr.addEventListener("click", () => courseDialogSetup());
+  if(tr) tr.addEventListener("click", () => {
+    courseDialogSetup();
+    /* Faz 181 — doğrudan transkript alanına: PDF düğmesi görünür ve odakta. */
+    const pdf = $("#trPdfBtn");
+    if(pdf) pdf.focus();               // odak düğmeyi kendisi görünür kılar (Faz 48)
+  });
+  const yp = el.querySelector("#ydProgram");
+  if(yp) yp.addEventListener("click", () => gorunumAc("schedSection", true));
+  const yh = el.querySelector("#ydHarita");
+  if(yh) yh.addEventListener("click", () => gorunumAc("roadmapSection", true));
   const db = el.querySelector("#ydDonem");
   if(db) db.addEventListener("click", () => gonder(db, "/api/donem", {donem: d.oneri},
     `bulunulan dönem ${d.oneri} olarak kaydedildi`));
