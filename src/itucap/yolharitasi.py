@@ -595,6 +595,20 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     agaclar = P.parsed_trees(con)
     okunamayan = IST.bellek(("okunamayan_onsart", id(con)), lambda: {
         r[0] for r in con.execute("SELECT course_code FROM prereq_unparsed")})
+    # ★ Faz 185 — kredi eşiği: hangi kuralların derse uyduğu krediye bağlı
+    # değil, yalnız ders koduna (ad kalıpları, katalog kısıtı). Eşleşme
+    # her dönem × her birim için baştan yapılıyordu (bir anlık görüntüde
+    # ~30 bin `POL.check`); en katı eşik ders başına bir kez bulunup istek
+    # boyunca saklanıyor, karşılaştırma `POL.check` ile aynı.
+    esikler = IST.bellek(("kredi_esigi", id(con)), dict)
+
+    def kredi_tamam(ders: str, kredi_var: float) -> bool:
+        if ders not in esikler:
+            v = POL.check(ders, float("inf"), kurallar, names.get(ders, ""),
+                          siniflama.get(ders), katalog_kurali)
+            esikler[ders] = v.rule.min_credits if v.rule is not None else None
+        e = esikler[ders]
+        return e is None or kredi_var + 1e-9 >= e
 
     birimler = _birimler(con, planlar, grades, equivalences, names)
     bu_donem = [dict(p) for p in bu_donem]
@@ -659,7 +673,11 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         # ★ Faz 58 — geçmiş: planlar susuyorsa mevsim, konuşuyorsa ek mevsim.
         # Plan ile geçmiş çelişirse ikisi de açık sayılıyor ve NOT düşülüyor —
         # hangisinin doğru olduğunu bilmiyoruz, birini seçmek uydurmak olurdu.
-        b.gecmis = gecmis_mevsimleri(con, b.kodlar) if b.ders else None
+        # Faz 185 — istek boyunca ders başına bir kez (harita bir anlık
+        # görüntüde ~60 kez kuruluyor; sonuç yalnız okunuyor).
+        b.gecmis = (IST.bellek(("gecmis_mevsim", id(con), frozenset(b.kodlar)),
+                               lambda k=b.kodlar: gecmis_mevsimleri(con, k))
+                    if b.ders else None)
         g = (b.gecmis or {}).get("seasons") or set()
         if g and b.yer is None and b.mevsim_kaynagi != "onceki":
             if b.mevsim is None:
@@ -820,8 +838,18 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         v.update({c: GECER for c in varsayim if c not in v})
         return R.prereq_view(v)
 
+    # ★ Faz 185 — aynı ağaç aynı görünümde aynı cevabı veriyor; görünümler
+    # `_gorunum`da yaşadığı için kimlikleri bu kurulum boyunca sabit.
+    _sag: dict = {}
+
+    def sagla(agac, g) -> bool:
+        anahtar = (id(agac), id(g))
+        if anahtar not in _sag:
+            _sag[anahtar] = agac.satisfied(g)
+        return _sag[anahtar]
+
     def onsart_tamam(b: Birim, agac) -> bool:
-        if agac is None or agac.satisfied(gorunum(varsayilan)):
+        if agac is None or sagla(agac, gorunum(varsayilan)):
             b.dis_onsart = []
             return True
         # ★★ Faz 114 — plan yolu ÖNCE. Önşart planın kendi dersleriyle
@@ -829,9 +857,9 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         # YAPILMIYOR; ders plan dersini bekliyor. Eskiden dış ders hemen
         # varsayılıyordu: BIOE'de ING 201A, planın ING 112A'sından önce
         # ("ING 101 varsayıldı"), JEO'da JEO 4901 JEO 359'dan önce yerleşiyordu.
-        if agac.satisfied(gorunum(varsayilan | plan_yolu)):
+        if sagla(agac, gorunum(varsayilan | plan_yolu)):
             return False
-        if agac.satisfied(gorunum(varsayilan, dis)):
+        if sagla(agac, gorunum(varsayilan, dis)):
             b.dis_onsart = dis_gruplari(con, agac, gorunum(varsayilan), dis)
             return True
         return False
@@ -911,8 +939,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             return
         agac = agaclar.get(b.ders)
         hazir = b.ders in okunamayan or onsart_tamam(b, agac)
-        if not hazir or not POL.check(b.ders, kazanilan, kurallar, names.get(b.ders, ""),
-                                      siniflama.get(b.ders), katalog_kurali).ok:
+        if not hazir or not kredi_tamam(b.ders, kazanilan):
             yaz_sonuc = {"course": b.ders, "placed": False,
                          "reason": "önşartı veya kredi eşiği o yaza kadar sağlanmamaktadır"}
             return
@@ -943,8 +970,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             b for b in birimler
             if b.yer is None and b.ders and b.ders not in sabit and id(b) not in ayrilan
             and (b.ders in okunamayan or onsart_tamam(b, agaclar.get(b.ders)))
-            and POL.check(b.ders, kazanilan, kurallar, names.get(b.ders, ""),
-                          siniflama.get(b.ders), katalog_kurali).ok
+            and kredi_tamam(b.ders, kazanilan)
         ]
         # Geçmişte yaz okulunda açılmış olanlar önce, sonra kritik yol derinliği.
         adaylar.sort(key=lambda b: (
@@ -1096,8 +1122,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             return True                      # önşart okunamadı — notla işaretleniyor
         if not onsart_tamam(b, agaclar.get(b.ders)):
             return False
-        return POL.check(b.ders, kredi_var, kurallar, names.get(b.ders, ""),
-                         siniflama.get(b.ders), katalog_kurali).ok
+        return kredi_tamam(b.ders, kredi_var)
 
     kod = term
     hep_saat, hep_butce = set(), set()          # Faz 82 — gerekçe için
@@ -1115,8 +1140,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             eksik = sorted({n.course for n in agac.missing(gorunum(varsayilan))})
             out.append("önşartı bu döneme kadar tamamlanmamaktadır"
                        + (": " + ", ".join(eksik[:3]) if eksik else ""))
-        if not POL.check(b.ders, kredi_var, kurallar, names.get(b.ders, ""),
-                         siniflama.get(b.ders), katalog_kurali).ok:
+        if not kredi_tamam(b.ders, kredi_var):
             out.append("kredi eşiği bu döneme kadar sağlanmamaktadır")
         return out
 
@@ -1351,9 +1375,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                 else:
                     sebep = ("önşartı planlarda bulunmayan ders(ler)dir: "
                              + ", ".join(eksik[:4]))
-        if b.ders and not POL.check(b.ders, kazanilan, kurallar,
-                                    names.get(b.ders, ""), siniflama.get(b.ders),
-                                    katalog_kurali).ok:
+        if b.ders and not kredi_tamam(b.ders, kazanilan):
             sebep = "kredi eşiği sağlanmamaktadır"
         # ★ Faz 82 — saat gerekçeleri, en somutundan.
         elif b.ders and mesgul and saatli(b.ders) and not subeler(b.ders):

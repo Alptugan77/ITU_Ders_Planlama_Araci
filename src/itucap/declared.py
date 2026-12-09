@@ -165,6 +165,13 @@ def code_migration_groups(path: Path | None = None) -> dict[str, frozenset[str]]
 
     Beyanlar zincir kurabiliyor (ELE 222 ↔ EHB 222 ↔ EEE 225E): ikili
     uygulamak sıraya bağlı ve eksik kalırdı. Birleşim-bul ile kapanış."""
+    # Faz 185 — her çağrıda birleşim-bul yeniden kuruluyordu (bir
+    # anlık görüntüde ~7500 çağrı, telefonda ~2 s). Sonuç yalnızca göç
+    # listesine bağlı: aynı liste için hazır sözlük döner.
+    goc = tuple(load_code_migrations(path))
+    hazir = _GRUP_ONBELLEK.get(goc)
+    if hazir is not None:
+        return hazir
     ata: dict[str, str] = {}
 
     def bul(k):
@@ -172,12 +179,18 @@ def code_migration_groups(path: Path | None = None) -> dict[str, frozenset[str]]
             ata[k] = ata[ata[k]]
             k = ata[k]
         return k
-    for eski, yeni in load_code_migrations(path):
+    for eski, yeni in goc:
         ata[bul(eski)] = bul(yeni)
     gruplar: dict[str, set[str]] = {}
     for k in list(ata):
         gruplar.setdefault(bul(k), set()).add(k)
-    return {k: frozenset(g) for g in gruplar.values() for k in g}
+    sonuc = {k: frozenset(g) for g in gruplar.values() for k in g}
+    _GRUP_ONBELLEK.clear()
+    _GRUP_ONBELLEK[goc] = sonuc
+    return sonuc
+
+
+_GRUP_ONBELLEK: dict[tuple, dict[str, frozenset[str]]] = {}
 
 
 def apply(con: sqlite3.Connection, path: Path | None = None) -> int:
