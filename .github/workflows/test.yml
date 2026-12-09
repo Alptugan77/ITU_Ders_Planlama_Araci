@@ -66,6 +66,24 @@ jobs:
       - name: İngilizce çeviri kapsam denetimi
         run: python tools/ceviri_olcumu.py --denetle
 
+  js:
+    # ★ Faz 190 — arayüz JavaScript'i (16 000 satır): ESLint (tanımsız ad,
+    # yinelenen anahtar…) sıfır hata; `tsc --checkJs` yeni hata eklenmemiş
+    # (eski uyarılar `tools/js/tsc-taban.json`da). Bir dakikadan kısa.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Denetçiler (sabitlenmiş sürümler)
+        run: npm ci --prefix tools/js --no-audit --no-fund
+      - name: ESLint ve tsc
+        run: python tools/js_denetimi.py
+
   gizlilik:
     # ★ Ayrı iş: bu araç öğrenci notları tutuyor. Repoya bir transkript ya da
     # veritabanı sızarsa geri almak zor (geçmişten temizlemek gerekir), o

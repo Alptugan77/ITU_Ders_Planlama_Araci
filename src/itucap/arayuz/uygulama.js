@@ -14072,7 +14072,10 @@ async function olasiProgramDialog(t, dugme){
   try{
     o = (await api("/api/olasiprogram", {term: t.code,
       courses: t.items.filter(i => i.course).map(i => i.course)})).olasi;
-  }catch(err){ say2(err.message, true); return; }
+  /* Faz 190 — `say2` tek bağımsız değişken alıyor; ikinci `true` yok
+     sayılıyordu ve bildirim "hata:" demiyordu (tsc buldu). Düğme `finally`de
+     eski hâline dönüyor; hata yalnız bildirimde. */
+  }catch(err){ hataBildir(null, err); return; }
   finally{ geri(); }
   const ad = {};
   (t.items || []).forEach(i => { if(i.course) ad[i.course] = i.name || ""; });
