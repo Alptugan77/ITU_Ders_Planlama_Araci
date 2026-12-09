@@ -1470,6 +1470,33 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 196: OBS ders katalog formu
+TAM.update({
+    "Ders içeriği": "Course content",
+    "tanım ve kaynaklar": "description and references",
+    "Ders kitabı": "Textbook",
+    "Diğer kaynaklar": "Other references",
+    "Ödevler ve projeler": "Homework and projects",
+    "OBS'deki formu aç": "Open the form on OBS",
+    "haftalık konular, tanım ve kaynaklar · yeni sekmede açılır":
+        "weekly topics, description and references · opens in a new tab",
+    "OBS Ders Katalog Formu": "OBS course catalog form",
+    "Kaynak: OBS Ders Katalog Formu. Değerlendirme ağırlıkları bu formda yer almamaktadır.":
+        "Source: OBS course catalog form. It does not list assessment weights.",
+    "Bu dersin OBS katalog formu boş.": "This course's OBS catalog form is empty.",
+    "Bu dersin içeriği henüz alınmamıştır.": "This course's content has not been fetched yet.",
+    "Konuları OBS'den doldur": "Fill topics from OBS",
+    "Boş konu alanlarına OBS ders katalog formundaki haftalık konular yazılır":
+        "Empty topic fields get the weekly topics from the OBS course catalog form",
+    "OBS ders planındaki konu": "Topic from the OBS course plan",
+})
+KALIPLAR[:0] = [
+    (r"^(\d+) haftalık konu$", "$1 weekly topics"),
+    (r"^(\d+) haftanın konusu OBS ders planından yazıldı\.$",
+     "Filled the topic of $1 weeks from the OBS course plan."),
+]
+
+
 # ---- Faz 166: akademik durum (gözetim listesi)
 TAM.update({
     "Gözetim listesindesiniz": "You are on the academic watch list",

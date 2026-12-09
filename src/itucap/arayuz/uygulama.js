@@ -10613,6 +10613,13 @@ function renderCalisma(){
   const aktifDers = CALISMA_AKTIF_DERS;
   const araliklar = calismaHaftaAraliklari(calismaDonemAnahtari());
   const acikHaftalar = calismaAcikSet(aktifDers, araliklar);
+  /* Faz 196 — OBS katalog formundaki haftalık konular (yoksa bir kez sorulur). */
+  const katalogVeri = dersIcerikHafiza(aktifDers);
+  if(katalogVeri === undefined)
+    dersIcerigiAl(aktifDers).then(v => { if(v && v.dolu && CALISMA_AKTIF_DERS === aktifDers) renderCalisma(); });
+  const katalogKonu = dersIcerikKonulari(katalogVeri);
+  const bosKonu = CALISMA_BOLUMLERI.filter(h => katalogKonu[h.no] &&
+    !(calismaHaftaKaydi(aktifDers, h.no, false).konu || "").trim()).length;
 
   $("#calismaKaynak").innerHTML = (kaynak === "kayitli"
     ? `<span>Kaydedilen programdaki dersler.</span>`
@@ -10667,6 +10674,8 @@ function renderCalisma(){
       <div class="calismaarsivdugmeler">
         <button type="button" class="ghost mini" id="calismaTumAc">Tümünü aç</button>
         <button type="button" class="ghost mini" id="calismaTumKapat">Tümünü daralt</button>
+        ${bosKonu ? `<button type="button" class="ghost mini" id="calismaKonuDoldur"
+          title="Boş konu alanlarına OBS ders katalog formundaki haftalık konular yazılır">Konuları OBS'den doldur</button>` : ""}
         <button type="button" class="ghost mini" id="calismaArsivIndir">Arşiv indir</button>
         <button type="button" class="ghost mini" id="calismaArsivYukle">Arşiv yükle…</button>
       </div>
@@ -10698,7 +10707,8 @@ function renderCalisma(){
           <b>${esc(h.ad)}</b>
           ${aralik ? `<span class="calismatarih mono">${esc(aralik.yazi)}</span>` : ""}
           ${aralik && aralik.buHafta ? `<span class="chip seal">bu hafta</span>` : ""}
-          ${w.konu ? `<span class="calismakonucip">${esc(w.konu)}</span>` : ""}
+          ${w.konu ? `<span class="calismakonucip">${esc(w.konu)}</span>`
+            : katalogKonu[h.no] ? `<span class="calismakonucip katalog" data-cevirme title="OBS ders planındaki konu">${esc(katalogKonu[h.no])}</span>` : ""}
         </span>
         <span class="calismahaftasag">
           <span class="calismasay meta">${esc(ozMetin)}</span>
@@ -10782,6 +10792,12 @@ document.addEventListener("click", async ev => {
   if(fBtn){
     CALISMA_FILTRE = fBtn.dataset.calismaFiltre || "hepsi";
     renderCalisma();
+    return;
+  }
+  if(ev.target.closest("#calismaKonuDoldur")){        // Faz 196
+    const n = calismaKonulariDoldur(CALISMA_AKTIF_DERS);
+    renderCalisma();
+    say2(`${n} haftanın konusu OBS ders planından yazıldı.`);
     return;
   }
   const tumAc = ev.target.closest("#calismaTumAc");
@@ -12054,6 +12070,112 @@ function ndBagla(course){
 
    ⚠️ Açmak yetmez: ders bu kipin havuzunda olmadığını SÖYLEMELİ, yoksa
    "çıkardım, geri gelmedi" sessiz bir şaşkınlık olurdu. */
+/* ★★ FAZ 196 — OBS DERS KATALOG FORMU: haftalık konular, tanım, kaynaklar.
+   Veri `pipeline ders-icerik` ile katalogda (`ders_icerik` tablosu).
+   * `make app`: `/api/dersicerik`.
+   * Yayınlanan site: katalog her açılışta indiği için içerik oraya girmiyor;
+     `ders-icerik/BRANŞ.json` yalnız o branştan bir ders açılınca iniyor.
+   TR ve E şube aynı formu paylaşıyor: anahtar E'siz kod ("BLG 223"). */
+const DERS_ICERIK = new Map();          // anahtar → veri | null
+const DERS_ICERIK_BRANS = new Map();    // branş → Promise
+function dersIcerikAnahtar(kod){
+  const m = String(kod || "").toUpperCase().match(/^\s*([A-ZÇĞİÖŞÜ]{2,4})\s*(\d{3})[A-Z]?\s*$/);
+  return m ? `${m[1]} ${m[2]}` : "";
+}
+/** Önbellekteki form: veri, null (yok) ya da undefined (henüz sorulmadı). */
+function dersIcerikHafiza(kod){
+  const a = dersIcerikAnahtar(kod);
+  return a ? DERS_ICERIK.get(a) : null;
+}
+async function dersIcerigiAl(kod){
+  const a = dersIcerikAnahtar(kod);
+  if(!a) return null;
+  if(DERS_ICERIK.has(a)) return DERS_ICERIK.get(a);
+  let v = null;
+  try{
+    if(window.__ITUCAP_API__){            // yayınlanan site (Pyodide)
+      const brans = a.split(" ")[0];
+      if(!DERS_ICERIK_BRANS.has(brans)){
+        const kes = new AbortController();
+        const sure = setTimeout(() => kes.abort(), 15000);
+        DERS_ICERIK_BRANS.set(brans, fetch(`ders-icerik/${encodeURIComponent(brans)}.json`,
+            {signal: kes.signal})
+          .then(r => r.ok ? r.json() : {}).catch(() => ({}))
+          .finally(() => clearTimeout(sure)));
+      }
+      v = (await DERS_ICERIK_BRANS.get(brans))[a] || null;
+    }else if(LIVE){
+      v = (await api("/api/dersicerik", {course: kod})).icerik || null;
+    }
+  }catch(_){ v = null; }
+  DERS_ICERIK.set(a, v);
+  return v;
+}
+function dersIcerikDil(v, alan){
+  const x = v && v[alan];
+  if(!x) return Array.isArray(x) ? [] : "";
+  const en = DIL === "en";
+  const sec = en ? (x.en && x.en.length ? x.en : x.tr) : (x.tr && x.tr.length ? x.tr : x.en);
+  return sec || "";
+}
+/** Hafta no → konu (seçili dilde, yoksa öbüründe). */
+function dersIcerikKonulari(v){
+  const out = {};
+  if(!v || !v.haftalar) return out;
+  const [bir, iki] = DIL === "en" ? ["en", "tr"] : ["tr", "en"];
+  for(const dil of [iki, bir])
+    for(const h of v.haftalar[dil] || []) if(h.konu) out[h.hafta] = h.konu;
+  return out;
+}
+function dersIcerikAdres(kod){
+  const a = dersIcerikAnahtar(kod), L = (DATA.links || {}).obsKatalog;
+  if(!a || !L || !L.url) return "";
+  const [b, n] = a.split(" ");
+  return `${L.url}?bransKodu=${encodeURIComponent(b)}&dersNo=${encodeURIComponent(n)}`;
+}
+function dersIcerikHTML(kod, v){
+  const adres = dersIcerikAdres(kod);
+  const link = adres ? disLink("obsKatalog", "OBS'deki formu aç", adres) : "";
+  if(!v || !v.dolu)
+    return `<div class="meta dersicerikyok">${v ? "Bu dersin OBS katalog formu boş." : "Bu dersin içeriği henüz alınmamıştır."} ${link}</div>`;
+  const konu = dersIcerikKonulari(v);
+  const haftalar = Object.keys(konu).map(Number).sort((a, b) => a - b);
+  const tanim = dersIcerikDil(v, "tanim");
+  const alan = (ad, k) => {
+    const t = dersIcerikDil(v, k);
+    return t ? `<div class="dialan"><b>${ad}</b><div data-cevirme>${esc(t).replace(/\n/g, "<br>")}</div></div>` : "";
+  };
+  return `<details class="dersicerik">
+    <summary>Ders içeriği <span class="meta">${haftalar.length ? `${haftalar.length} haftalık konu` : "tanım ve kaynaklar"}</span></summary>
+    ${tanim ? `<p class="ditanim" data-cevirme>${esc(tanim)}</p>` : ""}
+    ${haftalar.length ? `<ol class="dihafta" data-cevirme>${haftalar.map(h =>
+      `<li value="${h}">${esc(konu[h])}</li>`).join("")}</ol>` : ""}
+    ${alan("Ders kitabı", "kitap")}
+    ${alan("Diğer kaynaklar", "kaynaklar")}
+    ${alan("Ödevler ve projeler", "odevler")}
+    <div class="dikaynak">Kaynak: OBS Ders Katalog Formu. Değerlendirme ağırlıkları bu formda yer almamaktadır. ${link}</div>
+  </details>`;
+}
+async function dersIcerikYukle(kod, kutu){
+  if(!kutu) return;
+  const v = await dersIcerigiAl(kod);
+  if(kutu.isConnected) kutu.innerHTML = dersIcerikHTML(kod, v);
+}
+/** Haftalık çalışma: boş "Konu" alanlarını formdaki haftalık konularla doldurur. */
+function calismaKonulariDoldur(ders){
+  const konu = dersIcerikKonulari(dersIcerikHafiza(ders));
+  let n = 0;
+  for(const [h, k] of Object.entries(konu)){
+    const no = Number(h);
+    if(no < 1 || no > 14) continue;
+    const w = calismaHaftaKaydi(ders, no, false);
+    if((w.konu || "").trim()) continue;
+    calismaHaftaGuncelle(ders, no, {konu: k.slice(0, 120)});
+    n++;
+  }
+  return n;
+}
+
 function courseDialog(course){
   const cand = candOf(course), cur = sel.find(x => x.course === course);
   if(!cand || !cur) return;
@@ -12105,6 +12227,7 @@ function courseDialog(course){
     ${puanKirilimi(cand)}
     ${zorlukKutusu(cand)}
     ${notDagilimi(cand)}
+    <div id="dersIcerikKutu" class="dersicerikkutu"></div>
     ${dersNotuBolumuHTML(cand.course)}
     <div class="dislinkler">Resmî kaynaklarda: ${disLink("obsProgram", "şube ve kontenjan (OBS Ders Programı)")}
       · ${disLink("obsPlan", "önşart ve ders planı (OBS Ders Planları)")}</div>
@@ -12142,6 +12265,7 @@ function courseDialog(course){
   wireKilit();
   wireWatch();
   ndBagla(course);            // dönem sekmeleri + artı kırılımı (Faz 38b)
+  dersIcerikYukle(course, $("#dersIcerikKutu"));   // Faz 196
 }
 
 /* ★★ Faz 136 — PENCERENİN ÜSTÜNDE DERSİN KENDİ ŞUBESİ. Eskiden pencere

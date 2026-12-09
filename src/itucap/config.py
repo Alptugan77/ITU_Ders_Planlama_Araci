@@ -44,6 +44,10 @@ DIS_BAGLANTILAR = {
                "aciklama": "İTÜ ders kayıt sistemi"},
     "obsProgram": {"ad": "OBS Ders Programı", "url": f"{OBS}/public/DersProgram",
                    "aciklama": "güncel şube, saat ve kontenjan"},
+    # Faz 196 — ders katalog formu (sonuna ?bransKodu=BLG&dersNo=223 eklenir).
+    "obsKatalog": {"ad": "OBS Ders Katalog Formu",
+                   "url": f"{OBS}/public/DersKatalog/DersKatalogBilgiBransDersKodu",
+                   "aciklama": "haftalık konular, tanım ve kaynaklar"},
     "obsPlan": {"ad": "OBS Ders Planları", "url": EP["plan_page"],
                 "aciklama": "resmî ders planları ve önşartlar"},
     # Faz 108 — resmî ders denklikleri (kullanıcı 27.09.2026).
