@@ -15,7 +15,7 @@ from itucap import ui as UI
 
 KOK = Path(__file__).resolve().parents[1]
 CSS = (UI.ARAYUZ_DIZINI / "stil.css").read_text(encoding="utf-8")
-JS = (UI.ARAYUZ_DIZINI / "uygulama.js").read_text(encoding="utf-8")
+JS = UI.uygulama_js()                 # Faz 200 — parçaların birleşimi
 
 
 def test_SABLON_dosyalardan_kuruluyor():
@@ -36,7 +36,7 @@ def test_KAYNAK_eski_duzende_tek_metin():
 
 
 def test_PAKET_ve_SITE():
-    assert '"arayuz/*.css", "arayuz/*.js"' in (KOK / "pyproject.toml").read_text(encoding="utf-8")
+    assert '"arayuz/js/*.js"' in (KOK / "pyproject.toml").read_text(encoding="utf-8")
     sys.path.insert(0, str(KOK / "tools"))
     import site_kur
     soyulmus = site_kur._ui_sablonunu_soy(Path(UI.__file__).read_bytes().decode("utf-8"))
@@ -51,10 +51,11 @@ def test_GOC_araci_tekrar_calisinca_bir_sey_yapmiyor():
     assert r.returncode == 0 and "zaten bölünmüş; 0 test" in r.stdout, r.stdout + r.stderr
 
 
-def test_JS_sozdizimi():
+def test_JS_sozdizimi(tmp_path):
     node = shutil.which("node")
     if not node:
         pytest.skip("node yok")
-    r = subprocess.run([node, "--check", str(UI.ARAYUZ_DIZINI / "uygulama.js")],
+    (tmp_path / "uygulama.js").write_text(JS, encoding="utf-8")
+    r = subprocess.run([node, "--check", str(tmp_path / "uygulama.js")],
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr[-2000:]

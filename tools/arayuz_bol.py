@@ -50,6 +50,9 @@ def bol() -> bool:
     (DIZIN / "uygulama.js").write_text(s[sc_a:sc_b], encoding="utf-8")
     UI.write_text(s[:st_a] + "__STIL_CSS__" + s[st_b:sc_a] + "__UYGULAMA_JS__" + s[sc_b:],
                   encoding="utf-8")
+    # Faz 200 — JS parçalara (`arayuz/js/`) dağıtılır.
+    import js_bol
+    js_bol.main([])
     return True
 
 
