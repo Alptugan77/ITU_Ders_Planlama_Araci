@@ -13,8 +13,12 @@ name: donem-izle
 #   4. `pages` akışını başlatır (GITHUB_TOKEN ile açılan sürüm başka akışı
 #      tetiklemez; workflow_dispatch tetikler).
 #
-# Aynı dönemse hiçbir şey yapmaz; yalnız özet yazar. Elle çalıştırırken
-# `kuru: true` (varsayılan) yalnız kararı gösterir, hiçbir şey yayınlamaz.
+# ★★ Faz 180 — aynı dönemse DEĞİŞENLERİ de yayınlar: açılan/kapanan şube,
+# saat, derslik, hoca, kontenjan. Kayıt mevsiminde (Ocak–20 Şubat, 15 Ağustos–
+# 10 Ekim) her gün, yazılan sayıları dahil; başka zaman haftada bir (pazartesi).
+# Eskiden aynı dönemde hiçbir şey yapmıyordu: güz katalogu 05.10.2026'dan beri
+# donuktu (09.12.2026'da 638 şube farklıydı). Elle çalıştırırken `kuru: true`
+# (varsayılan) yalnız kararı gösterir, hiçbir şey yayınlamaz.
 
 on:
   schedule:
@@ -70,17 +74,35 @@ jobs:
           KOD: ${{ steps.izle.outputs.yeni_kod }}
         run: python -m itucap.pipeline refresh --skip-obs --offline --term "$KOD"
 
+      - name: Aynı dönemin değişikliklerini kur
+        if: steps.izle.outputs.yeni_donem != 'true' && steps.izle.outputs.guncelle == 'true'
+        # ★ Faz 180 — dönem kodu KATALOGUN kendi dönemi; finaller silinmez.
+        env:
+          KOD: ${{ steps.izle.outputs.katalog_kodu }}
+        run: python -m itucap.pipeline refresh --skip-obs --offline --term "$KOD"
+
       - name: Sürüm aç ve siteyi yayınla
-        if: steps.izle.outputs.yeni_donem == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.kuru)
+        if: (steps.izle.outputs.yeni_donem == 'true' || steps.izle.outputs.guncelle == 'true') && !(github.event_name == 'workflow_dispatch' && inputs.kuru)
         env:
           GH_TOKEN: ${{ github.token }}
+          YENI: ${{ steps.izle.outputs.yeni_donem }}
           KOD: ${{ steps.izle.outputs.yeni_kod }}
+          KATALOG_KODU: ${{ steps.izle.outputs.katalog_kodu }}
+          GUNCELLEME: ${{ steps.izle.outputs.guncelleme_nedeni }}
         run: |
           etiket="katalog-$(date -u +%Y%m%d)"
-          if gh release view "$etiket" >/dev/null 2>&1; then etiket="$etiket-$KOD"; fi
+          if [ "$YENI" = "true" ]; then
+            donem="$KOD"
+            notlar="Yeni dönem izleyicisi (Faz 144): itu-helper'da $KOD şubeleri görüldü. Yalnız itu-helper verisi tazelendi; OBS planları önceki katalogdan."
+          else
+            donem="$KATALOG_KODU"
+            notlar="Aynı dönemin güncellemesi (Faz 180): $GUNCELLEME. Yalnız itu-helper verisi tazelendi; OBS planları önceki katalogdan."
+          fi
+          if gh release view "$etiket" >/dev/null 2>&1; then etiket="$etiket-$donem"; fi
+          if gh release view "$etiket" >/dev/null 2>&1; then etiket="$etiket-$(date -u +%H%M)"; fi
           gh release create "$etiket" data/reference.sqlite3 \
-            --title "Katalog $etiket (dönem $KOD)" \
-            --notes "Yeni dönem izleyicisi (Faz 144): itu-helper'da $KOD şubeleri görüldü. Yalnız itu-helper verisi tazelendi; OBS planları önceki katalogdan."
+            --title "Katalog $etiket (dönem $donem)" \
+            --notes "$notlar"
           gh workflow run pages.yml --ref main
 
       - name: Özet
@@ -89,10 +111,13 @@ jobs:
           NEDEN: ${{ steps.izle.outputs.neden }}
           YENI: ${{ steps.izle.outputs.yeni_donem }}
           KOD: ${{ steps.izle.outputs.yeni_kod }}
+          GUNCELLE: ${{ steps.izle.outputs.guncelle }}
+          GUNCELLEME: ${{ steps.izle.outputs.guncelleme_nedeni }}
         run: |
           {
             echo "### Yeni dönem izleyicisi"
             echo ""
             echo "- Karar: $NEDEN"
             echo "- Yeni dönem: $YENI $KOD"
+            echo "- Aynı dönem güncellemesi: $GUNCELLE ($GUNCELLEME)"
           } >> "$GITHUB_STEP_SUMMARY"

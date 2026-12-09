@@ -1,5 +1,7 @@
 # Yapılacaklar
 
+> **09.12.2026:** bu liste tarihî (Faz ~60'a kadar tutuldu). Güncel açık işler: `docs/acik-isler.md`.
+
 Faz 1–56 bitti (1238 test). Repo GitHub'a hazır. Bu liste **sonrası** için:
 ne kaldı, neden önemli, ne kadar iş, neye bağlı.
 

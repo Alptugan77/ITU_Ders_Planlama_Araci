@@ -4417,6 +4417,9 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .yenidonem .ydadimlar li.tamam .ydno{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
 .yenidonem .ydbekle{font-weight:600;color:var(--ink)}
 .yenidonem .ydsonra{padding-top:var(--sp-3);border-top:var(--line-hair) solid var(--border)}
+/* Faz 184 — takvim bilinmiyor notu */
+.takvimeksik{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border-left:var(--line-accent) solid var(--warn);
+  background:var(--warn-soft);border-radius:var(--r-sm)}
 /* Faz 142 — arkadaşla karşılaştır (paylaş penceresinin ikinci yarısı). */
 .arkadas{margin-top:var(--sp-8);padding-top:var(--sp-6);border-top:var(--line-hair) solid var(--border)}
 .arkadas .arkbaslik{font-size:var(--fs-lg);margin:0 0 var(--sp-2)}
@@ -11590,9 +11593,30 @@ function yaklasanKayitTarihleri(bugun, n = 3){
   return KAYIT_TAKVIMI.filter(([, b]) => b >= k).slice(0, n);
 }
 
+/* ★★ FAZ 184 — TAKVİM BİLİNEN YILIN ÖTESİNDE. `AKADEMIK_TAKVIM` ve
+   `KAYIT_TAKVIMI` elle giriliyor (İTÜ yılda bir ilan ediyor). Eklenmeyen bir
+   dönemde yoklama sayacı, haftalık çalışmanın haftaları ve `.ics` sessizce
+   tahmine düşüyordu; yalnız devam takibi bunu söylüyordu. Artık her yerde
+   aynı cümle, aynı bağlantıyla. Bakımcı tarafı: `pipeline donem-izle`
+   takvimde olmayan dönemi uyarı olarak yazıyor. */
+function takvimBilinmiyorMu(term){
+  const t = String(term || DATA.term || "");
+  return t.length === 6 && !AKADEMIK_TAKVIM[t];
+}
+function takvimEksikNotu(term){
+  if(!takvimBilinmiyorMu(term)) return "";
+  const t = String(term || DATA.term);
+  const ad = (DATA.termLabel && t === DATA.term) ? DATA.termLabel : t;
+  return `<p class="takvimeksik meta" role="note">İTÜ'nün ${esc(ad)} akademik takvimi araçta
+    henüz yok; tarihler (dönem başı, tatiller, haftalar) tahminidir. Esas olan
+    ${disLink("akademikTakvim", "İTÜ akademik takvimi")}.</p>`;
+}
+
 function kayitTakvimiHTML(){
   const liste = yaklasanKayitTarihleri(new Date());
-  if(!liste.length) return "";
+  if(!liste.length)
+    return `<div class="kayittakvim"><span class="meta">Bir sonraki kayıt tarihleri araçta henüz
+      yok; ${disLink("akademikTakvim", "İTÜ akademik takvimi")} ilan edilince eklenir.</span></div>`;
   return `<div class="kayittakvim"><b>Yaklaşan tarihler</b>
     <ul>${liste.map(([a, b, ad]) => `<li><span class="tarih">${esc(aralikYazi(a, b))}</span> <span>${esc(ad)}</span></li>`).join("")}</ul>
     <span class="meta">İTÜ akademik takviminden; değişiklik için ${disLink("akademikTakvim", "akademik takvim")} esastır.</span></div>`;
@@ -11955,6 +11979,7 @@ function takvimDialog(){
     <h2 style="margin-bottom:4px">Takvime aktar (.ics)</h2>
     <p class="modenote">Haftalık dersler${donem ? " (İTÜ akademik takvimindeki resmî tatiller otomatik hariç tutulur)" : ""},
       final sınavları, akademik takvim tarihleri ve kişisel vize/teslim tarihleriniz tek <code>.ics</code> dosyasına aktarılır.</p>
+    ${takvimEksikNotu()}
     <div class="takvimsec">
       <label>Ders hatırlatıcısı:
         <select id="icsAlarmSec">
@@ -15976,7 +16001,8 @@ function renderDevam(){
   $("#devamKaynak").innerHTML = (kaynak === "kayitli"
       ? `<span>Kaydedilen programdaki dersler.</span>`
       : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
-    + (takvim ? "" : ` <span>Bu dönemin akademik takvimi bilinmediği için sayaç kullanılıyor.</span>`);
+    + (takvim ? "" : ` <span>Bu dönemin akademik takvimi bilinmediği için sayaç kullanılıyor.</span>`
+       + takvimEksikNotu());
   $("#devamBugun").innerHTML = devamBugunHTML(liste) + (takvim ? `
     <div class="devamlejant"><span>Tarihe dokununca sırayla:</span>
       <span><i class="ornek g" aria-hidden="true"></i><span>geldim</span></span>
@@ -16788,7 +16814,8 @@ function renderCalisma(){
 
   $("#calismaKaynak").innerHTML = (kaynak === "kayitli"
     ? `<span>Kaydedilen programdaki dersler.</span>`
-    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`);
+    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
+    + takvimEksikNotu(calismaDonemAnahtari());
 
   $("#calismaDersSec").innerHTML = liste.map(p => {
     const k = p.cand.course;

@@ -108,6 +108,11 @@ jobs:
           pip install -q -e ".[icons]"
           python -m itucap.pipeline onceki-donem
 
+      - name: Akademik takvim kapsamı
+        # ★ Faz 184 — takvimde olmayan dönem için uyarı (yayını durdurmaz).
+        continue-on-error: true
+        run: python -m itucap.pipeline takvim-denetle
+
       - name: Siteyi kur
         run: |
           python -c "import PIL" 2>/dev/null || pip install -q -e ".[icons]"

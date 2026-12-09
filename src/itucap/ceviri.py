@@ -485,6 +485,9 @@ KALIPLAR = [
     (r"^(\S+ \S+) notu$", "$1 grade"),
     (r"^(\d+) dersin sonucu kaydedildi$", "results saved for $1 courses"),
     (r"^bulunulan dönem (\d+) olarak kaydedildi$", "current semester saved as $1"),
+    # ★ Faz 184 — takvim bilinmiyor notu
+    (r"^İTÜ'nün (.+) akademik takvimi araçta henüz yok; tarihler \(dönem başı, tatiller, haftalar\) tahminidir\. Esas olan$",
+     "ITU's $1 academic calendar isn't in the tool yet; dates (term start, holidays, weeks) are estimates. The official source is the"),
     # ★ Faz 170 — devam takibi
     (r"^%(\d+) · teorik$", "$1% · theory"),
     (r"^%(\d+) · uygulama$", "$1% · lab/applied"),
@@ -879,6 +882,9 @@ TAM.update({
     "Programı aç": "Open timetable",
     "Bu dönem için gösterme": "Don't show for this term",
     "önce en az bir dersin sonucunu seçiniz": "choose a result for at least one course first",
+    "Bir sonraki kayıt tarihleri araçta henüz yok;": "The next registration dates aren't in the tool yet;",
+    "ilan edilince eklenir.": "they will be added once announced.",
+    "İTÜ akademik takvimi": "ITU academic calendar",
     "Devam durumu ve bugünkü dersler": "Attendance status and today's classes",
     "Haftalık program küçük görünümü": "Weekly timetable thumbnail",
 
