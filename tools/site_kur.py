@@ -580,9 +580,21 @@ def _css_yorumsuz(html: str) -> str:
     """
     a = html.index("<style>") + len("<style>")
     b = html.index("</style>", a)
-    css = re.sub(r"/\*.*?\*/", "", html[a:b], flags=re.S)
+    return html[:a] + _css_kucult(html[a:b]) + html[b:]
+
+
+def _css_kucult(css: str) -> str:
+    """Yorumlar, yorumdan kalan boş satırlar ve ★ FAZ 179 — satır başı girintisi.
+
+    Faz 176–178'den sonra yükleyiciden önceki bayt 150 KB sınırını 151 KB ile
+    aştı (main kırmızıydı). Satır başındaki boşluk CSS'te hiçbir şey ifade
+    etmiyor (dizge satır aşamaz); ~2 KB kazandırıyor. Yükleyicinin kendi
+    `<style>`'ı (`_LOADER_CSS`) da artık yorumsuz iniyor (~1 KB).
+    """
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"(?m)^[ \t]+", "", css)               # satır başı girintisi
     css = re.sub(r"\n[ \t]*(?=\n)", "", css)          # yorumdan kalan boş satırlar
-    return html[:a] + css + html[b:]
+    return css
 
 
 def kabuk(UI) -> str:
@@ -622,7 +634,7 @@ def kabuk(UI) -> str:
     if shell.count(bag) != 1:
         raise SystemExit(f"❌ şablonda '</head><body>' sınırı tek değil ({shell.count(bag)}) "
                          "— yükleyici yanlış yere girerdi.")
-    out = shell.replace(bag, f'{_LOADER_CSS}</head>\n<body>{_loader_html(UI)}'
+    out = shell.replace(bag, f'{_css_kucult(_LOADER_CSS)}</head>\n<body>{_loader_html(UI)}'
                              f'<script src="./app.js" async></script>', 1)
     # ★ Cloudflare Web Analytics (çerezsiz, anonim ziyaretçi sayısı — yalnız yayınlanan statik sitede).
     cf_beacon = (
