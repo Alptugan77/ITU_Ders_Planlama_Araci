@@ -507,6 +507,10 @@ KALIPLAR = [
     (r"^(\S+) ·$", "$1 ·"),
     (r"^· (.+) ·$", "· $1 ·"),
     (r"^(\S+ \d\d:\d\d)(, \S+ \d\d:\d\d)*$", "$&"),
+    # ★ Faz 179 — "Sıradaki: … (1 sa 22 dk sonra)" ders saatinde İngilizcede Türkçe kalıyordu
+    (r"^\((\d+) sa (\d+) dk sonra\)$", "(in $1 h $2 min)"),
+    (r"^\((\d+) sa sonra\)$", "(in $1 h)"),
+    (r"^\((\d+) dk sonra\)$", "(in $1 min)"),
     (r"^Bugün başka ders yok\. (\S+) ilk ders: (\d\d:\d\d)$",
      "No more classes today. First class on $1: $2"),
     (r"^(\d+) açık şube · dönem yükü sınırı (\d+(?:\.\d+)?) kredi \(yönetmelik\) · "
@@ -837,6 +841,7 @@ TAM.update({
     "Ayarlara git": "Go to settings",
     "Haftalık programa git": "Go to the weekly timetable",
     "Güne git": "Go to day",
+    "Devam durumu ve bugünkü dersler": "Attendance status and today's classes",
     "Haftalık program küçük görünümü": "Weekly timetable thumbnail",
 
     # ---- haftalık program, özet
