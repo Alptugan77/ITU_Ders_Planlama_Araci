@@ -1502,6 +1502,89 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 197: yaz okulu planlayıcı (İTÜ Yaz Öğretimi Yönetmeliği, RG 14.06.2025/32926)
+TAM.update({
+    "Yaz okulu planlayıcı": "Summer school planner",
+    "Yaz okulunda alacağınız dersleri yönetmeliğe göre denetleyin":
+        "Check the courses you plan for summer school against the regulation",
+    "Yol haritası olmadan aday ders çıkarılamamaktadır. Önce başarılan dersleri girin.":
+        "Without a roadmap there are no candidate courses. Enter your passed courses first.",
+    "Seçtikleriniz İTÜ Yaz Öğretimi Yönetmeliği'ne göre denetlenir. Plan yalnız bu cihazda saklanır.":
+        "Your picks are checked against the ITU Summer School Regulation. The plan stays on this device.",
+    "Aday ders bulunmamaktadır.": "No candidate courses.",
+    "yazın alınamaz (md. 7/2)": "not allowed in summer (art. 7/2)",
+    "yaz kaydı yok": "no summer record",
+    "önşart bahara bağlı": "prerequisite depends on spring",
+    "Önşartı bahar notlarına bağlı": "Its prerequisite depends on your spring grades",
+    "Geçmiş OBS not dağılımı": "Past OBS grade distribution",
+    "Başka üniversite": "Other university",
+    "Üniversite": "University",
+    "Ders kodu": "Course code",
+    "Tür": "Type",
+    "Yurt içi": "In Turkey",
+    "YÖK araştırma üniversitesi (4. sınıf)": "YÖK research university (4th year)",
+    "Yurt dışı": "Abroad",
+    "Programın taban puanı benimkine eşit ya da yüksek": "That program's base score is equal to or higher than mine",
+    "Daha önce başka üniversiteden aldığım kredi": "Credits I already took at other universities",
+    "Denetim": "Check",
+    "Ders seçilmemiştir.": "No course selected.",
+    "Bu yaz (md. 7/3)": "This summer (art. 7/3)",
+    "Başka üniversiteden, öğrenim boyunca (md. 7/4)": "From other universities, whole study (art. 7/4)",
+    "uygun değil": "not allowed",
+    "kontrol edin": "check",
+    "bilgi": "info",
+    "Seçilen dersler yönetmeliğin denetlenen maddelerine uymaktadır.":
+        "The selected courses meet the checked articles of the regulation.",
+    "Başka üniversite için dilekçe taslağı": "Petition draft for another university",
+    "Metni kopyala": "Copy text",
+    "Dilekçe kopyalandı.": "Petition copied.",
+    "Kaynak: İTÜ Yaz Öğretimi Yönetmeliği (RG 14.06.2025/32926). Dersin yaz okulunda açılıp açılmayacağını, ücretini ve kontenjanını Öğrenci İşleri ilan eder.":
+        "Source: ITU Summer School Regulation (Official Gazette 14.06.2025/32926). Student Affairs announces whether a course opens in summer, its fee and its quota.",
+    # yaz_okulu.denetle bulguları
+    "Bitirme çalışması ve tasarım projesi dersleri yaz öğretiminde alınamaz.":
+        "Graduation and design project courses can't be taken in summer school.",
+    "Önşartı yaza kadar sağlanmıyor; yaz öğretiminde yalnız önşartı sağlanan dersler alınabilir.":
+        "Its prerequisite isn't met by summer; only courses whose prerequisites are met can be taken.",
+    "Önşartın yaza kadar sağlanacağı kesin değil (bahar notlarına bağlı).":
+        "It isn't certain the prerequisite will be met by summer (depends on spring grades).",
+    "Dersi alacağınız üniversiteyi yazın.": "Enter the university where you'll take the course.",
+    "Ders İTÜ'de İngilizce; başka dilde alınamaz.": "The course is in English at ITU; it can't be taken in another language.",
+    "Yurt dışı: kurum İTÜ ile anlaşmalı ya da QS sıralamasında İTÜ'ye eşit veya üstün olmalı.":
+        "Abroad: the institution must have an agreement with ITU or rank equal to or above ITU in QS.",
+    "Araştırma üniversitesi istisnası yalnız dördüncü sınıf öğrencileri içindir; sınıfınızı kontrol edin.":
+        "The research university exception is only for fourth-year students; check your year.",
+    "Araştırma üniversitesi istisnası: ders o yaz İTÜ'de açılmıyorsa geçerlidir.":
+        "Research university exception: applies only if the course isn't opened at ITU that summer.",
+    "Programın YKS taban puanı (İTÜ'ye yerleştiğiniz yıl) İTÜ'deki programınızınkinden düşük.":
+        "That program's YKS base score (in your ITU placement year) is lower than your ITU program's.",
+    "Programın YKS taban puanı (İTÜ'ye yerleştiğiniz yıl) İTÜ'deki programınızınkine eşit ya da yüksek olmalı; kontrol edin.":
+        "That program's YKS base score (in your ITU placement year) must be equal to or higher than your ITU program's; check it.",
+    "İçerik eşdeğer olmalı; bölüm kurulu görüşü ve yönetim kurulu kararı gerekir.":
+        "Content must be equivalent; it needs the department board's opinion and a board of directors decision.",
+    "Geçmiş not dağılımında yaz okulu kaydı yok; açılacağı kesin değil.":
+        "No summer record in past grade distributions; it may not open.",
+    "Başka üniversitede alınan derste İTÜ karşılığı CC'nin altındaki notlar kabul edilmez.":
+        "For courses taken elsewhere, grades whose ITU equivalent is below CC aren't accepted.",
+})
+KALIPLAR[:0] = [
+    (r"^Yol haritanızda sıradaki dönemlere yerleşen (\d+) ders listelenmiştir\.$",
+     "$1 courses placed in your next terms on the roadmap are listed."),
+    (r"^md\. (\d+/\d+)$", "art. $1"),
+    (r"^(\d+(?:\.\d+)?) / (\d+) kr$", "$1 / $2 cr"),
+    (r"^(\d+(?:\.\d+)?) kr$", "$1 cr"),
+    (r"^yazın açılmış: (.+)$", "offered in summer: $1"),
+    (r"^(\S+ \S+) nerede$", "$1: where"),
+    (r"^Toplam (\d+(?:\.\d+)?) kredi; bir yaz döneminde İTÜ içi ve dışından en çok 12 kredi alınabilir\.$",
+     "$1 credits in total; at most 12 credits can be taken in one summer, at ITU and elsewhere."),
+    (r"^Başka üniversiteden toplam (\d+(?:\.\d+)?) kredi olur; öğrenim boyunca en çok 9 kredi alınabilir\.$",
+     "That makes $1 credits from other universities; at most 9 are allowed over your whole study."),
+    (r"^Diğer dersin kredisi \((\d+(?:\.\d+)?)\) İTÜ'deki kredisinden \((\d+(?:\.\d+)?)\) az; eşit ya da fazla olmalı\.$",
+     "The other course's credits ($1) are less than at ITU ($2); they must be equal or more."),
+    (r"^Diğer dersin kredisini yazın; İTÜ'deki kredisine \((\d+(?:\.\d+)?)\) eşit ya da fazla olmalı\.$",
+     "Enter the other course's credits; they must be equal to or more than at ITU ($1)."),
+]
+
+
 # ---- Faz 167: denklik önerileri (gerekçeler) ve çok kaynaklı denklik
 TAM.update({
     "notun": "your grade",

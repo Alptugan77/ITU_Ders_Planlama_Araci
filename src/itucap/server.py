@@ -87,7 +87,7 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
-                             "/api/kalmariski", "/api/olasiprogram",
+                             "/api/kalmariski", "/api/olasiprogram", "/api/yazdenetle",
                              "/api/materyal/oku", "/api/materyal/liste"})
 
 
@@ -304,6 +304,13 @@ class State:
             return {"capBitis": UI.cap_bitisleri(
                 self.con, self.ucon, self.student_id, self.settings(),
                 b.get("plans") or [], b.get("bu") or [], b.get("maxLoad") or 0)}
+        if path == "/api/yazdenetle":
+            # ★ Faz 197 — yaz okulu planı, İTÜ Yaz Öğretimi Yönetmeliği'ne göre.
+            from . import yaz_okulu as YO
+            dersler = b.get("dersler") or []
+            return {"denetim": YO.denetle(dersler, b.get("oncekiDis") or 0, b.get("sinif")),
+                    "dilekce": YO.dilekce({"bolum": str(b.get("bolum") or "")}, dersler,
+                                          str(b.get("tarih") or ""))}
         if path == "/api/olasiprogram":
             # Faz 158 — yol haritasındaki dönemin olası haftalık programı.
             return {"olasi": UI.olasi_program(self.con, self.settings(),

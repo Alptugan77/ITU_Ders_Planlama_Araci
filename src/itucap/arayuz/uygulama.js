@@ -13857,6 +13857,7 @@ function yhSenaryoPaneli(T){
     ${yazSecenek.length ? `<span class="yhbosetiket" title="Seçilen yaz okullarına en çok 9 kredi yerleştirilir; geçmişte yazın açıldığı bilinen dersler önceliklidir">Planlı yaz okulu (≤9 kr):</span>
       ${yazSecenek.map(y => `<button type="button" class="ghost mini" data-yaz="${esc(y.code)}"
         aria-pressed="${A.yaz.has(y.code)}">${A.yaz.has(y.code) ? "✓ " : ""}${esc(y.label)}</button>`).join("")}` : ""}
+    <button type="button" class="ghost mini" id="yazPlanBtn" title="Yaz okulunda alacağınız dersleri yönetmeliğe göre denetleyin">Yaz okulu planlayıcı</button>
     <span class="meta" id="yhSenaryoDurum" aria-live="polite"></span>
   </div>`;
 }
@@ -14267,6 +14268,185 @@ async function yolEtkiYukle(T){
   renderRoadmap();
 }
 
+/* ★★ FAZ 197 — YAZ OKULU PLANLAYICI. Yol haritasındaki kalan derslerden bir
+   yaz planı kurulur ve İTÜ Yaz Öğretimi Yönetmeliği'ne (RG 14.06.2025/32926)
+   göre denetlenir: 12 kredi (7/3), başka üniversiteden öğrenim boyunca 9
+   kredi (7/4), bitirme/tasarım projesi yasağı (7/2), önşart (7/1), başka
+   üniversite koşulları (8/1–8/5). Denetim `yaz_okulu.denetle`de (Python,
+   `/api/yazdenetle`); plan yalnız bu cihazda (`itucap.yazPlan`). */
+function yazPlanOku(){
+  try{ return JSON.parse(localStorage_get("yazPlan") || "null") || {}; }catch(_){ return {}; }
+}
+function yazPlanYaz(p){ localStorage_set("yazPlan", JSON.stringify(p)); }
+/** Hedef yaz ve aday dersler, yol haritasından. */
+function yazAdaylari(){
+  const T = DATA.roadmap;
+  if(!T || T.error || !T.terms) return null;
+  const R = (typeof YH_SENARYO !== "undefined" && YH_SENARYO && !YH_SENARYO.error) ? YH_SENARYO : T;
+  const terms = R.terms || [];
+  const simdi = terms.find(t => t.current);
+  const kod = simdi ? String(simdi.code || "") : "";
+  if(!/^\d{6}$/.test(kod)) return null;
+  const yil = kod.slice(0, 4), yaz = yil + "30";
+  const yazGecmis = new Map((R.summerCandidates || []).map(c => [c.course, c.history || []]));
+  const sonraki = terms.filter(t => !t.current && !t.summer);
+  const ilk = sonraki[0];
+  const guzIdx = sonraki.findIndex(t => String(t.code || "").endsWith("10"));
+  const kapsam = guzIdx >= 0 ? sonraki.slice(0, guzIdx + 1) : sonraki.slice(0, 1);
+  const gorulen = new Set(), dersler = [];
+  for(const t of kapsam) for(const i of t.items || []){
+    if(!i.course || gorulen.has(i.course) || i.exchange) continue;
+    gorulen.add(i.course);
+    const gecmis = yazGecmis.get(i.course);
+    const pastYaz = (i.past || []).filter(p => String(p.term).endsWith("30"));
+    dersler.push({course: i.course, name: i.name || "", credits: i.credits || 0,
+      roles: i.roles || [], donem: t.label,
+      onsart: t === ilk ? "tamam" : "belirsiz",
+      yazGecmisi: gecmis && gecmis.length ? true : pastYaz.length ? true : (i.past || []).length ? false : null,
+      yazNe: (gecmis && gecmis.length ? gecmis : pastYaz).map(p => p.label).slice(0, 2)});
+  }
+  const etiket = `${Number(yil) - 1}-${yil} Yaz`;
+  return {yaz, etiket, dersler, sinif: T.donem ? Math.ceil(Number(T.donem) / 2) : null};
+}
+function yazPlanDurumu(){
+  const A = yazAdaylari(), p = yazPlanOku();
+  if(A && p.yaz !== A.yaz){ p.yaz = A.yaz; p.dersler = []; }
+  p.dersler = p.dersler || [];
+  return {A, p};
+}
+function yazSeciliDersler(A, p){
+  const ad = new Map(A.dersler.map(d => [d.course, d]));
+  return p.dersler.filter(x => ad.has(x.course)).map(x => ({...ad.get(x.course), ...x,
+    name: ad.get(x.course).name, credits: ad.get(x.course).credits}));
+}
+const YAZ_DURUM_AD = {hata: "uygun değil", uyari: "kontrol edin", bilgi: "bilgi"};
+function yazBulguHTML(b){
+  return `<li class="yzb ${esc(b.durum)}"><span class="chip">${esc(YAZ_DURUM_AD[b.durum] || b.durum)}</span>${
+    b.madde ? ` <span class="mono yzmadde">md. ${esc(b.madde)}</span>` : ""} ${esc(b.metin)}</li>`;
+}
+async function yazPlanDenetle(){
+  const kutu = $("#yzSonuc");
+  if(!kutu) return;
+  const {A, p} = yazPlanDurumu();
+  const secili = yazSeciliDersler(A, p);
+  if(!secili.length){ kutu.innerHTML = `<div class="meta">Ders seçilmemiştir.</div>`; return; }
+  try{
+    const r = await api("/api/yazdenetle", {dersler: secili, oncekiDis: Number(p.oncekiDis) || 0,
+      sinif: A.sinif, tarih: new Date().toLocaleDateString("tr-TR"),
+      bolum: ""});
+    const D = r.denetim;
+    const cubuk = (deger, azami, ad) => `<div class="yzcubuk${deger > azami ? " asim" : ""}">
+      <span>${ad}</span><b class="mono">${deger} / ${azami} kr</b>
+      <i style="width:${Math.min(100, Math.round(100 * deger / azami))}%"></i></div>`;
+    kutu.innerHTML = `<div class="yzozet ${esc(D.durum)}">
+        ${cubuk(D.toplam, D.azami, "Bu yaz (md. 7/3)")}
+        ${D.disBuYaz ? cubuk(D.disToplam, D.disAzami, "Başka üniversiteden, öğrenim boyunca (md. 7/4)") : ""}
+      </div>
+      ${D.genel.length ? `<ul class="yzbulgu">${D.genel.map(yazBulguHTML).join("")}</ul>` : ""}
+      ${D.dersler.filter(d => d.bulgular.length).map(d => `<div class="yzders"><b class="mono">${esc(d.course)}</b>
+        <ul class="yzbulgu">${d.bulgular.map(yazBulguHTML).join("")}</ul></div>`).join("")}
+      ${D.durum === "tamam" ? `<div class="meta">Seçilen dersler yönetmeliğin denetlenen maddelerine uymaktadır.</div>` : ""}
+      ${r.dilekce ? `<details class="yzdilekce"><summary>Başka üniversite için dilekçe taslağı</summary>
+        <textarea rows="12" readonly id="yzDilekce" data-cevirme>${esc(r.dilekce)}</textarea>
+        <button type="button" class="ghost mini" id="yzDilekceKopyala">Metni kopyala</button></details>` : ""}
+      <div class="yzkaynak">Kaynak: ${esc(D.kaynak)}. Dersin yaz okulunda açılıp açılmayacağını,
+        ücretini ve kontenjanını Öğrenci İşleri ilan eder.</div>`;
+    const kop = $("#yzDilekceKopyala");
+    if(kop) kop.addEventListener("click", async () => {
+      try{ await navigator.clipboard.writeText($("#yzDilekce").value); say2("Dilekçe kopyalandı."); }
+      catch(_){ $("#yzDilekce").select(); }
+    });
+  }catch(err){ hataBildir(null, err); }
+}
+function yazDisFormHTML(x){
+  const d = x.dis || {};
+  const ac = (k, v, ad) => `<option value="${k}"${v === k ? " selected" : ""}>${ad}</option>`;
+  return `<div class="yzdis" data-yz-dis="${esc(x.course)}">
+    <label>Üniversite <input type="text" data-yz-alan="uni" maxlength="80" value="${esc(d.uni || "")}"></label>
+    <label>Ders kodu <input type="text" data-yz-alan="kod" maxlength="20" value="${esc(d.kod || "")}"></label>
+    <label>Kredi <input type="number" data-yz-alan="kredi" min="0" max="20" step="0.5" value="${esc(d.kredi ?? "")}"></label>
+    <label>Dil <select data-yz-alan="dil">${ac("tr", d.dil || "tr", "Türkçe")}${ac("en", d.dil, "İngilizce")}</select></label>
+    <label>Tür <select data-yz-alan="tur">${ac("yurtici", d.tur || "yurtici", "Yurt içi")}${
+      ac("arastirma", d.tur, "YÖK araştırma üniversitesi (4. sınıf)")}${ac("yurtdisi", d.tur, "Yurt dışı")}</select></label>
+    <label class="tickbox"><input type="checkbox" data-yz-alan="taban"${d.tabanTamam ? " checked" : ""}>
+      Programın taban puanı benimkine eşit ya da yüksek</label>
+  </div>`;
+}
+function yazPlanDialog(){
+  const {A, p} = yazPlanDurumu();
+  if(!A){
+    openDialog(`<h2>Yaz okulu planlayıcı</h2><div class="empty">Yol haritası olmadan aday ders
+      çıkarılamamaktadır. Önce başarılan dersleri girin.</div>`);
+    return;
+  }
+  yazPlanYaz(p);
+  const secim = new Map(p.dersler.map(x => [x.course, x]));
+  const satir = d => {
+    const x = secim.get(d.course);
+    const proje = /bitirme|tasar[ıi]m projesi|graduation|design project/i.test(d.name);
+    return `<li class="yzaday${x ? " secili" : ""}">
+      <label class="yzsec"><input type="checkbox" data-yz-sec="${esc(d.course)}"${x ? " checked" : ""}${proje ? " disabled" : ""}>
+        <b class="mono">${esc(d.course)}</b> <span class="yzad">${esc(d.name)}</span>
+        <span class="mono meta">${d.credits} kr</span></label>
+      <span class="yzetiket">
+        ${proje ? `<span class="chip">yazın alınamaz (md. 7/2)</span>` : ""}
+        ${d.yazGecmisi ? `<span class="chip ok" title="Geçmiş OBS not dağılımı">yazın açılmış: ${esc(d.yazNe.join(", "))}</span>`
+          : d.yazGecmisi === false ? `<span class="chip unknown">yaz kaydı yok</span>` : ""}
+        ${d.onsart === "belirsiz" ? `<span class="chip unknown" title="Önşartı bahar notlarına bağlı">önşart bahara bağlı</span>` : ""}
+      </span>
+      ${x ? `<div class="radios yzyer" role="group" aria-label="${esc(d.course)} nerede">
+          <button type="button" data-yz-yer="itu" data-ders="${esc(d.course)}" aria-pressed="${x.yer !== "dis"}">İTÜ</button>
+          <button type="button" data-yz-yer="dis" data-ders="${esc(d.course)}" aria-pressed="${x.yer === "dis"}">Başka üniversite</button>
+        </div>${x.yer === "dis" ? yazDisFormHTML(x) : ""}` : ""}
+    </li>`;
+  };
+  openDialog(`
+    <div class="eyebrow">${esc(A.etiket)}</div>
+    <h2>Yaz okulu planlayıcı</h2>
+    <p class="meta"><span>${esc(`Yol haritanızda sıradaki dönemlere yerleşen ${A.dersler.length} ders listelenmiştir.`)}</span>
+      <span>Seçtikleriniz İTÜ Yaz Öğretimi Yönetmeliği'ne göre denetlenir. Plan yalnız bu cihazda saklanır.</span></p>
+    <ul class="yzliste">${A.dersler.map(satir).join("") || `<li class="empty">Aday ders bulunmamaktadır.</li>`}</ul>
+    <label class="yzonceki">Daha önce başka üniversiteden aldığım kredi
+      <input type="number" id="yzOncekiDis" min="0" max="30" step="0.5" value="${esc(p.oncekiDis ?? 0)}"></label>
+    <h3 class="dlgbolum">Denetim</h3>
+    <div id="yzSonuc" aria-live="polite"></div>`);
+  const govde = $("#detailBody");
+  const kaydet = () => yazPlanYaz(p);
+  govde.querySelectorAll("[data-yz-sec]").forEach(c => c.addEventListener("change", () => {
+    const k = c.dataset.yzSec;
+    if(c.checked){ if(!p.dersler.some(x => x.course === k)) p.dersler.push({course: k, yer: "itu"}); }
+    else p.dersler = p.dersler.filter(x => x.course !== k);
+    kaydet(); yazPlanDialog();
+  }));
+  govde.querySelectorAll("[data-yz-yer]").forEach(b => b.addEventListener("click", () => {
+    const x = p.dersler.find(y => y.course === b.dataset.ders);
+    if(!x) return;
+    x.yer = b.dataset.yzYer;
+    if(x.yer === "dis" && !x.dis) x.dis = {dil: b.dataset.ders.endsWith("E") ? "en" : "tr", tur: "yurtici"};
+    kaydet(); yazPlanDialog();
+  }));
+  govde.querySelectorAll("[data-yz-dis]").forEach(f => {
+    const x = p.dersler.find(y => y.course === f.dataset.yzDis);
+    f.querySelectorAll("[data-yz-alan]").forEach(g => g.addEventListener("change", () => {
+      const d = x.dis = x.dis || {};
+      const a = g.dataset.yzAlan;
+      /* İşaretsiz kutu "kontrol edilmedi" (null) demek, "düşük" değil. */
+      if(a === "taban") d.tabanTamam = g.checked ? true : null;
+      else if(a === "kredi") d.kredi = g.value === "" ? null : Number(g.value);
+      else d[a] = g.value.trim();
+      d.yurtdisi = d.tur === "yurtdisi";
+      d.arastirma = d.tur === "arastirma";
+      if(d.tabanTamam === undefined) d.tabanTamam = null;
+      kaydet(); yazPlanDenetle();
+    }));
+  });
+  const onceki = $("#yzOncekiDis");
+  if(onceki) onceki.addEventListener("change", () => {
+    p.oncekiDis = Math.max(0, Number(onceki.value) || 0); kaydet(); yazPlanDenetle();
+  });
+  yazPlanDenetle();
+}
+
 function renderRoadmap(){
   const sec = $("#roadmapSection"), T = DATA.roadmap;
   if(!sec) return;
@@ -14568,6 +14748,8 @@ function renderRoadmap(){
     if(A.bos.has(i)) A.bos.delete(i); else A.bos.add(i);
     yhSenaryoKur();
   }));
+  const yzBtn = body.querySelector("#yazPlanBtn");      // Faz 197
+  if(yzBtn) yzBtn.addEventListener("click", yazPlanDialog);
   body.querySelectorAll("[data-yaz]").forEach(b => b.addEventListener("click", () => {
     const A = yhAyar(), kod = b.dataset.yaz;
     if(A.yaz.has(kod)) A.yaz.delete(kod); else A.yaz.add(kod);
@@ -15890,6 +16072,7 @@ function paletVerisi(){
     ["Kurum içi yatay geçiş simülatörü", "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); openBasvuru("yatay"); }],
     ["Dilekçe taslağı üretici", "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft", () => { const d = $("#detail"); if(d && d.open) d.close(); danismanDialog(); }],
     ["Şifreli QR / cihaz aktarımı", "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); sifreliAktarimDialog(); }],
+    ["Yaz okulu planlayıcı", "yaz okulu öğretimi başka üniversite 12 kredi dilekçe summer school planner other university", () => { const d = $("#detail"); if(d && d.open) d.close(); yazPlanDialog(); }],
     ["Haftalık çalışma ve ders dosyaları", "haftalık çalışma ders notu fotoğraf pdf slayt dosya week study files images", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("calismaSection", true); }],
   ].forEach(([ad, anahtar, fn]) => {
     ogeler.push({
