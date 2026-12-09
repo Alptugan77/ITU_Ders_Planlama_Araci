@@ -465,6 +465,9 @@ TAM = {
 
 # (düzenli ifade, yerine) — JavaScript RegExp, `u` bayrağı, baştan sona.
 KALIPLAR = [
+    # ★ Faz 184 — takvim bilinmiyor notu
+    (r"^İTÜ'nün (.+) akademik takvimi araçta henüz yok; tarihler \(dönem başı, tatiller, haftalar\) tahminidir\. Esas olan$",
+     "ITU's $1 academic calendar isn't in the tool yet; dates (term start, holidays, weeks) are estimates. The official source is the"),
     # ★ Faz 170 — devam takibi
     (r"^%(\d+) · teorik$", "$1% · theory"),
     (r"^%(\d+) · uygulama$", "$1% · lab/applied"),
@@ -843,6 +846,9 @@ TAM.update({
     "Ayarlara git": "Go to settings",
     "Haftalık programa git": "Go to the weekly timetable",
     "Güne git": "Go to day",
+    "Bir sonraki kayıt tarihleri araçta henüz yok;": "The next registration dates aren't in the tool yet;",
+    "ilan edilince eklenir.": "they will be added once announced.",
+    "İTÜ akademik takvimi": "ITU academic calendar",
     "Devam durumu ve bugünkü dersler": "Attendance status and today's classes",
     "Haftalık program küçük görünümü": "Weekly timetable thumbnail",
 

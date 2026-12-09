@@ -1320,6 +1320,23 @@ def cmd_donem_izle(args) -> int:
     return 0
 
 
+def cmd_takvim_denetle(args) -> int:
+    """★ Faz 184 — katalogun dönemi ya da sonraki dönem akademik takvimde yoksa
+    uyarır (GitHub Actions'ta `::warning::`). Çıkış kodu 0: uyarı, hata değil."""
+    import os
+    from . import takvim_kapsami
+    kod = args.donem or donem_izleyici.katalog_donemi(db.reference_db())
+    eksik = takvim_kapsami.eksik_donemler(kod)
+    if not eksik:
+        print(f"✅ akademik takvim {kod} ve sonrasını kapsıyor")
+        return 0
+    adlar = ", ".join(config.donem_adi(k) or k for k in eksik)
+    mesaj = (f"akademik takvimde yok: {adlar}. ui.py AKADEMIK_TAKVIM / KAYIT_TAKVIMI'ne "
+             "takvim.sis.itu.edu.tr'deki tablodan eklenmeli")
+    print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "⚠️  ") + mesaj)
+    return 0
+
+
 def cmd_verify(args) -> int:
     """Faz 1 bitiş kriterlerini raporlar (OBS ile gözle karşılaştırmak için)."""
     con = db.reference_db()
@@ -1383,6 +1400,11 @@ def main(argv=None) -> int:
     di.add_argument("--bugun", default="",
                     help="karar günü (YYYY-AA-GG; deneme için), verilmezse bugün")
     di.set_defaults(func=cmd_donem_izle)
+
+    td = sub.add_parser("takvim-denetle",
+                        help="akademik takvim katalogun dönemini ve sonrakini kapsıyor mu (Faz 184)")
+    td.add_argument("--donem", default="", help="dönem kodu; verilmezse katalogun dönemi")
+    td.set_defaults(func=cmd_takvim_denetle)
 
     pl = sub.add_parser("plans", help="bir program için OBS planlarını listele")
     pl.add_argument("program", help="OBS program kodu, ör. BLG_LS")
