@@ -91,7 +91,7 @@ def test_yeni_kategori_KOMUT_SATIRINDA_dusmuyor():
 
 
 def test_yeni_kategori_ARAYUZDE_de_var():
-    kaynak = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    kaynak = UI.kaynak()
     assert 'ONSART_KATALOGDA_YOK:["önşartı katalogda yok"' in kaynak
     grup = re.search(r'\["PROGRAMA_KAPALI","ACILMAMIS","ONSART".*?\]\.forEach',
                      kaynak, re.S).group(0)

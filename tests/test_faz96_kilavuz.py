@@ -22,7 +22,7 @@ import pytest
 
 from itucap import ui as UI
 
-KAYNAK = Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 BAS = KAYNAK.index('<section class="card pad yardim" id="yardimSection">')
 SON = KAYNAK.index("</section>", BAS)
 KILAVUZ = KAYNAK[BAS:SON]

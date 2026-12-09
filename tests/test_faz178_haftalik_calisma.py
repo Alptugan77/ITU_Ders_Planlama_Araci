@@ -25,7 +25,7 @@ import pytest
 from itucap import ceviri, config, db, declared, policy as POL, server, student as ST, ui as UI
 
 ROOT = Path(__file__).resolve().parents[1]
-_HTML = Path(UI.__file__).read_text(encoding="utf-8")
+_HTML = UI.kaynak()
 
 # Geçerli 1x1 RGB PNG baytları
 _PNG_1X1 = base64.b64decode(

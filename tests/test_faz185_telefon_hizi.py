@@ -21,7 +21,7 @@ from itucap import ceviri, declared
 from itucap import ui as UI
 
 KOK = Path(__file__).resolve().parents[1]
-_HTML = Path(UI.__file__).read_text(encoding="utf-8")
+_HTML = UI.kaynak()
 _APP = (KOK / "web" / "app.js").read_text(encoding="utf-8")
 
 

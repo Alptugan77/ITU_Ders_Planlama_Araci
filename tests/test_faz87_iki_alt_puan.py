@@ -7,14 +7,13 @@ yüksek not alma zorluğunun %30unu toplayıp genel bir zorluk üret örnek olar
 kalan kişiler finale giremediği için vf gözüküyor %85 geçme oranı da 10
 üzerinden 5 gibi düşün mat 103 çok zor değil belki zor sayılabilir"*.
 """
-import pathlib
 
 import pytest
 
 from itucap import notlar as ND
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 @pytest.mark.parametrize("ortalama,puan", [

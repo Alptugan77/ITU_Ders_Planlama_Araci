@@ -25,7 +25,7 @@ from itucap import db
 from itucap import plans as PL
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 @pytest.fixture(autouse=True)

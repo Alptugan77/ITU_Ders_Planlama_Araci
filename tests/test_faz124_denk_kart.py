@@ -63,7 +63,7 @@ def test_YABANCI_OGRENCI_dersi_kaynak_degil(tmp_path):
 
 
 def test_ARAYUZ():
-    src = open(UI.__file__, encoding="utf-8").read()
+    src = UI.kaynak()
     assert "const serbest = acik.filter(k => k.dilekcesiz && !k.notTakable);" in src
     assert "<b>şartları sağlanmadığından bu dönem alınamaz</b>" in src
     assert "kazanilan_kredi=POL.earned_credits(con, grades))" in src
@@ -77,5 +77,5 @@ def test_ALINABILIR_OLAN_once_ve_baslik(tmp_path):
     out = UI._acik_denklikler(con, esd, {}, {"BLG 317E", "BLG 4902E"}, {"BLG"}, names, _sj,
                               ["BLG"], kazanilan_kredi=96.0)
     assert [e["target"] for e in out] == ["BLG 4902E", "BLG 317E"]   # BLG 492 alınabilir
-    src = open(UI.__file__, encoding="utf-8").read()
+    src = UI.kaynak()
     assert "— denkliği bu dönem açık, ancak şartları sağlanmamaktadır:" in src

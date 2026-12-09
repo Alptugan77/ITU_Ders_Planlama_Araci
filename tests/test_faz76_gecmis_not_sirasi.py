@@ -17,7 +17,7 @@ import pytest
 
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _js(ad):

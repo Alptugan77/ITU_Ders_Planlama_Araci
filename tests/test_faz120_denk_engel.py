@@ -62,9 +62,8 @@ def test_KENDI_PROGRAM_verilmezse_eski_davranis(dbs):  # noqa: F811
 
 
 def test_ARAYUZ_kendi_programlari_geciyor_ve_panel_saymiyor():
-    import pathlib
     from itucap import ui as UI
-    k = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+    k = UI.kaynak()
     assert k.count("kendi_programlar=kendi_programlar)]") == 2
     etiketler = k[k.index("const LABELS = {"):k.index("};", k.index("const LABELS = {"))]
     assert "DENK_ACIK" not in etiketler, "denk açık ders 'alınamayan' sayılmamalı"

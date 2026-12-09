@@ -17,7 +17,7 @@ from itucap import db
 from itucap import ui as UI
 
 KOK = pathlib.Path(UI.__file__).resolve().parents[2]
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def test_TARIHTEN_DONEM():

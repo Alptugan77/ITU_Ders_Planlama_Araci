@@ -18,8 +18,7 @@ from itucap import ui as UI
 # --------------------------------------------------------------------- yardım
 def _oneriFarki_kaynagi() -> str:
     """`oneriFarki` + bağımlılıkları — node'da çalıştırılabilir hâlde."""
-    src = (UI.__file__).replace(".pyc", ".py")
-    metin = open(src, encoding="utf-8").read()
+    metin = UI.kaynak()      # Faz 187 — JS arayuz/uygulama.js'te
     govde = re.search(r"function oneriFarki\(s, i\)\{.*?\n\}", metin, re.S)
     assert govde, "oneriFarki bulunamadı"
     return (
@@ -120,7 +119,7 @@ def test_shape_YOKSA_cokmuyor():
 def test_kurulum_cubugu_PLANSIZ_programi_da_yaziyor():
     """★ `secondsMissing` ekranda görünmezse kullanıcı seçimi kaydolmamış
     sanıyor — yandal kodu bozulunca tam olarak bu oldu."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "SECONDS_YOK" in src
     assert "secondsMissing" in src
     assert "planı yok" in src
@@ -129,7 +128,7 @@ def test_kurulum_cubugu_PLANSIZ_programi_da_yaziyor():
 def test_uzun_kayitta_gecen_sure_yaziyor():
     """★ ÇAP+yandal kaydı 7 saniye sürüyor (ölçüldü); tek satır
     "kaydediliyor…" kullanıcıya takıldı sandırıyordu."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "plan yeniden hesaplanıyor" in src
     assert "clearInterval(sayac)" in src
 
@@ -157,7 +156,7 @@ def test_TANIMADIGI_kalibi_UYDURMUYOR():
 
 
 def test_arayuz_cozulemeyen_kodda_HAM_KODU_yaziyor():
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "DATA.termLabel || DATA.term" in src
     assert "OBS dönem kodu: " in src, "ham kod ipucunda da yok"
 
@@ -184,7 +183,7 @@ def test_bina_adi_sozlugu_kodu_ad_diye_vermiyor(tmp_path):
 
 
 def test_arayuz_yeri_olmayani_SOYLUYOR():
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "OBS'de yer bildirilmemiş" in src
     # Faz 56: "yer yok" kayıt gününde "kontenjan dolu" diye okunuyordu.
     # Yorumlar sökülüyor: değişikliği anlatan yorum eski sözü anıyor.
@@ -211,7 +210,7 @@ def test_terminal_ve_arayuz_AYNI_sozu_kullaniyor():
 def test_ne_degisti_bolumu_KARSILASTIRMA_yoksa_gizli():
     """★★ D3 — ölçüt `LIVE` idi: hiç tazeleme yapmamış kişiye "Ne değişti"
     başlığı ve altında "en az iki tazeleme gerekiyor" çıkıyordu."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "const karsilastirilabilir = " in src
     assert "$(\"#changeSection\").hidden = !(karsilastirilabilir" in src
 
@@ -219,7 +218,7 @@ def test_ne_degisti_bolumu_KARSILASTIRMA_yoksa_gizli():
 def test_tazeleme_bolum_gizliyken_de_ERISILEBILIR():
     """⚠️ Tazeleme düğmesi YALNIZCA o bölümün içindeydi; bölümü gizlemek
     düğmeyi de yok ederdi. Veri yaşı satırına taşındı."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert 'id="veriTazele"' in src
     assert "async function tazele(btn)" in src, "ilerleme tıklanan düğmede değil"
 
@@ -228,7 +227,7 @@ def test_tercih_kurulum_ADIMI_DEGIL_ince_ayar():
     """★★ Denendi ve geri alındı: dördüncü "kurulum adımı" yapılınca
     karşılama kartı hiç kaybolmuyordu (tercih çoğu kullanıcıda hep boş).
     Faz 26'nın kaldırdığı "duvar" hissi geri geliyordu."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert '"key": "tercih"' not in src, "tercih yine kurulum adımı olmuş"
     assert "Program tercihleri" in src
     assert "const tercihGoster = !tercihSayisi();" in src
@@ -237,7 +236,7 @@ def test_tercih_kurulum_ADIMI_DEGIL_ince_ayar():
 def test_katalogda_olmayan_ders_SEBEBI_yaziyor():
     """★ E — "BLG 105E · (adsız) · –": boş ad ve sıfıra benzeyen bir tire.
     Ölçüldü: plan slotlarının 67'si katalogda olmayan derse bakıyor."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "bu ders katalogda yok" in src
     assert "Kredisi katalogda yok" in src
 
@@ -395,7 +394,7 @@ def test_oneri_KAYITLI_ayara_bagli_degil():
 
 
 def test_arayuz_turetilenleri_CANLI_ciziyor():
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "const turetilenKodlar = " in src
     assert 'id="fTuretilen"' in src
     # ⚠️ Faz 54: anadal değişince plan listeleri de yenileniyor (hangi plan

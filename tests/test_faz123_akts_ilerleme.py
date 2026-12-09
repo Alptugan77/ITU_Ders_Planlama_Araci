@@ -5,7 +5,6 @@ Yuva sayısı 2 AKTS'lik dersle 7,5 AKTS'lik dersi eşit sayıyordu; mezuniyet
 şartı AKTS. Kullanıcının verisinde ÇAP (BLG) %18,2 → %15,4 (18/117 AKTS).
 Planda hiç AKTS yoksa yuva sayısına düşülüyor (`percent_basis`).
 """
-import pathlib
 
 from itucap import db, prereq as P, rules as R, ui as UI
 
@@ -32,7 +31,7 @@ def test_AKTS_yoksa_yuva_sayisi(tmp_path):
 
 
 def test_ARAYUZ_akts_ile_ileri_yansitma():
-    k = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+    k = UI.kaynak()
     assert '"percentBasis": stats["percent_basis"]' in k
     assert "(p.ectsDone + (plan.ects || 0)) / p.ectsTotal" in k
     assert 'tamamlandı${aktsli ? " (AKTS)" : ""}' in k

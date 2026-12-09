@@ -124,7 +124,7 @@ def test_KATALOGDAN_eklemede_sinav_yok(state, tmp_path):  # noqa: F811
 
 # ------------------------------------------------------------ arayüz
 def test_ARAYUZ_etiketleri():
-    src = open(UI.__file__, encoding="utf-8").read()
+    src = UI.kaynak()
     assert "const saatsizYazi = (sec, kip) => sec && sec.sinav ? sec.sinav" in src
     assert "sinav: x.sinav || null," in src                       # CRN'den gelen şubede taşınıyor
     assert 'EK_SINAV:["yalnız ek sınav açılmış","unknown"]' in src
@@ -178,7 +178,7 @@ def test_DENKLIK_bolume_acik_sube_dilekcesiz(tmp_path):
 
 
 def test_DENKLIK_arayuz_dilekcesiz():
-    src = open(UI.__file__, encoding="utf-8").read()
+    src = UI.kaynak()
     assert "şubesi programınıza açık olduğundan <b>dilekçe gerekmez</b>" in src
     assert "olduğundan dilekçesiz alınabilir, diğerleri dilekçeyle saydırılır" in src
     assert 'k.dilekcesiz ? `<span class="chip prereq"' in src

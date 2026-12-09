@@ -24,7 +24,6 @@ kapalı bir `<details>` içindeki öğe için sıfırdan büyük kutu veriyor, y
 "görünür" sayıyordum. Doğrusu `checkVisibility()`. Faz 48/50'nin sonuçları
 bundan etkilenmedi (fazla sayıyordu, eksik değil) ama sondalar düzeltildi.
 """
-import pathlib
 import re
 import shutil
 import subprocess
@@ -43,7 +42,7 @@ def no_real_waivers(monkeypatch, tmp_path):
 
 from itucap import ui as UI                                    # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 CSS = re.search(r"<style>(.*?)</style>", KAYNAK, re.S).group(1)
 
 

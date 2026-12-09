@@ -23,7 +23,7 @@ import pytest
 
 from itucap import ui as UI
 
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 _T = K[K.index("_TEMPLATE = r"):]
 CSS = _T[_T.index("<style>"):_T.index("</style>")]
 KATMAN = CSS[CSS.index("FAZ 134 — İKİNCİ TUR"):]

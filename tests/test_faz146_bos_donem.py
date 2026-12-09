@@ -18,7 +18,7 @@ from itucap import yolharitasi as YH
 from test_faz82_yol_haritasi_saat import _katalog
 
 KOK = pathlib.Path(UI.__file__).resolve().parents[2]
-K = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def test_KOD_SIRA_donusumu():
@@ -64,8 +64,7 @@ def test_HARITA_bos_donemi_atliyor(tmp_path):
 
 
 def test_COLLECT_ve_ARAYUZ_bagli():
-    import inspect
-    assert "bos=bos_kayitli" in inspect.getsource(UI) and '"emptyTerms"' in inspect.getsource(UI)
+    assert "bos=bos_kayitli" in UI.kaynak() and '"emptyTerms"' in UI.kaynak()
     assert K.count("bos=YH.bos_siralari(") == 2                   # ÇAP seçenekleri + etki
     assert 'api("/api/bosdonem", {kodlar})' in K
     assert "new Set(yhKayitliBos(T))" in K

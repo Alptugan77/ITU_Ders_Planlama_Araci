@@ -24,7 +24,6 @@ Kullanıcı altı şey söyledi; hepsi ölçülüp uygulandı:
 | gün sütunu · 1440px | 120px | **158px** |
 | tik geri çekilince ders düşüyor mu | **hayır** | evet |
 """
-import pathlib
 import re
 import shutil
 import subprocess
@@ -47,7 +46,7 @@ from itucap import server as SV                              # noqa: E402
 from itucap import student as S                              # noqa: E402
 from itucap import ui as UI                                  # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 CSS = re.search(r"<style>(.*?)</style>", KAYNAK, re.S).group(1)
 
 

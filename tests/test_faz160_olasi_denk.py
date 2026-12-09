@@ -3,7 +3,6 @@
 Kullanıcı 03.12.2026: "ders saati bilinmeyenleri denk derslerden bul ve seç
 yol haritası için".
 """
-import pathlib
 
 import pytest
 
@@ -11,7 +10,7 @@ from itucap import recommend as REC
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _sube(crn, ders, gun, bas, son):

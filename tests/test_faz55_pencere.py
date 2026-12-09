@@ -17,7 +17,6 @@ olmadı.
 * pencerenin kendi kenarına tıklamak kapatmamalı;
 * kaydedilmemiş değişiklik varken ilk dış tıklama işi SİLMEMELİ — uyarıyor.
 """
-import pathlib
 import re
 import shutil
 import subprocess
@@ -29,7 +28,7 @@ import pytest
 
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _blok():

@@ -122,7 +122,7 @@ def test_DIL_VARYANTI_tek_satir(con):
 
 # ============================================== arayüz ve payload
 def test_arayuzde_BOLUM_var():
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert 'id="denklikSection"' in src
     assert "function renderAcikDenklik()" in src
     assert '"openEquivalents"' in src

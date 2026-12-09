@@ -17,7 +17,7 @@ from itucap import config, pipeline, takvim_kapsami as TK
 from itucap import ui as UI
 
 KOK = Path(__file__).resolve().parents[1]
-_HTML = Path(UI.__file__).read_text(encoding="utf-8")
+_HTML = UI.kaynak()
 
 
 def test_TAKVIM_DONEMLERI_ui_dan_okunuyor():

@@ -13,7 +13,6 @@ Ayrıca aynı ölçümde: sitede kimse `term` ayarı girmediği için yol harita
 katalogda da tek bir "dış önşart" (planlarda olmayan ders) iki programın
 bitişini birden "hesaplanamadı" yapıyordu.
 """
-import pathlib
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -26,7 +25,7 @@ KOK = Path(UI.__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "tools"))
 import site_kur  # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 class _Etiketler(HTMLParser):

@@ -15,7 +15,7 @@ from itucap import ceviri as CEV
 from itucap import ui as UI
 
 KOK = pathlib.Path(UI.__file__).resolve().parents[2]
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 APP_JS = (KOK / "web" / "app.js").read_text(encoding="utf-8")
 
 

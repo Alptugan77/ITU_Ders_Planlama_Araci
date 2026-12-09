@@ -22,7 +22,6 @@ gizlediğini sandım, ona göre kod yazdım. Ölçünce o dersin (BHB 201E) 17:3
 olduğu, yani görünür aralıkta kaldığı çıktı; yazdığım kodu geri aldım. Teşhis
 ölçümden önce gelirse, düzeltme hatanın yanından geçiyor.
 """
-import pathlib
 import re
 import shutil
 import subprocess
@@ -41,7 +40,7 @@ def no_real_waivers(monkeypatch, tmp_path):
 
 from itucap import ui as UI                                   # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 SLOT = re.search(r"function slotDialog\(day, min\)\{(.*?)\n\}\n", KAYNAK, re.S).group(1)
 
 

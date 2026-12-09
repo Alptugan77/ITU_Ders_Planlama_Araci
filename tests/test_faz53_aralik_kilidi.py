@@ -42,7 +42,7 @@ from itucap import config as C                                # noqa: E402
 from itucap import recommend as REC                           # noqa: E402
 from itucap import ui as UI                                   # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 REC_KAYNAK = pathlib.Path(REC.__file__).read_text(encoding="utf-8")
 
 

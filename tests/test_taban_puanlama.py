@@ -153,10 +153,9 @@ def test_json_taban_eksigini_tasiyor(dbs):
 def test_sablon_taban_uyarisini_kuruyor():
     """Arayüz eksiği YAZMAK zorunda: sessizce sunmak, kabul edilemez bir
     programı 'en iyi' diye göstermek olurdu."""
-    import inspect
 
     from itucap import ui as UI
 
-    kaynak = inspect.getsource(UI)
+    kaynak = UI.kaynak()
     for parca in ("floorGaps", "taban ✗", "tabanı karşılayan çakışmasız bir program"):
         assert parca in kaynak, parca

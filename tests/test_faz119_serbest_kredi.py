@@ -8,7 +8,6 @@ tam ya da buçuklu her değer (sunucu aynı aralığı zaten doğruluyordu). Mev
 sınırın üstündeki değer reddedilmiyor — "GNO'm yükselirse" sorusu meşru — ama
 şerit yönetmeliğin istediği GNO'yu yazıyor (MADDE 17/2 basamakları).
 """
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -19,7 +18,7 @@ import pytest
 from itucap import policy as POL
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _js(ad):

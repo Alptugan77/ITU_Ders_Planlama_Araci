@@ -11,7 +11,6 @@ bütün derslerden gereken dönem ortalamasını da hesaplayıp gösterir misin"
   satırı ona gösterilmiyor.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -23,7 +22,7 @@ from itucap import student as S
 from itucap import ui as UI
 from test_ui import _collect, dbs  # noqa: F401
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _js(ad):

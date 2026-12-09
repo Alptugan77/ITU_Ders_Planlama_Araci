@@ -16,7 +16,7 @@ import pytest
 from itucap import config, db, declared, http, policy as POL, server, student as ST, ui as UI, yolharitasi as YH
 
 ROOT = Path(__file__).resolve().parents[1]
-_UI_KAYNAK = Path(UI.__file__).read_text(encoding="utf-8")
+_UI_KAYNAK = UI.kaynak()
 
 
 def _ref_db_olustur(path: Path) -> sqlite3.Connection:

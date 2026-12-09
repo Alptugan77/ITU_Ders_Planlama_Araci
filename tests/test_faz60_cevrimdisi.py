@@ -17,7 +17,6 @@ Chromium'da ölçülüyor: çevrimiçi aç → çevrimdışı yenile → açıl�
 işaretli; katalog değişince eski kopya siliniyor.
 """
 import json
-import pathlib
 import re
 import subprocess
 import sys
@@ -31,7 +30,7 @@ from itucap import ui as UI
 KOK = Path(UI.__file__).resolve().parents[2]
 SW = (KOK / "web" / "sw.js").read_text(encoding="utf-8")
 APP = (KOK / "web" / "app.js").read_text(encoding="utf-8")
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _kod(metin):

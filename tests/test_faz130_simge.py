@@ -161,7 +161,7 @@ def test_SITE_kurulumu_kopyaliyor():
 
 
 # --- Faz 130 düzeltmeleri (kullanıcı: "also fix and improve the app") --------
-K = Path(UI.__file__).read_text(encoding="utf-8")
+K = UI.kaynak()
 
 
 def _kontrast(a: str, b: str) -> float:

@@ -17,7 +17,7 @@ from itucap import server as SV
 from itucap import ui as UI
 
 KOK = pathlib.Path(__file__).resolve().parents[1]
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _con():

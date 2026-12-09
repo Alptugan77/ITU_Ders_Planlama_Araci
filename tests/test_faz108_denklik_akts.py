@@ -5,7 +5,6 @@ biliyorum"*. Öneri motoru (`discover._build`) yalnız krediye bakıyordu:
 adı ve kredisi aynı, AKTS'si farklı çift "yüksek güven" alıyor ve arayüzdeki
 "yüksek güvenlilerin tümünü uygula" ile toplu uygulanabiliyordu.
 """
-from pathlib import Path
 
 import pytest
 
@@ -30,6 +29,6 @@ def test_GUVEN(kaynak, hedef, guven, gerekce):
 
 def test_DUSUK_GUVEN_resmi_listeye_yonlendiriyor():
     assert config.DIS_BAGLANTILAR["obsDenklik"]["url"].endswith("/public/GenelTanimlamalar/DersPlanDenklikleri")
-    ui = (Path(D.__file__).parent / "ui.py").read_text(encoding="utf-8")
+    ui = __import__("itucap.ui", fromlist=["kaynak"]).kaynak()
     assert 'level === "dusuk" ? `<div class="modenote"' in ui
     assert "disLink(\"obsDenklik\", \"İTÜ'nün resmî denklik listesine\")" in ui

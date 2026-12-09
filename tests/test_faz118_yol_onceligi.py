@@ -16,7 +16,6 @@ Aynı turda hız: denklik listesi her kurulumda kopyalanıyordu (3183 denkliğin
 dizini baştan), dersin AKTS'si dizinsiz sorguyla her seferinde okunuyordu. Tek
 kurulum 78 → 15 ms; üç sıralı arama 46 ms (eski tek kurulumdan hızlı).
 """
-import pathlib
 import re
 import subprocess
 import sys
@@ -34,7 +33,7 @@ from itucap import ui as UI
 from itucap import yolharitasi as YH
 from test_faz57_yol_haritasi import ANADAL, CAP, _katalog, _kur
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 # ------------------------------------------------------------------ düzenek

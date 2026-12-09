@@ -10,7 +10,6 @@ Kullanıcının kendi verisiyle (HTAE + BLG ÇAP, 28.09.2026) ölçüldü:
   GEO 227E (FF, tekrar): ikisinin de tek şubesi Salı 08:30. Kart artık
   "GEO 307E (GEO 227E ile aynı saatte)" diyor.
 """
-import pathlib
 
 import pytest
 
@@ -18,7 +17,7 @@ from itucap import config, server
 from itucap import ui as UI
 from test_faz82_yol_haritasi_saat import _katalog, _kur
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def test_CAKISAN_DERS_adiyla(tmp_path):

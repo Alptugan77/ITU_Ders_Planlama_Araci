@@ -61,7 +61,7 @@ def test_ADAY_acilan_sayisi_takma_adla(dbs, gocsuz):  # noqa: F811
 
 
 def test_ARAYUZ_acilanlar_takma_adla():
-    src = open(UI.__file__, encoding="utf-8").read()
+    src = UI.kaynak()
     i = src.index("def _acilanlar(")
     f = src[i:src.index("return sorted(secili.values())", i)]
     assert "R.acilan_hedefler(_unlock_map, adlar)" in f and "R.takma_adlar(con, code, equivalences)" in f

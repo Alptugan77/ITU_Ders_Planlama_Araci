@@ -9,7 +9,6 @@ Testler:
 from __future__ import annotations
 
 import json
-import pathlib
 import re
 import shutil
 import subprocess
@@ -17,7 +16,7 @@ import subprocess
 from itucap import ceviri
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def test_TAKVIM_bolumu_ve_gezinme_baglantisi():

@@ -47,7 +47,7 @@ KOK = pathlib.Path(UI.__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "tools"))
 import site_kur  # noqa: E402
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 APP_JS = (KOK / "web" / "app.js").read_text(encoding="utf-8")
 
 

@@ -57,7 +57,7 @@ def test_slotDialog_TAM_havuzu_geziyor():
     """★★ Kritik: aktif kipin `M().candidates`'ı değil, `DATA.candidates`
     (tam havuz) geziliyor. Aksi hâlde 'x.dönem+alttan' kipinde boş saate
     tıklayınca yalnız o dönemin dersleri çıkardı."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     govde = re.search(r"function slotDialog\(day, min\)\{.*?\n\}", src, re.S)
     assert govde, "slotDialog bulunamadı"
     g = govde.group(0)
@@ -69,7 +69,7 @@ def test_slotDialog_TAM_havuzu_geziyor():
 def test_kip_disi_secim_SESSIZCE_dusmuyor():
     """★ `choose`/`picks`/`sectionOf` aktif kipte olmayan dersi de çözmeli;
     yoksa üst-dönem dersine tıklamak hiçbir şey yapmazdı (sessiz sıfır)."""
-    src = open(UI.__file__.replace(".pyc", ".py"), encoding="utf-8").read()
+    src = UI.kaynak()
     assert "const candOf = (course) => CAND[course] || TUM_CAND()[course];" in src
     # Üç yol da tam havuza düşüyor.
     assert "const cand = candOf(course), sec = sectionOf(course, crn);" in src

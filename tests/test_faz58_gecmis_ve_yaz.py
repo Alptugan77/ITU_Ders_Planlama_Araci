@@ -13,7 +13,6 @@ Kullanıcı 23.09.2026: *"continue your work to improve"*. Faz 57'nin
 * Y.6 — GNO hedefi ÇAP'ın KENDİ ortalaması için de.
 * Y.5 — haftalık programın resmi (PNG), tarayıcıda çiziliyor.
 """
-import pathlib
 import re
 import subprocess
 import sys
@@ -27,7 +26,7 @@ from itucap import prereq as P
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 # ------------------------------------------------------------------ düzenek

@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import json
-import pathlib
 import re
 import shutil
 import subprocess
@@ -18,7 +17,7 @@ from itucap import ceviri
 from itucap import db
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 # ------------------------------------------------------------------ #1 GNO ve tekrar simülatörü

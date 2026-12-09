@@ -172,7 +172,7 @@ def test_ayar_ve_arayuz_kancalari():
     import itucap.config as C
     assert "eq_program_ids" in C.Settings.__dataclass_fields__
     assert "eq_all_programs" in C.Settings.__dataclass_fields__
-    src = open(UI.__file__, encoding="utf-8").read()
+    src = UI.kaynak()
     assert 'mode === "or"' in src                 # OR/AND ayrımı arayüzde
     assert "dilekçeyle" in src                     # dilekçe çerçevesi
     assert "başka bölüm" in src.lower() or "başka bölümden" in src

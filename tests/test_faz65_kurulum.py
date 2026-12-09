@@ -12,7 +12,6 @@ katalogla kurulup yeni bir öğrenci gibi gezildi (BLGE, ikinci program yok):
   kredi tavanı — yalnız yapıştırmayla geliyor.
 """
 import json
-import pathlib
 import subprocess
 import sys
 import tempfile
@@ -22,7 +21,7 @@ import pytest
 
 from itucap import ui as UI
 
-KAYNAK = pathlib.Path(UI.__file__).read_text(encoding="utf-8")
+KAYNAK = UI.kaynak()
 
 
 def _js(ad):
