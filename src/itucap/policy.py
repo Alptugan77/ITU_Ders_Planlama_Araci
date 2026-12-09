@@ -848,7 +848,8 @@ def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
     path = DEFAULT_PATH if path is None else path
     min_oran = 0.30
     verified = True
-    source = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 16"
+    source = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 14/4 ve 31/1"
+    turkce_onek: tuple[str, ...] = ("ATA", "TUR")
     if path.exists():
         blk = _toml_oku(path).get("ingilizce_kredi_orani") or {}
         try:
@@ -857,6 +858,16 @@ def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
             min_oran = 0.30
         verified = bool(blk.get("dogrulandi", True))
         source = str(blk.get("kaynak") or source)
+        onekler = blk.get("turkce_zorunlu_onekler")
+        if isinstance(onekler, list):
+            turkce_onek = tuple(str(o).strip().upper() for o in onekler if str(o).strip())
+
+    def turkce_zorunlu(kod: str | None) -> bool:
+        # ★ Faz 188 — MADDE 14/4 ve 31/1: %100 programında "Türkçe verilmesi
+        # zorunlu dersler hariç" tamamı İngilizce. ATA/TUR bu oranın dışında;
+        # yoksa %100 öğrencisi TUR 101/102 yüzünden hiç "tamam" olamıyordu.
+        return kip == "yuzde100" and bool(kod) and \
+            str(kod).strip().upper().split(" ")[0] in turkce_onek
 
     dil_harita = {str(r[0]): r[1] for r in con.execute("SELECT code, language FROM course")}
     havuz_sec = {}
@@ -882,7 +893,7 @@ def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
     ing_secmeli_havuz = 0.0
     for sid, kind, code, kr_raw, lang in slots:
         kr = float(kr_raw or 0.0)
-        if kr <= 0:
+        if kr <= 0 or turkce_zorunlu(code):
             continue
         toplam_kredi += kr
         sonuc = R.slot_satisfied(con, sid, grades, eqs)
@@ -934,9 +945,11 @@ def staj_bitirme_ozeti(con: sqlite3.Connection, grades: Mapping[str, str],
     staj_min_kr = 30.0
     bitirme_min_kr = 95.0
     verified = False
-    source = "İTÜ Lisans Staj Genel Esasları (bölüme göre 30–60 iş günü)"
-    note = ("Zorunlu yaz stajı iş günü sayısı bölüme göre değişir; planlı yaz okulu "
-            "ile tam zamanlı yaz stajı aynı yaz döneminde çakışabilir.")
+    source = "Lisans Yönetmeliği MADDE 15/5, 31/1 (staj) ve 15/1-c, 18/1 (95 kredi = 4. sınıf; Tasarım Projesi 7./8. yarıyıl); iş günü fakülte staj esaslarında"
+    note = ("Zorunlu staj iş günü sayısı fakülte ve bölüme göre değişir (yönetmelik "
+            "fakülte esaslarına bırakır). 95 kredi dördüncü sınıf eşiğidir; bitirme "
+            "dersinin kesin ön koşulu bölümün planındadır. Planlı yaz okulu ile tam "
+            "zamanlı yaz stajı aynı yazda çakışabilir.")
     if path.exists():
         blk = _toml_oku(path).get("staj_ve_bitirme") or {}
         try:

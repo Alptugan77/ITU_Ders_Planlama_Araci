@@ -1,6 +1,6 @@
 """Faz 177 — İTÜ'ye özgü sekiz yeni özelliğin doğrulaması.
 
-1. %30 / %100 İngilizce kredi oranı (Lisans Yönetmeliği MADDE 16)
+1. %30 / %100 İngilizce kredi oranı (Lisans Yönetmeliği MADDE 14/4 ve 31/1; Faz 188)
 2. Kepler kayıt sabahı hızlı sıra + Plan-B CRN zinciri
 3. Bitirme (4901/4902) 95 kredi kapısı + zorunlu staj özeti
 4. Yerleşkeler arası ulaşım matrisi
@@ -142,7 +142,7 @@ def test_1_yuzde30_oran_ve_hedef(dbs):
     assert d["electiveEnglishPoolCredits"] == 3.0     # BLG 301E | BLG 302 karışık havuz
     assert d["electiveEnglishNeeded"] == 0.0
     assert d["ok"] is False
-    assert "MADDE 16" in d["source"]
+    assert "MADDE 14/4" in d["source"] and "31/1" in d["source"]
 
     tamam = POL.ingilizce_kredi_durumu(con, 20, "BLG", {"MAT 103E": "AA", "FIZ 101E": "BB"},
                                        equivalences=[], path=KURALLAR)

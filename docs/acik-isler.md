@@ -9,16 +9,25 @@
 
 | # | İş | Durum |
 |---|---|---|
-| 1 | main'in kırmızı testleri (Faz 176–178 sonrası) | Faz 179, PR #69 |
-| 2 | Faz 177'nin yönetmelik dayanakları (md. 16 İngilizce oranı, 95 kredi bitirme kapısı, staj, dilekçe madde numaraları, ulaşım süreleri) güncel metinle | kullanıcının tarayıcısı gerekiyor |
-| 3 | Bahar geçişi provası; aynı dönemin değişiklikleri yayınlanmıyordu | Faz 180, PR #70 |
-| 4 | Kayıt haftasında sitede güncel kontenjan | sırada |
-| 5 | "Dönem bitti" yönlendirmeli akış | Faz 181, PR #71 |
-| 6 | Sade görünüm ve mevsimlik araçlar | Faz 182 |
-| 7 | `ui.py`'yi gerçek JS/CSS dosyalarına bölmek (22 010 satır) | sırada |
-| 8 | Telefonda hız ölçümü | sırada |
-| 9 | Bu dosya ve Faz 173–178 notları | Faz 183 |
-| 10 | Akademik takvim bilinen yılın ötesinde | sırada |
+| 1 | main'in kırmızı testleri (Faz 176–178 sonrası) | ✅ Faz 179, PR #69 |
+| 2 | Faz 177'nin yönetmelik dayanakları güncel metinle | ✅ Faz 188 (yüklenen PDF); ulaşım süreleri hâlâ tahmin, aşağıda |
+| 3 | Bahar geçişi provası; aynı dönemin değişiklikleri yayınlanmıyordu | ✅ Faz 180, PR #70 |
+| 4 | Kayıt haftasında sitede güncel kontenjan | ✅ Faz 186, PR #76 |
+| 5 | "Dönem bitti" yönlendirmeli akış | ✅ Faz 181, PR #71 |
+| 6 | Sade görünüm ve mevsimlik araçlar | ✅ Faz 182, PR #74 |
+| 7 | `ui.py`'yi gerçek JS/CSS dosyalarına bölmek (22 010 satır) | ✅ Faz 187, PR #77 |
+| 8 | Telefonda hız ölçümü | ✅ Faz 185, PR #75 |
+| 9 | Bu dosya ve Faz 173–178 notları | ✅ Faz 183, PR #72 |
+| 10 | Akademik takvim bilinen yılın ötesinde | ✅ Faz 184, PR #73 |
+
+## Doğrulanamayan kurallar
+
+* **Yerleşkeler arası ulaşım süreleri** (`KAMPUS_ULASIM`, Faz 177/4):
+  yönetmelikte yok; tahmin. İTÜ ring saatleri ya da gerçek ölçümle düzeltin.
+* **Staj iş günü** (varsayılan 45) ve **kurum içi yatay geçiş eşikleri**
+  (GNO 2.50, 30–94.99 kredi): Lisans Yönetmeliği bunları fakülte staj
+  esaslarına ve Senato/YÖK yatay geçiş esaslarına bırakıyor (MADDE 15/5, 12).
+  `config/kurallar.toml`'da `dogrulandi = false`.
 
 ## Takvime bağlı (her yıl / her dönem)
 
