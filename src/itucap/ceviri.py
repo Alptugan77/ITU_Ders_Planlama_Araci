@@ -531,6 +531,8 @@ KALIPLAR = [
     (r"^\((\d+) sa (\d+) dk sonra\)$", "(in $1 h $2 min)"),
     (r"^\((\d+) sa sonra\)$", "(in $1 h)"),
     (r"^\((\d+) dk sonra\)$", "(in $1 min)"),
+    # Faz 186 — ders saatinde "Şimdi: … · bitiş 11:29" satırının son parçası
+    (r"^· bitiş (\d\d:\d\d)$", "· ends $1"),
     (r"^Bugün başka ders yok\. (\S+) ilk ders: (\d\d:\d\d)$",
      "No more classes today. First class on $1: $2"),
     (r"^(\d+) açık şube · dönem yükü sınırı (\d+(?:\.\d+)?) kredi \(yönetmelik\) · "
