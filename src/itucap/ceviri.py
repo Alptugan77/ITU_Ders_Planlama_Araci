@@ -1451,6 +1451,78 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 199: geçiş intibakı (yatay geçiş / DGS)
+TAM.update({
+    "Geçiş intibakı": "Transfer course matching",
+    "Yatay geçiş · DGS": "Transfer · DGS",
+    "Yatay geçiş": "Lateral transfer",
+    "DGS (ön lisanstan)": "DGS (from associate degree)",
+    "Geçiş türü": "Transfer type",
+    "Not ölçeği": "Grade scale",
+    "Harf ya da 4'lük": "Letter or 4-point",
+    "4'lük sayı": "4-point number",
+    "5'lik sayı": "5-point number",
+    "Eşleştir": "Match",
+    "Hesaplanıyor…": "Calculating…",
+    "Hesaplanamadı.": "Could not calculate.",
+    "anadal planı bulunamadı": "major plan not found",
+    "Eşleşme yok": "No match",
+    "Önerilen": "Suggested",
+    "Plandaki diğer dersler": "Other courses in the plan",
+    "Önceki ders": "Previous course",
+    "Not": "Grade",
+    "İTÜ karşılığı": "ITU equivalent",
+    "Durum": "Status",
+    "sayılabilir": "can count",
+    "sayılmaz": "won't count",
+    "kontrol edin": "check",
+    "bilgi": "info",
+    "Muaf kredi (md. 6/11, en çok %50)": "Exempt credits (art. 6/11, at most 50%)",
+    "Yarıyıl başına karşılanan kredi": "Credits covered per semester",
+    "Önceki üniversitede aldığınız dersleri her satıra bir ders olacak şekilde yapıştırın:":
+        "Paste the courses you took at your previous university, one per line:",
+    "(kod ve yıl isteğe bağlı; sekme, ; ya da | ile ayrılabilir). Dersler anadal planınızdaki derslerle eşleştirilir. Girdiğiniz bilgiler yalnız bu cihazda saklanır.":
+        "(code and year optional; separate with tab, ; or |). Courses are matched to your major plan. What you enter stays on this device only.",
+    "kod; ad; kredi; not; yıl": "code; name; credits; grade; year",
+    "Geçiş intibakı (yatay geçiş / DGS)": "Transfer course matching (lateral transfer / DGS)",
+    "Satır okunamadı: ad, kredi ve not gerekli.": "Line could not be read: name, credits and grade are required.",
+    "Not, dönüşüm tablosunda karşılığı olmadığı için çevrilemedi (100'lük not ise belgedeki 4'lük karşılığını girin).":
+        "The grade has no entry in the conversion table (for a 100-point grade, enter the 4-point equivalent on your transcript).",
+    "Geçti/BL notu yalnız İTÜ'de kredisiz (BL) değerlendirilen derse sayılır.":
+        "A pass/BL grade only counts for an ITU course graded without credit (BL).",
+    "ATA ve TUR: kredi aranmaz, not CC ya da üstü.": "ATA and TUR: any credits, grade CC or higher.",
+    "Birden çok ders bu derse sayılıyor; notların ağırlıklı ortalaması alınır.":
+        "Several courses count toward this one; their grades are averaged by credit.",
+    "Başvuru, İTÜ'de ders almaya başlamadan önceki dönemde ilan edilen tarihlerde yapılır; sonradan intibak istenemez.":
+        "Apply on the announced dates before you start taking courses at ITU; matching can't be requested later.",
+    "İçerik uyumuna komisyon karar verir; eşleşmeler ad benzerliğinden önerilmiştir.":
+        "The committee decides on content fit; matches are suggested from name similarity.",
+    "Muaf kredi planın %50'sini aşıyor; daha yüksek notlu dersler önce sayıldı.":
+        "Exempt credits exceed 50% of the plan; higher-graded courses were counted first.",
+})
+KALIPLAR[:0] = [
+    (r"^İTÜ karşılığı ([A-Z]{2}\+?); intibak için en az CC gerekir\.$",
+     "ITU equivalent $1; at least CC is needed."),
+    (r"^Kredi ([\d.]+), İTÜ dersi ([\d.]+); eşit ya da yüksek olmalı\.$",
+     "Credits $1, ITU course $2; must be equal or higher."),
+    (r"^Ön lisans dersleri (.+) kodlu havuz derslerine sayılmaz\.$",
+     "Associate degree courses don't count toward $1 pool courses."),
+    (r"^(\d{4})'de alınmış; ATA ve TUR dışında en çok (\d+) akademik yıl öncesi sayılır\.$",
+     "Taken in $1; apart from ATA and TUR, only courses from the last $2 academic years count."),
+    (r"^md\. ([\d/]+)$", "art. $1"),
+    (r"^([\d.]+) / ([\d.]+) kr · %(\d+)$", "$1 / $2 cr · $3%"),
+    (r"^([\d.?]+) kr · (\d{4})$", "$1 cr · $2"),
+    (r"^([\d.?]+) kr$", "$1 cr"),
+    (r"^(.+) \(([\d.?]+) kr\)$", "$1 ($2 cr)"),
+    (r"^(.+) \((\d+)\. yy\)$", "$1 (sem. $2)"),
+    (r"^(\d+)\. yy$", "sem. $1"),
+    (r"^(\d+)\. yarıyıl$", "semester $1"),
+    (r"^(?!İTÜ )(.+) karşılığı$", "$1 equivalent"),
+    (r"^Kaynak: (.+) ve ekindeki Not Dönüşüm Tablosu\. Karar, fakültenin muafiyet ve intibak komisyonu ile yönetim kurulunundur\.$",
+     "Source: $1 and its grade conversion table. The faculty's exemption committee and board decide."),
+]
+
+
 # ---- Faz 165: takvim dosyasında akademik takvim günleri
 TAM.update({
     "İTÜ akademik takviminden. Değişiklikler için akademik takvim esastır.":

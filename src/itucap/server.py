@@ -87,7 +87,7 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
-                             "/api/kalmariski", "/api/olasiprogram",
+                             "/api/kalmariski", "/api/olasiprogram", "/api/intibak",
                              "/api/materyal/oku", "/api/materyal/liste"})
 
 
@@ -304,6 +304,9 @@ class State:
             return {"capBitis": UI.cap_bitisleri(
                 self.con, self.ucon, self.student_id, self.settings(),
                 b.get("plans") or [], b.get("bu") or [], b.get("maxLoad") or 0)}
+        if path == "/api/intibak":
+            # ★ Faz 199 — yatay geçiş / DGS intibak önerisi (Muafiyet ve İntibak Yönergesi).
+            return {"intibak": self.intibak(b)}
         if path == "/api/olasiprogram":
             # Faz 158 — yol haritasındaki dönemin olası haftalık programı.
             return {"olasi": UI.olasi_program(self.con, self.settings(),
@@ -1177,6 +1180,29 @@ class State:
             # ⚠️ Kesme SESSİZ değil: "40 sonuç" ile "40+ sonuç" farklı şeyler.
             "truncated": kesildi,
         }
+
+    def intibak(self, b: dict) -> dict:
+        """★ Faz 199 — eski kurumun dersleri → anadal planı (öneri + denetim)."""
+        from datetime import date
+
+        from . import intibak as IB
+        from .plans import anadal_plan as _anadal_plan
+        pid = _anadal_plan(self.con, self.settings())
+        if not pid:
+            return {"hata": "anadal planı bulunamadı"}
+        plan = IB.plan_satirlari(self.con, pid)
+        dersler = IB.satirlari_oku(str(b.get("metin") or ""))[:80]
+        for d, onl in zip(dersler, b.get("onlisans") or [], strict=False):
+            d["onlisans"] = bool(onl)
+        bugun = date.today()
+        bu_yil = bugun.year if bugun.month >= 9 else bugun.year - 1     # akademik yılın başı
+        r = IB.degerlendir(dersler, plan, olcek=str(b.get("olcek") or "harf"),
+                           tur="dgs" if b.get("tur") == "dgs" else "yatay", bu_yil=bu_yil,
+                           secim=b.get("secim") or {},
+                           plan_kredi=IB.plan_toplam_kredi(self.con, pid))
+        r["planSecenek"] = [{"code": p["code"], "name": (p.get("names") or [""])[-1],
+                             "credits": p.get("credits"), "term": p.get("term")} for p in plan]
+        return r
 
     def course_sections(self, course: str) -> dict:
         """Bir dersin şubeleri — plan dışı ders eklerken şube seçtirmek için.
