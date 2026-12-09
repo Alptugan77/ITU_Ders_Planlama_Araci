@@ -1298,13 +1298,42 @@ def cmd_donem_izle(args) -> int:
     k = donem_izleyici.karar_ver(donem_izleyici.psv_ciftleri(src / "lessons.psv"),
                                  donem_izleyici.katalog_ciftleri(con),
                                  donem_izleyici.katalog_donemi(con))
-    print(json.dumps(k.sozluk(), ensure_ascii=False))
+    sonuc = k.sozluk()
+    # ★ Faz 180 — aynı dönemse: değişenler yeniden yayınlansın mı?
+    g = None
+    if not k.yeni_donem and k.katalog_donemi and k.benzerlik >= donem_izleyici.ESIK:
+        import datetime as _dt
+        bugun = _dt.date.fromisoformat(args.bugun) if getattr(args, "bugun", "") else _dt.date.today()
+        g = donem_izleyici.guncelleme_karari(donem_izleyici.psv_imzalari(src / "lessons.psv"),
+                                            donem_izleyici.katalog_imzalari(con), bugun)
+        sonuc["guncelleme"] = g.sozluk()
+    print(json.dumps(sonuc, ensure_ascii=False))
     cikti = os.environ.get("GITHUB_OUTPUT")
     if cikti:
         with open(cikti, "a", encoding="utf-8") as fh:
             fh.write(f"yeni_donem={'true' if k.yeni_donem else 'false'}\n")
             fh.write(f"yeni_kod={k.yeni_kod}\n")
             fh.write(f"neden={k.neden}\n")
+            fh.write(f"katalog_kodu={k.katalog_donemi}\n")
+            fh.write(f"guncelle={'true' if g and g.guncelle else 'false'}\n")
+            fh.write(f"guncelleme_nedeni={g.neden if g else ''}\n")
+    return 0
+
+
+def cmd_takvim_denetle(args) -> int:
+    """★ Faz 184 — katalogun dönemi ya da sonraki dönem akademik takvimde yoksa
+    uyarır (GitHub Actions'ta `::warning::`). Çıkış kodu 0: uyarı, hata değil."""
+    import os
+    from . import takvim_kapsami
+    kod = args.donem or donem_izleyici.katalog_donemi(db.reference_db())
+    eksik = takvim_kapsami.eksik_donemler(kod)
+    if not eksik:
+        print(f"✅ akademik takvim {kod} ve sonrasını kapsıyor")
+        return 0
+    adlar = ", ".join(config.donem_adi(k) or k for k in eksik)
+    mesaj = (f"akademik takvimde yok: {adlar}. ui.py AKADEMIK_TAKVIM / KAYIT_TAKVIMI'ne "
+             "takvim.sis.itu.edu.tr'deki tablodan eklenmeli")
+    print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "⚠️  ") + mesaj)
     return 0
 
 
@@ -1368,7 +1397,14 @@ def main(argv=None) -> int:
                         help="itu-helper'da yeni dönemin şubeleri var mı (Faz 144)")
     di.add_argument("--offline", action="store_true",
                     help="indirme yapma, data/ituhelper'daki dosyayı kullan")
+    di.add_argument("--bugun", default="",
+                    help="karar günü (YYYY-AA-GG; deneme için), verilmezse bugün")
     di.set_defaults(func=cmd_donem_izle)
+
+    td = sub.add_parser("takvim-denetle",
+                        help="akademik takvim katalogun dönemini ve sonrakini kapsıyor mu (Faz 184)")
+    td.add_argument("--donem", default="", help="dönem kodu; verilmezse katalogun dönemi")
+    td.set_defaults(func=cmd_takvim_denetle)
 
     pl = sub.add_parser("plans", help="bir program için OBS planlarını listele")
     pl.add_argument("program", help="OBS program kodu, ör. BLG_LS")

@@ -88,6 +88,7 @@ const IZ = {
   asama: null, asamaBas: 0, biten: 0,
   t0: performance.now(), sonDegisim: performance.now(),
   pyHazirlaniyor: false, yuzde: -1, zaman: null, bitti: false,
+  sureler: {},   // Faz 185 — aşama süreleri (ms), "hazır" satırında yazılıyor
 };
 
 function mb(n){
@@ -199,6 +200,7 @@ function asama(ad){
     }
     IZ.biten++;
   }
+  if(IZ.asama) IZ.sureler[IZ.asama] = Math.round(simdi - IZ.asamaBas);  // Faz 185
   IZ.asama = ad; IZ.asamaBas = simdi; IZ.pyHazirlaniyor = false;
   const li = listeOgesi(ad);
   if(li) li.dataset.durum = "simdi";
@@ -353,7 +355,19 @@ async function dosyaYaz(py, hedef, yol, ikili = false){
     : await res.text());
 }
 
-async function katalogYukle(py, manifest){
+/* ★ Faz 185 — katalog Pyodide'yle AYNI ANDA iniyor (`calistir` başta
+   çağırıyor). Eskiden Pyodide (~13 MB) bitince başlıyordu: telefonda 4 MB
+   katalog yolun sonuna birkaç saniye ekliyordu. Hata burada yutulmuyor;
+   `katalogYukle` beklediğinde ortaya çıkıyor. */
+function katalogIndir(manifest){
+  const soz = katalogBaytlari(manifest);
+  soz.catch(() => {});            // erken "işlenmemiş ret" uyarısı olmasın
+  return soz;
+}
+async function katalogYukle(py, soz){
+  py.FS.writeFile("/app/data/reference.sqlite3", await soz);
+}
+async function katalogBaytlari(manifest){
   const res = await fetch("./" + manifest.catalog.file);
   /* Faz 60 — katalog cihazdaki kopyadan geldiyse (sw.js işaretliyor) sayfa
      bunu SÖYLEYECEK: eski kontenjanı canlıymış gibi göstermemek için. */
@@ -367,7 +381,7 @@ async function katalogYukle(py, manifest){
     // Eski tarayıcı: sunucu Content-Encoding ile açmış olabilir.
     buf = await res.arrayBuffer();
   }
-  py.FS.writeFile("/app/data/reference.sqlite3", new Uint8Array(buf));
+  return new Uint8Array(buf);
 }
 
 /* Kullanıcının kaydedilmiş verisini sanal diske geri koyar.
@@ -536,6 +550,7 @@ async function calistir(){
   const t0 = performance.now();
   const manifest = await (await _asilFetch("./manifest.json")).json();
   izlemeyiBaslat(manifest);
+  const katalogSozu = katalogIndir(manifest);       // Faz 185 — paralel
 
   asama("python");
   const surum = (manifest.pyodide && manifest.pyodide.version) || "";
@@ -588,7 +603,7 @@ async function calistir(){
   durumYaz(DIL_EN
     ? `Downloading course catalog (${mb(manifest.catalog.bytes)} MB)…`
     : `Ders kataloğu indiriliyor (${mb(manifest.catalog.bytes)} MB)…`);
-  await katalogYukle(py, manifest);
+  await katalogYukle(py, katalogSozu);
 
   asama("veri");
   const vardi = await kullaniciGeriYukle(py);
@@ -615,6 +630,9 @@ if not (config.ROOT / "config" / "settings.toml").exists():
         '[student]\\nanadal_program = ""\\nsecond_kind = "yok"\\n', encoding="utf-8")
 
 _state = SRV.State(label="ben", n_schedules=3)
+# Faz 185 — yol haritasının "bu dönem alırsan" / yaz okulu hesabı görünüm
+# açılınca (/api/yoletki); her açılışta ve değişiklikte 18 kurulum yapılmıyor.
+_state.yol_etkisi_ertele = True
 
 def _durum():
     import json
@@ -810,7 +828,9 @@ def _cagir(path, govde):
   };
 
   const durum = py.globals.get("_durum");
+  const tDurum = performance.now();
   const data = JSON.parse(durum());
+  IZ.sureler.durum = Math.round(performance.now() - tDurum);         // Faz 185
   await kullaniciKaydet(py);             // ilk kurulumu da sakla
 
   await domHazir();
@@ -826,8 +846,12 @@ def _cagir(path, govde):
   const yuk = el("yukleniyor");
   if(yuk) yuk.remove();
   cevrimdisiKatmanKur();                  // Faz 60 — ancak her şey açıldıktan sonra
+  if(IZ.asama) IZ.sureler[IZ.asama] = Math.round(performance.now() - IZ.asamaBas);
+  // ★ Faz 185 — aşama süreleri de yazılıyor: telefonda yavaşlığı ölçen
+  // araç (ve geliştirici konsolu) hangi aşamanın uzun sürdüğünü görüyor.
   console.log(`[itucap] hazır ${((performance.now()-t0)/1000).toFixed(1)}s`,
-              vardi ? "(kayıtlı veri geri yüklendi)" : "(ilk ziyaret)");
+              vardi ? "(kayıtlı veri geri yüklendi)" : "(ilk ziyaret)",
+              JSON.stringify(IZ.sureler));
 }
 
 calistir().catch(err => {

@@ -691,7 +691,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             settings: config.Settings, anadal_id: int | None, cap_id: int | None,
             max_load: float | None = None, n_schedules: int = 3,
             donem: int | None = None, yandal_id: int | None = None,
-            seconds: list[dict] | None = None) -> dict:
+            seconds: list[dict] | None = None, yol_etkisi: bool = True) -> dict:
     """`seconds` verilirse ikinci programlar DOĞRUDAN oradan gelir.
 
     ★ Sunucu bunu kullanıyor. `cap_id` konumsal argümanı tarihsel bir
@@ -1307,7 +1307,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     yol_haritasi = _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds,
                                  grades, equivalences, donem, limit_credits, load_rule,
                                  _floor, [*cands, *term_cands],
-                                 term_scheds if term_scheds else schedules)
+                                 term_scheds if term_scheds else schedules,
+                                 yol_etkisi=yol_etkisi)                  # Faz 185
 
     return {
         # ★★ İLK ZİYARET (23.08.2026). Program seçilmemişse araç RAPOR
@@ -1796,7 +1797,7 @@ def _yuvalar_ata(adaylar) -> list[int]:
 
 def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
                   equivalences, donem, limit_credits, load_rule, taban, havuz,
-                  acilis_programlari) -> dict | None:
+                  acilis_programlari, yol_etkisi: bool = True) -> dict | None:
     """Faz 57 — mezuniyet yol haritası (`yolharitasi.kur`).
 
     "Bu dönem" ne sayılıyor: KAYDEDİLEN program varsa o (kayıt haftasında
@@ -1889,108 +1890,137 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
         # karşılaştırılıyor. Yalnız ölçülen kazanç yazılıyor; saat çakışması
         # ve yük sınırı burada ÇÖZÜLMÜYOR, ekranda söyleniyor.
         # ⚠️ En çok 5 aday: statik sitede her kurulum Pyodide'da çalışıyor.
-        simdiki = bitisler(sonuc)
-        yuk = sum(float(x["credits"] or 0) for x in bu)
-        # ★ Faz 122 — zincir başının yanında haritada SAAT ÇAKIŞMASIYLA
-        # ertelenen ders de aday (GEO 307E: zinciri yok ama GEO 227E ile aynı
-        # saatte olduğu için bir yıl kayıyor, bitişi o belirliyor).
-        saatle = {k for t in sonuc.get("terms", []) for k in t.get("timeDeferred") or ()}
-        adaylar = [h for h in sonuc.get("heads", [])
-                   if h["course"] in ders and ders[h["course"]].sections
-                   and (h["chain"] >= 2 or h["course"] in saatle)][:5]
-        etki = []
-        for h in adaylar:
-            c = ders[h["course"]]
-            # Faz 81 — eklenen ders, bu dönemin dersleriyle çakışmayan yuvaya.
-            yuva = _yuvalar_ata([ders.get(x["course"]) for x in bu] + [c])[-1]
-            bas = {"course": c.course, "credits": c.credits,
-                   "slotId": yuva, "role": c.role}
-            yeni = kur([*bu, bas])
-            kazanc = kazanc_olc(simdiki, yeni)
-            if kazanc:
-                etki.append({"course": c.course, "name": c.name, "credits": c.credits,
-                             "role": c.role, "gains": kazanc,
-                             "overLoad": yuk + c.credits > float(sinir) + 1e-9,
-                             "_bas": bas, "_yeni": bitisler(yeni)})
-        # ★★ Faz 58 — YÜK AŞILIYORSA HANGİ DERS ÇIKSIN. "Bir dersi çıkarman
-        # gerekir" deyip bırakmak, kararı en zor yerinde kullanıcıya
-        # bırakıyordu. Programdaki her ders tek tek çıkarılıp harita yeniden
-        # kuruluyor; kazancı KORUYAN ve yükü sınıra indiren çıkarma öneriliyor.
-        # Kazancı tam koruyan yoksa en az kaybettiren — kayıp YAZIYOR.
-        # ⚠️ En çok 2 aday × programdaki ders sayısı kurulum (Pyodide).
-        # ⚠️ ÇAP yarıyıl tabanını bu dönem BOZAN çıkarma önerilmiyor — yük
-        # sınırını tutturmak için yönetmelik ihlali önermek olurdu.
-        def cap_kredi(liste):
-            return sum(float(y["credits"] or 0) for y in liste if y.get("role") == "CAP")
-        for e in [x for x in etki if x["overLoad"]][:2]:
-            fazla = yuk + e["credits"] - float(sinir)
-            en_iyi = None
-            for x in bu:
-                if float(x["credits"] or 0) + 1e-9 < fazla:
-                    continue                    # tek başına yetmiyor
-                sonra = [y for y in bu if y is not x] + [e["_bas"]]
-                if taban and cap_kredi(sonra) + 1e-9 < taban.minimum <= cap_kredi(bu) + 1e-9:
+
+        # ★★ Faz 185 — "BU DÖNEM ALIRSAN" VE YAZ OKULU HESAPLARI AYRI.
+        # Ana harita bir kurulum; bu iki soru 18 kurulum daha (her aday ve
+        # her yaz dersi için harita baştan). Telefonda, ÇAP+yandal ile
+        # açılışın 15 sn'sinin çoğu buydu ve sonuç yalnız Yol haritası
+        # görünümünde okunuyor. `yol_etkisi=False` (statik site) iken sonuç
+        # boş dönüyor, `whatIfPending` işaretleniyor ve hesap `_etkiler`
+        # olarak bırakılıyor: sunucu onu saklıyor, görünüm açılınca
+        # `/api/yoletki` çağırıyor. Masaüstü sunucusu eskisi gibi hepsini
+        # bir kerede kuruyor.
+        def etkileri_kur() -> dict:
+            cikti: dict = {}
+            simdiki = bitisler(sonuc)
+            yuk = sum(float(x["credits"] or 0) for x in bu)
+            # ★ Faz 122 — zincir başının yanında haritada SAAT ÇAKIŞMASIYLA
+            # ertelenen ders de aday (GEO 307E: zinciri yok ama GEO 227E ile aynı
+            # saatte olduğu için bir yıl kayıyor, bitişi o belirliyor).
+            saatle = {k for t in sonuc.get("terms", []) for k in t.get("timeDeferred") or ()}
+            adaylar = [h for h in sonuc.get("heads", [])
+                       if h["course"] in ders and ders[h["course"]].sections
+                       and (h["chain"] >= 2 or h["course"] in saatle)][:5]
+            etki = []
+            for h in adaylar:
+                c = ders[h["course"]]
+                # Faz 81 — eklenen ders, bu dönemin dersleriyle çakışmayan yuvaya.
+                yuva = _yuvalar_ata([ders.get(x["course"]) for x in bu] + [c])[-1]
+                bas = {"course": c.course, "credits": c.credits,
+                       "slotId": yuva, "role": c.role}
+                yeni = kur([*bu, bas])
+                kazanc = kazanc_olc(simdiki, yeni)
+                if kazanc:
+                    etki.append({"course": c.course, "name": c.name, "credits": c.credits,
+                                 "role": c.role, "gains": kazanc,
+                                 "overLoad": yuk + c.credits > float(sinir) + 1e-9,
+                                 "_bas": bas, "_yeni": bitisler(yeni)})
+            # ★★ Faz 58 — YÜK AŞILIYORSA HANGİ DERS ÇIKSIN. "Bir dersi çıkarman
+            # gerekir" deyip bırakmak, kararı en zor yerinde kullanıcıya
+            # bırakıyordu. Programdaki her ders tek tek çıkarılıp harita yeniden
+            # kuruluyor; kazancı KORUYAN ve yükü sınıra indiren çıkarma öneriliyor.
+            # Kazancı tam koruyan yoksa en az kaybettiren — kayıp YAZIYOR.
+            # ⚠️ En çok 2 aday × programdaki ders sayısı kurulum (Pyodide).
+            # ⚠️ ÇAP yarıyıl tabanını bu dönem BOZAN çıkarma önerilmiyor — yük
+            # sınırını tutturmak için yönetmelik ihlali önermek olurdu.
+            def cap_kredi(liste):
+                return sum(float(y["credits"] or 0) for y in liste if y.get("role") == "CAP")
+            for e in [x for x in etki if x["overLoad"]][:2]:
+                fazla = yuk + e["credits"] - float(sinir)
+                en_iyi = None
+                for x in bu:
+                    if float(x["credits"] or 0) + 1e-9 < fazla:
+                        continue                    # tek başına yetmiyor
+                    sonra = [y for y in bu if y is not x] + [e["_bas"]]
+                    if taban and cap_kredi(sonra) + 1e-9 < taban.minimum <= cap_kredi(bu) + 1e-9:
+                        continue
+                    dene = bitisler(kur(sonra))
+                    kayip = sum((dene.get(r) if dene.get(r) is not None else 99) - v
+                                for r, v in e["_yeni"].items() if v is not None)
+                    anahtar = (max(0, kayip), x["role"] == "ANADAL", x["course"])
+                    if en_iyi is None or anahtar < en_iyi[0]:
+                        en_iyi = (anahtar, x, max(0, kayip))
+                if en_iyi:
+                    _, x, kayip = en_iyi
+                    ad = (ders[x["course"]].name if x["course"] in ders else
+                          (con.execute("SELECT name FROM course WHERE code=?",
+                                       (x["course"],)).fetchone() or [""])[0])
+                    e["drop"] = {"course": x["course"], "name": ad, "lossTerms": kayip}
+            # ★★ Faz 126 — SAAT TAKASI (kullanıcı 28.09.2026: "anadala öncelik
+            # verince BLG 223E yerine GEO 307E'yi neden almıyor"). Kazanç, dersin
+            # programa EKLENDİĞİ varsayımıyla ölçülüyordu; oysa GEO 307E'nin tek
+            # şubesi programdaki BLG 223E ile aynı saatte — ikisi birlikte
+            # alınamaz, "anadal 1 dönem erken" yarım bir cevaptı. Programda bütün
+            # şubeleri adayla çakışan ders varsa takas da kuruluyor ve HER
+            # programın net etkisi yazılıyor (kazanç da kayıp da).
+            def zorunlu_cakisma(a, b) -> bool:
+                sa = [x for x in a.sections if x.meetings]
+                sb = [x for x in b.sections if x.meetings]
+                return bool(sa and sb) and all(REC.section_conflict(x, y) for x in sa for y in sb)
+            for e in etki:
+                c = ders[e["course"]]
+                rakip = [x for x in bu if x["course"] in ders
+                         and zorunlu_cakisma(c, ders[x["course"]])]
+                if not rakip:
                     continue
-                dene = bitisler(kur(sonra))
-                kayip = sum((dene.get(r) if dene.get(r) is not None else 99) - v
-                            for r, v in e["_yeni"].items() if v is not None)
-                anahtar = (max(0, kayip), x["role"] == "ANADAL", x["course"])
-                if en_iyi is None or anahtar < en_iyi[0]:
-                    en_iyi = (anahtar, x, max(0, kayip))
-            if en_iyi:
-                _, x, kayip = en_iyi
-                ad = (ders[x["course"]].name if x["course"] in ders else
-                      (con.execute("SELECT name FROM course WHERE code=?",
-                                   (x["course"],)).fetchone() or [""])[0])
-                e["drop"] = {"course": x["course"], "name": ad, "lossTerms": kayip}
-        # ★★ Faz 126 — SAAT TAKASI (kullanıcı 28.09.2026: "anadala öncelik
-        # verince BLG 223E yerine GEO 307E'yi neden almıyor"). Kazanç, dersin
-        # programa EKLENDİĞİ varsayımıyla ölçülüyordu; oysa GEO 307E'nin tek
-        # şubesi programdaki BLG 223E ile aynı saatte — ikisi birlikte
-        # alınamaz, "anadal 1 dönem erken" yarım bir cevaptı. Programda bütün
-        # şubeleri adayla çakışan ders varsa takas da kuruluyor ve HER
-        # programın net etkisi yazılıyor (kazanç da kayıp da).
-        def zorunlu_cakisma(a, b) -> bool:
-            sa = [x for x in a.sections if x.meetings]
-            sb = [x for x in b.sections if x.meetings]
-            return bool(sa and sb) and all(REC.section_conflict(x, y) for x in sa for y in sb)
-        for e in etki:
-            c = ders[e["course"]]
-            rakip = [x for x in bu if x["course"] in ders
-                     and zorunlu_cakisma(c, ders[x["course"]])]
-            if not rakip:
-                continue
-            sonra = [y for y in bu if y not in rakip] + [e["_bas"]]
-            yeni = kur(sonra)
-            etkiler = []
-            for p in yeni["programs"]:
-                a, b = simdiki.get(p["role"]), (p["finish"] or {}).get("index")
-                etkiler.append({"role": p["role"], "label": p["label"],
-                                "terms": (a - b) if a is not None and b is not None else None,
-                                "finish": p["finish"]})
-            # Çıkarma önerisiyle AYNI iki denetim: yük ve ÇAP yarıyıl tabanı.
-            yeni_yuk = sum(float(y["credits"] or 0) for y in sonra)
-            e["swap"] = {"replaces": [x["course"] for x in rakip], "effects": etkiler,
-                         "overLoad": yeni_yuk > float(sinir) + 1e-9,
-                         "floorBreak": bool(taban and cap_kredi(sonra) + 1e-9 < taban.minimum
-                                            <= cap_kredi(bu) + 1e-9)}
-        for e in etki:
-            e.pop("_bas", None), e.pop("_yeni", None)
-        sonuc["takeNow"] = etki
-        # ★★ Faz 58 — YAZ OKULU. Geçmişte yazın gerçekten açılmış (not
-        # dağılımı, en az `YH.GECMIS_TABAN` öğrenci) ders ilk yazda alınırsa
-        # bitiş değişiyor mu? Yalnız değişenler yazılıyor.
-        yazlar = []
-        for a in sonuc.get("summerCandidates", [])[:8]:
-            yeni = kur(bu, yaz=a["course"])
-            if not (yeni.get("summer") or {}).get("placed"):
-                continue
-            kazanc = kazanc_olc(simdiki, yeni)
-            if kazanc:
-                yazlar.append({"course": a["course"], "name": a["name"],
-                               "credits": a["credits"], "history": a["history"],
-                               "term": yeni["summer"]["label"], "gains": kazanc})
-        sonuc["summerGains"] = yazlar
+                sonra = [y for y in bu if y not in rakip] + [e["_bas"]]
+                yeni = kur(sonra)
+                etkiler = []
+                for p in yeni["programs"]:
+                    a, b = simdiki.get(p["role"]), (p["finish"] or {}).get("index")
+                    etkiler.append({"role": p["role"], "label": p["label"],
+                                    "terms": (a - b) if a is not None and b is not None else None,
+                                    "finish": p["finish"]})
+                # Çıkarma önerisiyle AYNI iki denetim: yük ve ÇAP yarıyıl tabanı.
+                yeni_yuk = sum(float(y["credits"] or 0) for y in sonra)
+                e["swap"] = {"replaces": [x["course"] for x in rakip], "effects": etkiler,
+                             "overLoad": yeni_yuk > float(sinir) + 1e-9,
+                             "floorBreak": bool(taban and cap_kredi(sonra) + 1e-9 < taban.minimum
+                                                <= cap_kredi(bu) + 1e-9)}
+            for e in etki:
+                e.pop("_bas", None), e.pop("_yeni", None)
+            cikti["takeNow"] = etki
+            # ★★ Faz 58 — YAZ OKULU. Geçmişte yazın gerçekten açılmış (not
+            # dağılımı, en az `YH.GECMIS_TABAN` öğrenci) ders ilk yazda alınırsa
+            # bitiş değişiyor mu? Yalnız değişenler yazılıyor.
+            yazlar = []
+            for a in sonuc.get("summerCandidates", [])[:8]:
+                yeni = kur(bu, yaz=a["course"])
+                if not (yeni.get("summer") or {}).get("placed"):
+                    continue
+                kazanc = kazanc_olc(simdiki, yeni)
+                if kazanc:
+                    yazlar.append({"course": a["course"], "name": a["name"],
+                                   "credits": a["credits"], "history": a["history"],
+                                   "term": yeni["summer"]["label"], "gains": kazanc})
+            cikti["summerGains"] = yazlar
+            return cikti
+
+        if yol_etkisi:
+            sonuc.update(etkileri_kur())
+        else:
+            sonuc["takeNow"], sonuc["summerGains"] = [], []
+            sonuc["whatIfPending"] = True
+
+            def _etkiler() -> dict:
+                from . import istek as IST
+                try:
+                    with IST.istek():
+                        return etkileri_kur()
+                except Exception as exc:                # noqa: BLE001
+                    return {"takeNow": [], "summerGains": [],
+                            "error": f"hesaplanamadı: {exc}"}
+            sonuc["_etkiler"] = _etkiler
         # Faz 59 — azami öğrenim süresi (beyan edilmişse; doğrulanma durumuyla).
         az = POL.load_max_duration()
         sonuc["maxDuration"] = ({"semesters": az.semesters, "verified": az.verified,
@@ -4405,6 +4435,21 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .yenidonem select{min-height:var(--hit-min);width:auto;flex:0 0 auto}
 .yenidonem .ydeylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 .yenidonem .ydalt{display:flex;justify-content:flex-end}
+/* ★ Faz 181 — üç adım */
+.yenidonem .ydadimlar{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);
+  font-size:var(--fs-sm);color:var(--ink-3)}
+.yenidonem .ydadimlar li{display:flex;align-items:center;gap:var(--sp-2)}
+.yenidonem .ydadimlar .ydno{display:inline-flex;align-items:center;justify-content:center;
+  width:var(--sp-8);height:var(--sp-8);border-radius:var(--r-round);border:var(--line-hair) solid var(--border-strong);
+  font-size:var(--fs-xs);font-weight:600}
+.yenidonem .ydadimlar li.simdi{color:var(--ink);font-weight:600}
+.yenidonem .ydadimlar li.simdi .ydno{border-color:var(--ink);background:var(--surface)}
+.yenidonem .ydadimlar li.tamam .ydno{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.yenidonem .ydbekle{font-weight:600;color:var(--ink)}
+.yenidonem .ydsonra{padding-top:var(--sp-3);border-top:var(--line-hair) solid var(--border)}
+/* Faz 184 — takvim bilinmiyor notu */
+.takvimeksik{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border-left:var(--line-accent) solid var(--warn);
+  background:var(--warn-soft);border-radius:var(--r-sm)}
 /* Faz 142 — arkadaşla karşılaştır (paylaş penceresinin ikinci yarısı). */
 .arkadas{margin-top:var(--sp-8);padding-top:var(--sp-6);border-top:var(--line-hair) solid var(--border)}
 .arkadas .arkbaslik{font-size:var(--fs-lg);margin:0 0 var(--sp-2)}
@@ -11578,9 +11623,30 @@ function yaklasanKayitTarihleri(bugun, n = 3){
   return KAYIT_TAKVIMI.filter(([, b]) => b >= k).slice(0, n);
 }
 
+/* ★★ FAZ 184 — TAKVİM BİLİNEN YILIN ÖTESİNDE. `AKADEMIK_TAKVIM` ve
+   `KAYIT_TAKVIMI` elle giriliyor (İTÜ yılda bir ilan ediyor). Eklenmeyen bir
+   dönemde yoklama sayacı, haftalık çalışmanın haftaları ve `.ics` sessizce
+   tahmine düşüyordu; yalnız devam takibi bunu söylüyordu. Artık her yerde
+   aynı cümle, aynı bağlantıyla. Bakımcı tarafı: `pipeline donem-izle`
+   takvimde olmayan dönemi uyarı olarak yazıyor. */
+function takvimBilinmiyorMu(term){
+  const t = String(term || DATA.term || "");
+  return t.length === 6 && !AKADEMIK_TAKVIM[t];
+}
+function takvimEksikNotu(term){
+  if(!takvimBilinmiyorMu(term)) return "";
+  const t = String(term || DATA.term);
+  const ad = (DATA.termLabel && t === DATA.term) ? DATA.termLabel : t;
+  return `<p class="takvimeksik meta" role="note">İTÜ'nün ${esc(ad)} akademik takvimi araçta
+    henüz yok; tarihler (dönem başı, tatiller, haftalar) tahminidir. Esas olan
+    ${disLink("akademikTakvim", "İTÜ akademik takvimi")}.</p>`;
+}
+
 function kayitTakvimiHTML(){
   const liste = yaklasanKayitTarihleri(new Date());
-  if(!liste.length) return "";
+  if(!liste.length)
+    return `<div class="kayittakvim"><span class="meta">Bir sonraki kayıt tarihleri araçta henüz
+      yok; ${disLink("akademikTakvim", "İTÜ akademik takvimi")} ilan edilince eklenir.</span></div>`;
   return `<div class="kayittakvim"><b>Yaklaşan tarihler</b>
     <ul>${liste.map(([a, b, ad]) => `<li><span class="tarih">${esc(aralikYazi(a, b))}</span> <span>${esc(ad)}</span></li>`).join("")}</ul>
     <span class="meta">İTÜ akademik takviminden; değişiklik için ${disLink("akademikTakvim", "akademik takvim")} esastır.</span></div>`;
@@ -11943,6 +12009,7 @@ function takvimDialog(){
     <h2 style="margin-bottom:4px">Takvime aktar (.ics)</h2>
     <p class="modenote">Haftalık dersler${donem ? " (İTÜ akademik takvimindeki resmî tatiller otomatik hariç tutulur)" : ""},
       final sınavları, akademik takvim tarihleri ve kişisel vize/teslim tarihleriniz tek <code>.ics</code> dosyasına aktarılır.</p>
+    ${takvimEksikNotu()}
     <div class="takvimsec">
       <label>Ders hatırlatıcısı:
         <select id="icsAlarmSec">
@@ -15964,7 +16031,8 @@ function renderDevam(){
   $("#devamKaynak").innerHTML = (kaynak === "kayitli"
       ? `<span>Kaydedilen programdaki dersler.</span>`
       : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
-    + (takvim ? "" : ` <span>Bu dönemin akademik takvimi bilinmediği için sayaç kullanılıyor.</span>`);
+    + (takvim ? "" : ` <span>Bu dönemin akademik takvimi bilinmediği için sayaç kullanılıyor.</span>`
+       + takvimEksikNotu());
   $("#devamBugun").innerHTML = devamBugunHTML(liste) + (takvim ? `
     <div class="devamlejant"><span>Tarihe dokununca sırayla:</span>
       <span><i class="ornek g" aria-hidden="true"></i><span>geldim</span></span>
@@ -16776,7 +16844,8 @@ function renderCalisma(){
 
   $("#calismaKaynak").innerHTML = (kaynak === "kayitli"
     ? `<span>Kaydedilen programdaki dersler.</span>`
-    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`);
+    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
+    + takvimEksikNotu(calismaDonemAnahtari());
 
   $("#calismaDersSec").innerHTML = liste.map(p => {
     const k = p.cand.course;
@@ -19335,8 +19404,30 @@ function renderYeniDonem(){
   const eksik = yd.eksik || [];
   const onceki = yd.onceki;
   const d = yd.donem;
+  /* ★★ FAZ 181 — "DÖNEM BİTTİ" AKIŞI. Parçaların hepsi vardı (bu kart, PDF
+     transkript, "Notlar işlendi", dönem ilerletme, yol haritası, kayıt günü)
+     ama ayrı ayrı duruyordu; kart neyin bittiğini ve sırada ne olduğunu
+     söylemiyordu. Artık üç adımlı bir yol: 1) geçen dönemin notları,
+     2) bulunulan dönem, 3) yeni dönemin programı. Notlar henüz açıklanmadıysa
+     (takvimdeki final bitişinden önce ya da hemen sonra) bu söyleniyor. */
+  const adimlar = [
+    {ad: `${onceki ? esc(onceki.label) : "Geçen dönemin"} notları`, tamam: !eksik.length},
+    {ad: "Bulunulan dönem", tamam: !d},
+    {ad: `${esc(yd.termLabel)} programı`, tamam: false},
+  ];
+  const siradaki = adimlar.findIndex(a => !a.tamam);
+  const tk = onceki && AKADEMIK_TAKVIM[onceki.term];
+  const finalSonu = tk && tk.final && tk.final[1];
+  const notBekleniyor = eksik.length && finalSonu && gunKodu(SIMDI().tarih) <= finalSonu;
   el.innerHTML = `
     <h2 class="ydbaslik" id="ydBaslik">Yeni dönem: ${esc(yd.termLabel)}</h2>
+    <ol class="ydadimlar" aria-label="Yeni döneme geçiş adımları">${adimlar.map((a, i) => `
+      <li class="${a.tamam ? "tamam" : i === siradaki ? "simdi" : ""}"${i === siradaki ? ' aria-current="step"' : ""}>
+        <span class="ydno" aria-hidden="true">${a.tamam ? "✓" : i + 1}</span>
+        <span>${a.ad}${a.tamam ? '<span class="sr-only"> (tamamlandı)</span>' : ""}</span></li>`).join("")}</ol>
+    ${notBekleniyor ? `<p class="ydmetin ydbekle">Finallerin son günü ${esc(gunYazi(finalSonu))};
+      notlar açıklanınca transkriptinizi yükleyiniz (PDF ya da metin). Notlar
+      girilene kadar bu dersler &#8220;alınmamış&#8221; sayılır.</p>` : ""}
     ${eksik.length && onceki ? `<div class="ydblok">
       <p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
         <b>${eksik.length}</b> dersin sonucu girilmemiştir. Sonucu girilmeyen ders
@@ -19351,7 +19442,7 @@ function renderYeniDonem(){
           </select></label>`).join("")}</div>
       <div class="ydeylem">
         <button class="ghost primary" id="ydNotKaydet">Notları kaydet</button>
-        <button class="ghost" id="ydTranskript">Transkript yapıştır</button>
+        <button class="ghost" id="ydTranskript">Transkripti yükle (PDF ya da metin)</button>
       </div></div>` : ""}
     ${d ? `<div class="ydblok ydsatirdonem">
       <p class="ydmetin">${esc(d.beyanDonemiAdi)} döneminde <b>${d.simdi}. dönem</b>
@@ -19360,6 +19451,13 @@ function renderYeniDonem(){
         ve ÇAP yarıyıl tabanı buna bağlıdır.</p>
       <div class="ydeylem"><button class="ghost${eksik.length ? "" : " primary"}" id="ydDonem"
         >${d.oneri}. döneme geç</button></div></div>` : ""}
+    <div class="ydblok ydsonra">
+      <p class="ydmetin">${siradaki === 2 ? "Notlar ve dönem tamam. " : "Sonra: "}${esc(yd.termLabel)}
+        için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir.</p>
+      <div class="ydeylem">
+        <button class="ghost" id="ydProgram">Programı aç</button>
+        ${acikGorunumler().some(([x]) => x === "roadmapSection") ? `<button class="ghost" id="ydHarita">Yol haritası</button>` : ""}
+      </div></div>
     <div class="ydalt"><button class="ghost mini" id="ydKapat"
       title="Bu kart ${esc(yd.termLabel)} için bir daha gösterilmez."
       >Bu dönem için gösterme</button></div>`;
@@ -19384,7 +19482,16 @@ function renderYeniDonem(){
            `${items.length} dersin sonucu kaydedildi`);
   });
   const tr = el.querySelector("#ydTranskript");
-  if(tr) tr.addEventListener("click", () => courseDialogSetup());
+  if(tr) tr.addEventListener("click", () => {
+    courseDialogSetup();
+    /* Faz 181 — doğrudan transkript alanına: PDF düğmesi görünür ve odakta. */
+    const pdf = $("#trPdfBtn");
+    if(pdf) pdf.focus();               // odak düğmeyi kendisi görünür kılar (Faz 48)
+  });
+  const yp = el.querySelector("#ydProgram");
+  if(yp) yp.addEventListener("click", () => gorunumAc("schedSection", true));
+  const yh = el.querySelector("#ydHarita");
+  if(yh) yh.addEventListener("click", () => gorunumAc("roadmapSection", true));
   const db = el.querySelector("#ydDonem");
   if(db) db.addEventListener("click", () => gonder(db, "/api/donem", {donem: d.oneri},
     `bulunulan dönem ${d.oneri} olarak kaydedildi`));
@@ -19656,6 +19763,7 @@ function gorunumAc(id, odakla){
   if(id === "tierSection" && typeof drawTierLinks === "function")
     requestAnimationFrame(drawTierLinks);
   if(typeof kalmaOto === "function") kalmaOto();     // Faz 75
+  if(typeof yolEtkiOto === "function") yolEtkiOto(); // Faz 185
   if(odakla){
     /* ⚠️ Görünüm değişince sayfa kaydırılmıyor — KAYDIRMAMAK bu değişikliğin
        amacı. Ama ekran okuyucu ve klavye kullanıcısı için odağın nereye
@@ -20354,6 +20462,39 @@ function yhDegisimBagla(body){
       akts: v, hedef: hedef.value, ad: ad.value.trim()}]), ekle);
   });
 }
+/* ★★ FAZ 185 — ERTELENEN YOL HARİTASI HESAPLARI. Statik sitede anlık
+   görüntü "bu dönem alırsan" ve yaz okulu sorularını (18 harita kurulumu)
+   atlıyor: telefonda her açılışın ve her değişikliğin saniyelerini
+   yiyordu, sonucu ise yalnız bu görünüm okuyor. Harita görünümü açıkken
+   ve harita bekleyen işaretliyken bir kez `/api/yoletki` çağrılıyor;
+   sonuç haritanın kendisine yazılıyor (yeni anlık görüntü gelince
+   yenisi bekleniyor). Hata alınan harita için yeniden denenmiyor. */
+let YOL_ETKI = {harita: null, yukleniyor: false, hata: ""};
+function yolEtkiOto(){
+  const T = typeof DATA !== "undefined" && DATA ? DATA.roadmap : null;
+  if(!T || !T.whatIfPending || YOL_ETKI.harita === T) return;
+  if(document.documentElement.dataset.gorunum !== "roadmapSection") return;
+  yolEtkiYukle(T);
+}
+async function yolEtkiYukle(T){
+  YOL_ETKI = {harita: T, yukleniyor: true, hata: ""};
+  await bekleBoyansin();          // "hesaplanıyor…" boyansın, sonra bloklayan hesap
+  try{
+    const r = await api("/api/yoletki", {});
+    if(DATA.roadmap !== T) return;
+    const e = r.yolEtki || {};
+    T.takeNow = e.takeNow || [];
+    T.summerGains = e.summerGains || [];
+    if(e.error) YOL_ETKI.hata = e.error;
+  }catch(err){
+    if(DATA.roadmap !== T) return;
+    YOL_ETKI.hata = err.message || String(err);
+  }
+  T.whatIfPending = false;
+  YOL_ETKI.yukleniyor = false;
+  renderRoadmap();
+}
+
 function renderRoadmap(){
   const sec = $("#roadmapSection"), T = DATA.roadmap;
   if(!sec) return;
@@ -20403,6 +20544,15 @@ function renderRoadmap(){
       ${R === T ? "" : senaryoFarki(p, T)}
     </article>`;
   }).join("");
+  /* ★★ Faz 185 — statik sitede bu iki hesap görünüm açılınca yapılıyor
+     (`yolEtkiOto`); o sürede yerinde "hesaplanıyor" yazıyor. */
+  const etkiBekliyor = R === T && T.whatIfPending;
+  const etkiNotu = etkiBekliyor
+    ? `<div class="note yhsimdi yhetkibekle" role="status">Bu dönem alınırsa bitişi
+        değiştirecek dersler ve yaz okulu seçenekleri hesaplanıyor…</div>`
+    : (R === T && YOL_ETKI.harita === T && YOL_ETKI.hata
+      ? `<div class="meta yhetkihata">Bu dönem alınacak ders ve yaz okulu önerileri
+          hesaplanamadı: ${esc(YOL_ETKI.hata)}</div>` : "");
   const simdi = (R.takeNow || []).length ? `<div class="note yhsimdi">
       <b>Bu dönem alınması bitişi değiştirecek ${R.takeNow.length > 1 ? "dersler" : "ders"}</b>
       ${R.takeNow.map(x => `<div class="yhsatir"><b class="mono">${esc(x.course)}</b>
@@ -20587,9 +20737,10 @@ function renderRoadmap(){
       }).join("")
     : "";
   body.innerHTML = `${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}${serit}<div class="yhprogramlar">${programlar}</div>${
-    simdi}${varsayim}${stajUyari}${ingProjUyarilar}${zincir}${donemler}${kalan}${yhDegisimPaneli(T)}${yaz || kalmaHesaplanabilir()
+    etkiNotu}${simdi}${varsayim}${stajUyari}${ingProjUyarilar}${zincir}${donemler}${kalan}${yhDegisimPaneli(T)}${yaz || kalmaHesaplanabilir()
       ? `<h3 class="yhbolum">Bitişi değiştirebilecek durumlar</h3>` : ""}${yaz}<div data-kalma="yh">${kalmaPanelIcerik()}</div>`;
   kalmaBagla(); kalmaOto();        // Faz 75
+  yolEtkiOto();                    // Faz 185
   yhDegisimBagla(body);            // Faz 169
   const yuk = $("#yhYuk");
   if(yuk) yuk.addEventListener("change", () => {
