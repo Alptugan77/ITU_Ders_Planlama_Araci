@@ -1191,7 +1191,43 @@ function gunAtlaBagla(box){
   box.querySelectorAll("section[id^='gun']").forEach(s => gunGozcu.observe(s));
 }
 
+/* ★★ Faz 214 — TELEFONDA İLK KARE. Sitede Pyodide + katalog açılana kadar
+   (yavaş telefonda 10–30 sn) yalnız yükleme çubuğu görünüyordu. Programın
+   SON hâli (saat, ders, derslik) küçük bir JSON olarak saklanıyor; app.js
+   yükleyicide bunu hemen çiziyor: "bugün 09:30 BLG 223E · EEB D01" bilgisi
+   Python'u beklemiyor. HTML değil VERİ saklanıyor (yükleyicide sayfanın
+   CSS'i yok; app.js DOM'u textContent ile kuruyor). `localStorage_set`
+   değil: yedeğe/sunucu eşlemesine girmesin, her açılışta yeniden yazılıyor. */
+const SON_EKRAN_ANAHTAR = "itucap.sonEkran";
+function sonEkranVerisi(liste, donem, bugun){
+  const dersler = [];
+  (liste || []).forEach(p => {
+    const s = p && p.sec, c = p && p.cand;
+    if(!s || !c || !c.course) return;
+    const bul = (s.meetings || []).filter(m => m && m.day && m.start != null && m.end != null)
+      .map(m => ({g: m.day, b: m.start, s: m.end,
+                  y: s.online ? "" : [m.building, m.room].filter(Boolean).join(" ")}));
+    if(!bul.length) return;
+    dersler.push({k: c.course, a: c.name || "", crn: s.crn || "", o: !!s.online, m: bul});
+  });
+  return dersler.length ? {v: 1, donem: donem || "", tarih: bugun, dersler} : null;
+}
+let _sonEkranHam = null;
+function sonEkranYaz(){
+  if(!siteMi()) return;
+  const t = new Date();
+  const gun = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const v = sonEkranVerisi(picks(), DATA.termLabel || DATA.term || "", gun);
+  const ham = v ? JSON.stringify(v) : "";
+  if(ham === _sonEkranHam) return;
+  _sonEkranHam = ham;
+  try{
+    if(ham) localStorage.setItem(SON_EKRAN_ANAHTAR, ham);
+    else localStorage.removeItem(SON_EKRAN_ANAHTAR);
+  }catch(e){ /* dolu depo: ilk kare yalnız eskisi kalır */ }
+}
 function renderDayList(){
+  sonEkranYaz();
   const box = $("#daylist");
   if(!box) return;
   const byDay = {};
