@@ -90,7 +90,8 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
                              "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
                              "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
-                             "/api/yataytahmin", "/api/konudizin", "/api/konubilgi"})
+                             "/api/yataytahmin", "/api/konudizin", "/api/konubilgi",
+                             "/api/konutema"})
 
 
 class State:
@@ -327,6 +328,10 @@ class State:
             # ★ Faz 209 — konuya göre arama dizini (yerel; sitede dosya).
             from . import konu_arama as KA
             return {"dizin": KA.dizin(self.con)}
+        if path == "/api/konutema":
+            # ★ Faz 221 — seçmeli temaları (yerel; sitede ders-icerik/temalar.json).
+            from . import konu_tema as KT
+            return {"tema": KT.temalar(self.con)}
         if path == "/api/konubilgi":
             # ★ Faz 209 — arama sonucundaki derslerin şubesi ve plandaki rolü.
             from . import konu_arama as KA

@@ -3348,6 +3348,8 @@ __STIL_CSS__</style>
     <!-- ★ Faz 25/B1 — planında OLMAYAN dersi de aramak/eklemek için. -->
     <button class="ghost" id="katalogBtn">Katalogda ara</button>
     <div class="secmelibar" id="candPoolWrap" hidden><span class="meta">Havuz:</span><div class="radios" id="candPool"></div></div>
+    <!-- ★ Faz 221 — havuz seçilince, derslerin haftalık konularından tema. -->
+    <div class="secmelibar" id="candTemaWrap" hidden><span class="meta">Tema:</span><div class="radios" id="candTema"></div></div>
     <span class="candcount" id="candCount"></span>
   </div>
   <!-- ★ Faz 46: 390px'te tablo 418px — kutusunun içinde yana kayıyor ama
