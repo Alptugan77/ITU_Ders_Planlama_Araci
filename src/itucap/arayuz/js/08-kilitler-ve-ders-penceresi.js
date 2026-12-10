@@ -758,6 +758,112 @@ function ndBagla(course){
 
    ⚠️ Açmak yetmez: ders bu kipin havuzunda olmadığını SÖYLEMELİ, yoksa
    "çıkardım, geri gelmedi" sessiz bir şaşkınlık olurdu. */
+/* ★★ FAZ 196 — OBS DERS KATALOG FORMU: haftalık konular, tanım, kaynaklar.
+   Veri `pipeline ders-icerik` ile katalogda (`ders_icerik` tablosu).
+   * `make app`: `/api/dersicerik`.
+   * Yayınlanan site: katalog her açılışta indiği için içerik oraya girmiyor;
+     `ders-icerik/BRANŞ.json` yalnız o branştan bir ders açılınca iniyor.
+   TR ve E şube aynı formu paylaşıyor: anahtar E'siz kod ("BLG 223"). */
+const DERS_ICERIK = new Map();          // anahtar → veri | null
+const DERS_ICERIK_BRANS = new Map();    // branş → Promise
+function dersIcerikAnahtar(kod){
+  const m = String(kod || "").toUpperCase().match(/^\s*([A-ZÇĞİÖŞÜ]{2,4})\s*(\d{3})[A-Z]?\s*$/);
+  return m ? `${m[1]} ${m[2]}` : "";
+}
+/** Önbellekteki form: veri, null (yok) ya da undefined (henüz sorulmadı). */
+function dersIcerikHafiza(kod){
+  const a = dersIcerikAnahtar(kod);
+  return a ? DERS_ICERIK.get(a) : null;
+}
+async function dersIcerigiAl(kod){
+  const a = dersIcerikAnahtar(kod);
+  if(!a) return null;
+  if(DERS_ICERIK.has(a)) return DERS_ICERIK.get(a);
+  let v = null;
+  try{
+    if(window.__ITUCAP_API__){            // yayınlanan site (Pyodide)
+      const brans = a.split(" ")[0];
+      if(!DERS_ICERIK_BRANS.has(brans)){
+        const kes = new AbortController();
+        const sure = setTimeout(() => kes.abort(), 15000);
+        DERS_ICERIK_BRANS.set(brans, fetch(`ders-icerik/${encodeURIComponent(brans)}.json`,
+            {signal: kes.signal})
+          .then(r => r.ok ? r.json() : {}).catch(() => ({}))
+          .finally(() => clearTimeout(sure)));
+      }
+      v = (await DERS_ICERIK_BRANS.get(brans))[a] || null;
+    }else if(LIVE){
+      v = (await api("/api/dersicerik", {course: kod})).icerik || null;
+    }
+  }catch(_){ v = null; }
+  DERS_ICERIK.set(a, v);
+  return v;
+}
+function dersIcerikDil(v, alan){
+  const x = v && v[alan];
+  if(!x) return Array.isArray(x) ? [] : "";
+  const en = DIL === "en";
+  const sec = en ? (x.en && x.en.length ? x.en : x.tr) : (x.tr && x.tr.length ? x.tr : x.en);
+  return sec || "";
+}
+/** Hafta no → konu (seçili dilde, yoksa öbüründe). */
+function dersIcerikKonulari(v){
+  const out = {};
+  if(!v || !v.haftalar) return out;
+  const [bir, iki] = DIL === "en" ? ["en", "tr"] : ["tr", "en"];
+  for(const dil of [iki, bir])
+    for(const h of v.haftalar[dil] || []) if(h.konu) out[h.hafta] = h.konu;
+  return out;
+}
+function dersIcerikAdres(kod){
+  const a = dersIcerikAnahtar(kod), L = (DATA.links || {}).obsKatalog;
+  if(!a || !L || !L.url) return "";
+  const [b, n] = a.split(" ");
+  return `${L.url}?bransKodu=${encodeURIComponent(b)}&dersNo=${encodeURIComponent(n)}`;
+}
+function dersIcerikHTML(kod, v){
+  const adres = dersIcerikAdres(kod);
+  const link = adres ? disLink("obsKatalog", "OBS'deki formu aç", adres) : "";
+  if(!v || !v.dolu)
+    return `<div class="meta dersicerikyok">${v ? "Bu dersin OBS katalog formu boş." : "Bu dersin içeriği henüz alınmamıştır."} ${link}</div>`;
+  const konu = dersIcerikKonulari(v);
+  const haftalar = Object.keys(konu).map(Number).sort((a, b) => a - b);
+  const tanim = dersIcerikDil(v, "tanim");
+  const alan = (ad, k) => {
+    const t = dersIcerikDil(v, k);
+    return t ? `<div class="dialan"><b>${ad}</b><div data-cevirme>${esc(t).replace(/\n/g, "<br>")}</div></div>` : "";
+  };
+  return `<details class="dersicerik">
+    <summary>Ders içeriği <span class="meta">${haftalar.length ? `${haftalar.length} haftalık konu` : "tanım ve kaynaklar"}</span></summary>
+    ${tanim ? `<p class="ditanim" data-cevirme>${esc(tanim)}</p>` : ""}
+    ${haftalar.length ? `<ol class="dihafta" data-cevirme>${haftalar.map(h =>
+      `<li value="${h}">${esc(konu[h])}</li>`).join("")}</ol>` : ""}
+    ${alan("Ders kitabı", "kitap")}
+    ${alan("Diğer kaynaklar", "kaynaklar")}
+    ${alan("Ödevler ve projeler", "odevler")}
+    <div class="dikaynak">Kaynak: OBS Ders Katalog Formu. Değerlendirme ağırlıkları bu formda yer almamaktadır. ${link}</div>
+  </details>`;
+}
+async function dersIcerikYukle(kod, kutu){
+  if(!kutu) return;
+  const v = await dersIcerigiAl(kod);
+  if(kutu.isConnected) kutu.innerHTML = dersIcerikHTML(kod, v);
+}
+/** Haftalık çalışma: boş "Konu" alanlarını formdaki haftalık konularla doldurur. */
+function calismaKonulariDoldur(ders){
+  const konu = dersIcerikKonulari(dersIcerikHafiza(ders));
+  let n = 0;
+  for(const [h, k] of Object.entries(konu)){
+    const no = Number(h);
+    if(no < 1 || no > 14) continue;
+    const w = calismaHaftaKaydi(ders, no, false);
+    if((w.konu || "").trim()) continue;
+    calismaHaftaGuncelle(ders, no, {konu: k.slice(0, 120)});
+    n++;
+  }
+  return n;
+}
+
 function courseDialog(course){
   const cand = candOf(course), cur = sel.find(x => x.course === course);
   if(!cand || !cur) return;
@@ -809,6 +915,7 @@ function courseDialog(course){
     ${puanKirilimi(cand)}
     ${zorlukKutusu(cand)}
     ${notDagilimi(cand)}
+    <div id="dersIcerikKutu" class="dersicerikkutu"></div>
     ${dersNotuBolumuHTML(cand.course)}
     <div class="dislinkler">Resmî kaynaklarda: ${disLink("obsProgram", "şube ve kontenjan (OBS Ders Programı)")}
       · ${disLink("obsPlan", "önşart ve ders planı (OBS Ders Planları)")}</div>
@@ -846,6 +953,7 @@ function courseDialog(course){
   wireKilit();
   wireWatch();
   ndBagla(course);            // dönem sekmeleri + artı kırılımı (Faz 38b)
+  dersIcerikYukle(course, $("#dersIcerikKutu"));   // Faz 196
 }
 
 /* ★★ Faz 136 — PENCERENİN ÜSTÜNDE DERSİN KENDİ ŞUBESİ. Eskiden pencere
@@ -1979,6 +2087,107 @@ function renderYeniDonem(){
    ★ Kurulum bitince ekranda dokuz bölüm birden açılıyordu ve hiçbiri
    "şimdi şunu yap" demiyordu. Bir kerelik, kapatılabilir bir şerit:
    üç somut eylem, hepsi tıklanabilir. */
+/* ★★ FAZ 194 — "YENİLİKLER" (liste 09.12.2026, madde 6).
+   Bir haftada ~40 özellik eklendi; geri dönen öğrenci yeni araçları ancak
+   rastlarsa buluyordu. Son ziyaretten bu yana eklenenler kısa bir şeritte,
+   tamamı bir pencerede; her satırın yanında aracı açan düğme.
+   · Kayıt: `itucap.yenilikGoruldu` = görülen en yeni girişin tarihi.
+   · Yeni kullanıcıya gösterilmiyor (kurulum kartıyla yarışmasın): ilk
+     açılışta en yeni tarih "görüldü" sayılıyor.
+   · Anahtarı olmayan eski kullanıcıya yalnız son 30 günün girişleri.
+   ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
+   `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
+const YENILIKLER = [
+  {tarih: "2026-12-09", faz: 186, baslik: "Kayıt haftasında güncel kontenjan",
+   metin: "Programınızdaki şubelerin kontenjanı birkaç dakikada bir güncellenen kaynaktan yenilenebilir.",
+   ac: "schedSection"},
+  {tarih: "2026-12-09", faz: 181, baslik: "Dönem bitti: adım adım yeni döneme geçiş",
+   metin: "Notlar açıklanınca transkripti yükleme, dönemi ilerletme ve yeni programı kurma tek kartta sırayla.",
+   ac: "schedSection"},
+  {tarih: "2026-12-09", faz: 182, baslik: "Sade görünüm",
+   metin: "Yan menü yalnız sık kullanılan bölümleri gösterir; dönem dışında devam takibi gibi araçlar gizlenir. Menünün sonundaki düğme hepsini geri getirir.",
+   ac: ""},
+  {tarih: "2026-12-06", faz: 178, baslik: "Haftalık çalışma ve ders dosyaları",
+   metin: "Her ders için hafta hafta konu, not, görsel ve PDF saklayabilirsiniz.",
+   ac: "calismaSection"},
+  {tarih: "2026-12-06", faz: 177, baslik: "Şifreli QR ile başka cihaza aktarma",
+   metin: "Planınızı ve notlarınızı parolayla şifreleyip telefonunuza taşıyabilirsiniz.",
+   ac: "sifreliAktarimDialog"},
+  {tarih: "2026-12-04", faz: 175, baslik: "Dersten çekilme (W) simülatörü",
+   metin: "Bir dersi bırakmanın kredi yüküne, ÇAP tabanına ve önşart zincirine etkisi.",
+   ac: "cekilmeDialog"},
+  {tarih: "2026-12-04", faz: 171, baslik: "Vize ve teslim takvimi",
+   metin: "Vize, ödev, proje ve sınav tarihlerinizi girip takviminize aktarabilirsiniz.",
+   ac: "takvimSection"},
+  {tarih: "2026-12-03", faz: 170, baslik: "Devam takibi",
+   metin: "Derse girip girmediğinizi işaretleyin; kalan devamsızlık hakkınızı araç hesaplar.",
+   ac: "devamSection"},
+];
+const YENILIK_PENCERE_GUN = 30;
+function yenilikGorulen(){
+  let v = localStorage_get("yenilikGoruldu");
+  if(!v && DATA && DATA.onboarding){
+    v = YENILIKLER.length ? YENILIKLER[0].tarih : "";
+    if(v) localStorage_set("yenilikGoruldu", v);
+  }
+  if(!v){
+    const t = SIMDI().tarih;
+    t.setDate(t.getDate() - YENILIK_PENCERE_GUN);
+    v = t.toISOString().slice(0, 10);
+  }
+  return v;
+}
+function yeniGirisler(){
+  const gorulen = yenilikGorulen();
+  return YENILIKLER.filter(g => g.tarih > gorulen);
+}
+function yenilikAc(g){
+  const d = $("#detail"); if(d && d.open) d.close();
+  if(!g.ac) return;
+  /** @type {any} */
+  const fn = window[g.ac];
+  if(typeof fn === "function"){ fn(); return; }
+  if(acikGorunumler().some(([x]) => x === g.ac)) gorunumAc(g.ac, true);
+  else say2("Bu bölüm şu an kullanılamıyor (ör. henüz programınız yok).");
+}
+function yenilikleriGorulduYap(){
+  if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
+  renderYenilikler();
+}
+function renderYenilikler(){
+  const el = $("#yenilikler");
+  if(!el) return;
+  const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
+  const yeni = yeniGirisler();
+  if(heroDuruyor || !yeni.length || DATA.yeniDonem){ el.hidden = true; return; }
+  el.hidden = false;
+  /* Tek satır: araç sayfasını aşağı itmesin (Faz 137 "plan yukarıda"). */
+  el.innerHTML = `<b id="ynBaslik">${esc(`Yenilikler (${yeni.length})`)}</b>
+    <span class="ynilk">${esc(yeni[0].baslik)}${yeni.length > 1 ? ` · <span>${esc(`ve ${yeni.length - 1} yenilik daha`)}</span>` : ""}</span>
+    <span class="ynbtn">
+      <button type="button" class="ghost mini" data-yn="hepsi">Göz at</button>
+      <button type="button" class="ghost mini kapat" data-yn="tamam">Tamam, gördüm</button>
+    </span>`;
+  el.querySelector('[data-yn="hepsi"]').addEventListener("click", yeniliklerDialog);
+  el.querySelector('[data-yn="tamam"]').addEventListener("click", yenilikleriGorulduYap);
+}
+function yeniliklerDialog(){
+  const gorulen = yenilikGorulen();
+  openDialog(`
+    <div class="eyebrow">Araçtaki değişiklikler</div>
+    <h2>Yenilikler</h2>
+    <ul class="ynpencere">${YENILIKLER.map((g, i) => `<li${g.tarih > gorulen ? ' class="yeni"' : ""}>
+      <div><b>${esc(g.baslik)}</b>${g.tarih > gorulen ? ` <span class="chip">yeni</span>` : ""}
+        <div class="meta">${esc(g.metin)}</div>
+        <div class="meta mono">${esc(g.tarih.split("-").reverse().join("."))}</div></div>
+      ${g.ac ? `<button type="button" class="ghost mini" data-yn-ac="${i}">Aç</button>` : ""}</li>`).join("")}</ul>`);
+  $("#detailBody").querySelectorAll("[data-yn-ac]").forEach(b =>
+    b.addEventListener("click", () => yenilikAc(YENILIKLER[Number(b.dataset.ynAc)])));
+  /* Pencereyi açan "gördüm" demiş sayılır. */
+  if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
+  renderYenilikler();
+}
+
 function renderSonraki(){
   const el = $("#sonraki");
   if(!el) return;

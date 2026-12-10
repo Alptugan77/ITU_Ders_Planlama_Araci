@@ -945,6 +945,8 @@ function wirePicks(){
   if(dan) dan.onclick = danismanDialog;
   const pay = $("#shareBtn");
   if(pay) pay.onclick = paylasDialog;
+  const bd = $("#bosDerslikBtn");                    // Faz 189
+  if(bd) bd.onclick = bosDerslikDialog;
 }
 
 function paylasDialog(){

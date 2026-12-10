@@ -586,6 +586,7 @@ function boot(onceki){
   renderBlockers();
   renderHero();
   renderSonraki();
+  renderYenilikler();       // Faz 194
   renderNotSonrasi();       // Faz 164
   renderYeniDonem();        // Faz 140
   renderBasvuru();

@@ -994,6 +994,13 @@ function renderCalisma(){
   const aktifDers = CALISMA_AKTIF_DERS;
   const araliklar = calismaHaftaAraliklari(calismaDonemAnahtari());
   const acikHaftalar = calismaAcikSet(aktifDers, araliklar);
+  /* Faz 196 — OBS katalog formundaki haftalık konular (yoksa bir kez sorulur). */
+  const katalogVeri = dersIcerikHafiza(aktifDers);
+  if(katalogVeri === undefined)
+    dersIcerigiAl(aktifDers).then(v => { if(v && v.dolu && CALISMA_AKTIF_DERS === aktifDers) renderCalisma(); });
+  const katalogKonu = dersIcerikKonulari(katalogVeri);
+  const bosKonu = CALISMA_BOLUMLERI.filter(h => katalogKonu[h.no] &&
+    !(calismaHaftaKaydi(aktifDers, h.no, false).konu || "").trim()).length;
 
   $("#calismaKaynak").innerHTML = (kaynak === "kayitli"
     ? `<span>Kaydedilen programdaki dersler.</span>`
@@ -1048,6 +1055,8 @@ function renderCalisma(){
       <div class="calismaarsivdugmeler">
         <button type="button" class="ghost mini" id="calismaTumAc">Tümünü aç</button>
         <button type="button" class="ghost mini" id="calismaTumKapat">Tümünü daralt</button>
+        ${bosKonu ? `<button type="button" class="ghost mini" id="calismaKonuDoldur"
+          title="Boş konu alanlarına OBS ders katalog formundaki haftalık konular yazılır">Konuları OBS'den doldur</button>` : ""}
         <button type="button" class="ghost mini" id="calismaArsivIndir">Arşiv indir</button>
         <button type="button" class="ghost mini" id="calismaArsivYukle">Arşiv yükle…</button>
       </div>
@@ -1079,7 +1088,8 @@ function renderCalisma(){
           <b>${esc(h.ad)}</b>
           ${aralik ? `<span class="calismatarih mono">${esc(aralik.yazi)}</span>` : ""}
           ${aralik && aralik.buHafta ? `<span class="chip seal">bu hafta</span>` : ""}
-          ${w.konu ? `<span class="calismakonucip">${esc(w.konu)}</span>` : ""}
+          ${w.konu ? `<span class="calismakonucip">${esc(w.konu)}</span>`
+            : katalogKonu[h.no] ? `<span class="calismakonucip katalog" data-cevirme title="OBS ders planındaki konu">${esc(katalogKonu[h.no])}</span>` : ""}
         </span>
         <span class="calismahaftasag">
           <span class="calismasay meta">${esc(ozMetin)}</span>
@@ -1163,6 +1173,12 @@ document.addEventListener("click", async ev => {
   if(fBtn){
     CALISMA_FILTRE = fBtn.dataset.calismaFiltre || "hepsi";
     renderCalisma();
+    return;
+  }
+  if(ev.target.closest("#calismaKonuDoldur")){        // Faz 196
+    const n = calismaKonulariDoldur(CALISMA_AKTIF_DERS);
+    renderCalisma();
+    say2(`${n} haftanın konusu OBS ders planından yazıldı.`);
     return;
   }
   const tumAc = ev.target.closest("#calismaTumAc");

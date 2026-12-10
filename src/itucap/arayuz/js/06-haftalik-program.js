@@ -1018,6 +1018,92 @@ function karsilastirDialog(){
    "şimdi" diyebilirdi. Bu yüzden söz "programınıza göre"; bir dersin
    gerçekten yapıldığını iddia etmiyor. Meşgul saatler ders değil, sayılmıyor. */
 const GUN_TAM = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+
+/* ★★ FAZ 189 — BOŞ DERSLİK BULUCU (liste 09.12.2026, madde 1).
+   Bir bina ve saat seçiliyor (varsayılan: şimdi); o saatte PROGRAMLI DERSİ
+   OLMAYAN derslikler, ne zamana kadar boş oldukları ile listeleniyor.
+   Kaynak dönem kataloğu (`/api/bosderslik`, `bos_derslik.py`). ⚠️ Sınav,
+   etkinlik, telafi ve kilitli kapı bilinmiyor: "boş" değil "programlı ders
+   yok" diyoruz. Seçim bu tarayıcıda (`itucap.bosDerslik`). */
+const BOS_DERSLIK_ANAHTAR = "bosDerslik";
+function bosDerslikAyar(){
+  try{ return JSON.parse(localStorage_get(BOS_DERSLIK_ANAHTAR) || "{}") || {}; }
+  catch(_){ return {}; }
+}
+function bosDerslikSureYazi(dk){
+  if(dk >= 60) return `${Math.floor(dk / 60)} sa${dk % 60 ? " " + (dk % 60) + " dk" : ""}`;
+  return `${dk} dk`;
+}
+function bosDerslikSonucHTML(r){
+  if(!r || !r.binalar || !r.binalar.length)
+    return `<div class="empty">Bu binada derslik bilgisi olan ders bulunmamaktadır.</div>`;
+  const ozet = `<p class="meta bdozet">${r.odaToplam} derslikten ${r.bosToplam} tanesinde bu saatte programlı ders yok.</p>`;
+  const parca = (t) => `<span>${esc(t)}</span>`;
+  return ozet + r.binalar.map(b => {
+    const ilansiz = (b.ilansiz || []).length
+      ? `<p class="hint bdilansiz">${esc(`Bu binada şu an dersliği ilan edilmemiş ${b.ilansiz.length} ders sürüyor (${
+          b.ilansiz.slice(0, 3).join(", ")}${b.ilansiz.length > 3 ? "…" : ""}); boş görünen bir derslik bunlardan biri olabilir.`)}</p>` : "";
+    const satirlar = b.bos.length ? `<ul class="bdliste">${b.bos.map(o => {
+        const p = o.kadar == null ? [parca("gün sonuna kadar")]
+          : [parca(`${hhmm(o.kadar)}'a kadar`), parca(bosDerslikSureYazi(o.sure))];
+        if(o.sonraki) p.push(parca(`sonra ${o.sonraki}`));
+        if(o.hafta <= 2) p.push(parca("haftada az kullanılıyor, kilitli olabilir"));
+        return `<li><b class="mono">${esc(b.kod)} ${esc(o.oda)}</b> <span class="meta">${p.join(" · ")}</span></li>`;
+      }).join("")}</ul>`
+      : `<p class="meta">${esc(`Bu saatte boş derslik görünmüyor (${b.dolu} derslikte ders var).`)}</p>`;
+    return `<section class="bdbina"><h3>${esc(b.kod)}${b.ad ? ` <span class="meta">${esc(b.ad)}</span>` : ""}</h3>
+      ${ilansiz}${satirlar}</section>`;
+  }).join("");
+}
+async function bosDerslikDialog(){
+  const an = SIMDI();
+  const kayit = bosDerslikAyar();
+  let binalar = [];
+  try{ binalar = (await api("/api/bosderslik", {binalar: true})).binalar || []; }
+  catch(err){ openDialog(`<div class="empty">${esc(`Derslik bilgisi okunamadı: ${err.message || err}`)}</div>`); return; }
+  /* Hafta sonu ya da gece açılırsa "şimdi" anlamsız: ilk iş günü 10:30. */
+  const gun = an.gun <= 5 ? an.gun : 1;
+  const dk = an.gun <= 5 && an.dk >= 8 * 60 + 30 && an.dk < 19 * 60 ? an.dk : 10 * 60 + 30;
+  const secBina = binalar.some(b => b.kod === kayit.bina) ? kayit.bina : "";
+  openDialog(`
+    <div class="eyebrow">Kampüs</div>
+    <div class="basliksatir">
+      <h2>Boş derslik bul</h2>
+      ${bilgiDugmeHTML("bdBilgi", "Boş derslik açıklaması")}
+    </div>
+    ${bilgiKutuHTML("bdBilgi", "Liste dönemin ders programından çıkarılır: seçtiğiniz saatte programlı dersi olmayan derslikler. Sınavlar, etkinlikler, telafi dersleri ve kapısı kilitli derslikler bilinmez; liste bir tahmindir.")}
+    <div class="bdform">
+      <label class="field"><span>Bina</span>
+        <select id="bdBina"><option value="">Tüm binalar</option>${binalar.map(b =>
+          `<option value="${esc(b.kod)}"${b.kod === secBina ? " selected" : ""}>${esc(b.kod)}${
+            b.ad ? " — " + esc(b.ad) : ""} (${b.oda})</option>`).join("")}</select></label>
+      <label class="field"><span>Gün</span>
+        <select id="bdGun">${DAYS.map((g, i) => `<option value="${i + 1}"${i + 1 === gun ? " selected" : ""}>${
+          esc(GUN_TAM[i])}</option>`).join("")}</select></label>
+      <label class="field"><span>Saat</span>
+        <input id="bdSaat" type="time" step="300" value="${hhmm(dk)}"></label>
+      <label class="field"><span>En az</span>
+        <select id="bdEnAz">${[0, 30, 60, 120].map(v => `<option value="${v}"${
+          v === (kayit.enAz || 0) ? " selected" : ""}>${v ? bosDerslikSureYazi(v) : "fark etmez"}</option>`).join("")}</select></label>
+    </div>
+    <div id="bdSonuc" aria-live="polite"><div class="meta">Hesaplanıyor…</div></div>`);
+  const ciz = async () => {
+    const bina = $("#bdBina").value, enAz = Number($("#bdEnAz").value) || 0;
+    const [s, d] = ($("#bdSaat").value || "10:30").split(":").map(Number);
+    localStorage_set(BOS_DERSLIK_ANAHTAR, JSON.stringify({bina, enAz}));
+    const kutu = $("#bdSonuc");
+    try{
+      const r = (await api("/api/bosderslik", {gun: Number($("#bdGun").value), dakika: s * 60 + (d || 0),
+                                                bina, enAz})).bosDerslik;
+      if(kutu && kutu.isConnected) kutu.innerHTML = bosDerslikSonucHTML(r);
+    }catch(err){
+      if(kutu) kutu.innerHTML = `<div class="empty">${esc(err.message || err)}</div>`;
+    }
+  };
+  ["#bdBina", "#bdGun", "#bdSaat", "#bdEnAz"].forEach(s => $(s).addEventListener("change", ciz));
+  ciz();
+}
+
 const SIMDI = () => { const t = new Date();
   return {gun: ((t.getDay() + 6) % 7) + 1, dk: t.getHours() * 60 + t.getMinutes(), tarih: t}; };
 function siradaki(an){

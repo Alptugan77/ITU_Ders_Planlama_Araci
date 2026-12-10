@@ -291,19 +291,24 @@ function paletVerisi(){
   });
   [
     ["Kayıt günü CRN listesi", "crn kayıt kepler yedek registration day checklist", crnDialog],
+    ["Boş derslik bul", "boş derslik sınıf oda çalışma bina empty classroom room study building", () => { const d = $("#detail"); if(d && d.open) d.close(); bosDerslikDialog(); }],
     ["Takvime aktar & Vize/teslim tarihleri", "ics takvim vize ödev proje teslim export calendar midterm homework deadline", takvimDialog],
     ["Resim / Duvar kâğıdı (PNG) & Yazdır", "png resim duvar kağıdı telefon yazdır image wallpaper phone print", resimDialog],
     ["Programları karşılaştır", "kıyas karşılaştır alternatif plan compare timetables plans", () => karsilastirDialog()],
     ["Danışman özeti", "danışman özet dilekçe advisor summary petition", danismanDialog],
+    ["Yenilikler", "yenilikler yeni özellik değişiklik neler yeni what's new changelog features", yeniliklerDialog],
     ...(LIVE ? [["Öğretim üyesi tercihleri", "hoca tercih sıralama seç instructor preferences", () => { const d = $("#detail"); if(d && d.open) d.close(); tercihDialog(); }]] : []),
     ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla midterm in-semester score final target", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan("", true); gorunumAc("creditSection", true); }],
     ["Dersten çekilme (W) simülatörü", "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); cekilmeDialog(); }],
     ["Tek sayfa dönem özeti (PDF)", "yazdır pdf özet vize final crn program one-page semester pdf", () => { const d = $("#detail"); if(d && d.open) d.close(); donemOzetiYazdir(); }],
     ["Toplu vize / ödev içe aktar", "csv toplu vize ödev takvim aktar bulk import csv", () => { const d = $("#detail"); if(d && d.open) d.close(); topluTakvimDialog(); }],
     ["Tam yedek indir / yükle", "yedek cihaz aktar devam takvim full backup restore transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("setupbar", true); }],
+    ["Hata bildir / öneri gönder", "hata bildir geri bildirim öneri sorun github bug report feedback suggestion", () => { const d = $("#detail"); if(d && d.open) d.close(); geriBildirimDialog(); }],
     ["Kurum içi yatay geçiş simülatörü", "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); openBasvuru("yatay"); }],
     ["Dilekçe taslağı üretici", "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft", () => { const d = $("#detail"); if(d && d.open) d.close(); danismanDialog(); }],
     ["Şifreli QR / cihaz aktarımı", "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); sifreliAktarimDialog(); }],
+    ["Geçiş intibakı (yatay geçiş / DGS)", "intibak muafiyet yatay geçiş dgs dikey önceki üniversite eşleştir transfer exemption course matching", () => { const d = $("#detail"); if(d && d.open) d.close(); intibakDialog(); }],
+    ["Yaz okulu planlayıcı", "yaz okulu öğretimi başka üniversite 12 kredi dilekçe summer school planner other university", () => { const d = $("#detail"); if(d && d.open) d.close(); yazPlanDialog(); }],
     ["Haftalık çalışma ve ders dosyaları", "haftalık çalışma ders notu fotoğraf pdf slayt dosya week study files images", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("calismaSection", true); }],
   ].forEach(([ad, anahtar, fn]) => {
     ogeler.push({

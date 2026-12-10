@@ -442,6 +442,7 @@ function yhSenaryoPaneli(T){
     ${yazSecenek.length ? `<span class="yhbosetiket" title="Seçilen yaz okullarına en çok 9 kredi yerleştirilir; geçmişte yazın açıldığı bilinen dersler önceliklidir">Planlı yaz okulu (≤9 kr):</span>
       ${yazSecenek.map(y => `<button type="button" class="ghost mini" data-yaz="${esc(y.code)}"
         aria-pressed="${A.yaz.has(y.code)}">${A.yaz.has(y.code) ? "✓ " : ""}${esc(y.label)}</button>`).join("")}` : ""}
+    <button type="button" class="ghost mini" id="yazPlanBtn" title="Yaz okulunda alacağınız dersleri yönetmeliğe göre denetleyin">Yaz okulu planlayıcı</button>
     <span class="meta" id="yhSenaryoDurum" aria-live="polite"></span>
   </div>`;
 }
@@ -657,7 +658,10 @@ async function olasiProgramDialog(t, dugme){
   try{
     o = (await api("/api/olasiprogram", {term: t.code,
       courses: t.items.filter(i => i.course).map(i => i.course)})).olasi;
-  }catch(err){ say2(err.message, true); return; }
+  /* Faz 190 — `say2` tek bağımsız değişken alıyor; ikinci `true` yok
+     sayılıyordu ve bildirim "hata:" demiyordu (tsc buldu). Düğme `finally`de
+     eski hâline dönüyor; hata yalnız bildirimde. */
+  }catch(err){ hataBildir(null, err); return; }
   finally{ geri(); }
   const ad = {};
   (t.items || []).forEach(i => { if(i.course) ad[i.course] = i.name || ""; });
@@ -850,6 +854,281 @@ async function yolEtkiYukle(T){
   T.whatIfPending = false;
   YOL_ETKI.yukleniyor = false;
   renderRoadmap();
+}
+
+/* ★★ FAZ 199 — GEÇİŞ İNTİBAKI. Yatay geçiş ya da DGS ile gelen öğrenci eski
+   kurumunun derslerini yapıştırır; araç anadal planındaki derslerle aday
+   eşleşme önerir ve İTÜ Muafiyet ve İntibak İşlemleri Yönergesi'ne göre
+   denetler (not dönüşüm tablosu, CC sınırı, kredi, 5 yıl, ön lisans → MAT/FIZ/
+   KIM/ING yasağı, %50 sınırı). Hesap `intibak.degerlendir`de (Python,
+   `/api/intibak`). Girdi yalnız bu cihazda (`itucap.intibak`). */
+function intibakOku(){
+  try{ return JSON.parse(localStorage_get("intibak") || "null") || {}; }catch(_){ return {}; }
+}
+function intibakYaz(v){ localStorage_set("intibak", JSON.stringify(v)); }
+const INTIBAK_DURUM = {hata: "sayılmaz", uyari: "kontrol edin", bilgi: "bilgi"};
+function intibakBulgu(b){
+  return `<li class="ibb ${esc(b.durum)}"><span class="chip">${esc(INTIBAK_DURUM[b.durum] || b.durum)}</span>${
+    b.madde ? ` <span class="mono ibmadde">md. ${esc(b.madde)}</span>` : ""} ${esc(b.metin)}</li>`;
+}
+async function intibakHesapla(){
+  const v = intibakOku(), kutu = $("#ibSonuc");
+  if(!kutu) return;
+  if(!(v.metin || "").trim()){ kutu.innerHTML = ""; return; }
+  kutu.innerHTML = `<div class="meta">Hesaplanıyor…</div>`;
+  let r;
+  try{
+    r = (await api("/api/intibak", {metin: v.metin, olcek: v.olcek || "harf", tur: v.tur || "yatay",
+      secim: v.secim || {}})).intibak;
+  }catch(err){ kutu.innerHTML = ""; hataBildir(null, err); return; }
+  if(!r || r.hata){ kutu.innerHTML = `<div class="empty">${esc((r && r.hata) || "Hesaplanamadı.")}</div>`; return; }
+  const secenek = (s) => {
+    const kodlar = new Set(s.adaylar.map(a => a.code));
+    const diger = r.planSecenek.filter(p => !kodlar.has(p.code));
+    const opt = (p, etiket) => `<option value="${esc(p.code)}"${p.code === s.hedef ? " selected" : ""}>${esc(etiket)}</option>`;
+    return `<select data-ib-sec="${s.sira}" aria-label="${esc(s.ad)} karşılığı">
+      <option value=""${s.hedef ? "" : " selected"}>Eşleşme yok</option>
+      ${s.adaylar.length ? `<optgroup label="Önerilen">${s.adaylar.map(a =>
+        opt(a, `${a.code} · ${a.name} (${a.credits ?? "?"} kr)`)).join("")}</optgroup>` : ""}
+      <optgroup label="Plandaki diğer dersler">${diger.map(p =>
+        opt(p, `${p.code} · ${p.name} (${p.term}. yy)`)).join("")}</optgroup></select>`;
+  };
+  const oran = r.planKredi ? Math.round(100 * r.muafKredi / r.planKredi) : 0;
+  kutu.innerHTML = `
+    <div class="ibozet">
+      <div class="ibcubuk${oran > 50 ? " asim" : ""}"><span>Muaf kredi (md. 6/11, en çok %50)</span>
+        <b class="mono">${r.muafKredi} / ${r.planKredi} kr · %${oran}</b><i style="width:${Math.min(100, oran * 2)}%"></i></div>
+      <div class="ibkapsam" aria-label="Yarıyıl başına karşılanan kredi">${r.kapsam.map(k =>
+        `<span class="chip${k.muaf ? " ok" : ""}" title="${k.donem}. yarıyıl">${k.donem}. yy <b class="mono">${k.muaf}/${k.toplam}</b></span>`).join("")}</div>
+    </div>
+    <table class="ibtablo"><thead><tr><th>Önceki ders</th><th>Not</th><th>İTÜ karşılığı</th><th>Durum</th></tr></thead>
+    <tbody>${r.dersler.map(s => `<tr class="${s.gecerli ? "gecerli" : ""}">
+      <td><b>${esc(s.ad || s.ham)}</b>${s.kod ? ` <span class="mono meta">${esc(s.kod)}</span>` : ""}
+        <div class="meta">${s.kredi ?? "?"} kr${s.yil ? ` · ${s.yil}` : ""}</div></td>
+      <td class="mono">${esc(s.not || "")}${s.ituNot && s.ituNot !== s.not ? ` → ${esc(s.ituNot)}` : ""}</td>
+      <td>${s.hata ? "" : secenek(s)}</td>
+      <td>${s.gecerli ? `<span class="chip ok">sayılabilir</span>` : ""}
+        ${s.bulgular.length ? `<ul class="ibbulgu">${s.bulgular.map(intibakBulgu).join("")}</ul>` : ""}</td>
+    </tr>`).join("")}</tbody></table>
+    <ul class="ibbulgu">${r.genel.map(intibakBulgu).join("")}</ul>
+    <div class="ibkaynak">Kaynak: ${esc(r.kaynak)} ve ekindeki Not Dönüşüm Tablosu.
+      Karar, fakültenin muafiyet ve intibak komisyonu ile yönetim kurulunundur.</div>`;
+  kutu.querySelectorAll("[data-ib-sec]").forEach(sel => sel.addEventListener("change", () => {
+    const o = intibakOku();
+    o.secim = {...(o.secim || {}), [sel.dataset.ibSec]: sel.value};
+    intibakYaz(o); intibakHesapla();
+  }));
+}
+function intibakDialog(){
+  const v = intibakOku();
+  const ac = (k, d, ad) => `<option value="${k}"${(v.olcek || "harf") === k ? " selected" : ""}>${ad}</option>`;
+  openDialog(`
+    <div class="eyebrow">Yatay geçiş · DGS</div>
+    <h2>Geçiş intibakı</h2>
+    <p class="meta">Önceki üniversitede aldığınız dersleri her satıra bir ders olacak şekilde yapıştırın:
+      <span class="mono">kod; ad; kredi; not; yıl</span> (kod ve yıl isteğe bağlı; sekme, ; ya da | ile ayrılabilir).
+      Dersler anadal planınızdaki derslerle eşleştirilir. Girdiğiniz bilgiler yalnız bu cihazda saklanır.</p>
+    <textarea id="ibMetin" rows="7" spellcheck="false" placeholder="MAT 101; Matematik I; 4; BA; 2024">${esc(v.metin || "")}</textarea>
+    <div class="ibayar">
+      <label>Not ölçeği <select id="ibOlcek">${ac("harf", "", "Harf ya da 4'lük")}${ac("4", "", "4'lük sayı")}${ac("5", "", "5'lik sayı")}</select></label>
+      <div class="radios" role="group" aria-label="Geçiş türü">
+        <button type="button" data-ib-tur="yatay" aria-pressed="${(v.tur || "yatay") === "yatay"}">Yatay geçiş</button>
+        <button type="button" data-ib-tur="dgs" aria-pressed="${v.tur === "dgs"}">DGS (ön lisanstan)</button>
+      </div>
+      <button type="button" class="ghost primary" id="ibHesapla">Eşleştir</button>
+    </div>
+    <div id="ibSonuc" aria-live="polite"></div>`);
+  $("#ibHesapla").addEventListener("click", () => {
+    const o = intibakOku();
+    if(o.metin !== $("#ibMetin").value) o.secim = {};
+    o.metin = $("#ibMetin").value; o.olcek = $("#ibOlcek").value;
+    intibakYaz(o); intibakHesapla();
+  });
+  $("#detailBody").querySelectorAll("[data-ib-tur]").forEach(b => b.addEventListener("click", () => {
+    const o = intibakOku(); o.tur = b.dataset.ibTur; o.metin = $("#ibMetin").value;
+    intibakYaz(o); intibakDialog();
+  }));
+  intibakHesapla();
+}
+
+/* ★★ FAZ 197 — YAZ OKULU PLANLAYICI. Yol haritasındaki kalan derslerden bir
+   yaz planı kurulur ve İTÜ Yaz Öğretimi Yönetmeliği'ne (RG 14.06.2025/32926)
+   göre denetlenir: 12 kredi (7/3), başka üniversiteden öğrenim boyunca 9
+   kredi (7/4), bitirme/tasarım projesi yasağı (7/2), önşart (7/1), başka
+   üniversite koşulları (8/1–8/5). Denetim `yaz_okulu.denetle`de (Python,
+   `/api/yazdenetle`); plan yalnız bu cihazda (`itucap.yazPlan`). */
+function yazPlanOku(){
+  try{ return JSON.parse(localStorage_get("yazPlan") || "null") || {}; }catch(_){ return {}; }
+}
+function yazPlanYaz(p){ localStorage_set("yazPlan", JSON.stringify(p)); }
+/** Hedef yaz ve aday dersler, yol haritasından. */
+function yazAdaylari(){
+  const T = DATA.roadmap;
+  if(!T || T.error || !T.terms) return null;
+  const R = (typeof YH_SENARYO !== "undefined" && YH_SENARYO && !YH_SENARYO.error) ? YH_SENARYO : T;
+  const terms = R.terms || [];
+  const simdi = terms.find(t => t.current);
+  const kod = simdi ? String(simdi.code || "") : "";
+  if(!/^\d{6}$/.test(kod)) return null;
+  const yil = kod.slice(0, 4), yaz = yil + "30";
+  const yazGecmis = new Map((R.summerCandidates || []).map(c => [c.course, c.history || []]));
+  const sonraki = terms.filter(t => !t.current && !t.summer);
+  const ilk = sonraki[0];
+  const guzIdx = sonraki.findIndex(t => String(t.code || "").endsWith("10"));
+  const kapsam = guzIdx >= 0 ? sonraki.slice(0, guzIdx + 1) : sonraki.slice(0, 1);
+  const gorulen = new Set(), dersler = [];
+  for(const t of kapsam) for(const i of t.items || []){
+    if(!i.course || gorulen.has(i.course) || i.exchange) continue;
+    gorulen.add(i.course);
+    const gecmis = yazGecmis.get(i.course);
+    const pastYaz = (i.past || []).filter(p => String(p.term).endsWith("30"));
+    dersler.push({course: i.course, name: i.name || "", credits: i.credits || 0,
+      roles: i.roles || [], donem: t.label,
+      onsart: t === ilk ? "tamam" : "belirsiz",
+      yazGecmisi: gecmis && gecmis.length ? true : pastYaz.length ? true : (i.past || []).length ? false : null,
+      yazNe: (gecmis && gecmis.length ? gecmis : pastYaz).map(p => p.label).slice(0, 2)});
+  }
+  const etiket = `${Number(yil) - 1}-${yil} Yaz`;
+  return {yaz, etiket, dersler, sinif: T.donem ? Math.ceil(Number(T.donem) / 2) : null};
+}
+function yazPlanDurumu(){
+  const A = yazAdaylari(), p = yazPlanOku();
+  if(A && p.yaz !== A.yaz){ p.yaz = A.yaz; p.dersler = []; }
+  p.dersler = p.dersler || [];
+  return {A, p};
+}
+function yazSeciliDersler(A, p){
+  const ad = new Map(A.dersler.map(d => [d.course, d]));
+  return p.dersler.filter(x => ad.has(x.course)).map(x => ({...ad.get(x.course), ...x,
+    name: ad.get(x.course).name, credits: ad.get(x.course).credits}));
+}
+const YAZ_DURUM_AD = {hata: "uygun değil", uyari: "kontrol edin", bilgi: "bilgi"};
+function yazBulguHTML(b){
+  return `<li class="yzb ${esc(b.durum)}"><span class="chip">${esc(YAZ_DURUM_AD[b.durum] || b.durum)}</span>${
+    b.madde ? ` <span class="mono yzmadde">md. ${esc(b.madde)}</span>` : ""} ${esc(b.metin)}</li>`;
+}
+async function yazPlanDenetle(){
+  const kutu = $("#yzSonuc");
+  if(!kutu) return;
+  const {A, p} = yazPlanDurumu();
+  const secili = yazSeciliDersler(A, p);
+  if(!secili.length){ kutu.innerHTML = `<div class="meta">Ders seçilmemiştir.</div>`; return; }
+  try{
+    const r = await api("/api/yazdenetle", {dersler: secili, oncekiDis: Number(p.oncekiDis) || 0,
+      sinif: A.sinif, tarih: new Date().toLocaleDateString("tr-TR"),
+      bolum: ""});
+    const D = r.denetim;
+    const cubuk = (deger, azami, ad) => `<div class="yzcubuk${deger > azami ? " asim" : ""}">
+      <span>${ad}</span><b class="mono">${deger} / ${azami} kr</b>
+      <i style="width:${Math.min(100, Math.round(100 * deger / azami))}%"></i></div>`;
+    kutu.innerHTML = `<div class="yzozet ${esc(D.durum)}">
+        ${cubuk(D.toplam, D.azami, "Bu yaz (md. 7/3)")}
+        ${D.disBuYaz ? cubuk(D.disToplam, D.disAzami, "Başka üniversiteden, öğrenim boyunca (md. 7/4)") : ""}
+      </div>
+      ${D.genel.length ? `<ul class="yzbulgu">${D.genel.map(yazBulguHTML).join("")}</ul>` : ""}
+      ${D.dersler.filter(d => d.bulgular.length).map(d => `<div class="yzders"><b class="mono">${esc(d.course)}</b>
+        <ul class="yzbulgu">${d.bulgular.map(yazBulguHTML).join("")}</ul></div>`).join("")}
+      ${D.durum === "tamam" ? `<div class="meta">Seçilen dersler yönetmeliğin denetlenen maddelerine uymaktadır.</div>` : ""}
+      ${r.dilekce ? `<details class="yzdilekce"><summary>Başka üniversite için dilekçe taslağı</summary>
+        <textarea rows="12" readonly id="yzDilekce" data-cevirme>${esc(r.dilekce)}</textarea>
+        <button type="button" class="ghost mini" id="yzDilekceKopyala">Metni kopyala</button></details>` : ""}
+      <div class="yzkaynak">Kaynak: ${esc(D.kaynak)}. Dersin yaz okulunda açılıp açılmayacağını,
+        ücretini ve kontenjanını Öğrenci İşleri ilan eder.</div>`;
+    const kop = $("#yzDilekceKopyala");
+    if(kop) kop.addEventListener("click", async () => {
+      try{ await navigator.clipboard.writeText($("#yzDilekce").value); say2("Dilekçe kopyalandı."); }
+      catch(_){ $("#yzDilekce").select(); }
+    });
+  }catch(err){ hataBildir(null, err); }
+}
+function yazDisFormHTML(x){
+  const d = x.dis || {};
+  const ac = (k, v, ad) => `<option value="${k}"${v === k ? " selected" : ""}>${ad}</option>`;
+  return `<div class="yzdis" data-yz-dis="${esc(x.course)}">
+    <label>Üniversite <input type="text" data-yz-alan="uni" maxlength="80" value="${esc(d.uni || "")}"></label>
+    <label>Ders kodu <input type="text" data-yz-alan="kod" maxlength="20" value="${esc(d.kod || "")}"></label>
+    <label>Kredi <input type="number" data-yz-alan="kredi" min="0" max="20" step="0.5" value="${esc(d.kredi ?? "")}"></label>
+    <label>Dil <select data-yz-alan="dil">${ac("tr", d.dil || "tr", "Türkçe")}${ac("en", d.dil, "İngilizce")}</select></label>
+    <label>Tür <select data-yz-alan="tur">${ac("yurtici", d.tur || "yurtici", "Yurt içi")}${
+      ac("arastirma", d.tur, "YÖK araştırma üniversitesi (4. sınıf)")}${ac("yurtdisi", d.tur, "Yurt dışı")}</select></label>
+    <label class="tickbox"><input type="checkbox" data-yz-alan="taban"${d.tabanTamam ? " checked" : ""}>
+      Programın taban puanı benimkine eşit ya da yüksek</label>
+  </div>`;
+}
+function yazPlanDialog(){
+  const {A, p} = yazPlanDurumu();
+  if(!A){
+    openDialog(`<h2>Yaz okulu planlayıcı</h2><div class="empty">Yol haritası olmadan aday ders
+      çıkarılamamaktadır. Önce başarılan dersleri girin.</div>`);
+    return;
+  }
+  yazPlanYaz(p);
+  const secim = new Map(p.dersler.map(x => [x.course, x]));
+  const satir = d => {
+    const x = secim.get(d.course);
+    const proje = /bitirme|tasar[ıi]m projesi|graduation|design project/i.test(d.name);
+    return `<li class="yzaday${x ? " secili" : ""}">
+      <label class="yzsec"><input type="checkbox" data-yz-sec="${esc(d.course)}"${x ? " checked" : ""}${proje ? " disabled" : ""}>
+        <b class="mono">${esc(d.course)}</b> <span class="yzad">${esc(d.name)}</span>
+        <span class="mono meta">${d.credits} kr</span></label>
+      <span class="yzetiket">
+        ${proje ? `<span class="chip">yazın alınamaz (md. 7/2)</span>` : ""}
+        ${d.yazGecmisi ? `<span class="chip ok" title="Geçmiş OBS not dağılımı">yazın açılmış: ${esc(d.yazNe.join(", "))}</span>`
+          : d.yazGecmisi === false ? `<span class="chip unknown">yaz kaydı yok</span>` : ""}
+        ${d.onsart === "belirsiz" ? `<span class="chip unknown" title="Önşartı bahar notlarına bağlı">önşart bahara bağlı</span>` : ""}
+      </span>
+      ${x ? `<div class="radios yzyer" role="group" aria-label="${esc(d.course)} nerede">
+          <button type="button" data-yz-yer="itu" data-ders="${esc(d.course)}" aria-pressed="${x.yer !== "dis"}">İTÜ</button>
+          <button type="button" data-yz-yer="dis" data-ders="${esc(d.course)}" aria-pressed="${x.yer === "dis"}">Başka üniversite</button>
+        </div>${x.yer === "dis" ? yazDisFormHTML(x) : ""}` : ""}
+    </li>`;
+  };
+  openDialog(`
+    <div class="eyebrow">${esc(A.etiket)}</div>
+    <h2>Yaz okulu planlayıcı</h2>
+    <p class="meta"><span>${esc(`Yol haritanızda sıradaki dönemlere yerleşen ${A.dersler.length} ders listelenmiştir.`)}</span>
+      <span>Seçtikleriniz İTÜ Yaz Öğretimi Yönetmeliği'ne göre denetlenir. Plan yalnız bu cihazda saklanır.</span></p>
+    <ul class="yzliste">${A.dersler.map(satir).join("") || `<li class="empty">Aday ders bulunmamaktadır.</li>`}</ul>
+    <label class="yzonceki">Daha önce başka üniversiteden aldığım kredi
+      <input type="number" id="yzOncekiDis" min="0" max="30" step="0.5" value="${esc(p.oncekiDis ?? 0)}"></label>
+    <h3 class="dlgbolum">Denetim</h3>
+    <div id="yzSonuc" aria-live="polite"></div>`);
+  const govde = $("#detailBody");
+  const kaydet = () => yazPlanYaz(p);
+  govde.querySelectorAll("[data-yz-sec]").forEach(c => c.addEventListener("change", () => {
+    const k = c.dataset.yzSec;
+    if(c.checked){ if(!p.dersler.some(x => x.course === k)) p.dersler.push({course: k, yer: "itu"}); }
+    else p.dersler = p.dersler.filter(x => x.course !== k);
+    kaydet(); yazPlanDialog();
+  }));
+  govde.querySelectorAll("[data-yz-yer]").forEach(b => b.addEventListener("click", () => {
+    const x = p.dersler.find(y => y.course === b.dataset.ders);
+    if(!x) return;
+    x.yer = b.dataset.yzYer;
+    if(x.yer === "dis" && !x.dis) x.dis = {dil: b.dataset.ders.endsWith("E") ? "en" : "tr", tur: "yurtici"};
+    kaydet(); yazPlanDialog();
+  }));
+  govde.querySelectorAll("[data-yz-dis]").forEach(f => {
+    const x = p.dersler.find(y => y.course === f.dataset.yzDis);
+    f.querySelectorAll("[data-yz-alan]").forEach(g => g.addEventListener("change", () => {
+      /** @type {any} */
+      const d = x.dis = x.dis || {};
+      const a = g.dataset.yzAlan;
+      /* İşaretsiz kutu "kontrol edilmedi" (null) demek, "düşük" değil. */
+      if(a === "taban") d.tabanTamam = g.checked ? true : null;
+      else if(a === "kredi") d.kredi = g.value === "" ? null : Number(g.value);
+      else d[a] = g.value.trim();
+      d.yurtdisi = d.tur === "yurtdisi";
+      d.arastirma = d.tur === "arastirma";
+      if(d.tabanTamam === undefined) d.tabanTamam = null;
+      kaydet(); yazPlanDenetle();
+    }));
+  });
+  const onceki = $("#yzOncekiDis");
+  if(onceki) onceki.addEventListener("change", () => {
+    p.oncekiDis = Math.max(0, Number(onceki.value) || 0); kaydet(); yazPlanDenetle();
+  });
+  yazPlanDenetle();
 }
 
 function renderRoadmap(){
@@ -1153,6 +1432,8 @@ function renderRoadmap(){
     if(A.bos.has(i)) A.bos.delete(i); else A.bos.add(i);
     yhSenaryoKur();
   }));
+  const yzBtn = body.querySelector("#yazPlanBtn");      // Faz 197
+  if(yzBtn) yzBtn.addEventListener("click", yazPlanDialog);
   body.querySelectorAll("[data-yaz]").forEach(b => b.addEventListener("click", () => {
     const A = yhAyar(), kod = b.dataset.yaz;
     if(A.yaz.has(kod)) A.yaz.delete(kod); else A.yaz.add(kod);
@@ -1474,6 +1755,12 @@ function renderBasvuruBody(){
   const bitisVar = basvuruKind === "cap" && capBitisHesaplanabilir();
   const cb = bitisVar && CAP_BITIS && CAP_BITIS.veri;
   const sirali = s.options.slice();
+  /* ★ Faz 191 — bu dönem haftaya uyan ders sayısı (`/api/basvuruuyum`). */
+  const uy = BASVURU_UYUM && BASVURU_UYUM.anahtar === basvuruUyumAnahtari(s) && BASVURU_UYUM.veri;
+  if(uy && BASVURU_SIRA === "uyum"){
+    const n = o => { const r = uy[String(o.planId)]; return r ? r.uyan : -1; };
+    sirali.sort((a, b) => n(b) - n(a) || b.alreadyCount - a.alreadyCount);
+  }
   if(cb && BASVURU_SIRA === "bitis"){
     const ix = o => { const r = cb.results[String(o.planId)];
       return r && r.finish ? r.finish.index : 99; };
@@ -1487,6 +1774,7 @@ function renderBasvuruBody(){
         ? `<b style="color:var(--ok)">${o.alreadyCount}</b>` : "0"}
         ${o.alreadyCount ? `<div class="why mono">${o.already.slice(0,4).map(esc).join(", ")}${
           o.alreadyCount > 4 ? " …" : ""}</div>` : ""}</td>
+      <td data-uyum="${esc(String(o.planId))}">${basvuruUyumHucre(s, o.planId)}</td>
       ${bitisVar ? `<td data-bitis="${esc(String(o.planId))}">${capBitisHucre(o.planId)}</td>` : ""}</tr>`).join("");
 
   $("#basvuruBody").innerHTML = `
@@ -1497,14 +1785,20 @@ function renderBasvuruBody(){
     ${s.optionCount ? `
       <div class="chipline"><span class="eyebrow">Başvurulabilecek programlar</span>
         <span class="chip credit">${s.optionCount}</span>
-        ${cb && s.options.length > 1 ? `<button class="ghost mini" id="basvuruSira"
-          >${BASVURU_SIRA === "bitis" ? "Sayılan derse göre sırala"
-                                      : "Bitişe göre sırala"}</button>` : ""}</div>
+        ${s.options.length > 1 ? [["ders", "Sayılan derse göre sırala", true],
+                                  ["uyum", "Bu dönem uyana göre sırala", !!uy],
+                                  ["bitis", "Bitişe göre sırala", !!cb]]
+            .filter(([k, , var_]) => var_ && k !== BASVURU_SIRA)
+            .map(([k, ad]) => `<button class="ghost mini" data-basvuru-sira="${k}">${ad}</button>`).join("") : ""}</div>
       <div style="overflow-x:auto"><table class="list">
         <thead><tr><th>Kod</th><th>Program</th><th>Ders sayısı</th>
-          <th>Sayılan ders</th>${bitisVar ? "<th>Tahmini ÇAP bitişi</th>" : ""}</tr></thead>
+          <th>Sayılan ders</th><th>Bu dönem uyan</th>${bitisVar ? "<th>Tahmini ÇAP bitişi</th>" : ""}</tr></thead>
         <tbody>${rows}</tbody></table></div>
       ${bitisVar ? `<div class="why" id="capBitisNot" style="margin-top:8px">${capBitisNotu()}</div>` : ""}
+      <div class="why" style="margin-top:8px">“Bu dönem uyan”: planın henüz başarılmamış
+        derslerinden bu dönem açılan, önşartı sağlanan ve şubelerinden en az biri
+        şimdiki haftalık programınızla (meşgul saatler dahil) çakışmayanların sayısı.
+        Havuz (seçmeli) dersleri ve kontenjan hesaba katılmamıştır.</div>
       <div class="why" style="margin-top:8px">“Sayılan ders”: bu planda
         <b>ders kodu birebir eşleşen</b> başarılı dersler. Kalan kredi
         gösterilmemektedir; havuz slotlarının sayılma biçimi programdan programa
@@ -1535,11 +1829,58 @@ function renderBasvuruBody(){
         iş yükünü olduğundan fazla gösterir. Planları almak için:
         <span class="mono">make all-plans</span>.
       </div>` : "")}`;
-  const sira = $("#basvuruSira");
-  if(sira) sira.addEventListener("click", () => {
-    BASVURU_SIRA = BASVURU_SIRA === "bitis" ? "ders" : "bitis";
-    renderBasvuruBody();
-  });
+  $("#basvuruBody").querySelectorAll("[data-basvuru-sira]").forEach(b =>
+    b.addEventListener("click", () => { BASVURU_SIRA = b.dataset.basvuruSira; renderBasvuruBody(); }));
   if(bitisVar && !(CAP_BITIS && CAP_BITIS.anahtar === capBitisAnahtari())) capBitisYukle();
+  if(s.options.length && !(BASVURU_UYUM && BASVURU_UYUM.anahtar === basvuruUyumAnahtari(s))) basvuruUyumYukle(s);
+}
+
+/* ★★ FAZ 191 — "BU DÖNEM PROGRAMINA UYAN" (liste 09.12.2026, madde 3).
+   Sayılan ders (Faz 12) ve tahmini bitiş (Faz 59) programı uzun vadede
+   ölçüyordu; bu sütun bugünü ölçüyor: planın bu dönem açılan, önşartı
+   sağlanan ve şimdiki haftayla çakışmayan dersleri. Sunucu tarafı
+   `basvuru.bu_donem_uyumu`; salt okunur, ~0,1 sn. */
+let BASVURU_UYUM = null;
+function basvuruUyumGirdi(s){
+  const ps = typeof picks === "function" ? picks() : [];
+  const dolu = ps.flatMap(p => p.sec.online ? [] : (p.sec.meetings || [])
+                 .map(m => ({day: m.day, start: m.start, end: m.end})))
+    .concat((DATA.busy || []).filter(b => b && b.ok).map(b => ({day: b.day, start: b.start, end: b.end})));
+  return {plans: s.options.map(o => o.planId), dolu, bu: ps.map(p => p.cand.course)};
+}
+function basvuruUyumAnahtari(s){
+  const g = basvuruUyumGirdi(s);
+  return JSON.stringify([basvuruKind, g.plans, g.bu.slice().sort(),
+                         g.dolu.map(d => `${d.day}.${d.start}.${d.end}`).sort()]);
+}
+async function basvuruUyumYukle(s){
+  if(!(LIVE || window.__ITUCAP_API__)) return;
+  const anahtar = basvuruUyumAnahtari(s), kind = basvuruKind;
+  BASVURU_UYUM = {anahtar, veri: null, hata: ""};
+  try{
+    const r = await api("/api/basvuruuyum", basvuruUyumGirdi(s));
+    if(!BASVURU_UYUM || BASVURU_UYUM.anahtar !== anahtar) return;
+    BASVURU_UYUM.veri = r.uyum || {};
+  }catch(err){
+    if(BASVURU_UYUM && BASVURU_UYUM.anahtar === anahtar) BASVURU_UYUM.hata = err.message || "hata";
+  }
+  if($("#basvuruDlg").open && basvuruKind === kind) renderBasvuruBody();
+}
+function basvuruUyumHucre(s, planId){
+  if(!(LIVE || window.__ITUCAP_API__)) return `<span class="why">—</span>`;
+  const B = BASVURU_UYUM;
+  if(!B || B.anahtar !== basvuruUyumAnahtari(s) || (!B.veri && !B.hata)) return `<span class="why">hesaplanıyor…</span>`;
+  if(B.hata) return `<span class="why" title="${esc(B.hata)}">hesaplanamadı</span>`;
+  const r = B.veri[String(planId)];
+  if(!r) return `<span class="why">—</span>`;
+  if(!r.acik) return `<span class="why">bu dönem açılan ders yok</span>`;
+  const notlar = [];
+  if(r.onsartEngelli) notlar.push(`${r.onsartEngelli} dersin önşartı eksik`);
+  if(r.onsartBilinmiyor) notlar.push(`${r.onsartBilinmiyor} dersin önşartı bilinmiyor`);
+  if(r.saatsiz) notlar.push(`${r.saatsiz} dersin saati belli değil`);
+  return `<b class="mono"${r.uyan ? ` style="color:var(--ok)"` : ""}>${r.uyan}</b>
+    <span class="why">${esc(`/ ${r.acik} açık`)}</span>${r.ornek && r.ornek.length ? `<div class="why mono">${
+      esc(r.ornek.slice(0, 3).join(", ") + (r.uyan > 3 ? " …" : ""))}</div>` : ""}${
+      notlar.map(n => `<div class="why">${esc(n)}</div>`).join("")}`;
 }
 

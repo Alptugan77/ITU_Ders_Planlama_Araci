@@ -76,11 +76,11 @@ PYODIDE_VERSION = "314.0.5"
 # Tarayıcıya giden motor modülleri. Tarama (`sources/`, `pipeline`, `http`) ve
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
-ENGINE = ["__init__", "basvuru", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "finaller", "istek", "kayit_denetimi", "normalize",
+ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
+          "discover", "ders_katalog", "finaller", "intibak", "istek", "kayit_denetimi", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
-          "simge_sekli", "student", "tasarim", "ui", "yolharitasi"]
+          "simge_sekli", "student", "tasarim", "ui", "yaz_okulu", "yolharitasi"]
 SCHEMA = ["schema.sql", "schema_user.sql"]
 # Herkese ait yapılandırma. `settings.toml` ve `denklikler.toml` KİŞİSEL —
 # siteye girmiyor; ziyaretçininki tarayıcısında oluşuyor.
@@ -484,6 +484,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
 
     tmp = SITE / "_katalog.sqlite3"
     stats = prune(ref, tmp)
+    stats["ders_icerik"] = ders_icerigini_ayir(tmp, SITE / DERS_ICERIK_DIZIN)
     raw = tmp.stat().st_size
     (SITE / "katalog.sqlite3.gz").write_bytes(
         gzip.compress(tmp.read_bytes(), 9))
@@ -536,10 +537,40 @@ def build(pyodide_dir: Path | None = None) -> Path:
     print(f"   plan {stats['plan']} (yürürlükteki iterasyon + otomatik seçimin gerektirdikleri)")
     print(f"   not dağılımı {stats.get('notdagilimi', 0)} ders "
           f"(`make notdagilimi` ile artar; katalog boyutunu büyütür)")
+    print(f"   ders içeriği {stats.get('ders_icerik', 0)} ders "
+          f"(`pipeline ders-icerik`; {DERS_ICERIK_DIZIN}/BRANŞ.json, istenince iner)")
     print(f"   final takvimi {stats.get('final', 0)} şube "
           f"(`make finaller`; yoksa programda final bölümü görünmez)")
     print(f"   dene: python -m http.server -d {SITE} 8000")
     return SITE
+
+
+DERS_ICERIK_DIZIN = "ders-icerik"
+
+
+def ders_icerigini_ayir(katalog: Path, hedef: Path) -> int:
+    """★ Faz 196 — OBS ders katalog formlarını katalogdan çıkarıp branş başına
+    JSON'a yazar (`ders-icerik/BLG.json`). Katalog dosyası her açılışta
+    indiriliyor; ~2000 formun (~9 MB) oraya girmesi Faz 185'in telefon
+    kazancını geri alırdı. Dönen: yazılan ders sayısı."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap import ders_katalog
+    con = sqlite3.connect(katalog)
+    try:
+        dosyalar = ders_katalog.brans_dosyalari(con)
+        con.execute("DROP TABLE IF EXISTS ders_icerik")
+        con.commit()
+        con.execute("VACUUM")
+    finally:
+        con.close()
+    n = 0
+    if dosyalar:
+        hedef.mkdir(parents=True, exist_ok=True)
+    for brans, dersler in sorted(dosyalar.items()):
+        (hedef / f"{brans}.json").write_text(
+            json.dumps(dersler, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        n += len(dersler)
+    return n
 
 
 def cevrimdisi_katman(site: Path) -> Path:
@@ -557,7 +588,10 @@ def cevrimdisi_katman(site: Path) -> Path:
         goreli = yol.relative_to(site).as_posix()
         if goreli in ("sw.js", ".nojekyll"):
             continue
-        dosyalar.append(goreli)
+        # ★ Faz 196 — ders içerikleri (branş başına JSON) ilk kurulumda
+        # indirilmez: telefon yalnız açtığı dersin branşını ister.
+        if not goreli.startswith(DERS_ICERIK_DIZIN + "/"):
+            dosyalar.append(goreli)
         if not goreli.startswith("pyodide/"):
             ozet.update(goreli.encode() + b"\0" + yol.read_bytes())
     metin = (ROOT / "web" / "sw.js").read_text(encoding="utf-8")
@@ -597,6 +631,28 @@ def _css_kucult(css: str) -> str:
     return css
 
 
+CSS_ERTELE_SINIRI = "#cssErteleSiniri{--ertele:1}"
+
+
+def _css_ertele(html: str) -> tuple[str, str]:
+    """★★ Faz 201 — `stil.css`'te sınırdan sonraki kuralları <head>'den alır.
+
+    Yükleyiciden önce inen bayt (Faz 52 bütçesi 150 KB) her yeni özelliğin
+    stiliyle büyüyordu: 09.12.2026'da ana dal 149,1 KB'tı, açık beş PR'ın
+    stilleri birlikte ~3 KB ekliyordu. Sınırdan sonrası (yalnız pencere ve
+    araç stilleri) yükleyicinin ARKASINDA ayrı bir <style> olarak geliyor:
+    gövdedeki <style> kendinden sonraki içerikten önce işlendiği için arayüz
+    stilsiz görünmüyor, kuralların sırası (öncelik) da aynı kalıyor.
+    Döner: (sınırsız html, '<style>…</style>' ya da '')."""
+    i = html.find(CSS_ERTELE_SINIRI)
+    if i < 0:
+        return html, ""
+    son = html.find("</style>", i)
+    if son < 0 or html.find("<style", i, son) >= 0:
+        raise SystemExit("❌ CSS erteleme sınırı bir <style> bloğunun içinde değil.")
+    return html[:i] + html[son:], f'<style id="ertelenmisStil">{html[i + len(CSS_ERTELE_SINIRI):son]}</style>'
+
+
 def kabuk(UI) -> str:
     """Statik sitenin `index.html`i: AYNI şablon, verisi sonradan yükleniyor.
 
@@ -634,8 +690,9 @@ def kabuk(UI) -> str:
     if shell.count(bag) != 1:
         raise SystemExit(f"❌ şablonda '</head><body>' sınırı tek değil ({shell.count(bag)}) "
                          "— yükleyici yanlış yere girerdi.")
+    shell, ertelenen = _css_ertele(shell)
     out = shell.replace(bag, f'{_css_kucult(_LOADER_CSS)}</head>\n<body>{_loader_html(UI)}'
-                             f'<script src="./app.js" async></script>', 1)
+                             f'<script src="./app.js" async></script>{ertelenen}', 1)
     # ★ Cloudflare Web Analytics (çerezsiz, anonim ziyaretçi sayısı — yalnız yayınlanan statik sitede).
     cf_beacon = (
         '<!-- Cloudflare Web Analytics -->'

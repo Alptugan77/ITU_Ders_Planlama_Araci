@@ -44,6 +44,10 @@ DIS_BAGLANTILAR = {
                "aciklama": "İTÜ ders kayıt sistemi"},
     "obsProgram": {"ad": "OBS Ders Programı", "url": f"{OBS}/public/DersProgram",
                    "aciklama": "güncel şube, saat ve kontenjan"},
+    # Faz 196 — ders katalog formu (sonuna ?bransKodu=BLG&dersNo=223 eklenir).
+    "obsKatalog": {"ad": "OBS Ders Katalog Formu",
+                   "url": f"{OBS}/public/DersKatalog/DersKatalogBilgiBransDersKodu",
+                   "aciklama": "haftalık konular, tanım ve kaynaklar"},
     "obsPlan": {"ad": "OBS Ders Planları", "url": EP["plan_page"],
                 "aciklama": "resmî ders planları ve önşartlar"},
     # Faz 108 — resmî ders denklikleri (kullanıcı 27.09.2026).
@@ -68,6 +72,10 @@ DIS_BAGLANTILAR = {
                          "aciklama": "CRN girmeden ders programı oluşturma"},
     "ituHelperVeri": {"ad": "itu-helper/data", "url": "https://github.com/itu-helper/data",
                       "aciklama": "bu aracın ders ve şube verisinin kaynağı"},
+    # Faz 193 — hata bildir / öneri gönder: aracın kendi deposunda yeni issue.
+    "geriBildirim": {"ad": "GitHub'da bildir",
+                     "url": "https://github.com/Alptugan77/ITU_Ders_Planlama_Araci/issues/new",
+                     "aciklama": "aracın GitHub sayfasında herkese açık bir kayıt açar"},
 }
 
 

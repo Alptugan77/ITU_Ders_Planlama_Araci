@@ -3,6 +3,17 @@ const DAYS = ["Pzt","Sal","Çar","Per","Cum"];
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ★ Faz 193 — son JS hataları (geri bildirim teşhisi için; yalnız bellekte,
+   ileti + dosya adı + satır; adresin sorgu kısmı atılıyor). */
+const JS_HATALARI = [];
+function jsHatasiKaydet(ileti, dosya, satir){
+  const ad = String(dosya || "").split("?")[0].split("#")[0].split("/").pop();
+  JS_HATALARI.push(`${String(ileti || "hata").slice(0, 200)}${ad ? ` (${ad}${satir ? ":" + satir : ""})` : ""}`);
+  if(JS_HATALARI.length > 10) JS_HATALARI.shift();
+}
+window.addEventListener("error", e => jsHatasiKaydet(e.message, e.filename, e.lineno));
+window.addEventListener("unhandledrejection", e =>
+  jsHatasiKaydet("söz reddedildi: " + ((e.reason && e.reason.message) || e.reason)));
 /* ★ FAZ 174 — Uzun açıklamaları gizleyip tek tıkla açan bilgi (i) düğmesi. */
 const bilgiDugmeHTML = (id, etiket) => `<button type="button" class="ibtn" data-ibilgi="${esc(id)}"
   aria-expanded="false" aria-controls="${esc(id)}" aria-label="${esc(etiket || "Açıklamayı göster")}"
@@ -368,6 +379,8 @@ function renderHeader(){
   $("#gizlilik").textContent = (DATA.load && DATA.load.noTranscript) ? ""
     : siteMi() ? "Notlarınız yalnızca bu tarayıcıda saklanır; tarayıcı verileri silindiğinde kaybolur. Yedek almanız önerilir (Ayar)."
     : "Bu dosya notlarınızı içerir; paylaşmayınız.";
+  const gb = $("#geriBildirimBtn");                  // Faz 193
+  if(gb) gb.onclick = geriBildirimDialog;
   renderVeriYasi();
   renderAyarHatasi();
   /* ★ Transkript yokken GNO da yok; "dönem yükü sınırı 35 kredi" o zaman
@@ -412,6 +425,88 @@ function renderHeader(){
     düzeltmişti; bu dört yer eski damgada kalmıştı (doluluk çubuğunun yorumu
     bile "yaşsız bir gerçek gibi durmasın" diyordu). */
 /** Statik site mi (tarayıcıda Python)? Tazeleme yok, veri tarayıcıda. */
+/* ★★ FAZ 193 — GERİ BİLDİRİM / HATA BİLDİR (liste 09.12.2026, madde 5).
+   Bir hata ancak kullanıcı geliştiriciyi bulursa duyuluyordu. Pencere,
+   öğrencinin yazdığı açıklama + GÜVENLİ teşhis bilgisiyle önceden doldurulmuş
+   bir GitHub issue açıyor (ya da metni kopyalıyor). Teşhiste NOT, TRANSKRİPT,
+   DERS, CRN, PLAN YOK: sürüm, katalog tarihi, tarayıcı, ekran ve son JS
+   hataları (yalnız ileti + dosya adı + satır). Gönderilecek metin pencerede
+   olduğu gibi görünüyor; kullanıcı onu GitHub'da göndermeden önce de görüyor. */
+function geriBildirimTeshis(){
+  const A = DATA.dataAge || {};
+  const kip = siteMi() ? "statik site" : (LIVE ? "yerel uygulama" : "dosya");
+  const satir = [
+    ["Kip", kip],
+    ["Dönem", DATA.termLabel || DATA.term || "—"],
+    ["Katalog", A.refreshedAt || (typeof veriTarihi === "function" && veriTarihi()) || "—"],
+    ["Görünüm", typeof GORUNUM === "string" && GORUNUM ? GORUNUM : "—"],
+    ["Dil", localStorage_get("dil") || "tr"],
+    ["Tema", document.documentElement.dataset.tema || localStorage_get("tema") || "—"],
+    ["Ekran", `${window.innerWidth}×${window.innerHeight} (dpr ${window.devicePixelRatio || 1})`],
+    ["Tarayıcı", navigator.userAgent],
+  ];
+  const hatalar = JS_HATALARI.slice(-5).map(h => `- ${h}`);
+  return satir.map(([k, v]) => `- ${k}: ${v}`).join("\n")
+    + `\n\nSon JavaScript hataları:\n${hatalar.length ? hatalar.join("\n") : "- yok"}`;
+}
+function geriBildirimMetni(tur, aciklama){
+  const baslik = tur === "hata" ? "Hata" : "Öneri";
+  return `### ${baslik}\n\n${(aciklama || "").trim() || "(açıklama yazılmadı)"}\n\n`
+    + `### Teşhis (otomatik; not, ders ve plan bilgisi içermez)\n\n${geriBildirimTeshis()}\n`;
+}
+function geriBildirimAdresi(tur, aciklama){
+  const L = (DATA.links || {}).geriBildirim;
+  if(!L || !L.url) return "";
+  const ilk = (aciklama || "").trim().split("\n")[0].slice(0, 70);
+  const baslik = `${tur === "hata" ? "Hata" : "Öneri"}: ${ilk || "(başlık)"}`;
+  /* GitHub adresi ~8 KB'ta kesiliyor: gövde kırpılıyor, kopyala düğmesi tamını veriyor. */
+  const govde = geriBildirimMetni(tur, aciklama).slice(0, 6000);
+  return `${L.url}?title=${encodeURIComponent(baslik)}&body=${encodeURIComponent(govde)}`
+    + (tur === "hata" ? "&labels=bug" : "&labels=enhancement");
+}
+function geriBildirimDialog(){
+  openDialog(`
+    <div class="eyebrow">Geri bildirim</div>
+    <div class="basliksatir">
+      <h2>Hata bildir / öneri gönder</h2>
+      ${bilgiDugmeHTML("gbBilgi", "Geri bildirim açıklaması")}
+    </div>
+    ${bilgiKutuHTML("gbBilgi", "Bildirim, aracın GitHub sayfasında herkese açık bir kayıt (issue) olarak açılır; göndermek için bir GitHub hesabı gerekir. Hesabınız yoksa metni kopyalayıp geliştiriciye başka bir yoldan iletebilirsiniz.")}
+    <div class="radios" role="group" aria-label="Bildirim türü" id="gbTur" style="margin:var(--sp-3) 0">
+      <button type="button" data-tur="hata" aria-pressed="true">Hata</button>
+      <button type="button" data-tur="oneri" aria-pressed="false">Öneri</button>
+    </div>
+    <label class="field"><span>Ne oldu? Ne bekliyordunuz?</span>
+      <textarea id="gbAciklama" rows="5" maxlength="3000"
+        placeholder="Örn. Yol haritasında BLG 223E iki kez görünüyor."></textarea></label>
+    <p class="hint">Lütfen notlarınızı, öğrenci numaranızı veya adınızı yazmayınız; bildirim herkese açıktır.</p>
+    <details class="gbonizleme"><summary>Gönderilecek metin</summary><pre id="gbOnizleme"></pre></details>
+    <div class="toolbar" style="margin-top:var(--sp-3)">
+      <a class="ghost primary" id="gbGonder" target="_blank" rel="noopener noreferrer">GitHub'da bildir</a>
+      <button type="button" class="ghost" id="gbKopyala">Metni kopyala</button>
+    </div>`);
+  let tur = "hata";
+  const ciz = () => {
+    const a = $("#gbAciklama").value;
+    $("#gbOnizleme").textContent = geriBildirimMetni(tur, a);
+    const u = geriBildirimAdresi(tur, a);
+    const g = $("#gbGonder");
+    if(u) g.setAttribute("href", u); else g.hidden = true;
+  };
+  $("#gbTur").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    tur = b.dataset.tur;
+    $("#gbTur").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    ciz();
+  }));
+  $("#gbAciklama").addEventListener("input", ciz);
+  $("#gbKopyala").addEventListener("click", async () => {
+    const metin = geriBildirimMetni(tur, $("#gbAciklama").value);
+    try{ await navigator.clipboard.writeText(metin); say2("Metin panoya kopyalandı."); }
+    catch(_){ say2("Kopyalanamadı; metni “Gönderilecek metin” bölümünden seçebilirsiniz."); }
+  });
+  ciz();
+}
+
 function siteMi(){
   return LIVE && DATA.canRefresh === false;
 }
