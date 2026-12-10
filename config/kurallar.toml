@@ -341,39 +341,60 @@ dogrulandi = true
 kaynak     = "ÇAP/Yandal Yönergesi — aynı madde"
 
 # ---------------------------------------------------------------------------
-# %30 İNGİLİZCE PROGRAM KREDİ ORANI — Yönetmelik MADDE 16
+# %30 / %100 İNGİLİZCE PROGRAM KREDİ ORANI — Yönetmelik MADDE 14/4 ve 31/1
 #
-# %30 İngilizce lisans programlarında mezuniyet için gereken toplam kredinin
-# en az %30'unun İngilizce ('E' kodlu) derslerden tamamlanması zorunludur.
+# ★ Faz 188 — kullanıcının yüklediği güncel metinle (RG 11/07/2016-29767,
+# değişiklikler 04/12/2023'e kadar) karşılaştırıldı. Eskiden "MADDE 16"
+# yazıyordu; MADDE 16 ön koşul maddesi. Oran 14/4'te, mezuniyet şartı
+# olarak 31/1'de geçiyor:
+#   %30 programı  → aldığı kredilerin en az %30'u İngilizce;
+#   %100 programı → "Türkçe verilmesi zorunlu dersler HARİÇ" tamamı İngilizce.
+# 18/1: %30 programında İngilizce hazırlanan Tasarım Projesi %30'a sayılır.
 [ingilizce_kredi_orani]
 yuzde30_min_oran = 0.30
+# %100 programında oranın DIŞINDA tutulan dersler (2547 s. Kanun md. 5/ı:
+# Atatürk İlkeleri ve İnkılap Tarihi, Türk Dili). Ders kodu öneki.
+turkce_zorunlu_onekler = ["ATA", "TUR"]
 dogrulandi       = true
-kaynak           = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 16"
-aciklama         = "%30 İngilizce lisans programlarında toplam kredinin en az %30'u İngilizce (E kodlu) derslerden tamamlanmalıdır."
+kaynak           = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 14/4 ve 31/1"
+aciklama         = "%30 İngilizce programlarda kredilerin en az %30'u, %100 İngilizce programlarda Türkçe verilmesi zorunlu dersler (ATA, TUR) dışındaki kredilerin tamamı İngilizce derslerden tamamlanmalıdır."
 
 # ---------------------------------------------------------------------------
 # STAJ VE BİTİRME TASARIMI — İTÜ Lisans Staj Genel Esasları
 #
 # Zorunlu staj toplam iş günü sayısı bölüme göre (30–60 gün) değişir; burada
 # varsayılan 45 gün arayüzde kullanıcı tarafından bölüme göre güncellenebilir.
+#
+# ★ Faz 188 — güncel yönetmelik metniyle karşılaştırma:
+#   * Staj: MADDE 15/5 "fakülteler tarafından her bölümün özelliğine göre
+#     hazırlanan esaslara göre"; MADDE 31/1 mezuniyet için stajları şart
+#     koşuyor. İş günü sayısı yönetmelikte YOK → dogrulandi = false kalıyor.
+#   * 95 kredi: yönetmelikte bitirme için ayrı bir kredi kapısı YOK.
+#     95 kredi MADDE 15/1-c'deki dördüncü sınıf eşiği; MADDE 18/1 Tasarım
+#     Projesi I/II'yi 7./8. yarıyıl dersi yapıyor. Asıl ön koşul bölümün
+#     öğretim planında (MADDE 16). Kullanıcı 95'i 21.08.2026'da onaylamıştı.
 [staj_ve_bitirme]
 toplam_is_gunu    = 45
 oneri_min_kredi   = 30
 bitirme_min_kredi = 95
 dogrulandi        = false
-kaynak            = "İTÜ Lisans Staj Genel Esasları (bölüme göre 30–60 iş günü)"
-aciklama          = "Zorunlu yaz stajı iş günü sayısı bölüme göre değişir; planlı yaz okulu ile tam zamanlı yaz stajı aynı yaz döneminde çakışabilir."
+kaynak            = "Lisans Yönetmeliği MADDE 15/5, 31/1 (staj) ve 15/1-c, 18/1 (95 kredi = 4. sınıf; Tasarım Projesi 7./8. yarıyıl); iş günü fakülte staj esaslarında"
+aciklama          = "Zorunlu staj iş günü sayısı fakülte ve bölüme göre değişir (yönetmelik fakülte esaslarına bırakır). 95 kredi dördüncü sınıf eşiğidir; bitirme dersinin kesin ön koşulu bölümün planındadır. Planlı yaz okulu ile tam zamanlı yaz stajı aynı yazda çakışabilir."
 
 # ---------------------------------------------------------------------------
 # KURUM İÇİ YATAY GEÇİŞ EŞİKLERİ
 #
 # Yönerge puan/sıralama/kontenjan şartları bölüm ilanına ve ÖSYM taban puanına
 # bağlıdır; burada GNO alt sınırı yalnız yol gösterici olarak yer alır.
+# ★ Faz 188 — Lisans Yönetmeliği MADDE 12: yatay geçiş YÖK'ün 24/4/2010
+# tarihli yatay geçiş yönetmeliğine ve Senato esaslarına göre; kurum içi
+# kontenjanı ilgili kurul belirler, Senato onaylar. GNO/kredi eşikleri bu
+# yönetmelikte yok → dogrulandi = false kalıyor.
 [yatay_gecis]
 min_gno    = 2.50
 min_kredi  = 30.0
 max_kredi  = 94.99
 dogrulandi = false
-kaynak     = "İTÜ Kurum İçi Yatay Geçiş Esasları"
+kaynak     = "Lisans Yönetmeliği MADDE 12; YÖK Yatay Geçiş Yönetmeliği (RG 24/4/2010-27561) ve İTÜ Senato esasları"
 aciklama   = "Kurum içi yatay geçişte asgari GNO yanında ÖSYM taban puanı, İngilizce yeterlilik ve kontenjan şartları ayrıca aranır."
 

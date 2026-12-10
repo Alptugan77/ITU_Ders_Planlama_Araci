@@ -173,7 +173,7 @@ that take you to the relevant view.
   CRNs immediately while the web runtime finishes loading.
 * **%30 / %100 English credit ratio & Senior Design / internship gates.** Track
   completed, current-term and roadmap-projected English-course credits against
-  İTÜ MADDE 16 thresholds (`30%` / `100%`), check `95`-credit readiness for Senior
+  İTÜ regulation Art. 14/4 and 31/1 thresholds (`30%` / `100%`), check `95`-credit readiness for Senior
   Design (`4901`/`4902`), log mandatory internship workdays with browser sync, and
   spot summer-school vs. internship overlaps on the roadmap.
 * **Kepler Battle Mode, fill-velocity hints & `make watch` snippets.** Sort CRNs

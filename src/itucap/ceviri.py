@@ -2318,6 +2318,9 @@ TAM.update({
     "tamamlandı": "completed",
     "Zorunlu yaz stajı iş günü sayısı bölüme göre değişir; planlı yaz okulu ile tam zamanlı yaz stajı aynı yaz döneminde çakışabilir.":
         "Mandatory summer internship workdays vary by department; planned summer school may collide with full-time summer internship.",
+    # Faz 188 — güncel yönetmelikle düzeltilen staj/bitirme notu
+    "Zorunlu staj iş günü sayısı fakülte ve bölüme göre değişir (yönetmelik fakülte esaslarına bırakır). 95 kredi dördüncü sınıf eşiğidir; bitirme dersinin kesin ön koşulu bölümün planındadır. Planlı yaz okulu ile tam zamanlı yaz stajı aynı yazda çakışabilir.":
+        "Mandatory internship workdays vary by faculty and department (the regulation leaves them to faculty rules). 95 credits is the senior-year threshold; the exact prerequisite for the design project is in your department's plan. Planned summer school may collide with a full-time summer internship.",
     "Yaz okulu ve staj çakışma uyarısı:": "Summer school & internship collision warning:",
     "%30 İngilizce kredi öngörüsü:": "30% English credit projection:",
     "Kepler kayıt sabahı hızlı sıra": "Kepler registration morning priority",

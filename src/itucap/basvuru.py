@@ -624,7 +624,7 @@ def yatay_survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
     min_kredi = 30.0
     max_kredi = 94.99
     verified = False
-    source = "İTÜ Kurum İçi Yatay Geçiş Esasları"
+    source = "Lisans Yönetmeliği MADDE 12; YÖK Yatay Geçiş Yönetmeliği (RG 24/4/2010-27561) ve İTÜ Senato esasları"
     if path.exists():
         raw_cfg = POL._toml_oku(path)
         yg = raw_cfg.get("yatay_gecis") or {}

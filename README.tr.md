@@ -168,7 +168,7 @@ götüren düğmelerle birlikte anlatır.
   açılırken anında görüntülenip kopyalanabilir.
 * **%30 / %100 İngilizce kredi denetimi, Bitirme (95 kredi) ve Staj kapıları.**
   Geçilen, bu dönem seçilen ve yol haritasında planlanan İngilizce (`E`/`EL`)
-  ders kredileri MADDE 16 sınırlarına göre izlenir; `4901`/`4902` Bitirme
+  ders kredileri MADDE 14/4 ve 31/1 sınırlarına göre izlenir; `4901`/`4902` Bitirme
   Tasarımı kredi koşulu ile zorunlu staj iş günü takibi sunulur ve yaz okulu
   ile staj çakışmaları yol haritasında uyarılır.
 * **Kepler kayıt sabahı hızlı sıra, kontenjan doluş hızı ve `make watch` özeti.**
