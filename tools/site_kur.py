@@ -77,7 +77,8 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "ders_katalog", "finaller", "gecmis_hoca", "intibak", "istek", "kayit_denetimi", "normalize",
+          "discover", "ders_katalog", "finaller", "gecmis_hoca", "intibak", "istek", "kayit_denetimi",
+          "konu_arama", "konu_tema", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
           "simge_sekli", "student", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]
@@ -486,6 +487,8 @@ def build(pyodide_dir: Path | None = None) -> Path:
     stats = prune(ref, tmp)
     stats["ders_icerik"] = ders_icerigini_ayir(tmp, SITE / DERS_ICERIK_DIZIN)
     stats["gecmis_hoca"] = gecmis_hocalari_ayir(tmp, SITE / "gecmis-hoca")
+    stats["kontenjan_gecmis"] = kontenjan_gecmisi_yaz(tmp, ROOT / "data" / "kontenjan-arsivi",
+                                                      SITE / KONTENJAN_GECMIS_DOSYASI)
     raw = tmp.stat().st_size
     (SITE / "katalog.sqlite3.gz").write_bytes(
         gzip.compress(tmp.read_bytes(), 9))
@@ -549,6 +552,28 @@ def build(pyodide_dir: Path | None = None) -> Path:
 
 
 DERS_ICERIK_DIZIN = "ders-icerik"
+KONTENJAN_GECMIS_DOSYASI = "kontenjan-gecmis.json"
+
+
+def kontenjan_gecmisi_yaz(katalog: Path, arsiv: Path, hedef: Path) -> int:
+    """★ Faz 211 — kayıt haftası kontenjan arşivinden (Faz 198, `kontenjan-arsivi`
+    dalı; akış `data/kontenjan-arsivi`ye açıyor) bu dönemin ve geçen yılın aynı
+    döneminin doluş geçmişi. Arşiv yoksa dosya da yok; sayfa sessiz kalıyor.
+    Dönen: yazılan dönem sayısı."""
+    if not arsiv.is_dir():
+        return 0
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap import donem_izleyici, kontenjan_arsivi
+    con = sqlite3.connect(katalog)
+    try:
+        donem = donem_izleyici.katalog_donemi(con)
+    finally:
+        con.close()
+    g = kontenjan_arsivi.gecmis(arsiv, donem)
+    if not g["donemler"]:
+        return 0
+    hedef.write_text(json.dumps(g, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return len(g["donemler"])
 
 
 def ders_icerigini_ayir(katalog: Path, hedef: Path) -> int:
@@ -573,6 +598,17 @@ def ders_icerigini_ayir(katalog: Path, hedef: Path) -> int:
         (hedef / f"{brans}.json").write_text(
             json.dumps(dersler, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         n += len(dersler)
+    if dosyalar:
+        # ★ Faz 209 — konuya göre arama dizini; yalnız arama açılınca iner.
+        from itucap import konu_arama
+        (hedef / konu_arama.DIZIN_DOSYASI).write_text(
+            json.dumps(konu_arama.dizin_kur(dosyalar), ensure_ascii=False,
+                       separators=(",", ":")), encoding="utf-8")
+        # ★ Faz 221 — seçmeli temaları (aday listesinde havuz seçilince iner).
+        from itucap import konu_tema
+        (hedef / konu_tema.TEMA_DOSYASI).write_text(
+            json.dumps(konu_tema.temalar_kur(konu_arama.dizin_kur(dosyalar)), ensure_ascii=False,
+                       separators=(",", ":")), encoding="utf-8")
     return n
 
 
@@ -838,6 +874,15 @@ _LOADER_CSS = """
 .yukCip code{font-family:"Geist Mono",monospace;color:var(--seal);font-size:12px}
 #yukKabinKopya{font:inherit;font-size:12.5px;font-weight:600;min-height:36px;
   padding:0 12px;background:var(--seal);color:var(--ground);border:0;cursor:pointer}
+#yukSonEkran{margin:18px 0 0;padding:12px 14px;background:var(--surface);
+  border:1px solid var(--border);border-left:3px solid var(--anadal)}
+#yukSonEkran .sonBas{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
+#yukSonEkran .sonBas strong{font-size:16px;color:var(--ink)}
+#yukSonEkran .sonBas span{font-size:13px;color:var(--ink-3)}
+#yukSonEkran .sonListe{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#yukSonEkran li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px;color:var(--ink)}
+#yukSonEkran .sonSaat{font-family:"Geist Mono",monospace;font-size:14px;color:var(--ink-2)}
+#yukSonEkran .sonYer{font-size:14px;color:var(--ink-2)}
 @media (max-width:480px){
   #yukleniyor .yukSimge{width:46px;height:46px}}
 #yukleniyor .gizlilik{font-size:16px;line-height:1.6;color:var(--ink-2);
@@ -905,6 +950,8 @@ def _loader_html(UI) -> str:
   <!-- Hata, durumun HEMEN ALTINDA: gizlilik notunun arkasında kalsaydı
        telefonda "Yeniden dene" ilk ekrandan taşabilirdi. -->
   <div class="yukHata" id="yukHata" hidden></div>
+  <!-- Faz 214: programın son hâli, Python inmeden (app.js sonEkranGoster). -->
+  <section id="yukSonEkran" hidden aria-label="Son programınız"></section>
   <ol class="yukListe" id="yukListe">{adimlar}</ol>
   <aside id="yukKabin" hidden></aside>
   <p class="gizlilik"><b>Notlarınız tarayıcınızın dışına çıkmaz.</b>

@@ -1541,6 +1541,18 @@ def web_manifest() -> dict:
              "purpose": "maskable"},
             {"src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
         ],
+        # ★ Faz 218 — simgeye basılı tutunca. `?ac=` arayüzde `kisayolAc`.
+        "shortcuts": [
+            {"name": "Bugünkü dersler", "short_name": "Bugün", "url": "./?ac=bugun",
+             "description": "Bugünün dersleri, saat ve derslikleriyle",
+             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "Hızlı arama", "short_name": "Ara", "url": "./?ac=ara",
+             "description": "Ders, araç ya da ayar ara",
+             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "Kayıt günü CRN listesi", "short_name": "Kayıt günü", "url": "./?ac=kayit",
+             "description": "Kepler'e girilecek CRN'ler, çevrimdışı da",
+             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+        ],
     }
 
 
@@ -2821,15 +2833,18 @@ __STIL_CSS__</style>
     </div>
     <div class="basdugme">
       <!-- Faz 162: hızlı arama komut paleti (Ctrl+K / ⌘K). -->
+      <!-- Faz 216 (axe, WCAG 2.5.3): erişilebilir ad görünen yazıyla
+           başlamalı; açıklama `title`da. -->
       <button class="ghost" id="hizliAraBtn" type="button"
-        aria-label="Hızlı arama (Ctrl+K)">Ara <kbd class="kisayol">⌘K</kbd></button>
+        title="Hızlı arama (Ctrl+K)">Ara <kbd class="kisayol">⌘K</kbd></button>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
       <button class="ghost" id="kilavuzBtn" type="button">Kılavuz</button>
       <button class="ghost" id="theme">Tema</button>
       <!-- ★ Faz 159 — arayüz dili (N4). Düğme HEDEF dili yazıyor. -->
       <button class="ghost" id="dilBtn" type="button" lang="en"
-        aria-label="Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız">EN</button>
+        aria-label="EN: switch the interface to English"
+        title="Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız">EN</button>
     </div>
   </div>
   <div class="sub" id="subtitle"></div>
@@ -2858,6 +2873,8 @@ __STIL_CSS__</style>
 <section class="note kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
 <!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. -->
 <section class="note yenilikler" id="yenilikler" aria-labelledby="ynBaslik" hidden></section>
+<!-- ★ Faz 208 — sitede yedek hatırlatıcı (yedek yoksa / eskiyse). -->
+<section class="note yenilikler yedekhatir" id="yedekHatir" aria-labelledby="yhBaslik" hidden></section>
 
 <!-- ★★ FAZ 46 — KABUK (kullanıcı isteği 18.09.2026: "bütün düzeltmeleri ve
      yeni tasarımı uygular mısın").
@@ -3348,6 +3365,8 @@ __STIL_CSS__</style>
     <!-- ★ Faz 25/B1 — planında OLMAYAN dersi de aramak/eklemek için. -->
     <button class="ghost" id="katalogBtn">Katalogda ara</button>
     <div class="secmelibar" id="candPoolWrap" hidden><span class="meta">Havuz:</span><div class="radios" id="candPool"></div></div>
+    <!-- ★ Faz 221 — havuz seçilince, derslerin haftalık konularından tema. -->
+    <div class="secmelibar" id="candTemaWrap" hidden><span class="meta">Tema:</span><div class="radios" id="candTema"></div></div>
     <span class="candcount" id="candCount"></span>
   </div>
   <!-- ★ Faz 46: 390px'te tablo 418px — kutusunun içinde yana kayıyor ama

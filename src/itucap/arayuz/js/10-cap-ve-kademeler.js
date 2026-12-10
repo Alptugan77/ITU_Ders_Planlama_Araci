@@ -589,6 +589,7 @@ function boot(onceki){
   renderYenilikler();       // Faz 194
   renderNotSonrasi();       // Faz 164
   renderYeniDonem();        // Faz 140
+  renderYedekHatir();       // Faz 208 (öbür şeritlerden SONRA: tek bildirim)
   renderBasvuru();
   renderTiers();
   YH_SENARYO = null; YH_AYAR = null;   // Faz 61 — yeni durumda eski senaryo yok
@@ -613,6 +614,8 @@ function boot(onceki){
   // çünkü kullanıcı o bağlantıya bilerek tıkladı. ⚠️ Yalnız İLK açılışta —
   // yoksa her ayar değişikliği bağlantının programını yeniden yüklerdi.
   if(!onceki) baglantidanYukle();
+  /* Faz 218: paylaşılan bağlantı (#sync=, #crn=) önceliklidir; kısayol yalnız onsuz. */
+  if(!onceki && !/[#&](sync|crn)=/.test(location.hash || "") && typeof kisayolAc === "function") kisayolAc();
   _acildi = true;
 }
 

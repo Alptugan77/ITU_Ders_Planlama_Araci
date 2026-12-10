@@ -1,0 +1,198 @@
+"""Faz 220 — telefonda hız bütçesi (PR'larda).
+
+Kurulmuş statik siteyi (``tools/site_kur.py`` çıktısı) yerelde sunar ve
+Chromium'da 390 px telefon görünümü + CDP ile **4x CPU yavaşlatma** altında
+Faz 185'in ölçtüğü üç adımı ölçer:
+
+* ``ilk``     — ilk ziyaret: sayfa açılışından ``[itucap] hazır`` satırına.
+* ``anadal``  — anadal kaydı (``/api/programs``) ve ekranın yeniden çizimi.
+* ``ikinci``  — kayıtlı veriyle yeniden açılış (IndexedDB'den geri yükleme).
+
+Ağ süresi dahil değil (dosyalar aynı makineden). Koşucular arası fark büyük
+olduğu için mutlak sayı değil, AYNI koşucuda taban (main) ile PR'ın farkı
+anlamlı: ``olc`` iki siteyi sırayla, dönüşümlü ölçer; her adımın en iyisi
+(en küçüğü) alınır.
+
+    python tools/telefon_hizi.py olc --taban ../taban/site --pr site --cikti hiz.json
+    python tools/telefon_hizi.py rapor hiz.json --ozet "$GITHUB_STEP_SUMMARY"
+
+``rapor`` bütçeyi aşan adım varsa 1 ile çıkar: PR'daki en iyi süre tabanın
+``ORAN`` katından VE ``PAY_MS`` fazlasından büyükse (ikisi birden; küçük
+adımlarda yüzde, büyüklerde mutlak gürültü elensin).
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import http.server
+import json
+import re
+import sys
+import threading
+from pathlib import Path
+
+ADIMLAR = ("ilk", "anadal", "ikinci")
+ADLAR = {"ilk": "İlk açılış", "anadal": "Anadal kaydı", "ikinci": "Kayıtlı veriyle açılış"}
+ORAN = 1.30          # en fazla %30 yavaş
+PAY_MS = 2000        # ve en fazla 2 sn
+YAVASLATMA = 4
+ANADAL = "HTAE"      # Faz 185 senaryosu; katalogda yoksa ilk lisans programı
+HAZIR = re.compile(r"\[itucap\] hazır ([\d.]+)s")
+
+
+class _Sessiz(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):          # noqa: D401 — günlük gürültüsü yok
+        pass
+
+
+def sun(dizin: Path) -> tuple[str, http.server.ThreadingHTTPServer]:
+    h = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(_Sessiz, directory=str(dizin)))
+    threading.Thread(target=h.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{h.server_address[1]}/", h
+
+
+def _hazir_bekle(pg, kayitlar: list[str], once: int, sure_ms: int = 240_000) -> dict:
+    """``[itucap] hazır`` satırını bekler; satırdaki aşama sürelerini döner."""
+    pg.wait_for_function("() => window.__hazirSay > " + str(once), timeout=sure_ms)
+    satir = [k for k in kayitlar if HAZIR.search(k)][-1]
+    m = re.search(r"(\{.*\})\s*$", satir)
+    return json.loads(m.group(1)) if m else {}
+
+
+def bir_tur(adres: str, yavaslatma: int = YAVASLATMA) -> dict:
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                          has_touch=True, device_scale_factor=1, service_workers="block")
+        c.add_init_script("""(() => { window.__hazirSay = 0; const o = console.log;
+          console.log = function(...a){ if(String(a[0]).startsWith('[itucap] hazır')) window.__hazirSay++;
+            return o.apply(this, a); }; })();""")
+        # Yalnız yerel site: dış istekler (ör. ziyaret sayacı) ölçüme girmesin.
+        c.route(re.compile(r"^(?!http://127\.0\.0\.1)"), lambda r: r.abort())
+        pg = c.new_page()
+        kayitlar: list[str] = []
+        hatalar: list[str] = []
+        pg.on("console", lambda m: kayitlar.append(m.text))
+        pg.on("pageerror", lambda e: hatalar.append(str(e)))
+        cdp = c.new_cdp_session(pg)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": yavaslatma})
+        out: dict = {}
+
+        pg.goto(adres, wait_until="commit")
+        bas = pg.evaluate("() => performance.timeOrigin")
+        _hazir_bekle(pg, kayitlar, 0)
+        out["ilk"] = round(pg.evaluate("() => Date.now()") - bas)
+
+        out["anadal"] = round(pg.evaluate("""async (tercih) => {
+          const kodlar = [...new Set((SETUP.programs || []).filter(p => p.plan_type === 'lisans').map(p => p.code))];
+          const kod = kodlar.includes(tercih) ? tercih : kodlar.sort()[0];
+          const t = performance.now();
+          applyState(await api('/api/programs', {anadalProgram: kod, secondKind: 'yok',
+                                                 secondPrograms: {}, programCodes: []}));
+          await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+          return performance.now() - t; }""", ANADAL))
+        pg.wait_for_timeout(1500)          # IndexedDB'ye yazılsın (app.js kaydı erteliyor)
+
+        pg.reload(wait_until="commit")
+        bas = pg.evaluate("() => performance.timeOrigin")
+        asama = _hazir_bekle(pg, kayitlar, 0)
+        out["ikinci"] = round(pg.evaluate("() => Date.now()") - bas)
+        out["asamalar"] = asama
+        out["geriYuklendi"] = any("kayıtlı veri geri yüklendi" in k for k in kayitlar if HAZIR.search(k))
+        out["hatalar"] = hatalar[:5]
+        b.close()
+    return out
+
+
+def olc(siteler: dict[str, Path], tekrar: int) -> dict:
+    sonuc: dict = {ad: [] for ad in siteler}
+    sunucular = {ad: sun(d) for ad, d in siteler.items()}
+    try:
+        for i in range(tekrar):
+            for ad, (adres, _) in sunucular.items():
+                r = bir_tur(adres)
+                print(f"{ad} #{i + 1}: " + json.dumps(r, ensure_ascii=False), flush=True)
+                sonuc[ad].append(r)
+    finally:
+        for _, h in sunucular.values():
+            h.shutdown()
+    return sonuc
+
+
+def en_iyi(turlar: list[dict]) -> dict:
+    return {a: min(t[a] for t in turlar) for a in ADIMLAR}
+
+
+def degerlendir(sonuc: dict) -> list[dict]:
+    satirlar = []
+    pr = en_iyi(sonuc["pr"])
+    taban = en_iyi(sonuc["taban"]) if sonuc.get("taban") else None
+    for a in ADIMLAR:
+        s = {"adim": a, "pr": pr[a], "taban": taban[a] if taban else None, "asti": False}
+        if taban:
+            s["asti"] = pr[a] > taban[a] * ORAN and pr[a] - taban[a] > PAY_MS
+        satirlar.append(s)
+    return satirlar
+
+
+def rapor_metni(sonuc: dict, satirlar: list[dict]) -> str:
+    sn = lambda ms: f"{ms / 1000:.1f} sn"                     # noqa: E731
+    out = [f"## Telefonda hız (390 px, {YAVASLATMA}x CPU yavaşlatma)", "",
+           "| Adım | main | Bu PR | Fark |", "|---|---:|---:|---:|"]
+    for s in satirlar:
+        if s["taban"] is None:
+            out.append(f"| {ADLAR[s['adim']]} | – | {sn(s['pr'])} | |")
+            continue
+        fark = s["pr"] - s["taban"]
+        isaret = " ⚠️ bütçe aşıldı" if s["asti"] else ""
+        out.append(f"| {ADLAR[s['adim']]} | {sn(s['taban'])} | {sn(s['pr'])} | "
+                   f"{'+' if fark >= 0 else '−'}{abs(fark) / 1000:.1f} sn "
+                   f"({fark / s['taban'] * 100:+.0f}%){isaret} |")
+    out += ["", f"Her adımın {len(sonuc['pr'])} ölçümünden en iyisi. Bütçe: PR, main'den hem "
+            f"%{round((ORAN - 1) * 100)} hem {PAY_MS / 1000:.0f} sn'den fazla yavaşsa iş kırmızı olur. "
+            "Ağ süresi dahil değil."]
+    hata = sorted({h for t in sonuc["pr"] for h in t.get("hatalar", [])})
+    if hata:
+        out += ["", "**Sayfa hataları (PR):** " + " · ".join(hata)[:600]]
+    son = sonuc["pr"][-1].get("asamalar")
+    if son:
+        out += ["", "Kayıtlı veriyle açılışın aşamaları (ms, son ölçüm): `" + json.dumps(son) + "`"]
+    return "\n".join(out) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    alt = ap.add_subparsers(dest="komut", required=True)
+    o = alt.add_parser("olc")
+    o.add_argument("--pr", type=Path, required=True)
+    o.add_argument("--taban", type=Path)
+    o.add_argument("--tekrar", type=int, default=3)
+    o.add_argument("--cikti", type=Path, required=True)
+    r = alt.add_parser("rapor")
+    r.add_argument("girdi", type=Path)
+    r.add_argument("--ozet", type=Path)
+    a = ap.parse_args(argv)
+    if a.komut == "olc":
+        siteler = {"pr": a.pr}
+        if a.taban:
+            siteler = {"taban": a.taban, "pr": a.pr}
+        a.cikti.write_text(json.dumps(olc(siteler, a.tekrar), ensure_ascii=False, indent=1),
+                           encoding="utf-8")
+        return 0
+    sonuc = json.loads(a.girdi.read_text(encoding="utf-8"))
+    satirlar = degerlendir(sonuc)
+    metin = rapor_metni(sonuc, satirlar)
+    print(metin)
+    if a.ozet:
+        with open(a.ozet, "a", encoding="utf-8") as f:
+            f.write(metin)
+    asan = [s for s in satirlar if s["asti"]]
+    for s in asan:
+        print(f"::error::{ADLAR[s['adim']]}: {s['taban']} ms → {s['pr']} ms (bütçe aşıldı)")
+    return 1 if asan else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
