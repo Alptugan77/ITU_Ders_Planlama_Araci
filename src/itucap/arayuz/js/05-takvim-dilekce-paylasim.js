@@ -1757,6 +1757,71 @@ function subeHizRozet(sec){
   if(h.band === "rahat" && (!(sec.velocity && sec.velocity.snapshots >= 2))) return "";
   return ` <span class="yerdurum hiz${esc(h.band)}" title="${esc(h.title)}">${esc(h.label)}</span>`;
 }
+/* ★★ FAZ 211 — DOLUŞ GEÇMİŞİ (liste 10.12.2026, madde 3).
+   Kayıt haftası arşivi (Faz 198) 30 dakikada bir kontenjan görüntüsü
+   topluyor. Buradan iki cümle:
+   · bu dönem (ekle-bırakta işe yarar): "bu şube kayıt açıldıktan 40 dk sonra doldu";
+   · geçen yılın aynı dönemi (CRN'ler değiştiği için ders koduyla):
+     "geçen yıl 4 şubenin 3'ü doldu, en hızlısı 2 saatte".
+   Veri: sitede `kontenjan-gecmis.json` (yayında arşivden), yerelde
+   `/api/kontenjangecmis` (`make kontenjan-gecmis`). Arşiv yoksa sessiz.
+   Süreler 30 dakikalık görüntülerden: "ilk 30 dakikada"dan kesin değil. */
+let KONTENJAN_GECMIS = null;            // Promise
+let KONTENJAN_GECMIS_VERI = null;       // yüklenince {donem, donemler}
+function kontenjanGecmisAl(){
+  if(KONTENJAN_GECMIS) return KONTENJAN_GECMIS;
+  const bos = {donem: "", donemler: {}};
+  if(window.__ITUCAP_API__){
+    KONTENJAN_GECMIS = fetch("kontenjan-gecmis.json").then(r => r.ok ? r.json() : bos).catch(() => bos);
+  }else if(LIVE){
+    KONTENJAN_GECMIS = api("/api/kontenjangecmis", {}).then(r => r.gecmis || bos).catch(() => bos);
+  }else{
+    KONTENJAN_GECMIS = Promise.resolve(bos);
+  }
+  KONTENJAN_GECMIS = KONTENJAN_GECMIS.then(g => { KONTENJAN_GECMIS_VERI = g || bos; return KONTENJAN_GECMIS_VERI; });
+  return KONTENJAN_GECMIS;
+}
+/** 30 dakikalık görüntülerden doluş süresi, okunur biçimde. */
+function dolmaSuresiYazi(dk){
+  if(dk == null) return "";
+  if(dk <= 30) return "ilk 30 dakikada";
+  if(dk < 120) return `${dk} dakikada`;
+  if(dk < 48 * 60) return `${Math.round(dk / 60)} saatte`;
+  return `${Math.round(dk / 1440)} günde`;
+}
+/** Saf: bir ders/şube için gösterilecek satırlar ve kayıt sırası için risk.
+    @param {{donem:string, donemler:Object<string, any>}} G */
+function dolmaGecmisi(G, ders, crn){
+  const out = {satirlar: [], hizli: false};
+  if(!G || !G.donem || !G.donemler) return out;
+  const bu = G.donemler[G.donem];
+  const once = G.donemler[String(Number(G.donem) - 100)];
+  const c = bu && crn ? (bu.crn || {})[crn] : null;
+  if(c){
+    if(c[1]) out.satirlar.push("Bu dönem kayıt açılırken zaten doluydu");
+    else if(c[0] != null){
+      out.satirlar.push(`Bu dönem kayıt açıldıktan sonra ${dolmaSuresiYazi(c[0])} doldu`);
+      if(c[0] <= 60) out.hizli = true;
+    }
+  }
+  const d = once && ders ? (once.ders || {})[ders] : null;
+  if(d){
+    const [n, dolan, basta, , enHizli] = d;
+    if(dolan + basta === 0) out.satirlar.push(`Geçen yıl ${n} şubenin hiçbiri dolmadı`);
+    else{
+      out.satirlar.push(enHizli != null
+        ? `Geçen yıl ${n} şubenin ${dolan + basta} tanesi doldu, en hızlısı ${dolmaSuresiYazi(enHizli)}`
+        : `Geçen yıl ${n} şubenin ${dolan + basta} tanesi doldu`);
+      if((enHizli != null && enHizli <= 60) || basta) out.hizli = true;
+    }
+  }
+  return out;
+}
+function dolmaGecmisiHTML(ders, crn){
+  const g = dolmaGecmisi(KONTENJAN_GECMIS_VERI, ders, crn);
+  return g.satirlar.length
+    ? `<div class="meta kggecmis">${g.satirlar.map(x => `<span>${esc(x)}</span>`).join(" · ")}</div>` : "";
+}
 function watchYapilandirmaHTML(dersler){
   const liste = [...new Set((dersler || []).filter(Boolean).map(String))].slice(0, 12);
   if(!liste.length) return "";
@@ -1780,7 +1845,9 @@ function keplerYedekZinciri(list, altHarita){
     const risk = band === "kritik" || band === "hizli" ? 200 : 0;
     const yedekSay = ((altHarita && altHarita.get(p.cand.course)) || []).filter(o => !o.carpisan.length && o.s.free > 0).length;
     const rolBonus = p.cand.role === "ANADAL" ? 10 : 0;
-    return (bos === 0 ? 1000 : Math.max(0, 100 - bos)) + risk + Math.max(0, 30 - yedekSay * 5) + rolBonus;
+    /* Faz 211 — geçen yıl (ya da bu dönem) bir saat içinde dolduysa öne. */
+    const gecmis = dolmaGecmisi(KONTENJAN_GECMIS_VERI, p.cand.course, p.sec.crn).hizli ? 150 : 0;
+    return (bos === 0 ? 1000 : Math.max(0, 100 - bos)) + risk + gecmis + Math.max(0, 30 - yedekSay * 5) + rolBonus;
   };
   const oncelikSirasi = list.slice().sort((a, b) => kitlikPuan(b) - kitlikPuan(a) || a.cand.course.localeCompare(b.cand.course));
   const sekmeSatiri = oncelikSirasi.map(p => p.sec.crn).filter(Boolean).join("\t");
@@ -1832,6 +1899,13 @@ function keplerYedekZinciri(list, altHarita){
 function crnDialog(){
   const ps = picks();
   if(!ps.length){ openDialog(`<div class="empty">Programda ders bulunmamaktadır.</div>`); return; }
+  /* Faz 211 — doluş geçmişi henüz yüklenmediyse yükle; gelince pencere hâlâ
+     açıksa bir kez yeniden çiz (sıra ve satırlar değişebilir). */
+  if(!KONTENJAN_GECMIS_VERI){
+    kontenjanGecmisAl().then(g => {
+      if(g && Object.keys(g.donemler || {}).length && $("#kgListe")) crnDialog();
+    });
+  }
   const list = ps.slice().sort((a, b) => a.cand.course.localeCompare(b.cand.course));
   const line = list.map(p => p.sec.crn).join(" ");
   /* ★ Faz 25/B2 — YEDEK PLAN. Eskiden yalnız "öbür CRN'ler" listeleniyordu;
@@ -1897,6 +1971,7 @@ function crnDialog(){
             ${toplamYedek ? `<button type="button" class="ghost mini" data-kg-yedekac="${esc(p.cand.course)}">Doldu — yedek (${toplamYedek})</button>` : ""}
           </span>
         </div>
+        ${dolmaGecmisiHTML(p.cand.course, p.sec.crn)}
         ${toplamYedek ? `<div class="kgyedek" data-kg-yedekkutu="${esc(p.cand.course)}" hidden>${yedekler.slice(0, 4).map(o => `<div class="kgyedeksatir">
           <span><b class="mono">${esc(o.s.crn)}</b> · <span class="mono">${o.s.free ? o.s.free + " boş" : "dolu"}</span> ·
             <span class="meta mono">${o.s.meetings.length ? o.s.meetings.map(m => `${DAYS[m.day-1]} ${hhmm(m.start)}`).join(", ") : "saati yok"}</span>${

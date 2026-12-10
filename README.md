@@ -78,7 +78,11 @@ On the web version, three steps are enough:
    **Kayıt günü** (registration day) list into Kepler.
 
 The in-app **Kılavuz** (guide) button explains every feature, with buttons
-that take you to the relevant view.
+that take you to the relevant view. Every tool (empty classrooms, summer
+school planner, transfer matching, internal transfer chances and more) is
+listed in the **Araçlar** (tools) view, and `Ctrl+K` / `⌘K` finds any of
+them by name. New users start with a simple menu; **Tüm araçları göster**
+(show all tools) at the end of the menu brings back the rest.
 
 ## Features
 
@@ -123,7 +127,25 @@ that take you to the relevant view.
   chosen sections are listed in date order with day, time and room, taken
   from the schedule İTÜ publishes on OBS. Exams are tied to the CRN, so the
   list follows a section change. Rooms not yet announced are shown as
-  such, and **Takvime aktar** adds the exams with their real dates.
+  such, and **Takvime aktar** adds the exams with their real dates. On
+  phones the list starts folded.
+* **Live seat counts.** On the website, **Güncel kontenjanı al** (get
+  current seats) downloads the seat file that İTÜ Helper refreshes from OBS
+  every 5 minutes and updates capacity and enrolled counts on every section.
+  The button is highlighted on registration and add/drop days. Only that
+  public file is downloaded and nothing about you is sent. Sections in your
+  timetable that opened or filled are named, and if the file already belongs
+  to another term nothing is changed.
+* **Empty classroom finder.** Pick a building, a day and a time (it opens on
+  "now") to see the classrooms with no scheduled lesson, how long they stay
+  free and what comes next. The catalog only knows the term timetable, so
+  exams, events and locked doors are unknown; rarely used rooms (mostly
+  labs) are marked as possibly locked.
+* **Course content from OBS.** A course's window has a folded **Ders
+  içeriği** (course content) section with the description, the 14 weekly
+  topics, textbooks and homework from the OBS course catalog form (in
+  English when the interface is in English). Weekly study shows the OBS
+  topic for any week where you haven't written your own.
 * **Saving and sharing.** Timetables can be saved as Plan A, B, C. The
   **Kayıt günü** list gathers the CRNs to enter into Kepler and opens
   offline too. A timetable can be exported as a calendar file (`.ics`; it
@@ -149,6 +171,10 @@ that take you to the relevant view.
   their grades in place, and offers to move your term number on (for
   example 5 to 6). Nothing changes until you confirm. Saved timetables are
   kept per term, so last term's CRNs never open as this term's timetable.
+  At the end of a term the card becomes a three-step path: last term's
+  grades (PDF or pasted transcript), the new semester number, then the new
+  term's timetable. While finals are still running it says when grades are
+  expected.
 * **Attendance tracker.** The **Devam takibi** view lists every class of your
   saved timetable (or the current one) by date, taken from the academic
   calendar with holidays skipped. Mark each class as attended, absent or not
@@ -279,6 +305,14 @@ that take you to the relevant view.
   taken this term" (including which course in the timetable they would
   replace), a "taken in summer school" estimate and "how much graduation is
   delayed if this course is failed" (failure risk).
+* **Summer school planner.** Candidates come from the roadmap's next terms
+  and are checked against the İTÜ Summer School Regulation (Official
+  Gazette 14.06.2025): prerequisites met, no graduation or design project,
+  at most 12 credits per summer, at most 9 credits from other universities
+  over the whole degree, credits at least İTÜ's, the other program's base
+  score at least yours, and nothing below a CC equivalent. It shows whether
+  a course has opened in past summers and drafts the petition for a course
+  taken at another university, with no personal data filled in.
 * **GPA target and grade scenario.** The minimum term average needed to stay
   above thresholds (continuing the double major, graduation, the next credit
   tier), and the estimated GPA for a given set of end-of-term grades.
@@ -291,10 +325,27 @@ that take you to the relevant view.
   while on it), GPA thresholds, the credit requirement for the graduation
   project and the double-major per-term credit floor are checked. Thresholds
   are not hard-coded; they are defined with their sources in
-  `config/kurallar.toml`.
+  `config/kurallar.toml`. The English credit ratio, senior design and
+  internship rules were checked against the current regulation text in
+  December 2026 (Art. 14/4, 15/1-c, 15/5, 18/1 and 31/1); a rule that could
+  not be verified says so and cites its articles.
 * **Application eligibility.** The double-major and minor programs you can
   apply to, the courses that already count in each, and the estimated
-  graduation term for each double-major option are listed.
+  graduation term for each double-major option are listed. The **Bu dönem
+  uyan** (fits this term) column shows how many of each program's courses
+  are offered this term, have their prerequisites met and have a section
+  that doesn't clash with your current timetable, and the list can be
+  sorted by it.
+* **Transfer and DGS course matching.** Students who came through lateral
+  transfer or DGS paste their previous courses (code, name, credits, grade,
+  year). Each is matched to a major plan course by name (Turkish or
+  English) and code, and every match can be changed by hand. The checks
+  follow İTÜ's exemption and adaptation directive: the grade conversion
+  table, at least CC, credits at least İTÜ's, the ATA/TUR exceptions,
+  associate-degree courses never counting for MAT/FİZ/KİM/İNG, the
+  five-year limit and exempt credits capped at half the plan. The result
+  shows exempt credits, credits covered per semester and an estimated
+  starting semester. The input stays in the browser.
 * **Courses you cannot take.** Why a course cannot be taken (prerequisite,
   quota, section closed to your program, not offered this term, credit
   threshold) is shown clearly, with the course name.
@@ -311,14 +362,48 @@ that take you to the relevant view.
   picked (`make watch`). On macOS the watch can run in the background.
 * **Change report.** New courses and filled quotas between two data updates
   are listed.
+* **Fresh data during the term.** The website's catalog is republished
+  whenever İTÜ Helper's sections change: daily during registration season
+  (enrolled counts included), weekly otherwise. A new term's sections (for
+  example spring in January) are picked up automatically.
+* **Seat history archive.** During spring registration and add/drop
+  (26 January – 12 February 2027), seat counts are saved every 30 minutes to
+  a separate `kontenjan-arsivi` branch, so later terms can show how fast a
+  section filled. Only CRNs and counts are stored.
+* **Data source alarm.** A weekly check probes every outside source (İTÜ
+  Helper files, the live seat file, OBS pages, the academic calendar, the
+  archive). When one changes shape or stops answering it opens a GitHub
+  issue, and closes it once everything is green again.
 
 ### Interface
 
 * Views are grouped in a side rail on desktop and a bottom tab bar on
-  phones: *Planla* (plan: weekly timetable, courses you can and cannot
-  take), *Durum* (status: progress, roadmap, credit and grade thresholds,
-  recent changes, applications, prerequisite tiers), *Ayar* (settings) and
-  *Yardım* (help).
+  phones: *Bu dönem* (this term: weekly timetable, courses you can and
+  cannot take, saved timetable, recent changes, attendance, weekly study,
+  deadlines), *Mezuniyet* (graduation: progress, roadmap, credit and grade
+  thresholds, equivalences, applications, prerequisite tiers), *Araçlar*
+  (tools), *Ayar* (settings) and *Yardım* (help). Attendance, weekly study
+  and deadlines show only in the weeks they are useful, unless they already
+  hold your entries.
+* **Tools view and related tools.** The **Araçlar** view lists every tool
+  in one place, grouped by when it helps: registration week, during the
+  term, graduation and applications, data and devices. The end of each view
+  shows the tools that belong to it, for example summer school, transfer
+  matching and Erasmus under Applications.
+
+  ![Tools view: every tool grouped by when it helps](docs/ekran/araclar.png)
+
+* **What's new.** Returning users see a one-line strip listing features
+  added since their last visit; the full list opens in a window with a
+  button for each tool.
+* **Report a bug or suggest something.** A footer button prepares a GitHub
+  issue (or text to copy) with technical details such as the open view, the
+  browser and recent errors. It never includes grades, courses, CRNs or
+  any other personal data.
+* **Phones.** The timetable is on the first screen, only one notice shows at
+  a time, and the finals list starts folded. Opening with saved data takes
+  about 40% less time than before, because the roadmap's what-if questions
+  are computed only when the roadmap is opened.
 * Light and dark themes; the system setting is followed and can be changed
   with the **Tema** button. Colour contrast was chosen by measurement.
 * Keyboard use, screen reader labels and the reduced-motion preference are
@@ -415,9 +500,14 @@ window, or loaded by pasting the text copied from OBS.
 | `make gizlilik` | Checks whether personal data has leaked into the repo or the site |
 | `make tasarim` | Prints the CSS inventory (`ARGS=--denetle`: any value outside the scale?) |
 | `make lint` | Runs static code quality checks (`ruff check src tools tests`) |
+| `make js` | Checks the interface JavaScript with ESLint and the TypeScript checker |
 | `make test` | Runs the test suite and the privacy check |
 
-`make help` lists every command.
+`make help` lists every command. Less frequent jobs run through
+`python -m itucap.pipeline`: `ders-icerik` (course content from OBS catalog
+forms), `kaynak-denetle` (data source check), `donem-izle` (new-term and
+same-term update decision), `takvim-denetle` (does the academic calendar
+cover the term) and `kontenjan-arsivle` (seat archive snapshot).
 
 ## Configuration
 
@@ -461,6 +551,10 @@ whether it has been verified.
 | OBS grade distributions | Pass rates and estimated difficulty |
 | OBS final exam schedule | Exam date, time and room of each section |
 | [ITU course schedule archive](https://github.com/keepdying/itu-web-archive) (MIT) | Last year's sections for the other season (roadmap time clashes) |
+| İTÜ Helper seat file (refreshed from OBS every 5 minutes) | Live seat counts on the website and the seat archive |
+| OBS course catalog forms | Course description, weekly topics, books and homework |
+| İTÜ academic calendar | Term dates, holidays, finals and registration days |
+| İTÜ internal transfer results and YÖK Atlas base scores | Past cut-offs for internal transfer chances (aggregated, no personal data) |
 
 Data is fetched from public sources, with a pause between requests. During
 registration week, running `make refresh` a few times a day makes the change
@@ -517,6 +611,20 @@ src/itucap/
   yolharitasi.py multi-term graduation plan
   notlar.py      grade distributions and estimated difficulty
   finaller.py    final exam schedule (parsing and lookup)
+  canli_kontenjan.py  live seat counts from İTÜ Helper
+  bos_derslik.py      empty classroom finder
+  ders_katalog.py     course content from OBS catalog forms
+  yaz_okulu.py        summer school checks and petition draft
+  intibak.py          transfer/DGS course matching
+  yatay_tahmin.py     internal transfer score and past cut-offs
+  not_sonrasi.py      what changed after grades came in
+  kayit_denetimi.py   saved timetable check after a data refresh
+  pdf_transkript.py   PDF transcript reader
+  ceviri.py           English interface strings
+  donem_izleyici.py   new-term and same-term update decision
+  kaynak_denetimi.py  data source probes
+  kontenjan_arsivi.py seat history archive
+  takvim_kapsami.py   academic calendar coverage
   progress.py    progress panel
   basvuru.py     application eligibility scan
   discover.py    candidate equivalence discovery
@@ -542,6 +650,9 @@ tools/
   ton_merdiveni.py       measurement of the course colour ladder
   hayalet_onsart.py      prerequisites naming courses missing from the catalog
   kod_gocu_taramasi.py   scan for courses whose code changed
+  js_denetimi.py         ESLint and TypeScript check of the interface JavaScript
+  ceviri_olcumu.py       English interface coverage
+  kaynak_alarmi.py       opens and closes the data source alarm issue
 web/
   app.js, sw.js          browser runner (Pyodide, IndexedDB, offline cache)
 ```
@@ -566,7 +677,7 @@ request, the measured problem and the change; the matching tests are in
 make test
 ```
 
-* The suite has more than 1,850 tests: engine rules are tested against
+* The suite has more than 2,290 tests: engine rules are tested against
   small hand-built catalogs, and end-to-end behaviour is tested with the
   sample student in a real browser (Playwright). Browser tests are skipped
   if Playwright is not installed.
@@ -577,6 +688,11 @@ make test
   file path or student data.
 * The design check confirms that the interface uses no value outside the
   design scale.
+* `make js` checks the interface JavaScript with ESLint and the TypeScript
+  checker, and the translation check confirms that the English interface
+  has no Turkish strings left.
+* Every pull request runs the suite on Python 3.11, 3.12 and 3.13 (tests
+  run in parallel) plus the privacy check.
 
 ## Publishing the web version
 
@@ -602,11 +718,23 @@ curricula, equivalences and grade data as they are, opens a new `katalog-*`
 release if the quality check finds no errors, and starts the publishing
 workflow. Run it by hand with `kuru` (dry run) on to see the decision
 only. The same check is available locally as
-`python -m itucap.pipeline donem-izle`.
+`python -m itucap.pipeline donem-izle`. Within a term the same workflow
+republishes the catalog when sections change: daily in registration season,
+weekly on Mondays otherwise.
+
+**Other workflows.** `ders-icerik.yml` (by hand) fetches course content
+from OBS and publishes a `katalog-*-icerik` release; `havuz-dersleri.yml`
+fills elective pool courses missing from the catalog;
+`kontenjan-arsivi.yml` archives seat counts during registration; and
+`kaynak-denetimi.yml` runs the weekly data source check. A run that
+publishes something is always started by hand with `kuru` (dry run) off.
 
 ## Contributing
 
-Bug reports and suggestions are welcome. Please keep in mind:
+Bug reports and suggestions are welcome. The quickest way is the **Hata
+bildir / öneri gönder** (report a bug / send a suggestion) button at the
+bottom of the app, which prepares a GitHub issue without personal data.
+Please keep in mind:
 
 1. **Don't share personal data.** In a bug report, the error message and the
    steps to reproduce it are enough; no transcripts, grades or files from
