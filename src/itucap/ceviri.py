@@ -2772,6 +2772,23 @@ TAM.update({
     "Bir sorunu ya da fikri GitHub'da bildirir.": "Reports a problem or an idea on GitHub.",
 })
 
+# ★ Faz 208 — yedek hatırlatıcı.
+TAM.update({
+    "Verilerinizin yedeği yok": "Your data has no backup",
+    "Son yedekten sonra dersleriniz değişti": "Your courses changed since your last backup",
+    "Verileriniz yalnızca bu tarayıcıda; tarayıcı verisi silinirse kaybolur.":
+        "Your data is only in this browser; it is lost if browser data is cleared.",
+    "Yedek indir": "Download backup",
+    "Sonra hatırlat": "Remind me later",
+    "Tam yedek indirildi. Dosyayı güvenli bir yerde saklayınız.":
+        "Full backup downloaded. Keep the file somewhere safe.",
+    "Yedek hatırlatıcı": "Backup reminder",
+    "Verileriniz yalnızca bu tarayıcıda durduğu için hiç yedek yoksa, son yedekten sonra dersleriniz değiştiyse ya da yedek 30 günden eskiyse tek satırla hatırlatır.":
+        "Your data lives only in this browser, so a one-line reminder appears when you have no backup, your courses changed since the last one, or it is more than 30 days old.",
+})
+KALIPLAR[:0] = [
+    (r"^Son yedek (\d+) gün önce$", "Last backup $1 days ago"),
+]
 
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
