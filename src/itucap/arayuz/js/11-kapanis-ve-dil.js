@@ -223,7 +223,11 @@ function dilUygula(){
   if(b){
     b.textContent = DIL === "en" ? "TR" : "EN";
     b.setAttribute("lang", DIL === "en" ? "tr" : "en");
+    /* Faz 216 (axe, WCAG 2.5.3): ad görünen "EN"/"TR" ile başlıyor ve
+       düğmenin `lang`ı olan HEDEF dilde; uzun açıklama `title`da. */
     b.setAttribute("aria-label", DIL === "en"
+      ? "TR: arayüzü Türkçeye çevir" : "EN: switch the interface to English");
+    b.setAttribute("title", DIL === "en"
       ? "Interface language: English. Türkçeye geçmek için tıklayınız"
       : "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız");
   }
@@ -281,6 +285,9 @@ const ARACLAR = [
   {grup: "kayit", ad: "Boş derslik bul", ac: () => bosDerslikDialog(),
    aciklama: "Seçtiğiniz saatte programlı dersi olmayan derslikler.",
    anahtar: "boş derslik sınıf oda çalışma bina empty classroom room study building"},
+  {grup: "kayit", ad: "Konuya göre ders ara", yer: ["candSection", "blockSection"], ac: () => konuAramaDialog(),
+   aciklama: "Haftalık konularda geçen dersler: örn. makine öğrenmesi.",
+   anahtar: "konu içerik haftalık seçmeli ders ara topic content weekly elective search syllabus"},
   {grup: "donem", ad: "Takvime aktar & Vize/teslim tarihleri", yer: ["takvimSection", "devamSection"], ac: () => takvimDialog(),
    aciklama: "Program, finaller ve akademik takvim telefon takviminize (.ics).",
    anahtar: "ics takvim vize ödev proje teslim export calendar midterm homework deadline"},

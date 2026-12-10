@@ -40,6 +40,11 @@ EP = {
 # sayfaları bu projenin kullandığı uçlardan (docs/obs-endpoints.md), yönerge
 # kurallar.toml'daki kaynaktan alındı.
 DIS_BAGLANTILAR = {
+    # Faz 213 — derslik haritası ve yol tarifi (arama; koordinat tutulmuyor).
+    "haritaAra": {"ad": "Google Haritalar", "url": "https://www.google.com/maps/search/?api=1&query=",
+                  "aciklama": "derslik binası haritada"},
+    "haritaYol": {"ad": "Google Haritalar yol tarifi", "url": "https://www.google.com/maps/dir/?api=1",
+                  "aciklama": "binalar ve yerleşkeler arası gerçek süre"},
     "kepler": {"ad": "Kepler", "url": "https://kepler-beta.itu.edu.tr/",
                "aciklama": "İTÜ ders kayıt sistemi"},
     "obsProgram": {"ad": "OBS Ders Programı", "url": f"{OBS}/public/DersProgram",

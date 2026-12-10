@@ -86,6 +86,13 @@ jobs:
             python -m playwright install --with-deps chromium
           fi
 
+      # Faz 216 — axe-core (erişilebilirlik taraması) tools/js'te sabitli.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: axe-core
+        run: npm ci --prefix tools/js --no-audit --no-fund
+
       - name: Tarayıcı testleri
         # Faz 195: bu iş CI'ın darboğazıydı (seri ~10,5 dk). Her test kendi
         # vitrin sunucusunu ve tarayıcısını açıyor; işçilere bölünebiliyor.
