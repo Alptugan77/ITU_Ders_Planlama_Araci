@@ -828,6 +828,8 @@ def _cagir(path, govde):
       a.download = `itucap-yedek-${yedek.tarih.slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      /* Faz 208: arayüz son yedeğin zamanını kaydeder (yedek hatırlatıcı). */
+      try{ window.dispatchEvent(new CustomEvent("itucap-yedek-indi")); }catch(e){}
       return Object.keys(dosyalar).length;
     },
     /** Dosyayı OKU ve DOĞRULA; yazma. `{yedek, ozet}` ya da hata fırlatır. */
