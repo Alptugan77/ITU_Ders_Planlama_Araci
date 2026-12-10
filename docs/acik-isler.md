@@ -34,9 +34,12 @@
 * **2027-28 akademik takvimi** (`AKADEMIK_TAKVIM`, `KAYIT_TAKVIMI` — `ui.py`):
   İTÜ yaz başında ilan eder; kaynak takvim.sis.itu.edu.tr
   `AkademikTakvimTablo.php`. Eklenmezse 202810'dan itibaren yoklama,
-  haftalık çalışma ve `.ics` tarihleri tahmine düşer.
-* **Güz 2026 not dağılımları:** notlar açıklandıktan sonra (Şubat 2027)
-  `make notdagilimi` ve yeni katalog sürümü; izleyici bunu yapmıyor.
+  haftalık çalışma ve `.ics` tarihleri tahmine düşer. ★ Faz 212: `yeni-veri`
+  akışı her sabah sayfaya bakıyor, yeni yıl ilan edilince `yeni-veri`
+  etiketli bir issue açıyor; tabloyu koda girmek hâlâ elle.
+* **Not dağılımları:** ★ Faz 212 ile kendiliğinden. `yeni-veri` akışı
+  önceki dönemin dağılımı OBS'de görününce hepsini çekiyor
+  (`notdagilimi --guncelle`), yeni katalog sürümü açıyor ve siteyi yayınlıyor.
 * **Final takvimi:** `pages` her yayında çekiyor; elle iş yok.
 
 ## Veri boşlukları (kaynakta yok)

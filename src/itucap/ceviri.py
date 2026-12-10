@@ -1510,6 +1510,46 @@ KALIPLAR[:0] = [
     (r"^saati değişen: (.+)$", "time changed: $1"),
 ]
 
+# ★ Faz 211 — kayıt günü listesinde doluş geçmişi. Süre ayrı bir parça
+# olarak çevrilemiyor (kalıbın içinde), o yüzden her birim için tam cümle.
+TAM.update({
+    "Bu dönem kayıt açılırken zaten doluydu": "This term it was already full when registration opened",
+    "Bu dönem kayıt açıldıktan sonra ilk 30 dakikada doldu":
+        "This term it filled within the first 30 minutes of registration",
+})
+_F211_BIRIM = (("dakikada", "minutes"), ("saatte", "hours"), ("günde", "days"))
+KALIPLAR[:0] = [
+    (r"^Geçen yıl (\d+) şubenin hiçbiri dolmadı$", "Last year none of its $1 sections filled"),
+    (r"^Geçen yıl (\d+) şubenin (\d+) tanesi doldu$", "Last year $2 of its $1 sections filled"),
+    (r"^Geçen yıl (\d+) şubenin (\d+) tanesi doldu, en hızlısı ilk 30 dakikada$",
+     "Last year $2 of its $1 sections filled, the fastest within 30 minutes"),
+    *[(rf"^Bu dönem kayıt açıldıktan sonra (\d+) {tr} doldu$",
+       f"This term it filled $1 {en} after registration opened") for tr, en in _F211_BIRIM],
+    *[(rf"^Geçen yıl (\d+) şubenin (\d+) tanesi doldu, en hızlısı (\d+) {tr}$",
+       f"Last year $2 of its $1 sections filled, the fastest in $3 {en}") for tr, en in _F211_BIRIM],
+]
+# ★ Faz 210 — vize/final hazırlıkta sınav konuları.
+TAM.update({
+    "Bu dönemin akademik takvimi bilinmediği için sınav haftaları hesaplanamıyor.":
+        "This term's academic calendar isn't known, so exam weeks can't be worked out.",
+    "Vize tarihini ekleyince bu vizeye giren haftalar ve konuları burada listelenir.":
+        "Add the midterm date and the weeks and topics it covers will be listed here.",
+    "Vize tarihi ekle": "Add midterm date",
+    "konu girilmemiş": "no topic entered",
+    "vizeden sonra": "after the midterm",
+    "Sınav haftasından önce bu vizeye kalan hafta yok.": "No weeks left for this midterm before the exam week.",
+    "Kapsam haftalara göre tahmindir; dersin hocası başka bir kapsam duyurabilir.":
+        "The scope is estimated from the weeks; the instructor may announce a different one.",
+    "Vize hazırlığında sınav konuları": "Exam topics in midterm prep",
+    "Haftalık çalışmada vize kartı, vize tarihinize kadar işlenen haftaları ve OBS konularını, hangilerini çalıştığınızla birlikte listeler.":
+        "In weekly study, the midterm card lists the weeks and OBS topics up to your midterm date, with which ones you've studied.",
+})
+KALIPLAR[:0] = [
+    (r"^(\d\d/\d\d/\d{4}) vizesi: (\d+) hafta$", "Midterm on $1: $2 weeks"),
+    (r"^Final: (\d+) hafta$", "Final: $1 weeks"),
+    (r"^(\d+) / (\d+) çalışıldı$", "$1 / $2 studied"),
+    (r"^(\d+)\. hafta$", "week $1"),
+]
 # ---- Faz 164: notlar gelince
 # ★ Faz 194 — yenilikler şeridi ve penceresi.
 TAM.update({
@@ -1551,6 +1591,30 @@ TAM.update({
 KALIPLAR[:0] = [
     (r"^Yenilikler \((\d+)\)$", "What's new ($1)"),
     (r"^ve (\d+) yenilik daha$", "and $1 more"),
+]
+# ★ Faz 209 — konuya göre ders arama.
+TAM.update({
+    "Konuya göre ders ara": "Search courses by topic",
+    "OBS ders katalog formlarındaki tanım ve haftalık konularda arar (Türkçe ve İngilizce). Formu boş olan dersler bulunamaz.":
+        "Searches the descriptions and weekly topics in OBS course catalog forms (Turkish and English). Courses with an empty form can't be found.",
+    "dizin yükleniyor…": "loading the index…",
+    "Ders içerikleri henüz alınmamıştır.": "Course content hasn't been fetched yet.",
+    "en az iki harf yaz": "type at least two letters",
+    "bu konuyu işleyen ders bulunamadı": "no course covers this topic",
+    "bu dönem açık": "offered this term",
+    "bu dönem açılmıyor": "not offered this term",
+    "dersin tanımında geçiyor": "mentioned in the course description",
+    "Programa ekle": "Add to timetable",
+    "Konuya göre ara": "Search by topic",
+    'Konusuna göre aramak için (örn. "makine öğrenmesi"):': 'To search by topic (e.g. "machine learning"):',
+    "örn. makine öğrenmesi, finite element, kriptografi": "e.g. machine learning, finite element, cryptography",
+    "Haftalık konularda geçen dersler: örn. makine öğrenmesi.": "Courses whose weekly topics mention it, e.g. machine learning.",
+    "OBS ders formlarındaki haftalık konularda arayın: “makine öğrenmesi” yazın, o konuyu işleyen dersleri, haftalarını ve bu dönem açık olup olmadıklarını görün.":
+        "Search the weekly topics in OBS course forms: type “machine learning” to see the courses that cover it, in which weeks, and whether they're offered this term.",
+})
+KALIPLAR[:0] = [
+    (r"^(\d+)\. hafta$", "week $1"),
+    (r"^ve (\d+) hafta daha$", "and $1 more weeks"),
 ]
 TAM.update({
     "Notlar işlendi": "Grades processed",
@@ -2762,6 +2826,23 @@ TAM.update({
     "Bir sorunu ya da fikri GitHub'da bildirir.": "Reports a problem or an idea on GitHub.",
 })
 
+# ★ Faz 208 — yedek hatırlatıcı.
+TAM.update({
+    "Verilerinizin yedeği yok": "Your data has no backup",
+    "Son yedekten sonra dersleriniz değişti": "Your courses changed since your last backup",
+    "Verileriniz yalnızca bu tarayıcıda; tarayıcı verisi silinirse kaybolur.":
+        "Your data is only in this browser; it is lost if browser data is cleared.",
+    "Yedek indir": "Download backup",
+    "Sonra hatırlat": "Remind me later",
+    "Tam yedek indirildi. Dosyayı güvenli bir yerde saklayınız.":
+        "Full backup downloaded. Keep the file somewhere safe.",
+    "Yedek hatırlatıcı": "Backup reminder",
+    "Verileriniz yalnızca bu tarayıcıda durduğu için hiç yedek yoksa, son yedekten sonra dersleriniz değiştiyse ya da yedek 30 günden eskiyse tek satırla hatırlatır.":
+        "Your data lives only in this browser, so a one-line reminder appears when you have no backup, your courses changed since the last one, or it is more than 30 days old.",
+})
+KALIPLAR[:0] = [
+    (r"^Son yedek (\d+) gün önce$", "Last backup $1 days ago"),
+]
 
 def _bosluk(s: str) -> str:
     return " ".join(s.split())
