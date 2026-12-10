@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller havuz-dersleri suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim lint status verify sequence student transcript progress recommend ui test prereq-report clean
+.PHONY: js help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller havuz-dersleri suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim lint status verify sequence student transcript progress recommend ui test prereq-report clean
 
 help:
 	@echo "make setup     - sanal ortam + bağımlılıklar"
@@ -31,6 +31,7 @@ help:
 	@echo ""
 	@echo "make test      - testler"
 	@echo "make lint      - kod kalitesi denetimi (ruff)"
+	@echo "make js        - arayüz JavaScript'i: ESLint + tsc --checkJs"
 	@echo "make plans P=BLG_LS T=cap  - OBS plan listesi"
 	@echo "make plans P=BLG_LS ARGS=--tara - hangi plan tiplerinde plan var"
 	@echo "make kesif T=yandal ARGS=--planlar - OBS'ye sor: hangi programlar var"
@@ -155,6 +156,11 @@ programs:
 
 lint:
 	$(BIN)/ruff check src tools tests
+
+# Faz 190 — arayüz JavaScript'i: ESLint + tsc --checkJs (Node gerekir).
+js:
+	@test -d tools/js/node_modules || npm ci --prefix tools/js --no-audit --no-fund
+	$(BIN)/python tools/js_denetimi.py
 
 test:
 	$(BIN)/python -m pytest -q

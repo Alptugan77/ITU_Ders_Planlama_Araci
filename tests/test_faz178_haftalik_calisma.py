@@ -313,7 +313,10 @@ with sync_playwright() as p:
     pg.select_option(h1 + " [data-calisma-tur='1']", "tahta")
     pg.fill(h1 + " [data-calisma-aciklama='1']", "Salı tahtası")
     pg.set_input_files(h1 + " [data-calisma-girdi='1']", [str(png_path), str(py_path)])
-    pg.wait_for_timeout(800)
+    # Dosyalar IndexedDB'ye yazılıp kart yeniden çiziliyor; yavaş CI makinesinde
+    # sabit 800 ms yetmedi (PR #80): resmin gerçekten yüklenmesini bekle.
+    pg.wait_for_function("""() => { const i = document.querySelector("#calismaBody img[data-calisma-img]");
+      return !!(i && i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0); }""", timeout=20000)
 
     yuklenen = pg.evaluate("""() => {
       const img = document.querySelector("#calismaBody img[data-calisma-img]");
@@ -337,7 +340,9 @@ with sync_playwright() as p:
 
     # Tam sayfa yenileme sonrasında IndexedDB'den geri yükleme
     pg.reload(wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
-    pg.evaluate("() => gorunumAc('calismaSection')"); pg.wait_for_timeout(600)
+    pg.evaluate("() => gorunumAc('calismaSection')")
+    pg.wait_for_function("""() => { const i = document.querySelector("#calismaBody img[data-calisma-img]");
+      return !!(i && i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0); }""", timeout=20000)
     yenile_sonrasi = pg.evaluate("""() => {
       const img = document.querySelector("#calismaBody img[data-calisma-img]");
       const konu = document.querySelector("#calismaBody [data-calisma-konu='1']");
