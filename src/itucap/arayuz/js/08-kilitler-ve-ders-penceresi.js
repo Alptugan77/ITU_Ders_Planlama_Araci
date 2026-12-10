@@ -2101,6 +2101,9 @@ const YENILIKLER = [
   {tarih: "2026-12-10", faz: 202, baslik: "Bütün araçlar tek sayfada",
    metin: "Yaz okulu, intibak, W simülatörü, boş derslik ve 20'den fazla araç, ne zaman işe yaradıklarına göre gruplanmış. Her görünümün sonunda da o konudaki araçlar var.",
    ac: "araclarSection"},
+  {tarih: "2026-12-10", faz: 208, baslik: "Yedek hatırlatıcı",
+   metin: "Verileriniz yalnızca bu tarayıcıda durduğu için hiç yedek yoksa, son yedekten sonra dersleriniz değiştiyse ya da yedek 30 günden eskiyse tek satırla hatırlatır.",
+   ac: ""},
   {tarih: "2026-12-10", faz: 207, baslik: "Yatay geçiş şansı",
    metin: "ÖSYS puanınızı girin; her İTÜ programı için yönergedeki değerlendirme puanınızı geçmiş yılların tabanıyla karşılaştırır.",
    ac: "yatayTahminDialog"},
@@ -2208,6 +2211,85 @@ function yeniliklerDialog(){
   if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
   renderYenilikler();
 }
+
+/* ★ FAZ 208 — YEDEK HATIRLATICI (liste 10.12.2026, madde 4).
+   Sitede her şey yalnız bu tarayıcının deposunda; tarayıcı verisi silinince
+   ya da Safari 7 gün girilmeyen sitenin deposunu temizleyince gidiyor. Yedek
+   düğmesi Faz 54'ten beri Ayar'da ama kimse hatırlatmıyordu.
+   · Kayıt: `itucap.sonYedek` (ISO zaman), `itucap.sonYedekDers` (o anki
+     transkript satırı sayısı), `itucap.yedekErtele` (bu güne kadar sorma).
+     Üçü de yedeğe GİRMİYOR: yüklenen yedek "yedek alındı" demek değil.
+   · Hatırlat: hiç yedek yoksa; son yedekten beri ders sayısı değiştiyse
+     (not girildi, transkript yüklendi); son yedek 30 günden eskiyse.
+   · Yalnız sitede (yerel sürümde veri `data/` altında), kurulum kartı ve
+     öbür şeritler (yenilikler, yeni dönem, notlar, kayıt denetimi) yokken:
+     aynı anda tek bildirim (Faz 203). */
+const YEDEK_HATIR_GUN = 30, YEDEK_ERTELE_GUN = 7;
+/** Saf karar: `null` ya da `{neden: "hic"|"degisti"|"eski", gun}`.
+    @param {{ders:number, sonYedek:string, sonYedekDers:(number|null), ertele:string, bugun:string}} o */
+function yedekHatirlatmaDurumu(o){
+  if(!o || !(o.ders > 0)) return null;
+  if(o.ertele && o.bugun < o.ertele) return null;
+  if(!o.sonYedek) return {neden: "hic", gun: 0};
+  const gun = Math.max(0, Math.floor((Date.parse(o.bugun) - Date.parse(o.sonYedek.slice(0, 10))) / 864e5));
+  if(o.sonYedekDers != null && o.sonYedekDers !== o.ders) return {neden: "degisti", gun};
+  if(gun >= YEDEK_HATIR_GUN) return {neden: "eski", gun};
+  return null;
+}
+function _yedekBugun(){
+  const t = SIMDI().tarih;
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+/** Bir tam yedek indirilince (app.js `itucap-yedek-indi` olayı) çağrılır. */
+function yedekAlindiKaydet(){
+  localStorage_set("sonYedek", new Date().toISOString());
+  localStorage_set("sonYedekDers", String(SETUP ? SETUP.transcript.length : 0));
+  localStorage_set("yedekErtele", "");
+  renderYedekHatir();
+}
+function renderYedekHatir(){
+  const el = $("#yedekHatir");
+  if(!el) return;
+  const Y = window.__ITUCAP_YEDEK__;
+  const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
+  const baskasi = ["#yenilikler", "#yeniDonem", "#notSonrasi", "#kayitDenetim"].some(s => {
+    const e = $(s); return !!(e && !e.hidden);
+  });
+  const sd = localStorage_get("sonYedekDers");
+  const d = (siteMi() && Y && !heroDuruyor && !baskasi) ? yedekHatirlatmaDurumu({
+    ders: SETUP ? SETUP.transcript.length : 0,
+    sonYedek: localStorage_get("sonYedek") || "",
+    sonYedekDers: sd == null || sd === "" ? null : Number(sd),
+    ertele: localStorage_get("yedekErtele") || "",
+    bugun: _yedekBugun(),
+  }) : null;
+  if(!d){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const baslik = d.neden === "hic" ? "Verilerinizin yedeği yok"
+    : d.neden === "degisti" ? "Son yedekten sonra dersleriniz değişti"
+    : `Son yedek ${d.gun} gün önce`;
+  el.innerHTML = `<b id="yhBaslik">${esc(baslik)}</b>
+    <span class="ynilk">Verileriniz yalnızca bu tarayıcıda; tarayıcı verisi silinirse kaybolur.</span>
+    <span class="ynbtn">
+      <button type="button" class="ghost mini" data-yh="indir">Yedek indir</button>
+      <button type="button" class="ghost mini kapat" data-yh="sonra">Sonra hatırlat</button>
+    </span>`;
+  el.querySelector('[data-yh="indir"]').addEventListener("click", async (ev) => {
+    const b = /** @type {HTMLButtonElement} */ (ev.currentTarget);
+    try{
+      await Y.indir();
+      say2("Tam yedek indirildi. Dosyayı güvenli bir yerde saklayınız.");
+    }catch(e){ hataBildir(b, e); }
+  });
+  el.querySelector('[data-yh="sonra"]').addEventListener("click", () => {
+    const t = SIMDI().tarih;
+    t.setDate(t.getDate() + YEDEK_ERTELE_GUN);
+    localStorage_set("yedekErtele",
+      `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`);
+    renderYedekHatir();
+  });
+}
+window.addEventListener("itucap-yedek-indi", () => yedekAlindiKaydet());
 
 function renderSonraki(){
   const el = $("#sonraki");
