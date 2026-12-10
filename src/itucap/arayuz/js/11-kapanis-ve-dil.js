@@ -1,0 +1,573 @@
+/* ★★ FAZ 55 — PENCERENİN DIŞINA TIKLAYINCA KAPANSIN (kullanıcı 23.09.2026:
+   *"sitenin üzerine açılan sekmelerde arka tarafa yani normal arayüze
+   tıklayınca oraya geçip açılan kısım kapansın"*).
+
+   Üç pencere de (`detail`, `setup`, `basvuruDlg`) kipli `<dialog>`: arka
+   plan tıklamayı yutuyordu, kapatmanın tek yolu "Kapat" ya da Esc idi.
+   Artık perdeye tıklamak pencereyi kapatıyor.
+
+   ★★ FAZ 57 — TIKLAMA ARTIK ALTINA GEÇMİYOR (kullanıcı 23.09.2026: *"when a
+   window opens and to close mouse is clicked out of the window just close
+   the window do not interact with background"*). Faz 55'te dış tıklama
+   pencereyi kapatıp ALTINDAKİ öğeye de iletiliyordu (ray bağlantısı,
+   ızgaradaki başka ders). Pratikte kapatmak için tıklanan yer çoğu zaman
+   rastgele bir yerdi: pencere kapanırken ızgarada başka bir dersin
+   penceresi açılıyor ya da görünüm değişiyordu — kullanıcı yalnız kapatmak
+   istemişti. Dış tıklamanın TEK işi artık kapatmak; olay orada duruyor.
+
+   ⚠️ Üç tuzak, üçü de ölçüldü:
+   · Pencere İÇİNDE başlayıp DIŞINDA biten sürükleme (kutudaki metni
+     seçerken) de bir "click" üretiyor ve hedefi pencerenin kendisi. Yalnız
+     `pointerdown` da dışarıda olduysa kapanıyor.
+   · Pencerenin kenarı (üstteki 6px şerit) da hedefi pencere olan bir
+     tıklama; koordinat kutunun İÇİNDEYSE kapanmıyor.
+   · KAYDEDİLMEMİŞ değişiklik varken (kurulum penceresi: program, dönem,
+     transkript, tercih…) dışarıya tıklamak işi SESSİZCE silmiyor: pencere
+     açık kalıyor ve ne yapılacağı yazıyor. Bir kez daha dışarıya tıklamak
+     artık bilerek bırakmak demek. */
+let SETUP_KIRLI = false;
+(function pencereDisinaTiklama(){
+  const kb = $("#setupBody");
+  if(kb){
+    kb.addEventListener("input", () => { SETUP_KIRLI = true; });
+    kb.addEventListener("change", () => { SETUP_KIRLI = true; });
+    kb.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("button");
+      if(b && !b.matches("[data-close], #setupSave")) SETUP_KIRLI = true;
+    });
+  }
+  const disarida = (d, e) => {
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right
+        || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let basla = null, uyarildi = false;
+  document.querySelectorAll("dialog").forEach(d => {
+    d.querySelectorAll(".dlgx").forEach(x => x.addEventListener("click", () => d.close()));
+    d.addEventListener("close", () => { uyarildi = false; });
+    d.addEventListener("pointerdown", (e) => {
+      basla = (e.target === d && disarida(d, e)) ? d : null;
+    });
+    d.addEventListener("click", (e) => {
+      const gecerli = basla === d && e.target === d && disarida(d, e);
+      basla = null;
+      if(!gecerli) return;
+      if(d.id === "setup" && SETUP_KIRLI && !uyarildi){
+        uyarildi = true;
+        say("Kaydedilmemiş değişiklikler bulunmaktadır. Saklamak için Kaydet düğmesini, "
+            + "vazgeçmek için pencere dışına ikinci kez tıklayınız veya Kapat düğmesini kullanınız.", true);
+        return;
+      }
+      /* Faz 57 — yalnız kapat. Olay burada duruyor: belge düzeyindeki
+         dinleyiciler (sayfa içi bağlantı, açıklamaya dokunma) onu görmesin. */
+      e.preventDefault();
+      e.stopPropagation();
+      d.close();
+    });
+  });
+})();
+
+/* ★★ FAZ 159 — İNGİLİZCE ARAYÜZ (denetim N4), ilk adım.
+   Türkçe metin kaynak olarak kalıyor; İngilizce seçiliyken bu katman metin
+   düğümlerini ve `title`/`aria-label`/`placeholder` niteliklerini sözlükle
+   (`ceviri.py`) çeviriyor. Sözlükte olmayan metin Türkçe kalıyor — uydurma
+   çeviri yok. Çizim değiştikçe (MutationObserver) yeni düğümler de
+   çevriliyor; Türkçeye dönünce saklanan özgün metin geri konuyor.
+   Tercih tarayıcıda (`itucap.dil`); sunucuya gitmiyor. */
+const CEVIRI = __CEVIRI__;
+const CEVIRI_KALIP = CEVIRI.kaliplar.map(([k, y]) => [new RegExp(k, "u"), y]);
+const CEVIRI_PARCA = CEVIRI.parca.map(([k, y]) => [new RegExp(k, "gu"), y]);
+const CEVIRI_SOZCUK = (() => {
+  const s = {...CEVIRI.gunler, ...CEVIRI.aylar, ...CEVIRI.sozcuk};
+  const anahtar = Object.keys(s).sort((a, b) => b.length - a.length)
+    .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return {s, re: new RegExp(`(?<![\\p{L}])(${anahtar.join("|")})(?![\\p{L}])`, "gu")};
+})();
+let DIL = localStorage_get("dil") === "en" ? "en" : "tr";
+const DIL_OZGUN = new WeakMap();          // metin düğümü → özgün Türkçe
+const DIL_NITELIK = new WeakMap();        // öğe → {nitelik: özgün}
+const DIL_NITELIKLER = ["title", "aria-label", "placeholder"];
+
+/* ★ Faz 162 — BİLEŞİK METİN. Motorun ürettiği satırların çoğu " · ", "; ",
+   " — " ve ", " ile birleştirilmiş parçalar ("1 dersin önşartı; tek şube;
+   ÇAP dersi — arzı kısıtlı"). Her birleşimi sözlüğe yazmak yerine metin
+   bütün olarak bulunamazsa ayraçlardan bölünüp HER PARÇA çevriliyor.
+   Kural: çevrilemeyen bir parça Türkçe görünüyorsa (Türkçe harf ya da sık
+   Türkçe sözcük) ve özel ad değilse (bütün sözcükleri büyük harfle başlayan:
+   "Doç. Dr. H. Çelik", "INB — İnşaat Fakültesi") bütün metin Türkçe kalır —
+   yarı çevrilmiş cümle olmasın. */
+const CEVIRI_AYRAC = /( · | — |; |, )/u;
+const CEVIRI_TR = /[çğıöşüÇĞİÖŞÜ]|(?<![\p{L}'’])(ve|ile|bu|için|yok|var|dönem|ders|dersi|dersin|kredi|olarak|bir|veya|gibi|kalan|şube|yarıyıl|önşart|değil|kadar|sonra|önce|yalnız|yalnızca|alınamaz|alınabilir)(?![\p{L}])/iu;
+/* Çevrilmeyen özel adlar (kurum, yerleşke, sistem): Türkçe harf taşısalar da
+   cümleyi "Türkçe" yapmıyorlar. */
+const CEVIRI_OZEL = /(?<![\p{L}])(İTÜ|ÇAP|Ayazağa|Maçka|Gümüşsuyu|Taşkışla|Tuzla|Kepler|OBS|Ders Kayıt İşlemleri|e-Devlet|ÖİDB)(?![\p{L}])/gu;
+const turkceMi = s => CEVIRI_TR.test(s.replace(CEVIRI_OZEL, ""));
+/* Özel ad: bütün sözcükler büyük harfle (ya da harf dışıyla) başlıyor; ders
+   adlarındaki bağlaçlar ("Atatürk İlkeleri ve İnkılap Tarihi") sayılmıyor. */
+const OZEL_BAGLAC = new Set(["ve", "ile", "and", "of", "the", "for", "to", "in", "de", "da"]);
+const ozelAd = s => s.split(/\s+/).every(w => OZEL_BAGLAC.has(w) || /^[^\p{Ll}]/u.test(w));
+/** Ölçüm (tools/ceviri_olcumu.py) için: bu metin İngilizce ekranda TÜRKÇE mi kalıyor?
+    Bileşik metinde parçalardan biri Türkçe ve özel ad değilse evet. */
+function turkceKaliyor(t){
+  return t.split(CEVIRI_AYRAC).some((p, i) => !(i % 2) && p && turkceMi(p) && !ozelAd(p));
+}
+/** Seçili dil İngilizceyse metnin çevirisi (yoksa kendisi). DOM dışındaki
+    çıktılar için: takvim dosyası, program resmi (Faz 162). */
+function dilde(s){
+  return DIL === "en" ? (cevir(s) ?? s) : s;
+}
+function cevir(metin){
+  if(!metin || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(metin)) return null;
+  const bas = metin.match(/^\s*/)[0], son = metin.match(/\s*$/)[0];
+  const govde = metin.trim().replace(/\s+/g, " ");
+  let out = cevirGovde(govde);
+  /* Yalnız parça (dönem adı) çevrilip Türkçe kalan sonuç: önce bileşik dene. */
+  if(out !== null && turkceKaliyor(out)){
+    const b = CEVIRI_AYRAC.test(govde) ? cevirBilesik(govde) : null;
+    if(b !== null) out = b;
+  }
+  if(out === null){
+    /* Baştaki "· " ve sondaki " ·" (satır içi ayraç düğümleri) ayrı tutulur. */
+    const m = govde.match(/^(· )?(.*?)( ·)?$/u);
+    const ic = m[2];
+    let o = ic && ic !== govde ? cevirGovde(ic) : null;
+    if(o === null && CEVIRI_AYRAC.test(ic)) o = cevirBilesik(ic);
+    if(o !== null) out = (m[1] || "") + o + (m[3] || "");
+  }
+  return out === null || out === govde ? null : bas + out + son;
+}
+function cevirBilesik(govde){
+  const parca = govde.split(CEVIRI_AYRAC);
+  let degisti = false, olmaz = false;
+  const yeni = parca.map((p, i) => {
+    if(i % 2 || !p) return p;
+    const c = cevirGovde(p);
+    if(c !== null){ degisti = true; return c; }
+    if(CEVIRI_TR.test(p) && !ozelAd(p)) olmaz = true;
+    return p;
+  });
+  return degisti && !olmaz ? yeni.join("") : null;
+}
+/** Bütün metin (boşlukları tekleştirilmiş) → çeviri ya da null. */
+function cevirGovde(govde){
+  let out = CEVIRI.tam[govde];
+  if(out === undefined){
+    for(const [re, yerine] of CEVIRI_KALIP){
+      if(re.test(govde)){
+        out = govde.replace(re, yerine)
+          .replace(CEVIRI_SOZCUK.re, m => CEVIRI_SOZCUK.s[m] ?? m);
+        for(const [pr, py] of CEVIRI_PARCA) out = out.replace(pr, py);
+        break;
+      }
+    }
+  }
+  if(out === undefined){
+    let p = govde;
+    for(const [re, yerine] of CEVIRI_PARCA) p = p.replace(re, yerine);
+    if(p === govde) return null;
+    out = p;
+  }
+  return out === govde ? null : out;
+}
+function dilDugum(n){
+  if(n.nodeType === 3){
+    const ust = n.parentElement;
+    if(!ust || ust.closest("script,style,[data-cevirme]")) return;
+    const ozgun = DIL_OZGUN.has(n) ? DIL_OZGUN.get(n) : n.nodeValue;
+    const c = cevir(ozgun);
+    if(c !== null && n.nodeValue !== c){ DIL_OZGUN.set(n, ozgun); n.nodeValue = c; }
+    return;
+  }
+  if(n.nodeType !== 1 || n.closest("script,style,[data-cevirme]")) return;
+  const kok = [n, ...n.querySelectorAll("*")];
+  kok.forEach(e => DIL_NITELIKLER.forEach(a => {
+    if(!e.hasAttribute(a)) return;
+    const kayit = DIL_NITELIK.get(e) || {};
+    const ozgun = a in kayit ? kayit[a] : e.getAttribute(a);
+    const c = cevir(ozgun);
+    if(c !== null && e.getAttribute(a) !== c){
+      kayit[a] = ozgun; DIL_NITELIK.set(e, kayit); e.setAttribute(a, c);
+    }
+  }));
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+  let t; while((t = w.nextNode())) dilDugum(t);
+}
+function dilGeriAl(){
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let t; while((t = w.nextNode())) if(DIL_OZGUN.has(t)) t.nodeValue = DIL_OZGUN.get(t);
+  document.querySelectorAll("*").forEach(e => {
+    const kayit = DIL_NITELIK.get(e);
+    if(kayit) Object.entries(kayit).forEach(([a, v]) => e.setAttribute(a, v));
+  });
+}
+const DIL_GOZCU_SEC = {childList: true, subtree: true, characterData: true,
+                       attributes: true, attributeFilter: DIL_NITELIKLER};
+const DIL_GOZCU = new MutationObserver(kayitlar => {
+  if(DIL !== "en") return;
+  const hedefler = new Set();
+  for(const k of kayitlar){
+    if(k.type === "characterData" || k.type === "attributes") hedefler.add(k.target);
+    else k.addedNodes.forEach(n => hedefler.add(n));
+  }
+  if(!hedefler.size) return;
+  DIL_GOZCU.disconnect();
+  try{
+    hedefler.forEach(dilDugum);
+  }finally{
+    if(DIL === "en") DIL_GOZCU.observe(document.body, DIL_GOZCU_SEC);
+  }
+});
+function dilUygula(){
+  document.documentElement.lang = DIL;
+  const b = $("#dilBtn");
+  if(b){
+    b.textContent = DIL === "en" ? "TR" : "EN";
+    b.setAttribute("lang", DIL === "en" ? "tr" : "en");
+    b.setAttribute("aria-label", DIL === "en"
+      ? "Interface language: English. Türkçeye geçmek için tıklayınız"
+      : "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız");
+  }
+  DIL_GOZCU.disconnect();
+  if(DIL === "en"){
+    dilDugum(document.body);
+    DIL_GOZCU.observe(document.body, DIL_GOZCU_SEC);
+  }else{
+    dilGeriAl();
+  }
+}
+$("#dilBtn").addEventListener("click", () => {
+  DIL = DIL === "en" ? "tr" : "en";
+  localStorage_set("dil", DIL);
+  renderDevam();            // Faz 170 — "%80" ↔ "80%" (rakamsız metin sözlükten geçmiyor)
+  dilUygula();
+});
+dilUygula();
+
+/* ★★ FAZ 202 — ARAÇLAR (kullanıcı 10.12.2026: "can you look into ui and ux
+   to make the features easily accessible and easy to use").
+   Ölçüldü: ~20 araç yalnız bir görünümün içindeki düğmede, bir ders
+   penceresinde ya da yalnız ⌘K paletinde duruyordu — "Geçiş intibakı"nın
+   paletten başka GİRİŞİ YOKTU, yaz okulu planlayıcı yol haritası
+   senaryosunun sonundaydı, W simülatörü ders penceresindeydi.
+   Tek kayıt: Araçlar görünümü VE ⌘K paleti buradan okuyor; yeni bir araç
+   bir kez eklenir, iki yerde birden görünür.
+   `kosul`: araç o an anlamlı değilse (sunucu yok, görünüm kapalı) listede
+   GÖSTERİLMİYOR — tıklayınca boş açılan bir araç, olmayan araçtan kötüdür
+   (Faz 46 ilkesi). */
+const ARAC_GRUPLARI = [
+  ["kayit", "Kayıt haftası", "Programı Kepler'e taşımak ve seçenekleri tartmak için."],
+  ["donem", "Dönem boyunca", "Takvim, puan ve çalışma; dönem içinde her hafta dönülen işler."],
+  ["mezuniyet", "Mezuniyet ve başvurular", "Dilekçe, yaz okulu, geçiş ve değişim hesapları."],
+  ["veri", "Veri ve cihazlar", "Yedek, aktarım, paylaşım ve geri bildirim."],
+];
+const detayKapat = () => { const d = $("#detail"); if(d && d.open) d.close(); };
+const gorunumVar = id => acikGorunumler().some(([x]) => x === id);
+const ARACLAR = [
+  {grup: "kayit", ad: "Kayıt günü CRN listesi", yer: ["savedSection"], ac: () => crnDialog(),
+   aciklama: "Kepler'e girilecek CRN'ler ve yedekleri; çevrimdışı da açılır.",
+   anahtar: "crn kayıt kepler yedek registration day checklist"},
+  {grup: "kayit", ad: "CRN'den program yükle", yer: ["savedSection"], ac: () => crnLoadDialog(),
+   aciklama: "Kepler'de yaptığınız kaydı CRN'lerden geri getirir.",
+   anahtar: "crn yükle kepler kayıt geri getir load from crn"},
+  {grup: "kayit", ad: "Programları karşılaştır", yer: ["savedSection"], ac: () => karsilastirDialog(),
+   aciklama: "Öneriler ve kayıtlı planlar yan yana: fark ve mini hafta.",
+   anahtar: "kıyas karşılaştır alternatif plan compare timetables plans"},
+  {grup: "kayit", ad: "Öğretim üyesi tercihleri", yer: ["candSection"], ac: () => tercihDialog(), kosul: () => LIVE,
+   aciklama: "Tercih ettiğiniz ya da kaçındığınız hocalar öneriye girer.",
+   anahtar: "hoca tercih sıralama seç instructor preferences"},
+  {grup: "kayit", ad: "Katalogda ara", yer: ["blockSection"], ac: () => katalogDialog(),
+   aciklama: "Planınızda olmayan bir dersi bütün katalogda bulur.",
+   anahtar: "katalog ders ara bul seçmeli catalog search course"},
+  {grup: "kayit", ad: "Boş derslik bul", ac: () => bosDerslikDialog(),
+   aciklama: "Seçtiğiniz saatte programlı dersi olmayan derslikler.",
+   anahtar: "boş derslik sınıf oda çalışma bina empty classroom room study building"},
+  {grup: "donem", ad: "Takvime aktar & Vize/teslim tarihleri", yer: ["takvimSection", "devamSection"], ac: () => takvimDialog(),
+   aciklama: "Program, finaller ve akademik takvim telefon takviminize (.ics).",
+   anahtar: "ics takvim vize ödev proje teslim export calendar midterm homework deadline"},
+  {grup: "donem", ad: "Toplu vize / ödev içe aktar", yer: ["takvimSection"], ac: () => topluTakvimDialog(),
+   aciklama: "Ders izlencesindeki tarihleri tek seferde takvime ekler.",
+   anahtar: "csv toplu vize ödev takvim aktar bulk import csv"},
+  {grup: "donem", ad: "Dönem içi puan ve final hedefi",
+   ac: () => { renderDonemPuan("", true); gorunumAc("creditSection", true); },
+   kosul: () => gorunumVar("creditSection"),
+   aciklama: "Vize ve ödev puanlarından finalde gereken not.",
+   anahtar: "vize final puan baraj ortalama hesapla midterm in-semester score final target"},
+  {grup: "donem", ad: "Dersten çekilme (W) simülatörü", yer: ["creditSection", "panels", "roadmapSection"], ac: () => cekilmeDialog(),
+   aciklama: "Bir dersi bırakırsanız kredi tabanı ve mezuniyet ne olur.",
+   anahtar: "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator"},
+  {grup: "donem", ad: "Haftalık çalışma ve ders dosyaları",
+   ac: () => gorunumAc("calismaSection", true), kosul: () => gorunumVar("calismaSection"),
+   aciklama: "Her ders ve hafta için not, fotoğraf ve dosya.",
+   anahtar: "haftalık çalışma ders notu fotoğraf pdf slayt dosya week study files images"},
+  {grup: "donem", ad: "Resim / Duvar kâğıdı (PNG) & Yazdır", ac: () => resimDialog(),
+   aciklama: "Haftalık programın telefon duvar kâğıdı ya da baskısı.",
+   anahtar: "png resim duvar kağıdı telefon yazdır image wallpaper phone print"},
+  {grup: "donem", ad: "Tek sayfa dönem özeti (PDF)", yer: ["takvimSection"], ac: () => donemOzetiYazdir(),
+   aciklama: "Program, CRN'ler, vize ve finaller tek sayfada.",
+   anahtar: "yazdır pdf özet vize final crn program one-page semester pdf"},
+  {grup: "mezuniyet", ad: "Danışman özeti", yer: ["panels", "roadmapSection"], ac: () => danismanDialog(),
+   aciklama: "Danışman görüşmesine götürülecek tek sayfalık durum.",
+   anahtar: "danışman özet advisor summary"},
+  {grup: "mezuniyet", ad: "Dilekçe taslağı üretici", yer: ["blockSection", "denklikSection", "suggestSection"],
+   ac: () => { danismanDialog(); aracKaydir("#dilekceKutu", $("#detail")); },
+   aciklama: "Denklik, çakışma ve kredi aşımı dilekçesi taslağı.",
+   anahtar: "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft"},
+  {grup: "mezuniyet", ad: "Yaz okulu planlayıcı", yer: ["roadmapSection", "basvuruSection"], ac: () => yazPlanDialog(),
+   aciklama: "Yaz okulunda alacağınız dersleri yönetmeliğe göre denetler.",
+   anahtar: "yaz okulu öğretimi başka üniversite 12 kredi dilekçe summer school planner other university"},
+  {grup: "mezuniyet", ad: "Geçiş intibakı (yatay geçiş / DGS)", yer: ["basvuruSection", "suggestSection"], ac: () => intibakDialog(),
+   aciklama: "Önceki üniversitedeki derslerinizin İTÜ'de neyin yerine sayılabileceği.",
+   anahtar: "intibak muafiyet yatay geçiş dgs dikey önceki üniversite eşleştir transfer exemption course matching"},
+  {grup: "mezuniyet", ad: "Yatay geçiş şansı (geçmiş taban puanlar)", yer: ["basvuruSection", "roadmapSection"],
+   ac: () => yatayTahminDialog(),
+   aciklama: "ÖSYS puanınız ve AGNO'nuzla hangi İTÜ programlarına geçebileceğiniz.",
+   anahtar: "yatay geçiş kurum içi şans tahmin taban puan değerlendirme puanı ösys yks bölüm değiştir internal transfer chance prediction"},
+  {grup: "mezuniyet", ad: "Kurum içi yatay geçiş simülatörü", ac: () => openBasvuru("yatay"),
+   kosul: () => gorunumVar("basvuruSection"),
+   aciklama: "Başka bir İTÜ programına geçişte sayılan dersler ve gereken not ortalaması.",
+   anahtar: "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator"},
+  {grup: "mezuniyet", ad: "ÇAP / yandal başvuru koşulları",
+   ac: () => gorunumAc("basvuruSection", true), kosul: () => gorunumVar("basvuruSection"),
+   aciklama: "Başvuru şartları ve bu dönem haftanıza uyan program dersleri.",
+   anahtar: "çap yandal başvuru koşul şart uyum double major minor application"},
+  {grup: "mezuniyet", ad: "Değişim (Erasmus) öğrenim anlaşması", yer: ["basvuruSection"],
+   ac: () => { gorunumAc("roadmapSection", true); aracKaydir("#roadmapSection .yhdegisim"); },
+   kosul: () => gorunumVar("roadmapSection"),
+   aciklama: "Karşı üniversitedeki dersler ve İTÜ'de neyin yerine sayılacağı.",
+   anahtar: "erasmus değişim öğrenim anlaşması exchange learning agreement"},
+  {grup: "veri", ad: "Bağlantı ve arkadaşla karşılaştır", yer: ["savedSection"], ac: () => paylasDialog(),
+   aciklama: "Programınızı bağlantıyla paylaşır; arkadaşınızınkiyle ortak boşlukları gösterir.",
+   anahtar: "paylaş bağlantı arkadaş ortak boş share link friend compare"},
+  {grup: "veri", ad: "Şifreli QR / cihaz aktarımı", yer: ["setupbar"], ac: () => sifreliAktarimDialog(),
+   aciklama: "Verilerinizi parolayla şifreleyip başka bir cihaza taşır.",
+   anahtar: "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer"},
+  {grup: "veri", ad: "Tam yedek indir / yükle", ac: () => gorunumAc("setupbar", true),
+   kosul: () => gorunumVar("setupbar"),
+   aciklama: "Devam, takvim ve notlar dahil her şeyin dosya yedeği.",
+   anahtar: "yedek cihaz aktar devam takvim full backup restore transfer"},
+  {grup: "veri", ad: "Yenilikler", ac: () => yeniliklerDialog(),
+   aciklama: "Son eklenen araçlar ve değişiklikler.",
+   anahtar: "yenilikler yeni özellik değişiklik neler yeni what's new changelog features"},
+  {grup: "veri", ad: "Hata bildir / öneri gönder", ac: () => geriBildirimDialog(),
+   aciklama: "Bir sorunu ya da fikri GitHub'da bildirir.",
+   anahtar: "hata bildir geri bildirim öneri sorun github bug report feedback suggestion"},
+];
+/* Aracın görünüm ya da pencere İÇİNDEKİ yerine götürür. ⚠️ `scrollIntoView`
+   değil (Faz 48 kuralı): görünüm yeni açıldığında ölçü bir kare sonra geliyor. */
+function aracKaydir(secici, kap){
+  setTimeout(() => {
+    const el = document.querySelector(secici);
+    if(!el) return;
+    if(kap && kap.open){
+      kap.scrollTo({top: el.offsetTop - 16, behavior: "smooth"});
+      return;
+    }
+    scrollTo({top: el.getBoundingClientRect().top + scrollY - 16, behavior: "smooth"});
+  }, 80);
+}
+function araclarUygun(){
+  return ARACLAR.filter(a => {
+    try{ return !a.kosul || a.kosul(); }catch(_){ return false; }
+  });
+}
+/* ★★ FAZ 205 — İLGİLİ ARAÇLAR. Araçlar görünümü "hepsi nerede"yi çözdü;
+   ama öğrenci bir aracı en çok, o aracın konusundaki görünümdeyken arıyor
+   (yol haritasındayken yaz okulu, başvurudayken intibak). Her aracın `yer`i
+   o görünümlerin sonunda kısa bir satır olarak çıkıyor; sonunda "Bütün
+   araçlar". Görünüm her açıldığında yeniden ekleniyor: bölümlerin kendi
+   çizimi kartın içeriğini değiştirebiliyor. */
+function ilgiliAraclar(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const eski = el.querySelector(":scope > .ilgiliarac");
+  if(eski) eski.remove();
+  const liste = araclarUygun().filter(a => (a.yer || []).includes(id));
+  if(!liste.length) return;
+  el.insertAdjacentHTML("beforeend", `<nav class="ilgiliarac" aria-label="İlgili araçlar">
+    <span class="ilgilibaslik">İlgili araçlar</span>${liste.map(a =>
+      `<button type="button" class="ghost mini" data-ilgili="${ARACLAR.indexOf(a)}">${esc(a.ad)}</button>`).join("")}${
+      gorunumVar("araclarSection") ? `<button type="button" class="ghost mini ilgilitum" data-ilgili-tum>Bütün araçlar</button>` : ""}
+  </nav>`);
+  const nav = el.querySelector(":scope > .ilgiliarac");
+  nav.querySelectorAll("[data-ilgili]").forEach(b => b.addEventListener("click", () =>
+    aracAc(ARACLAR[Number(b.dataset.ilgili)])));
+  const tum = nav.querySelector("[data-ilgili-tum]");
+  if(tum) tum.addEventListener("click", () => gorunumAc("araclarSection", true));
+}
+function aracAc(a){
+  detayKapat();
+  a.ac();
+}
+function renderAraclar(){
+  const kutu = $("#araclarBody");
+  if(!kutu) return;
+  const uygun = araclarUygun();
+  kutu.innerHTML = ARAC_GRUPLARI.map(([g, ad, alt]) => {
+    const liste = uygun.filter(a => a.grup === g);
+    if(!liste.length) return "";
+    return `<section class="aracgrup" aria-labelledby="aracGrup-${g}">
+      <h3 id="aracGrup-${g}">${esc(ad)}</h3><p class="meta">${esc(alt)}</p>
+      <ul class="aracliste">${liste.map(a => `<li><button type="button" class="aracoge"
+        data-arac="${ARACLAR.indexOf(a)}"><span class="aracad">${esc(a.ad)}</span
+        ><span class="aracaciklama">${esc(a.aciklama)}</span></button></li>`).join("")}</ul></section>`;
+  }).join("");
+  kutu.querySelectorAll("[data-arac]").forEach(b => b.addEventListener("click", () =>
+    aracAc(ARACLAR[Number(b.dataset.arac)])));
+}
+
+/* ★ FAZ 162 — Hızlı arama komut paleti (Ctrl+K / ⌘K). Ders kodu, ad, CRN,
+   hoca, bina, görünüm ve hızlı işlemler tek pencerede aranır. */
+function paletVerisi(){
+  const ogeler = [];
+  const gorulduDers = new Set();
+  const selSet = new Set(sel.map(x => x.course));
+  const enMetin = (s) => {
+    const t = String(s || "");
+    const c = cevir(t);
+    return c && c !== t ? c : "";
+  };
+  const araBirlestir = (parcalar) => {
+    const hepsi = parcalar.flatMap(p => {
+      const s = String(p || "");
+      const e = enMetin(s);
+      return e ? [s, e] : [s];
+    }).join(" ");
+    return hepsi.toLocaleLowerCase("tr") + " " + hepsi.toLowerCase();
+  };
+  const adayKaynak = Object.values(TUM_CAND());
+  adayKaynak.forEach(c => {
+    if(!c || !c.course || gorulduDers.has(c.course)) return;
+    gorulduDers.add(c.course);
+    const crnler = (c.sections || []).map(s => s.crn).filter(Boolean);
+    const hocalar = [...new Set((c.sections || []).map(s => s.instructor).filter(Boolean))];
+    const yerler = [...new Set((c.sections || []).flatMap(s =>
+      (s.meetings || []).map(m => [m.building, m.room].filter(Boolean).join(" "))).filter(Boolean))];
+    const programda = selSet.has(c.course);
+    ogeler.push({
+      grup: programda ? "Programdaki dersler" : "Alınabilecek dersler",
+      baslik: c.course,
+      alt: [c.name, hocalar.slice(0, 2).join(", "), programda ? "programda" : `${crnler.length} şube`].filter(Boolean).join(" · "),
+      ara: araBirlestir([c.course, c.name, ...crnler, ...hocalar, ...yerler,
+                         programda ? "programda in timetable" : "alınabilir available"]),
+      eylem: () => { if(selSet.has(c.course)) courseDialog(c.course); else addDialog(c.course); },
+    });
+  });
+  acikGorunumler().forEach(([id, ad, grp]) => {
+    ogeler.push({
+      grup: "Bölümler",
+      baslik: ad,
+      alt: grp,
+      ara: araBirlestir([ad, grp, id]),
+      eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc(id, true); },
+    });
+  });
+  /* Faz 202 — hızlı işlemler artık `ARACLAR` kaydından: Araçlar görünümü
+     ile palet aynı listeyi okuyor, biri eksik kalamıyor. */
+  araclarUygun().forEach(a => {
+    ogeler.push({
+      grup: "Hızlı işlemler",
+      baslik: a.ad,
+      alt: "eylem",
+      ara: araBirlestir([a.ad, a.anahtar, a.aciklama]),
+      eylem: () => aracAc(a),
+    });
+  });
+  (DATA.blockers || []).forEach(b => {
+    if(!b.course || gorulduDers.has(b.course)) return;
+    gorulduDers.add(b.course);
+    ogeler.push({
+      grup: "Alınamayan dersler",
+      baslik: b.course,
+      alt: [b.name, (LABELS[b.reason] || [b.reason])[0]].filter(Boolean).join(" · "),
+      ara: araBirlestir([b.course, b.name, b.reason, (LABELS[b.reason] || [b.reason])[0]]),
+      eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("blockSection", true); },
+    });
+  });
+  (DATA.tierGroups || []).forEach(g => (g.tiers || []).forEach(t => (t.courses || []).forEach(c => {
+    if(!c.course || gorulduDers.has(c.course)) return;
+    gorulduDers.add(c.course);
+    ogeler.push({
+      grup: "Önşart grafı (Kademeler)",
+      baslik: c.course,
+      alt: [c.name, `Kademe ${t.tier}`].filter(Boolean).join(" · "),
+      ara: araBirlestir([c.course, c.name, "kademe önşart tier prerequisite", `Kademe ${t.tier}`]),
+      eylem: () => {
+        const d = $("#detail"); if(d && d.open) d.close();
+        gorunumAc("tierSection", true);
+        setTimeout(() => tierFocusSec(c.course, true), 40);
+      },
+    });
+  })));
+  return ogeler;
+}
+
+function hizliAraDialog(){
+  const tum = paletVerisi();
+  let secIdx = 0, gorunen = [];
+  openDialog(`
+    <div class="eyebrow">Hızlı arama (Ctrl+K)</div>
+    <h2 style="margin-bottom:4px">Ders, CRN, hoca veya bölüm ara</h2>
+    <input type="search" id="paletAra" class="paletara" autocomplete="off" autofocus
+      placeholder="Örn. MAT 103E, 21456, hoca adı, yol haritası, duvar kâğıdı…"
+      aria-label="Ders, CRN, hoca veya bölüm ara">
+    <div id="paletSonuc" class="paletlist" role="listbox" aria-label="Arama sonuçları"></div>`);
+  const inp = $("#paletAra"), kutu = $("#paletSonuc");
+  const ciz = () => {
+    const qRaw = (inp.value || "").trim();
+    const parcalarTr = qRaw ? qRaw.toLocaleLowerCase("tr").split(/\s+/).filter(Boolean) : [];
+    const parcalarEn = qRaw ? qRaw.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const eslesen = parcalarTr.length
+      ? tum.filter(o => parcalarTr.every(p => o.ara.includes(p))
+                      || parcalarEn.every(p => o.ara.includes(p))).slice(0, 24)
+      : tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler").slice(0, 16);
+    gorunen = eslesen;
+    if(secIdx >= gorunen.length) secIdx = 0;
+    if(!gorunen.length){
+      kutu.innerHTML = `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>`;
+      return;
+    }
+    let sonGrup = "";
+    kutu.innerHTML = gorunen.map((o, idx) => {
+      const bas = o.grup !== sonGrup ? `<div class="paletgrup">${esc(o.grup)}</div>` : "";
+      sonGrup = o.grup;
+      return bas + `<button type="button" class="paletoge${idx === secIdx ? " etkin" : ""}"
+        role="option" aria-selected="${idx === secIdx}" data-pidx="${idx}">
+        <span><b class="mono">${esc(o.baslik)}</b></span>
+        <span class="meta">${esc(o.alt)}</span>
+      </button>`;
+    }).join("");
+    kutu.querySelectorAll("[data-pidx]").forEach(b => b.addEventListener("click", () => {
+      const o = gorunen[Number(b.dataset.pidx)];
+      if(o && o.eylem) o.eylem();
+    }));
+  };
+  if(inp){
+    inp.addEventListener("input", () => { secIdx = 0; ciz(); });
+    inp.addEventListener("keydown", (e) => {
+      if(e.key === "ArrowDown"){
+        e.preventDefault();
+        if(gorunen.length){ secIdx = (secIdx + 1) % gorunen.length; ciz(); }
+      }else if(e.key === "ArrowUp"){
+        e.preventDefault();
+        if(gorunen.length){ secIdx = (secIdx - 1 + gorunen.length) % gorunen.length; ciz(); }
+      }else if(e.key === "Enter"){
+        e.preventDefault();
+        const o = gorunen[secIdx];
+        if(o && o.eylem) o.eylem();
+      }
+    });
+  }
+  ciz();
+  setTimeout(() => inp && inp.focus(), 10);
+}
+
+const hizliAraDugme = $("#hizliAraBtn");
+if(hizliAraDugme) hizliAraDugme.addEventListener("click", hizliAraDialog);
+document.addEventListener("keydown", (e) => {
+  if((e.metaKey || e.ctrlKey) && e.key && e.key.toLowerCase() === "k"){
+    e.preventDefault();
+    hizliAraDialog();
+  }
+});
+
+boot();

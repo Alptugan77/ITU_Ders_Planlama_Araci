@@ -1570,6 +1570,28 @@ table.cmp .meta.arti{color:var(--ok)}
      alt çubuğun üstüne biniyordu: güvenli bölge payı. Tarayıcıda 0. */
   .ray{padding-bottom:env(safe-area-inset-bottom,0px)}
   .wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  /* ★★ FAZ 203 — TELEFONDA İLK EKRAN. Ölçüldü (390×844, vitrin): üst çubuk
+     205px (dört düğme adı iki satıra bölüyordu), "Program hazır" 100px,
+     "Yenilikler" 95px; haftalık programın ilk dersi ekranın ALTINDAYDI.
+     1. Üst çubuk düğmeleri daha dar (yatay dolgu 12→8px, aralık 6→4px);
+        Kılavuz yerinde kalıyor (Faz 96: ilk gelenin ilk sorusu). Ad tek
+        satırda kalıyor.
+     2. Bildirimler TEK TEK: programda "Program hazır" görünürken
+        "Yenilikler" bekliyor (öbür görünümlerde görünüyor; o kart orada
+        gösterilmiyor). Aynı anda iki şerit içeriği ikinci kez itiyordu.
+     3. Yenilikler tek satır: ilk maddenin metni ekran okuyucuda kalıyor,
+        gözde yer kaplamıyor. "Program hazır"ın düğmeleri tek satırda. */
+  body:not(.kurulum) header .basdugme{gap:var(--sp-2)}
+  body:not(.kurulum) header .basdugme button{padding:0 var(--sp-4)}
+  body:not(.kurulum) header h1{white-space:nowrap}
+  :root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yenilikler{display:none}
+  #yenilikler.note{flex-wrap:nowrap;padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-6)}
+  #yenilikler .ynilk{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #yenilikler #ynBaslik{flex:1 1 auto;min-width:0}
+  #yenilikler .ynbtn{flex:0 0 auto}
+  #sonraki>b{font-size:var(--fs-sm);min-height:0;padding-top:var(--sp-2)}
+  #sonraki .sonrakiliste{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:var(--sp-4)}
+  #sonraki .sonrakiliste .ghost:not(.kapat){flex:0 0 auto;white-space:nowrap}
 }
 /* ⚠️ Etkin olmayan görünüm KAPALI ama DOM'da: `hidden` (veri yok) ile
    karıştırılmasın diye ayrı öznitelik. İkisini tek bayrağa bindirmek,
@@ -1939,6 +1961,12 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
    Bütün değerler ölçek jetonu — `make tasarim ARGS=--denetle` temiz kalıyor.
 --------------------------------------------------------------------------- */
 .wrap{gap:var(--sp-10)}
+/* Faz 203 — telefonda üst çubuk, bildirim ve program kartı arası 24+14px
+   idi (ölçüldü); başparmak ekranında iki boş satır. */
+@media (max-width:700px){
+  .wrap{gap:var(--sp-6)}
+  .wrap>.note{margin-block:0}
+}
 @media (min-width:701px){
   body:not(.kurulum) header{display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;
@@ -2194,6 +2222,12 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .finaleksik,.finalkaynak{margin-top:var(--sp-6);color:var(--ink-3);font-size:var(--fs-sm);
   line-height:var(--lh-snug)}
 .finaleksik{color:var(--ink-2)}
+/* Faz 204 — başlık satırı katlanır özet: kendi oku, dokunma hedefi 44px. */
+.finalkatla>summary{list-style:none;cursor:pointer;min-height:var(--hit-touch);align-items:center}
+.finalkatla>summary::-webkit-details-marker{display:none}
+.finalkatla>summary::before{content:"▸";color:var(--ink-3);font-size:var(--fs-md);margin-right:calc(var(--sp-6) * -1 + var(--sp-3))}
+.finalkatla[open]>summary::before{content:"▾"}
+.finalkatla:not([open])>summary{margin-bottom:0}
 /* ★★ FAZ 170 — DEVAM TAKİBİ. Ders başına bir kart: büyük oran, hak ölçeği,
    oturum çipleri. Durum rengi TEK işaret değil; yanında sözcük yazıyor
    ("sınırda", "sınır aşıldı"). Yalnız jeton. */
@@ -2306,6 +2340,14 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
   .prgduzen>.prgyan{order:2;margin-top:var(--sp-9)}
   .prgorta>#finalBody,.prgorta>#printCrn,.prgorta>.ipucu{order:3}
   .prgorta>#finalBody:not([hidden]){margin-top:var(--sp-11)}
+}
+/* ★ FAZ 203 — "Bugünün dersleri" (Faz 170+) ve yaklaşan tarihler şeridi
+   sıra (`order`) almamıştı: tek sütunda 0 sayılıp programın ÜSTÜNE
+   çıkıyordu. Ölçüldü (390px): ilk ders 925px'te, ekranın altında. Faz 152
+   kuralı: önce program; bu iki şerit programın hemen altında, özetten önce. */
+@media (max-width:1100px){
+  .prgorta>#yaklasanTarihler,.prgorta>#devamRiskSerit{order:2}
+  .prgorta>#devamRiskSerit:not([hidden]){margin-top:var(--sp-9)}
 }
 /* Faz 156 — ilerleme kartındaki tahmin cümlesi esnek kutuydu: her metin
    parçası ayrı öğe oldu, boşluklar yutuldu ve "slot (15 AKTS)" ekranda
@@ -2697,6 +2739,13 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .tkekalan[open]>summary{margin-bottom:var(--sp-2)}
 .prgyan .ozetpuan{display:flex;align-items:center;gap:var(--sp-2)}
 .prgyan .ozetdolu{padding-top:var(--sp-2);margin-top:var(--sp-1)}
+/* ★★ FAZ 201 — ERTELEME SINIRI. Yayınlanan sitede bu satırdan sonraki kurallar
+   <head>'de değil, yükleyicinin hemen arkasında ayrı bir <style>'da (bkz.
+   `tools/site_kur.py` `kabuk`). Yükleyiciden önceki bayt bütçesi (Faz 52,
+   150 KB) bu dosyanın büyümesiyle doluyordu. Buradan sonrası yalnız açılışta
+   görünmeyen pencere ve araç stilleri olmalı; sıra değişmediği için öncelik
+   aynı. Yeni özellik stilleri bu sınırın ALTINA eklenir. */
+#cssErteleSiniri{--ertele:1}
 /* ★ FAZ 175 — 12 yeni özellik stilleri (tasarım sistemi v2 jetonları). */
 .kgliste{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
 .kgsatir{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
@@ -2713,6 +2762,104 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   border-left:var(--line-accent) solid var(--warn);border-radius:var(--r-sm);background:var(--warn-soft);
   font-size:var(--fs-sm);display:grid;gap:var(--sp-2)}
 .tkyogunsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+/* Faz 199 — geçiş intibakı. */
+#ibMetin{width:100%;font-family:var(--font-mono);font-size:var(--fs-sm)}
+.ibayar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-2) 0 var(--sp-3)}
+.ibayar label{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
+.ibozet{display:grid;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.ibcubuk{position:relative;display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-sm);
+  padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);background:var(--surface);overflow:hidden}
+.ibcubuk>i{position:absolute;left:0;bottom:0;height:3px;background:var(--ok)}
+.ibcubuk.asim>i{background:var(--danger)}
+.ibkaynak{margin-top:var(--sp-3);font-size:var(--fs-xs);color:var(--ink-3)}
+.ibkapsam{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.ibtablo{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.ibtablo th{text-align:left;font-size:var(--fs-xs);color:var(--ink-3);padding:var(--sp-1) var(--sp-2)}
+.ibtablo td{vertical-align:top;padding:var(--sp-2);border-top:var(--line-hair) solid var(--border)}
+.ibtablo tr.gecerli td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+.ibtablo select{max-width:16rem}
+.ibbulgu{list-style:none;padding:0;margin:var(--sp-1) 0;display:grid;gap:var(--sp-1);font-size:var(--fs-xs)}
+.ibb.hata .chip{color:var(--danger);border-color:var(--danger)}
+.ibb.uyari .chip{color:var(--warn);border-color:var(--warn)}
+.ibmadde{color:var(--ink-3)}
+/* Faz 207 — yatay geçiş şansı. */
+.ytayar input{width:8.5rem}
+.ytayar label{white-space:nowrap}
+.ytozet{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:baseline;font-size:var(--fs-sm);margin-bottom:var(--sp-2)}
+.ytsuzgec{margin:var(--sp-3) 0 var(--sp-2);flex-wrap:wrap}
+.ytliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+.ytliste>li{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);
+  display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
+.ytliste>li.yt-guclu{box-shadow:inset 3px 0 0 var(--ok)}
+.ytliste>li.yt-olasi{box-shadow:inset 3px 0 0 var(--warn)}
+.ytust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.ytust .ytdurum{margin-left:auto}
+.ytsayi,.ytgecmis{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);align-items:baseline}
+.ytgecmis{font-size:var(--fs-xs)}
+.ytliste .chip.ok{color:var(--ok);border-color:var(--ok)}
+.ytliste .chip.dusuk{color:var(--danger);border-color:var(--danger)}
+.ytuyari{margin:var(--sp-2) 0;border-left:var(--line-accent) solid var(--warn)}
+.ytarti{color:var(--ok)}
+.yteksi{color:var(--danger)}
+/* Faz 197 — yaz okulu planlayıcı. */
+.yzliste{list-style:none;margin:var(--sp-3) 0;padding:0;display:grid;gap:var(--sp-2)}
+.yzaday{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3)}
+.yzaday.secili{border-color:var(--ink-3);background:var(--surface)}
+.yzsec{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2);cursor:pointer}
+.yzad{color:var(--ink-2);font-size:var(--fs-sm)}
+.yzetiket{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)}
+.yzyer{margin-top:var(--sp-2)}
+.yzdis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-2);margin-top:var(--sp-2);font-size:var(--fs-sm)}
+.yzdis label{display:grid;gap:var(--sp-1)}
+.yzdis .tickbox{display:flex;grid-column:1/-1}
+.yzonceki{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
+.yzonceki input{width:6rem}
+.yzozet{display:grid;gap:var(--sp-2)}
+.yzcubuk{position:relative;display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-sm);
+  padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);background:var(--surface);overflow:hidden}
+.yzcubuk>i{position:absolute;left:0;bottom:0;height:3px;background:var(--ok)}
+.yzcubuk.asim>i{background:var(--danger)}
+.yzbulgu{list-style:none;padding:0;margin:var(--sp-2) 0;display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
+.yzb.hata .chip{color:var(--danger);border-color:var(--danger)}
+.yzb.uyari .chip{color:var(--warn);border-color:var(--warn)}
+.yzmadde{color:var(--ink-3);font-size:var(--fs-xs)}
+.yzders{margin-top:var(--sp-2)}
+.yzdilekce textarea{width:100%;font-family:var(--font-mono);font-size:var(--fs-xs)}
+.yzkaynak{margin-top:var(--sp-3);font-size:var(--fs-xs);color:var(--ink-3)}
+/* Faz 196 — OBS ders katalog formu (ders penceresi + haftalık çalışma). */
+.dersicerikkutu{margin-top:var(--sp-3)}
+.dersicerik>summary{cursor:pointer;font-weight:600;font-size:var(--fs-md)}
+.dersicerik>summary .meta{font-weight:400;margin-left:var(--sp-2)}
+.ditanim{margin:var(--sp-2) 0;font-size:var(--fs-sm);color:var(--ink-2)}
+.dihafta{margin:var(--sp-2) 0;padding-left:var(--sp-6);font-size:var(--fs-sm);display:grid;gap:var(--sp-1)}
+.dialan{margin:var(--sp-2) 0;font-size:var(--fs-sm)}
+.dialan>b{display:block;font-size:var(--fs-xs);color:var(--ink-3);text-transform:uppercase;letter-spacing:var(--ls-caps)}
+.dikaynak{font-size:var(--fs-xs);color:var(--ink-3);margin-top:var(--sp-2)}
+.calismakonucip.katalog{border-style:dashed;color:var(--ink-3)}
+/* Faz 194 — yenilikler. */
+.note.yenilikler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);padding-block:var(--sp-2)}
+.ynilk{flex:1 1 16rem;min-width:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.ynbtn{display:flex;gap:var(--sp-2)}
+.ynpencere{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-2)}
+.ynpencere li{display:flex;gap:var(--sp-3);justify-content:space-between;align-items:flex-start;
+  padding:var(--sp-2) 0;border-bottom:var(--line-hair) solid var(--border)}
+.ynpencere li.yeni b{color:var(--seal)}
+/* Faz 193 — geri bildirim. */
+.geribildirim{margin-top:var(--sp-3)}
+.gbonizleme{margin-top:var(--sp-3);font-size:var(--fs-sm)}
+.gbonizleme pre{white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;
+  padding:var(--sp-2);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface-2)}
+#gbAciklama{width:100%}
+/* Faz 189 — boş derslik bulucu. */
+.bdform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.bdform select,.bdform input{width:100%}
+.bdozet{margin:var(--sp-2) 0}
+.bdbina{margin-top:var(--sp-4)}
+.bdbina h3{font-size:var(--fs-sm);margin:0 0 var(--sp-1)}
+.bdliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-1)}
+.bdliste li{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:baseline;font-size:var(--fs-sm);
+  padding:var(--sp-1) 0;border-bottom:var(--line-hair) solid var(--border)}
+.bdilansiz{margin:var(--sp-1) 0}
 .cekilmeozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
 .cekilmekart{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
@@ -2905,3 +3052,25 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   .ingdetay .chip{white-space:normal}
   .ingdetay{min-width:0}
 }
+/* ★ FAZ 202 — Araçlar görünümü: gruplar alt alta, araçlar ızgarada; her araç
+   tek bir düğme (adı + ne işe yaradığı), tıklanabilir alan bütün kart. */
+.araclar .aciklama{max-width:70ch}
+.aracgrup{margin-top:var(--sp-8)}
+.aracgrup h3{margin:0;font-size:var(--fs-base);font-weight:600}
+.aracgrup > .meta{margin:var(--sp-1) 0 var(--sp-4);font-size:var(--fs-sm);color:var(--ink-2)}
+.aracliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3);
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))}
+.aracoge{width:100%;height:100%;display:grid;gap:var(--sp-1);align-content:start;text-align:left;
+  padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border);border-radius:var(--r);
+  background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.aracoge:hover{border-color:var(--seal);background:var(--seal-soft)}
+.aracoge:focus-visible{outline:var(--line-rule) solid var(--focus);outline-offset:var(--line-hair)}
+.aracad{font-weight:600}
+.aracaciklama{font-size:var(--fs-sm);color:var(--ink-2);line-height:var(--lh-normal)}
+/* ★ FAZ 205 — görünümün sonunda "İlgili araçlar" satırı: küçük, cetvelle
+   ayrılmış; görünümün kendi içeriğiyle yarışmıyor. */
+.ilgiliarac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);
+  margin-top:var(--sp-10);padding-top:var(--sp-6);border-top:var(--line-hair) solid var(--border)}
+.ilgilibaslik{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:var(--ls-eyebrow);
+  text-transform:uppercase;color:var(--ink-3);margin-right:var(--sp-2)}
+.ilgiliarac .ilgilitum{color:var(--seal)}

@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import sqlite3
@@ -481,7 +482,12 @@ def test_8_sifreli_paket_ve_qr():
         svg: qrSvgUret("merhaba")}));
     })();""")
     assert r["kod"].startswith("v1.") and re.fullmatch(r"v1\.[A-Za-z0-9_-]+", r["kod"])
-    assert "Ada" not in r["kod"] and "BLG" not in r["kod"]
+    # Düz metin sızmıyor. ⚠️ Üç harfli parça ("Ada", "BLG") aranmıyor: kod
+    # rastgele tuz/IV ile base64url, üç harf ~%0.2 olasılıkla kendiliğinden
+    # çıkıyordu (CI'da çıktı, PR #96). Uzun parçalar ve çözülmüş baytlar aranıyor.
+    ham = base64.urlsafe_b64decode(r["kod"][3:] + "=" * (-len(r["kod"][3:]) % 4))
+    for duz in ("Lovelace", "anadalProgram", "MAT 103E"):
+        assert duz not in r["kod"] and duz.encode() not in ham
     assert r["geri"] == r["url"] == {"setup": {"anadalProgram": "BLG"},
                                      "transcript": [["MAT 103E", "AA"]], "gizli": "Ada Lovelace"}
     assert "Parola hatalı" in r["yanlis"]

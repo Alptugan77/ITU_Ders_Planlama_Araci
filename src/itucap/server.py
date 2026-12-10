@@ -87,8 +87,10 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
-                             "/api/kalmariski", "/api/olasiprogram",
-                             "/api/materyal/oku", "/api/materyal/liste"})
+                             "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
+                             "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
+                             "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
+                             "/api/yataytahmin"})
 
 
 class State:
@@ -304,10 +306,41 @@ class State:
             return {"capBitis": UI.cap_bitisleri(
                 self.con, self.ucon, self.student_id, self.settings(),
                 b.get("plans") or [], b.get("bu") or [], b.get("maxLoad") or 0)}
+        if path == "/api/intibak":
+            # ★ Faz 199 — yatay geçiş / DGS intibak önerisi (Muafiyet ve İntibak Yönergesi).
+            return {"intibak": self.intibak(b)}
+        if path == "/api/yataytahmin":
+            # ★ Faz 207 — kurum içi yatay geçiş: geçmiş taban puanlarına göre tahmin.
+            return {"yatayTahmin": self.yatay_tahmin(b)}
+        if path == "/api/yazdenetle":
+            # ★ Faz 197 — yaz okulu planı, İTÜ Yaz Öğretimi Yönetmeliği'ne göre.
+            from . import yaz_okulu as YO
+            dersler = b.get("dersler") or []
+            return {"denetim": YO.denetle(dersler, b.get("oncekiDis") or 0, b.get("sinif")),
+                    "dilekce": YO.dilekce({"bolum": str(b.get("bolum") or "")}, dersler,
+                                          str(b.get("tarih") or ""))}
+        if path == "/api/dersicerik":
+            # ★ Faz 196 — OBS ders katalog formu (haftalık konular, tanım).
+            from . import ders_katalog as DK
+            return {"icerik": DK.getir(self.con, str(b.get("course") or ""))}
+        if path == "/api/basvuruuyum":
+            # Faz 191 — başvuru penceresi: programın bu dönem haftaya uyan dersleri.
+            from . import basvuru as BV
+            return {"uyum": BV.bu_donem_uyumu(
+                self.con, self.ucon, self.student_id, b.get("plans") or [],
+                b.get("dolu") or [], b.get("bu") or [])}
         if path == "/api/olasiprogram":
             # Faz 158 — yol haritasındaki dönemin olası haftalık programı.
             return {"olasi": UI.olasi_program(self.con, self.settings(),
                                               b.get("term"), b.get("courses"))}
+        if path == "/api/bosderslik":
+            # Faz 189 — o saatte programlı dersi olmayan derslikler.
+            from . import bos_derslik as BD
+            if b.get("binalar"):
+                return {"binalar": BD.bina_listesi(self.con)}
+            return {"bosDerslik": BD.bos_derslikler(
+                self.con, int(b.get("gun") or 0), int(b.get("dakika") or 0),
+                str(b.get("bina") or "") or None, int(b.get("enAz") or 0))}
         if path == "/api/kontenjan/canli":
             # ★ Faz 186 — tarayıcının itu-helper'dan aldığı `lessons.psv`;
             # yalnız kontenjan/yazılan katalog şubelerine yazılıyor.
@@ -1177,6 +1210,59 @@ class State:
             # ⚠️ Kesme SESSİZ değil: "40 sonuç" ile "40+ sonuç" farklı şeyler.
             "truncated": kesildi,
         }
+
+    def intibak(self, b: dict) -> dict:
+        """★ Faz 199 — eski kurumun dersleri → anadal planı (öneri + denetim)."""
+        from datetime import date
+
+        from . import intibak as IB
+        from .plans import anadal_plan as _anadal_plan
+        pid = _anadal_plan(self.con, self.settings())
+        if not pid:
+            return {"hata": "anadal planı bulunamadı"}
+        plan = IB.plan_satirlari(self.con, pid)
+        dersler = IB.satirlari_oku(str(b.get("metin") or ""))[:80]
+        for d, onl in zip(dersler, b.get("onlisans") or [], strict=False):
+            d["onlisans"] = bool(onl)
+        bugun = date.today()
+        bu_yil = bugun.year if bugun.month >= 9 else bugun.year - 1     # akademik yılın başı
+        r = IB.degerlendir(dersler, plan, olcek=str(b.get("olcek") or "harf"),
+                           tur="dgs" if b.get("tur") == "dgs" else "yatay", bu_yil=bu_yil,
+                           secim=b.get("secim") or {},
+                           plan_kredi=IB.plan_toplam_kredi(self.con, pid))
+        r["planSecenek"] = [{"code": p["code"], "name": (p.get("names") or [""])[-1],
+                             "credits": p.get("credits"), "term": p.get("term")} for p in plan]
+        return r
+
+    def yatay_tahmin(self, b: dict) -> dict:
+        """★ Faz 207 — öğrencinin AGNO'su ve kredisi transkriptten; ÖSYS puanı
+        ve sınav yılı istekten. Hesap `yatay_tahmin.tahmin`de."""
+        from . import yatay_tahmin as YT
+        from .plans import program_adlari
+
+        def sayi(v):
+            try:
+                f = float(str(v).replace(",", "."))
+            except (TypeError, ValueError):
+                return None
+            return f if 100.0 <= f <= 600.0 else None
+
+        graded = S.graded(self.ucon, self.student_id)
+        g = POL.gpa(self.con, graded, S.uncertain_grades(self.ucon, self.student_id))
+        kod = (self.settings().anadal_program or "").upper()
+        try:
+            sinav_yili = int(b.get("sinavYili") or 0)
+        except (TypeError, ValueError):
+            sinav_yili = 0
+        yy = b.get("yariyil")
+        return YT.tahmin(
+            gno=g.value if (graded and g.counted) else None,
+            kredi=POL.earned_credits(self.con, graded),
+            osys={t: sayi((b.get("osys") or {}).get(t)) for t in ("SAY", "EA")},
+            sinav_yili=sinav_yili,
+            anadal_ad=program_adlari(self.con, "LS").get(kod, ""), anadal_kod=kod,
+            basarisiz=[c for c, n in graded.items() if n and not R.passed(n)],
+            yariyil=int(yy) if str(yy) in ("3", "5") else None)
 
     def course_sections(self, course: str) -> dict:
         """Bir dersin şubeleri — plan dışı ders eklerken şube seçtirmek için.

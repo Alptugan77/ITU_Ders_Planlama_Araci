@@ -1,0 +1,15 @@
+{
+  "//": "Faz 190 — arayüz JavaScript'i için tür denetimi (yalnız denetim; çıktı üretmez).",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["js/*.js", "tipler/genel.d.ts"]
+}

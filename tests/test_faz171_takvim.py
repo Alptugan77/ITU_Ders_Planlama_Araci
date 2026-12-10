@@ -21,7 +21,7 @@ KAYNAK = UI.kaynak()
 
 def test_TAKVIM_bolumu_ve_gezinme_baglantisi():
     assert '<section class="card pad" id="takvimSection">' in KAYNAK
-    assert '["takvimSection", "Vize ve teslim takvimi", "PLANLA", "Takvim", true]' in KAYNAK
+    assert '["takvimSection", "Vize ve teslim takvimi", "BU DÖNEM", "Takvim", true]' in KAYNAK
     assert 'takvimSection: "M' in KAYNAK
     assert 'data-git="takvimSection"' in KAYNAK
     assert 'id="yaklasanTarihler"' in KAYNAK

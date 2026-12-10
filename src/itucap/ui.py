@@ -2728,6 +2728,28 @@ def write(data: dict, dest: Path | None = None) -> Path:
 # (`__STIL_CSS__`, `__UYGULAMA_JS__`) kalıyor ve modül yüklenirken
 # dolduruluyor. Üretilen HTML BAYTI BAYTINA eskisiyle aynı.
 ARAYUZ_DIZINI = Path(__file__).with_name("arayuz")
+# ★ Faz 200 — JS de 16 bin satırlık tek dosyaydı: `arayuz/js/NN-konu.js`
+# parçalarına bölündü (`tools/js_bol.py`). Sayfada yine TEK `<script>`:
+# parçalar adlarının sırasıyla birleşiyor, işlevler genel kapsamda kalıyor.
+JS_DIZINI = ARAYUZ_DIZINI / "js"
+
+
+def js_parcalari() -> list[Path]:
+    return sorted(JS_DIZINI.glob("*.js"))
+
+
+def uygulama_js() -> str:
+    """Sayfanın bütün JS'i (parçalar sırayla). Bölünmemiş eski bir dalda
+    `arayuz/uygulama.js` de okunur (birleştirmeden sonra `js_bol.py` dağıtır)."""
+    metin = "".join(p.read_text(encoding="utf-8") for p in js_parcalari())
+    tek = ARAYUZ_DIZINI / "uygulama.js"
+    return metin + (tek.read_text(encoding="utf-8") if tek.is_file() else "")
+
+
+def _arayuz_metni(ad: str) -> str:
+    return uygulama_js() if ad == "uygulama.js" else (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8")
+
+
 _ARAYUZ_YERLERI = (("__STIL_CSS__", "stil.css"), ("__UYGULAMA_JS__", "uygulama.js"))
 
 
@@ -2742,7 +2764,7 @@ def kaynak() -> str:
     bas = metin.index('\n_TEMPLATE = r"' + '""')     # yer tutucular şablonda
     govde = metin[bas:]
     for yer, ad in _ARAYUZ_YERLERI:
-        govde = govde.replace(yer, (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8"), 1)
+        govde = govde.replace(yer, _arayuz_metni(ad), 1)
     return metin[:bas] + govde
 
 
@@ -2834,6 +2856,8 @@ __STIL_CSS__</style>
 <section class="note yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
 <!-- ★ Faz 163 — kaydedilen programda veri tazelenince değişen dersler. -->
 <section class="note kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
+<!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. -->
+<section class="note yenilikler" id="yenilikler" aria-labelledby="ynBaslik" hidden></section>
 
 <!-- ★★ FAZ 46 — KABUK (kullanıcı isteği 18.09.2026: "bütün düzeltmeleri ve
      yeni tasarımı uygular mısın").
@@ -2854,6 +2878,17 @@ __STIL_CSS__</style>
 <main class="icerik" id="icerik">
 
 <section class="setupbar" id="setupbar"></section>
+
+<!-- ★★ Faz 202 — ARAÇLAR. Görünümlerin içine dağılmış araçların (yaz okulu,
+     intibak, W simülatörü, şifreli aktarım…) tek listesi; içerik `ARACLAR`
+     kaydından çiziliyor (⌘K paleti de aynı kaydı okuyor). -->
+<section class="card pad araclar" id="araclarSection" aria-labelledby="araclarBaslik">
+  <div class="sechead"><div class="eyebrow">Araçlar</div><div class="rule"></div></div>
+  <h2 id="araclarBaslik">Bütün araçlar</h2>
+  <p class="aciklama">Görünümlerin içindeki araçların hepsi burada, ne zaman işe
+    yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.</p>
+  <div id="araclarBody"></div>
+</section>
 
 <!-- ★★ Faz 96 — KULLANIM KILAVUZU (kullanıcı isteği 25.09.2026: "aracın
      kullanım alanlarını, yapabildiklerini ve nasıl kullanılacağını anlatan bir
@@ -2980,6 +3015,19 @@ __STIL_CSS__</style>
       <button type="button" class="ghost mini" data-git="devamSection">Devam takibi</button>
       <button type="button" class="ghost mini" data-git="calismaSection">Haftalık çalışma</button>
       <button type="button" class="ghost mini" data-git="takvimSection">Vize ve teslim takvimi</button>
+    </div>
+    <!-- ★ Faz 206 — kılavuz Araçlar sayfasını ve ilgili araç satırını anlatıyor
+         (Faz 202, 205); tek tek araç saymak yerine yerini gösteriyor. -->
+    <div class="yardimkart">
+      <h4>Daha fazla araç</h4>
+      <ul>
+        <li><b>Araçlar</b>: yaz okulu planlayıcı, yatay geçiş ve DGS intibakı, dersten
+          çekilme (W) simülatörü, boş derslik, dilekçe taslağı, şifreli cihaz aktarımı
+          ve diğerleri; ne zaman işe yaradıklarına göre gruplanmış.</li>
+        <li>Her görünümün sonunda o konudaki ilgili araçlar listelenir; hepsi üstteki
+          Ara (⌘K) ile adından da bulunur.</li>
+      </ul>
+      <button type="button" class="ghost mini" data-git="araclarSection">Bütün araçlar</button>
     </div>
   </div>
 
@@ -3175,6 +3223,8 @@ __STIL_CSS__</style>
       <button class="ghost" id="pngBtn">Resim (PNG)</button>
       <button class="ghost" id="danismanBtn">Danışman özeti</button>
       <button class="ghost" id="shareBtn">Bağlantı</button>
+      <!-- ★ Faz 189 — o saatte programlı dersi olmayan derslikler. -->
+      <button class="ghost" id="bosDerslikBtn">Boş derslik</button>
       <span id="savedMark" class="chip" style="color:var(--ok)" hidden></span>
     </div>
     <!-- C3: arz uyarısı — kayıt gününden ÖNCE bilinmesi gereken şey. -->
@@ -3416,6 +3466,8 @@ __STIL_CSS__</style>
        sanıyor. Uyarı her yerde tekrarlanınca da okunmaz oluyor. -->
   <span id="gizlilik"></span>
   <div id="kaynaklar" class="kaynaklar"></div>
+  <!-- ★ Faz 193 — hata bildir / öneri gönder (GitHub issue, güvenli teşhisle). -->
+  <div class="geribildirim"><button type="button" class="ghost mini" id="geriBildirimBtn">Hata bildir / öneri gönder</button></div>
 </footer>
 </div>
 
@@ -3433,5 +3485,4 @@ __UYGULAMA_JS__</script>
 # yoksa dokunma (tarayıcıdaki Python `render()`ı hiç çağırmıyor).
 if "__UYGULAMA_JS__" in _TEMPLATE and ARAYUZ_DIZINI.is_dir():
     for _yer, _ad in _ARAYUZ_YERLERI:
-        _TEMPLATE = _TEMPLATE.replace(
-            _yer, (ARAYUZ_DIZINI / _ad).read_text(encoding="utf-8"), 1)
+        _TEMPLATE = _TEMPLATE.replace(_yer, _arayuz_metni(_ad), 1)

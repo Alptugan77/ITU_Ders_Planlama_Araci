@@ -40,3 +40,5 @@ Claude outputs/
 # --- İŞLETİM SİSTEMİ ----------------------------------------------------
 .DS_Store
 .fuse_hidden*
+tools/js/node_modules/
+tools/js/.birlesik/

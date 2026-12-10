@@ -181,6 +181,10 @@ götüren düğmelerle birlikte anlatır.
   Teleferik süre eşikleri denetlenir; yatay geçiş sekmesinde hedef GNO için
   gereken dönem sonu not ortalaması ve sayılan dersler program bazında
   simüle edilir.
+* **Yatay geçiş şansı.** ÖSYS (YKS) puanınızı girin; araç her İTÜ programı için
+  yönergedeki değerlendirme puanınızı (0.40 × puan / hedef programın sınav
+  yılınızdaki tabanı + 0.60 × yüzlük AGNO) hesaplar ve geçmiş yılların
+  tabanlarıyla karşılaştırır.
 * **FYK dilekçe taslağı üretici ve sıfır-bilgi şifreli QR cihaz aktarımı.**
   Danışman özeti penceresinde ad ve öğrenci numarasını yalnızca bellekte tutarak
   mevzuat maddeli dilekçe taslakları (denklik, taban muafiyeti, kredi artırımı,
@@ -516,7 +520,7 @@ src/itucap/
   istek.py       istek süresince önbellek
   server.py      uygulama durumu ve uç yönlendirmesi
   ui.py          HTML arayüz üreticisi (sayfa verisi + şablon)
-  arayuz/        arayüzün CSS'i (stil.css) ve JavaScript'i (uygulama.js)
+  arayuz/        arayüzün CSS'i (stil.css) ve JavaScript'i (js/NN-konu.js, tek betik)
   tasarim.py     tasarım sistemi (renk, yazı, aralık ölçekleri)
   fonts/         siteye gömülen yazı tipleri
   simge/         uygulama simgesi (ana ekran, sekme; tools/simge_uret.py üretir)
