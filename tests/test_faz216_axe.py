@@ -49,8 +49,15 @@ def test_duzeltmeler_yerinde():
     assert '<small aria-hidden="true">${n || "–"}</small><b class="sr-only"' in K
 
 
-def test_tarayici_axe_yeni_ihlal_yok():
+def test_tarayici_axe_yeni_ihlal_yok(monkeypatch):
     pytest.importorskip("playwright.sync_api")
+    # Faz 224: vitrin bu süreçte `config.ROOT`/`DATA_DIR`… ve denklik yolunu
+    # geçici köke çeviriyor; test bitince geri alınsın (aynı xdist işçisindeki
+    # sonraki testler, ör. test_mevzuat, gerçek kökü görmeli).
+    from itucap import config, declared
+    for ad in ("ROOT", "DATA_DIR", "REF_DB", "USER_DB"):
+        monkeypatch.setattr(config, ad, getattr(config, ad))
+    monkeypatch.setattr(declared, "DEFAULT_PATH", declared.DEFAULT_PATH)
     if not A.AXE.exists():
         if os.environ.get("CI"):
             pytest.fail("CI'da axe-core kurulmamış (npm ci --prefix tools/js)")

@@ -37,8 +37,9 @@ SAAT = "2026-10-05T09:00:00"
 MASAUSTU = {"width": 1280, "height": 900}
 TELEFON = {"width": 390, "height": 844}
 
-# (ad, boyut, telefon mu, tema, dil, görünüm). Görünüm main'de yoksa sahne
-# "yok" olarak raporlanıyor (yeni görünüm ekleyen PR'da beklenen durum).
+# (ad, boyut, telefon mu, tema, dil, görünüm[, açılacak pencere JS'i]).
+# Görünüm ya da pencere main'de yoksa sahne "yok" olarak raporlanıyor (yeni
+# görünüm ekleyen PR'da beklenen durum).
 SAHNELER = [
     ("masaustu-program", MASAUSTU, False, "light", "tr", "schedSection"),
     ("masaustu-yol-haritasi", MASAUSTU, False, "light", "tr", "roadmapSection"),
@@ -49,6 +50,18 @@ SAHNELER = [
     ("telefon-program", TELEFON, True, "light", "tr", "schedSection"),
     ("telefon-yol-haritasi", TELEFON, True, "light", "tr", "roadmapSection"),
     ("telefon-gece-program", TELEFON, True, "dark", "tr", "schedSection"),
+    # ★ Faz 224 — İngilizce telefon ve pencereler.
+    ("telefon-ingilizce-program", TELEFON, True, "light", "en", "schedSection"),
+    ("masaustu-kilavuz", MASAUSTU, False, "light", "tr", "yardimSection"),
+    ("masaustu-ders-penceresi", MASAUSTU, False, "light", "tr", "schedSection",
+     "courseDialog(picks()[0].cand.course)"),
+    ("masaustu-ders-ekle", MASAUSTU, False, "light", "tr", "candSection",
+     "addDialog(M().candidates[0].course)"),
+    ("masaustu-hizli-arama", MASAUSTU, False, "light", "tr", "schedSection", "hizliAraDialog()"),
+    ("telefon-ders-penceresi", TELEFON, True, "light", "tr", "schedSection",
+     "courseDialog(picks()[0].cand.course)"),
+    ("telefon-ingilizce-ders-penceresi", TELEFON, True, "light", "en", "schedSection",
+     "courseDialog(picks()[0].cand.course)"),
 ]
 
 _HAREKETSIZ = """*,*::before,*::after{animation:none!important;transition:none!important;
@@ -83,7 +96,8 @@ def cek(kok: Path, cikti: Path, sahneler=None) -> list[dict]:
     try:
         with sync_playwright() as p:
             b = p.chromium.launch()
-            for ad, boyut, mobil, tema, dil, gorunum in (sahneler or SAHNELER):
+            for ad, boyut, mobil, tema, dil, gorunum, *ek in (sahneler or SAHNELER):
+                pencere = ek[0] if ek else ""
                 ctx = b.new_context(viewport=boyut, is_mobile=mobil, has_touch=mobil,
                                     color_scheme=tema, reduced_motion="reduce",
                                     device_scale_factor=1, locale="tr-TR",
@@ -102,6 +116,13 @@ def cek(kok: Path, cikti: Path, sahneler=None) -> list[dict]:
                     ctx.close()
                     continue
                 pg.evaluate("(g) => gorunumAc(g)", gorunum)
+                if pencere:
+                    try:
+                        pg.evaluate(f"() => {{ {pencere}; }}")
+                    except Exception:                    # noqa: BLE001 — main'de yok
+                        sonuc.append({"ad": ad, "durum": "yok"})
+                        ctx.close()
+                        continue
                 pg.add_style_tag(content=_HAREKETSIZ)
                 pg.wait_for_timeout(400)
                 pg.evaluate("() => window.scrollTo(0, 0)")

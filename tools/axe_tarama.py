@@ -30,8 +30,8 @@ KOK = Path(__file__).resolve().parents[1]
 AXE = KOK / "tools" / "js" / "node_modules" / "axe-core" / "axe.min.js"
 TABAN = KOK / "tools" / "js" / "axe-taban.json"
 SAAT = "2026-10-05T09:00:00"
-ETKI = ("serious", "critical")
-ETIKETLER = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+ETKI = ("moderate", "serious", "critical")      # Faz 224: moderate de
+ETIKETLER = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
 
 MASAUSTU = {"width": 1280, "height": 900}
 TELEFON = {"width": 390, "height": 844}
@@ -48,6 +48,17 @@ SAHNELER = [
      "gorunumAc('schedSection'); courseDialog(picks()[0].cand.course)"),
     ("telefon-program", TELEFON, True, "light", "tr", "gorunumAc('schedSection')"),
     ("telefon-yol-haritasi", TELEFON, True, "light", "tr", "gorunumAc('roadmapSection')"),
+    # ★ Faz 224 — İngilizce telefon ve açık pencereler.
+    ("telefon-ingilizce-program", TELEFON, True, "light", "en", "gorunumAc('schedSection')"),
+    ("telefon-ders-penceresi", TELEFON, True, "light", "tr",
+     "gorunumAc('schedSection'); courseDialog(picks()[0].cand.course)"),
+    ("hizli-arama", MASAUSTU, False, "light", "tr", "hizliAraDialog()"),
+    ("ders-ekle", MASAUSTU, False, "light", "tr",
+     "gorunumAc('candSection'); addDialog(M().candidates[0].course)"),
+    ("kilavuz", MASAUSTU, False, "light", "tr",
+     "document.getElementById('yardimSection') && gorunumAc('yardimSection')"),
+    ("gece-ders-penceresi", MASAUSTU, False, "dark", "tr",
+     "gorunumAc('schedSection'); courseDialog(picks()[0].cand.course)"),
 ]
 
 
