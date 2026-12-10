@@ -1,0 +1,52 @@
+name: kaynak-denetimi
+
+# ★★ Faz 192 — veri kaynağı alarmı (liste 09.12.2026, madde 4).
+#
+# Haftada bir her dış kaynağa (itu-helper, OBS plan/havuz, final takvimi, not
+# dağılımı, denklik, akademik takvim, geçmiş dönem arşivi, canlı kontenjan
+# dosyası) küçük bir canlı yoklama yapar. Bir kaynak beklenen biçimde değilse
+# "Veri kaynağı alarmı" etiketli bir issue açar (açıksa yorum ekler); hepsi
+# düzelince issue'yu kapatır. Elle çalıştırma da aynı işi yapar.
+
+on:
+  schedule:
+    - cron: "41 4 * * 1"          # pazartesi 07:41 (Türkiye)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: kaynak-denetimi
+  cancel-in-progress: false
+
+jobs:
+  denetle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kur
+        run: pip install -q -e .
+
+      - name: Kaynakları yokla
+        id: yokla
+        run: |
+          set +e
+          python -m itucap.pipeline kaynak-denetle --md rapor.md --json rapor.json
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          cat rapor.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Issue aç, güncelle ya da kapat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RC: ${{ steps.yokla.outputs.rc }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python tools/kaynak_alarmi.py --rc "$RC" --rapor rapor.md --repo "$REPO" --kosu "$RUN_URL"

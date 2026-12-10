@@ -1282,6 +1282,21 @@ def cmd_havuz_dersleri(args) -> int:
     return 1 if st["hata"] and not st["grup"] else 0
 
 
+def cmd_kaynak_denetle(args) -> int:
+    """FAZ 192 — her veri kaynağına küçük bir canlı yoklama; bozulan varsa 1."""
+    from pathlib import Path
+
+    from . import kaynak_denetimi as KD
+    sonuc = KD.denetle(sadece=set(args.sadece) if args.sadece else None)
+    md = KD.markdown(sonuc)
+    print(md)
+    if args.md:
+        Path(args.md).write_text(md + "\n", encoding="utf-8")
+    if args.json:
+        KD.json_yaz(sonuc, Path(args.json))
+    return 0 if all(y.ok for y in sonuc) else 1
+
+
 def cmd_donem_izle(args) -> int:
     """FAZ 144 — itu-helper'da yeni dönemin şubeleri var mı?
 
@@ -1401,6 +1416,12 @@ def main(argv=None) -> int:
                     help="karar günü (YYYY-AA-GG; deneme için), verilmezse bugün")
     di.set_defaults(func=cmd_donem_izle)
 
+    kd = sub.add_parser("kaynak-denetle",
+                        help="veri kaynaklarına küçük canlı yoklama (Faz 192)")
+    kd.add_argument("--md", help="Markdown raporunu bu dosyaya da yaz")
+    kd.add_argument("--json", help="JSON raporunu bu dosyaya yaz")
+    kd.add_argument("--sadece", nargs="*", help="yalnız bu yoklamalar (ör. ituhelper obs_plan)")
+    kd.set_defaults(func=cmd_kaynak_denetle)
     td = sub.add_parser("takvim-denetle",
                         help="akademik takvim katalogun dönemini ve sonrakini kapsıyor mu (Faz 184)")
     td.add_argument("--donem", default="", help="dönem kodu; verilmezse katalogun dönemi")
