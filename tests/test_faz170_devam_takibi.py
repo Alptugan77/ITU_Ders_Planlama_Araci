@@ -26,7 +26,7 @@ K = UI.kaynak()
 
 def test_BOLUM_ray_ve_simge():
     assert '<section class="card pad" id="devamSection" hidden>' in K
-    assert '["devamSection", "Devam takibi", "PLANLA", "Yoklama", true]' in K
+    assert '["devamSection", "Devam takibi", "BU DÖNEM", "Yoklama", true]' in K
     i = K.index("const RAY_SIMGE = {")
     assert '  devamSection: "M' in K[i:K.index("};", i)]
     # Kılavuzdan da gidilebiliyor.

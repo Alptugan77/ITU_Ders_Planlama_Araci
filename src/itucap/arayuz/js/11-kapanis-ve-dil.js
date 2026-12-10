@@ -263,28 +263,28 @@ const ARAC_GRUPLARI = [
 const detayKapat = () => { const d = $("#detail"); if(d && d.open) d.close(); };
 const gorunumVar = id => acikGorunumler().some(([x]) => x === id);
 const ARACLAR = [
-  {grup: "kayit", ad: "Kayıt günü CRN listesi", ac: () => crnDialog(),
+  {grup: "kayit", ad: "Kayıt günü CRN listesi", yer: ["savedSection"], ac: () => crnDialog(),
    aciklama: "Kepler'e girilecek CRN'ler ve yedekleri; çevrimdışı da açılır.",
    anahtar: "crn kayıt kepler yedek registration day checklist"},
-  {grup: "kayit", ad: "CRN'den program yükle", ac: () => crnLoadDialog(),
+  {grup: "kayit", ad: "CRN'den program yükle", yer: ["savedSection"], ac: () => crnLoadDialog(),
    aciklama: "Kepler'de yaptığınız kaydı CRN'lerden geri getirir.",
    anahtar: "crn yükle kepler kayıt geri getir load from crn"},
-  {grup: "kayit", ad: "Programları karşılaştır", ac: () => karsilastirDialog(),
+  {grup: "kayit", ad: "Programları karşılaştır", yer: ["savedSection"], ac: () => karsilastirDialog(),
    aciklama: "Öneriler ve kayıtlı planlar yan yana: fark ve mini hafta.",
    anahtar: "kıyas karşılaştır alternatif plan compare timetables plans"},
-  {grup: "kayit", ad: "Öğretim üyesi tercihleri", ac: () => tercihDialog(), kosul: () => LIVE,
+  {grup: "kayit", ad: "Öğretim üyesi tercihleri", yer: ["candSection"], ac: () => tercihDialog(), kosul: () => LIVE,
    aciklama: "Tercih ettiğiniz ya da kaçındığınız hocalar öneriye girer.",
    anahtar: "hoca tercih sıralama seç instructor preferences"},
-  {grup: "kayit", ad: "Katalogda ara", ac: () => katalogDialog(),
+  {grup: "kayit", ad: "Katalogda ara", yer: ["blockSection"], ac: () => katalogDialog(),
    aciklama: "Planınızda olmayan bir dersi bütün katalogda bulur.",
    anahtar: "katalog ders ara bul seçmeli catalog search course"},
   {grup: "kayit", ad: "Boş derslik bul", ac: () => bosDerslikDialog(),
    aciklama: "Seçtiğiniz saatte programlı dersi olmayan derslikler.",
    anahtar: "boş derslik sınıf oda çalışma bina empty classroom room study building"},
-  {grup: "donem", ad: "Takvime aktar & Vize/teslim tarihleri", ac: () => takvimDialog(),
+  {grup: "donem", ad: "Takvime aktar & Vize/teslim tarihleri", yer: ["takvimSection", "devamSection"], ac: () => takvimDialog(),
    aciklama: "Program, finaller ve akademik takvim telefon takviminize (.ics).",
    anahtar: "ics takvim vize ödev proje teslim export calendar midterm homework deadline"},
-  {grup: "donem", ad: "Toplu vize / ödev içe aktar", ac: () => topluTakvimDialog(),
+  {grup: "donem", ad: "Toplu vize / ödev içe aktar", yer: ["takvimSection"], ac: () => topluTakvimDialog(),
    aciklama: "Ders izlencesindeki tarihleri tek seferde takvime ekler.",
    anahtar: "csv toplu vize ödev takvim aktar bulk import csv"},
   {grup: "donem", ad: "Dönem içi puan ve final hedefi",
@@ -292,7 +292,7 @@ const ARACLAR = [
    kosul: () => gorunumVar("creditSection"),
    aciklama: "Vize ve ödev puanlarından finalde gereken not.",
    anahtar: "vize final puan baraj ortalama hesapla midterm in-semester score final target"},
-  {grup: "donem", ad: "Dersten çekilme (W) simülatörü", ac: () => cekilmeDialog(),
+  {grup: "donem", ad: "Dersten çekilme (W) simülatörü", yer: ["creditSection", "panels", "roadmapSection"], ac: () => cekilmeDialog(),
    aciklama: "Bir dersi bırakırsanız kredi tabanı ve mezuniyet ne olur.",
    anahtar: "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator"},
   {grup: "donem", ad: "Haftalık çalışma ve ders dosyaları",
@@ -302,20 +302,20 @@ const ARACLAR = [
   {grup: "donem", ad: "Resim / Duvar kâğıdı (PNG) & Yazdır", ac: () => resimDialog(),
    aciklama: "Haftalık programın telefon duvar kâğıdı ya da baskısı.",
    anahtar: "png resim duvar kağıdı telefon yazdır image wallpaper phone print"},
-  {grup: "donem", ad: "Tek sayfa dönem özeti (PDF)", ac: () => donemOzetiYazdir(),
+  {grup: "donem", ad: "Tek sayfa dönem özeti (PDF)", yer: ["takvimSection"], ac: () => donemOzetiYazdir(),
    aciklama: "Program, CRN'ler, vize ve finaller tek sayfada.",
    anahtar: "yazdır pdf özet vize final crn program one-page semester pdf"},
-  {grup: "mezuniyet", ad: "Danışman özeti", ac: () => danismanDialog(),
+  {grup: "mezuniyet", ad: "Danışman özeti", yer: ["panels", "roadmapSection"], ac: () => danismanDialog(),
    aciklama: "Danışman görüşmesine götürülecek tek sayfalık durum.",
    anahtar: "danışman özet advisor summary"},
-  {grup: "mezuniyet", ad: "Dilekçe taslağı üretici",
+  {grup: "mezuniyet", ad: "Dilekçe taslağı üretici", yer: ["blockSection", "denklikSection", "suggestSection"],
    ac: () => { danismanDialog(); aracKaydir("#dilekceKutu", $("#detail")); },
    aciklama: "Denklik, çakışma ve kredi aşımı dilekçesi taslağı.",
    anahtar: "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft"},
-  {grup: "mezuniyet", ad: "Yaz okulu planlayıcı", ac: () => yazPlanDialog(),
+  {grup: "mezuniyet", ad: "Yaz okulu planlayıcı", yer: ["roadmapSection", "basvuruSection"], ac: () => yazPlanDialog(),
    aciklama: "Yaz okulunda alacağınız dersleri yönetmeliğe göre denetler.",
    anahtar: "yaz okulu öğretimi başka üniversite 12 kredi dilekçe summer school planner other university"},
-  {grup: "mezuniyet", ad: "Geçiş intibakı (yatay geçiş / DGS)", ac: () => intibakDialog(),
+  {grup: "mezuniyet", ad: "Geçiş intibakı (yatay geçiş / DGS)", yer: ["basvuruSection", "suggestSection"], ac: () => intibakDialog(),
    aciklama: "Önceki üniversitedeki derslerinizin İTÜ'de neyin yerine sayılabileceği.",
    anahtar: "intibak muafiyet yatay geçiş dgs dikey önceki üniversite eşleştir transfer exemption course matching"},
   {grup: "mezuniyet", ad: "Kurum içi yatay geçiş simülatörü", ac: () => openBasvuru("yatay"),
@@ -326,15 +326,15 @@ const ARACLAR = [
    ac: () => gorunumAc("basvuruSection", true), kosul: () => gorunumVar("basvuruSection"),
    aciklama: "Başvuru şartları ve bu dönem haftanıza uyan program dersleri.",
    anahtar: "çap yandal başvuru koşul şart uyum double major minor application"},
-  {grup: "mezuniyet", ad: "Değişim (Erasmus) öğrenim anlaşması",
+  {grup: "mezuniyet", ad: "Değişim (Erasmus) öğrenim anlaşması", yer: ["basvuruSection"],
    ac: () => { gorunumAc("roadmapSection", true); aracKaydir("#roadmapSection .yhdegisim"); },
    kosul: () => gorunumVar("roadmapSection"),
    aciklama: "Karşı üniversitedeki dersler ve İTÜ'de neyin yerine sayılacağı.",
    anahtar: "erasmus değişim öğrenim anlaşması exchange learning agreement"},
-  {grup: "veri", ad: "Bağlantı ve arkadaşla karşılaştır", ac: () => paylasDialog(),
+  {grup: "veri", ad: "Bağlantı ve arkadaşla karşılaştır", yer: ["savedSection"], ac: () => paylasDialog(),
    aciklama: "Programınızı bağlantıyla paylaşır; arkadaşınızınkiyle ortak boşlukları gösterir.",
    anahtar: "paylaş bağlantı arkadaş ortak boş share link friend compare"},
-  {grup: "veri", ad: "Şifreli QR / cihaz aktarımı", ac: () => sifreliAktarimDialog(),
+  {grup: "veri", ad: "Şifreli QR / cihaz aktarımı", yer: ["setupbar"], ac: () => sifreliAktarimDialog(),
    aciklama: "Verilerinizi parolayla şifreleyip başka bir cihaza taşır.",
    anahtar: "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer"},
   {grup: "veri", ad: "Tam yedek indir / yükle", ac: () => gorunumAc("setupbar", true),
@@ -365,6 +365,30 @@ function araclarUygun(){
   return ARACLAR.filter(a => {
     try{ return !a.kosul || a.kosul(); }catch(_){ return false; }
   });
+}
+/* ★★ FAZ 205 — İLGİLİ ARAÇLAR. Araçlar görünümü "hepsi nerede"yi çözdü;
+   ama öğrenci bir aracı en çok, o aracın konusundaki görünümdeyken arıyor
+   (yol haritasındayken yaz okulu, başvurudayken intibak). Her aracın `yer`i
+   o görünümlerin sonunda kısa bir satır olarak çıkıyor; sonunda "Bütün
+   araçlar". Görünüm her açıldığında yeniden ekleniyor: bölümlerin kendi
+   çizimi kartın içeriğini değiştirebiliyor. */
+function ilgiliAraclar(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const eski = el.querySelector(":scope > .ilgiliarac");
+  if(eski) eski.remove();
+  const liste = araclarUygun().filter(a => (a.yer || []).includes(id));
+  if(!liste.length) return;
+  el.insertAdjacentHTML("beforeend", `<nav class="ilgiliarac" aria-label="İlgili araçlar">
+    <span class="ilgilibaslik">İlgili araçlar</span>${liste.map(a =>
+      `<button type="button" class="ghost mini" data-ilgili="${ARACLAR.indexOf(a)}">${esc(a.ad)}</button>`).join("")}${
+      gorunumVar("araclarSection") ? `<button type="button" class="ghost mini ilgilitum" data-ilgili-tum>Bütün araçlar</button>` : ""}
+  </nav>`);
+  const nav = el.querySelector(":scope > .ilgiliarac");
+  nav.querySelectorAll("[data-ilgili]").forEach(b => b.addEventListener("click", () =>
+    aracAc(ARACLAR[Number(b.dataset.ilgili)])));
+  const tum = nav.querySelector("[data-ilgili-tum]");
+  if(tum) tum.addEventListener("click", () => gorunumAc("araclarSection", true));
 }
 function aracAc(a){
   detayKapat();

@@ -133,6 +133,8 @@ TAM = {
     "Ayar": "Settings",
     "YARDIM": "HELP",
     "ARAÇLAR": "TOOLS",
+    "BU DÖNEM": "THIS TERM",
+    "MEZUNİYET": "GRADUATION",
     "Kullanım kılavuzu": "User guide",
     "Daha": "More",
     # ---- haftalık program
@@ -2597,6 +2599,7 @@ KALIPLAR[:0] = [
 TAM.update({
     "Araçlar": "Tools",
     "Bütün araçlar": "All tools",
+    "İlgili araçlar": "Related tools",
     "Görünümlerin içindeki araçların hepsi burada, ne zaman işe yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.":
         "Every tool from inside the views, grouped by when it helps. You can also find each one with Search (⌘K) at the top.",
     "Programı Kepler'e taşımak ve seçenekleri tartmak için.": "For moving your timetable into Kepler and weighing the options.",
