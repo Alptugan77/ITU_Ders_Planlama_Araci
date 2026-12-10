@@ -1510,6 +1510,28 @@ KALIPLAR[:0] = [
     (r"^saati değişen: (.+)$", "time changed: $1"),
 ]
 
+# ★ Faz 210 — vize/final hazırlıkta sınav konuları.
+TAM.update({
+    "Bu dönemin akademik takvimi bilinmediği için sınav haftaları hesaplanamıyor.":
+        "This term's academic calendar isn't known, so exam weeks can't be worked out.",
+    "Vize tarihini ekleyince bu vizeye giren haftalar ve konuları burada listelenir.":
+        "Add the midterm date and the weeks and topics it covers will be listed here.",
+    "Vize tarihi ekle": "Add midterm date",
+    "konu girilmemiş": "no topic entered",
+    "vizeden sonra": "after the midterm",
+    "Sınav haftasından önce bu vizeye kalan hafta yok.": "No weeks left for this midterm before the exam week.",
+    "Kapsam haftalara göre tahmindir; dersin hocası başka bir kapsam duyurabilir.":
+        "The scope is estimated from the weeks; the instructor may announce a different one.",
+    "Vize hazırlığında sınav konuları": "Exam topics in midterm prep",
+    "Haftalık çalışmada vize kartı, vize tarihinize kadar işlenen haftaları ve OBS konularını, hangilerini çalıştığınızla birlikte listeler.":
+        "In weekly study, the midterm card lists the weeks and OBS topics up to your midterm date, with which ones you've studied.",
+})
+KALIPLAR[:0] = [
+    (r"^(\d\d/\d\d/\d{4}) vizesi: (\d+) hafta$", "Midterm on $1: $2 weeks"),
+    (r"^Final: (\d+) hafta$", "Final: $1 weeks"),
+    (r"^(\d+) / (\d+) çalışıldı$", "$1 / $2 studied"),
+    (r"^(\d+)\. hafta$", "week $1"),
+]
 # ---- Faz 164: notlar gelince
 # ★ Faz 194 — yenilikler şeridi ve penceresi.
 TAM.update({
