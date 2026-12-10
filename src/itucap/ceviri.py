@@ -2780,7 +2780,10 @@ def _parca_modulleri():
     import importlib
     import pkgutil
 
-    from . import ceviriler
+    try:
+        from . import ceviriler
+    except ImportError:  # pakette klasör yoksa (ör. yalnız ENGINE kopyası): yalnız ana sözlük
+        return
     for m in sorted(pkgutil.iter_modules(ceviriler.__path__), key=lambda m: m.name):
         if not m.name.startswith("_"):
             yield m.name, importlib.import_module(f"{ceviriler.__name__}.{m.name}")
