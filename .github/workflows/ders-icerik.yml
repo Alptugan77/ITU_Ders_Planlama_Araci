@@ -1,0 +1,88 @@
+name: ders-icerik
+
+# ★★ Faz 196 — OBS Ders Katalog Formu: haftalık konular, tanım, kaynaklar.
+#
+# Elle çalıştırılır (yılda bir-iki kez yeter; formlar nadiren değişir):
+#
+#   1. son `katalog-*` sürümünü indirir,
+#   2. bu dönem şubesi olan derslerin formunu OBS'den okur
+#      (`pipeline ders-icerik`, ~2100 istek, istekler arası 1 sn → ~45 dk;
+#      son 120 günde çekilenler atlanır),
+#   3. `kuru: false` ise yeni bir `katalog-YYYYMMDD-icerik` sürümü açar ve
+#      `pages` akışını başlatır. Site formları `ders-icerik/BRANŞ.json`
+#      olarak ayrı yayınlar; katalog dosyası büyümez.
+#
+# `kuru: true` (varsayılan) yalnız ilk 40 dersi çeker ve özet yazar: ayrıştırıcının
+# gerçek sayfalarda çalıştığını görmek için. Sürüm açmaz.
+#
+# Bulut ortamından OBS'ye erişilemiyor; GitHub'ın makinesinden erişiliyor.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kuru:
+        description: "Yalnız 40 ders dene ve özet yaz, sürüm açma"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write                 # sürüm açmak için
+  actions: write                  # pages akışını başlatmak için
+
+concurrency:
+  group: katalog-yaz
+  cancel-in-progress: false
+
+jobs:
+  icerik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kur
+        run: pip install -q -e .
+
+      - name: Katalogu indir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          etiket=$(gh release list --limit 50 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("katalog-"))][0].tagName')
+          echo "katalog sürümü: $etiket"
+          echo "ETIKET=$etiket" >> "$GITHUB_ENV"
+          gh release download "$etiket" --pattern 'reference.sqlite3' --dir data
+
+      - name: Ders formlarını OBS'den oku
+        run: |
+          if [ "${{ inputs.kuru }}" = "true" ]; then
+            python -m itucap.pipeline ders-icerik --en-cok 40 --verbose | tee icerik.txt
+          else
+            python -m itucap.pipeline ders-icerik | tee icerik.txt
+          fi
+
+      - name: Sürüm aç ve siteyi yayınla
+        if: ${{ !inputs.kuru }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          etiket="katalog-$(date -u +%Y%m%d)-icerik"
+          gh release create "$etiket" data/reference.sqlite3 \
+            --title "Katalog $etiket" \
+            --notes "Faz 196: $ETIKET + OBS ders katalog formları (haftalık konular, tanım, kaynaklar). $(tail -1 icerik.txt)"
+          gh workflow run pages.yml --ref main
+
+      - name: Özet
+        if: always()
+        run: |
+          {
+            echo "### Ders içerikleri"
+            echo ""
+            echo "- Kaynak katalog: $ETIKET"
+            echo "- $(tail -1 icerik.txt 2>/dev/null || echo 'çalışmadı')"
+          } >> "$GITHUB_STEP_SUMMARY"

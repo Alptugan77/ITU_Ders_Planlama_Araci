@@ -780,6 +780,40 @@ TAM.update({
         "Make registration and application decisions together with your advisor.",
     "Veriyi tazele": "Refresh data",
 })
+# ★ Faz 189 — boş derslik bulucu.
+TAM.update({
+    "Boş derslik": "Empty rooms",
+    "Boş derslik bul": "Find an empty classroom",
+    "Boş derslik açıklaması": "Empty classroom info",
+    "Kampüs": "Campus",
+    "Liste dönemin ders programından çıkarılır: seçtiğiniz saatte programlı dersi olmayan derslikler. "
+    "Sınavlar, etkinlikler, telafi dersleri ve kapısı kilitli derslikler bilinmez; liste bir tahmindir.":
+        "The list comes from this term's timetable: classrooms with no scheduled lesson at the time you pick. "
+        "Exams, events, make-up lessons and locked doors are not known; the list is an estimate.",
+    "Bina": "Building",
+    "Tüm binalar": "All buildings",
+    "Gün": "Day",
+    "Saat": "Time",
+    "En az": "At least",
+    "fark etmez": "any",
+    "Hesaplanıyor…": "Working it out…",
+    "gün sonuna kadar": "until the end of the day",
+    "haftada az kullanılıyor, kilitli olabilir": "rarely used, may be locked",
+    "Bu binada derslik bilgisi olan ders bulunmamaktadır.": "No lessons with a known classroom in this building.",
+})
+KALIPLAR[:0] = [
+    (r"^(\d+) derslikten (\d+) tanesinde bu saatte programlı ders yok\.$",
+     "$2 of $1 classrooms have no scheduled lesson at this time."),
+    (r"^(\d\d:\d\d)'a kadar$", "until $1"),
+    (r"^(\d+) sa (\d+) dk$", "$1 h $2 min"),
+    (r"^(\d+) sa$", "$1 h"),
+    (r"^sonra (.+)$", "then $1"),
+    (r"^Bu saatte boş derslik görünmüyor \((\d+) derslikte ders var\)\.$",
+     "No empty classroom at this time ($1 classrooms have a lesson)."),
+    (r"^Bu binada şu an dersliği ilan edilmemiş (\d+) ders sürüyor \((.+)\); boş görünen bir derslik bunlardan biri olabilir\.$",
+     "$1 lessons with no announced classroom are running in this building now ($2); a room that looks empty may be one of them."),
+    (r"^Derslik bilgisi okunamadı: (.+)$", "Could not read classroom data: $1"),
+]
 TAM.update({
     # ---- kılavuz (Faz 96)
     "__AD_KISA__, __AD_KURUM__ öğrencileri için bir ders programı ve mezuniyet planlama aracıdır. Anadal, çift anadal (ÇAP) ve yandal programlarını birlikte ele alır. Kayıt yapmaz; ders kaydı Kepler'de sizin tarafınızdan yapılır.":
@@ -1316,6 +1350,26 @@ for _is, _is_en in [
             _Z_EN + _is_en + f"${_k + 1} students.{_az_en}"))
 
 
+# ★ Faz 191 — başvuru penceresinde "bu dönem uyan" sütunu.
+TAM.update({
+    "Bu dönem uyan": "Fits this term",
+    "Bu dönem uyana göre sırala": "Sort by fits this term",
+    "Sayılan derse göre sırala": "Sort by counted courses",
+    "Bitişe göre sırala": "Sort by finish",
+    "bu dönem açılan ders yok": "no courses offered this term",
+    "“Bu dönem uyan”: planın henüz başarılmamış derslerinden bu dönem açılan, önşartı sağlanan ve şubelerinden "
+    "en az biri şimdiki haftalık programınızla (meşgul saatler dahil) çakışmayanların sayısı. Havuz (seçmeli) "
+    "dersleri ve kontenjan hesaba katılmamıştır.":
+        "“Fits this term”: how many of the plan's courses you haven't passed are offered this term, have their "
+        "prerequisites met, and have at least one section that doesn't clash with your current timetable (busy "
+        "times included). Pool (elective) courses and seat limits are not counted.",
+})
+KALIPLAR[:0] = [
+    (r"^/ (\d+) açık$", "/ $1 offered"),
+    (r"^(\d+) dersin önşartı eksik$", "$1 courses missing a prerequisite"),
+    (r"^(\d+) dersin önşartı bilinmiyor$", "$1 courses with unknown prerequisites"),
+    (r"^(\d+) dersin saati belli değil$", "$1 courses without a set time"),
+]
 TAM.update({
     "çok kolay": "very easy", "kolay": "easy", "orta": "medium", "zor": "hard", "çok zor": "very hard",
     "; araç bu durumda yalnızca anadal için çalışır.": "; in that case the tool works for the major only.",
@@ -1384,6 +1438,29 @@ KALIPLAR[:0] = [
 
 # ---- Faz 162: geçici yükleniyor/kaydediliyor metinleri. Yavaş makinede
 # (CI) ölçüm bunları ekranda yakalayabiliyor; o anda da İngilizce olmalı.
+# ★ Faz 193 — hata bildir / öneri gönder.
+TAM.update({
+    "Geri bildirim": "Feedback",
+    "Hata bildir / öneri gönder": "Report a bug / send a suggestion",
+    "Geri bildirim açıklaması": "Feedback info",
+    "Bildirim, aracın GitHub sayfasında herkese açık bir kayıt (issue) olarak açılır; göndermek için bir GitHub "
+    "hesabı gerekir. Hesabınız yoksa metni kopyalayıp geliştiriciye başka bir yoldan iletebilirsiniz.":
+        "The report opens as a public issue on the tool's GitHub page; sending it needs a GitHub account. "
+        "If you don't have one, copy the text and send it to the developer another way.",
+    "Bildirim türü": "Report type",
+    "Hata": "Bug",
+    "Öneri": "Suggestion",
+    "Ne oldu? Ne bekliyordunuz?": "What happened? What did you expect?",
+    "Örn. Yol haritasında BLG 223E iki kez görünüyor.": "E.g. BLG 223E shows up twice in the roadmap.",
+    "Lütfen notlarınızı, öğrenci numaranızı veya adınızı yazmayınız; bildirim herkese açıktır.":
+        "Please don't include your grades, student number or name; the report is public.",
+    "Gönderilecek metin": "Text that will be sent",
+    "GitHub'da bildir": "Report on GitHub",
+    "Metni kopyala": "Copy text",
+    "Metin panoya kopyalandı.": "Text copied to the clipboard.",
+    "Kopyalanamadı; metni “Gönderilecek metin” bölümünden seçebilirsiniz.":
+        "Couldn't copy; you can select the text under “Text that will be sent”.",
+})
 TAM.update({
     "hesaplanıyor…": "calculating…",
     "hesaplanıyor… (her ders için yol haritası yeniden kurulmaktadır)":
@@ -1431,6 +1508,47 @@ KALIPLAR[:0] = [
 ]
 
 # ---- Faz 164: notlar gelince
+# ★ Faz 194 — yenilikler şeridi ve penceresi.
+TAM.update({
+    "Yenilikler": "What's new",
+    "Araçtaki değişiklikler": "Changes in the tool",
+    "Göz at": "Take a look",
+    "Tamam, gördüm": "OK, got it",
+    "Aç": "Open",
+    "yeni": "new",
+    "Bu bölüm şu an kullanılamıyor (ör. henüz programınız yok).":
+        "This section isn't available right now (for example, you don't have a timetable yet).",
+    "Kayıt haftasında güncel kontenjan": "Live seat counts in registration week",
+    "Programınızdaki şubelerin kontenjanı birkaç dakikada bir güncellenen kaynaktan yenilenebilir.":
+        "Seats for the sections in your timetable can be refreshed from a source updated every few minutes.",
+    "Dönem bitti: adım adım yeni döneme geçiş": "Term is over: step-by-step move to the new term",
+    "Notlar açıklanınca transkripti yükleme, dönemi ilerletme ve yeni programı kurma tek kartta sırayla.":
+        "Once grades are out: upload your transcript, move to the next term and build the new timetable, in order on one card.",
+    "Sade görünüm": "Simple view",
+    "Yan menü yalnız sık kullanılan bölümleri gösterir; dönem dışında devam takibi gibi araçlar gizlenir. "
+    "Menünün sonundaki düğme hepsini geri getirir.":
+        "The side menu shows only the sections you use most; tools like attendance hide outside the term. "
+        "The button at the end of the menu brings everything back.",
+    "Haftalık çalışma ve ders dosyaları": "Weekly study and course files",
+    "Her ders için hafta hafta konu, not, görsel ve PDF saklayabilirsiniz.":
+        "Keep topics, notes, images and PDFs week by week for each course.",
+    "Şifreli QR ile başka cihaza aktarma": "Move to another device with an encrypted QR code",
+    "Planınızı ve notlarınızı parolayla şifreleyip telefonunuza taşıyabilirsiniz.":
+        "Encrypt your plan and grades with a password and move them to your phone.",
+    "Dersten çekilme (W) simülatörü": "Course withdrawal (W) simulator",
+    "Bir dersi bırakmanın kredi yüküne, ÇAP tabanına ve önşart zincirine etkisi.":
+        "What dropping a course does to your credit load, double major minimum and prerequisite chain.",
+    "Vize ve teslim takvimi": "Midterm and deadline calendar",
+    "Vize, ödev, proje ve sınav tarihlerinizi girip takviminize aktarabilirsiniz.":
+        "Enter your midterm, homework, project and exam dates and export them to your calendar.",
+    "Devam takibi": "Attendance",
+    "Derse girip girmediğinizi işaretleyin; kalan devamsızlık hakkınızı araç hesaplar.":
+        "Mark whether you attended; the tool works out how many absences you have left.",
+})
+KALIPLAR[:0] = [
+    (r"^Yenilikler \((\d+)\)$", "What's new ($1)"),
+    (r"^ve (\d+) yenilik daha$", "and $1 more"),
+]
 TAM.update({
     "Notlar işlendi": "Grades processed",
     "Kalınan dersler önerilere yeniden eklendi.": "Failed courses were added back to the suggestions.",
@@ -1542,6 +1660,33 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 196: OBS ders katalog formu
+TAM.update({
+    "Ders içeriği": "Course content",
+    "tanım ve kaynaklar": "description and references",
+    "Ders kitabı": "Textbook",
+    "Diğer kaynaklar": "Other references",
+    "Ödevler ve projeler": "Homework and projects",
+    "OBS'deki formu aç": "Open the form on OBS",
+    "haftalık konular, tanım ve kaynaklar · yeni sekmede açılır":
+        "weekly topics, description and references · opens in a new tab",
+    "OBS Ders Katalog Formu": "OBS course catalog form",
+    "Kaynak: OBS Ders Katalog Formu. Değerlendirme ağırlıkları bu formda yer almamaktadır.":
+        "Source: OBS course catalog form. It does not list assessment weights.",
+    "Bu dersin OBS katalog formu boş.": "This course's OBS catalog form is empty.",
+    "Bu dersin içeriği henüz alınmamıştır.": "This course's content has not been fetched yet.",
+    "Konuları OBS'den doldur": "Fill topics from OBS",
+    "Boş konu alanlarına OBS ders katalog formundaki haftalık konular yazılır":
+        "Empty topic fields get the weekly topics from the OBS course catalog form",
+    "OBS ders planındaki konu": "Topic from the OBS course plan",
+})
+KALIPLAR[:0] = [
+    (r"^(\d+) haftalık konu$", "$1 weekly topics"),
+    (r"^(\d+) haftanın konusu OBS ders planından yazıldı\.$",
+     "Filled the topic of $1 weeks from the OBS course plan."),
+]
+
+
 # ---- Faz 166: akademik durum (gözetim listesi)
 TAM.update({
     "Gözetim listesindesiniz": "You are on the academic watch list",
@@ -1571,6 +1716,89 @@ KALIPLAR[:0] = [
      "$1 open sections · term load limit $2 credits (watch list) · semester $3 (declared)"),
     (r"^gözetim listesi → en fazla (\d+) kredi \(MADDE 21/2\)$",
      "watch list → at most $1 credits (Article 21/2)"),
+]
+
+
+# ---- Faz 197: yaz okulu planlayıcı (İTÜ Yaz Öğretimi Yönetmeliği, RG 14.06.2025/32926)
+TAM.update({
+    "Yaz okulu planlayıcı": "Summer school planner",
+    "Yaz okulunda alacağınız dersleri yönetmeliğe göre denetleyin":
+        "Check the courses you plan for summer school against the regulation",
+    "Yol haritası olmadan aday ders çıkarılamamaktadır. Önce başarılan dersleri girin.":
+        "Without a roadmap there are no candidate courses. Enter your passed courses first.",
+    "Seçtikleriniz İTÜ Yaz Öğretimi Yönetmeliği'ne göre denetlenir. Plan yalnız bu cihazda saklanır.":
+        "Your picks are checked against the ITU Summer School Regulation. The plan stays on this device.",
+    "Aday ders bulunmamaktadır.": "No candidate courses.",
+    "yazın alınamaz (md. 7/2)": "not allowed in summer (art. 7/2)",
+    "yaz kaydı yok": "no summer record",
+    "önşart bahara bağlı": "prerequisite depends on spring",
+    "Önşartı bahar notlarına bağlı": "Its prerequisite depends on your spring grades",
+    "Geçmiş OBS not dağılımı": "Past OBS grade distribution",
+    "Başka üniversite": "Other university",
+    "Üniversite": "University",
+    "Ders kodu": "Course code",
+    "Tür": "Type",
+    "Yurt içi": "In Turkey",
+    "YÖK araştırma üniversitesi (4. sınıf)": "YÖK research university (4th year)",
+    "Yurt dışı": "Abroad",
+    "Programın taban puanı benimkine eşit ya da yüksek": "That program's base score is equal to or higher than mine",
+    "Daha önce başka üniversiteden aldığım kredi": "Credits I already took at other universities",
+    "Denetim": "Check",
+    "Ders seçilmemiştir.": "No course selected.",
+    "Bu yaz (md. 7/3)": "This summer (art. 7/3)",
+    "Başka üniversiteden, öğrenim boyunca (md. 7/4)": "From other universities, whole study (art. 7/4)",
+    "uygun değil": "not allowed",
+    "kontrol edin": "check",
+    "bilgi": "info",
+    "Seçilen dersler yönetmeliğin denetlenen maddelerine uymaktadır.":
+        "The selected courses meet the checked articles of the regulation.",
+    "Başka üniversite için dilekçe taslağı": "Petition draft for another university",
+    "Metni kopyala": "Copy text",
+    "Dilekçe kopyalandı.": "Petition copied.",
+    "Kaynak: İTÜ Yaz Öğretimi Yönetmeliği (RG 14.06.2025/32926). Dersin yaz okulunda açılıp açılmayacağını, ücretini ve kontenjanını Öğrenci İşleri ilan eder.":
+        "Source: ITU Summer School Regulation (Official Gazette 14.06.2025/32926). Student Affairs announces whether a course opens in summer, its fee and its quota.",
+    # yaz_okulu.denetle bulguları
+    "Bitirme çalışması ve tasarım projesi dersleri yaz öğretiminde alınamaz.":
+        "Graduation and design project courses can't be taken in summer school.",
+    "Önşartı yaza kadar sağlanmıyor; yaz öğretiminde yalnız önşartı sağlanan dersler alınabilir.":
+        "Its prerequisite isn't met by summer; only courses whose prerequisites are met can be taken.",
+    "Önşartın yaza kadar sağlanacağı kesin değil (bahar notlarına bağlı).":
+        "It isn't certain the prerequisite will be met by summer (depends on spring grades).",
+    "Dersi alacağınız üniversiteyi yazın.": "Enter the university where you'll take the course.",
+    "Ders İTÜ'de İngilizce; başka dilde alınamaz.": "The course is in English at ITU; it can't be taken in another language.",
+    "Yurt dışı: kurum İTÜ ile anlaşmalı ya da QS sıralamasında İTÜ'ye eşit veya üstün olmalı.":
+        "Abroad: the institution must have an agreement with ITU or rank equal to or above ITU in QS.",
+    "Araştırma üniversitesi istisnası yalnız dördüncü sınıf öğrencileri içindir; sınıfınızı kontrol edin.":
+        "The research university exception is only for fourth-year students; check your year.",
+    "Araştırma üniversitesi istisnası: ders o yaz İTÜ'de açılmıyorsa geçerlidir.":
+        "Research university exception: applies only if the course isn't opened at ITU that summer.",
+    "Programın YKS taban puanı (İTÜ'ye yerleştiğiniz yıl) İTÜ'deki programınızınkinden düşük.":
+        "That program's YKS base score (in your ITU placement year) is lower than your ITU program's.",
+    "Programın YKS taban puanı (İTÜ'ye yerleştiğiniz yıl) İTÜ'deki programınızınkine eşit ya da yüksek olmalı; kontrol edin.":
+        "That program's YKS base score (in your ITU placement year) must be equal to or higher than your ITU program's; check it.",
+    "İçerik eşdeğer olmalı; bölüm kurulu görüşü ve yönetim kurulu kararı gerekir.":
+        "Content must be equivalent; it needs the department board's opinion and a board of directors decision.",
+    "Geçmiş not dağılımında yaz okulu kaydı yok; açılacağı kesin değil.":
+        "No summer record in past grade distributions; it may not open.",
+    "Başka üniversitede alınan derste İTÜ karşılığı CC'nin altındaki notlar kabul edilmez.":
+        "For courses taken elsewhere, grades whose ITU equivalent is below CC aren't accepted.",
+})
+KALIPLAR[:0] = [
+    (r"^Yol haritanızda sıradaki dönemlere yerleşen (\d+) ders listelenmiştir\.$",
+     "$1 courses placed in your next terms on the roadmap are listed."),
+    (r"^md\. (\d+/\d+)$", "art. $1"),
+    (r"^(\d+(?:\.\d+)?) / (\d+) kr$", "$1 / $2 cr"),
+    (r"^(\d+(?:\.\d+)?) kr$", "$1 cr"),
+    (r"^yazın açılmış: (.+)$", "offered in summer: $1"),
+    (r"^(\S+ \S+) nerede$", "$1: where"),
+    (r"^Toplam (\d+(?:\.\d+)?) kredi; bir yaz döneminde İTÜ içi ve dışından en çok 12 kredi alınabilir\.$",
+     "$1 credits in total; at most 12 credits can be taken in one summer, at ITU and elsewhere."),
+    (r"^Başka üniversiteden toplam (\d+(?:\.\d+)?) kredi olur; öğrenim boyunca en çok 9 kredi alınabilir\.$",
+     "That makes $1 credits from other universities; at most 9 are allowed over your whole study."),
+    (r"^Diğer dersin kredisi \((\d+(?:\.\d+)?)\) İTÜ'deki kredisinden \((\d+(?:\.\d+)?)\) az; eşit ya da fazla olmalı\.$",
+     "The other course's credits ($1) are less than at ITU ($2); they must be equal or more."),
+    (r"^Diğer dersin kredisini yazın; İTÜ'deki kredisine \((\d+(?:\.\d+)?)\) eşit ya da fazla olmalı\.$",
+     "Enter the other course's credits; they must be equal to or more than at ITU ($1)."),
 ]
 
 

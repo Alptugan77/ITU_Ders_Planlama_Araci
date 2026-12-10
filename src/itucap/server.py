@@ -87,8 +87,9 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
-                             "/api/kalmariski", "/api/olasiprogram", "/api/intibak",
-                             "/api/materyal/oku", "/api/materyal/liste"})
+                             "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
+                             "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
+                             "/api/bosderslik", "/api/yazdenetle", "/api/intibak"})
 
 
 class State:
@@ -307,10 +308,35 @@ class State:
         if path == "/api/intibak":
             # ★ Faz 199 — yatay geçiş / DGS intibak önerisi (Muafiyet ve İntibak Yönergesi).
             return {"intibak": self.intibak(b)}
+        if path == "/api/yazdenetle":
+            # ★ Faz 197 — yaz okulu planı, İTÜ Yaz Öğretimi Yönetmeliği'ne göre.
+            from . import yaz_okulu as YO
+            dersler = b.get("dersler") or []
+            return {"denetim": YO.denetle(dersler, b.get("oncekiDis") or 0, b.get("sinif")),
+                    "dilekce": YO.dilekce({"bolum": str(b.get("bolum") or "")}, dersler,
+                                          str(b.get("tarih") or ""))}
+        if path == "/api/dersicerik":
+            # ★ Faz 196 — OBS ders katalog formu (haftalık konular, tanım).
+            from . import ders_katalog as DK
+            return {"icerik": DK.getir(self.con, str(b.get("course") or ""))}
+        if path == "/api/basvuruuyum":
+            # Faz 191 — başvuru penceresi: programın bu dönem haftaya uyan dersleri.
+            from . import basvuru as BV
+            return {"uyum": BV.bu_donem_uyumu(
+                self.con, self.ucon, self.student_id, b.get("plans") or [],
+                b.get("dolu") or [], b.get("bu") or [])}
         if path == "/api/olasiprogram":
             # Faz 158 — yol haritasındaki dönemin olası haftalık programı.
             return {"olasi": UI.olasi_program(self.con, self.settings(),
                                               b.get("term"), b.get("courses"))}
+        if path == "/api/bosderslik":
+            # Faz 189 — o saatte programlı dersi olmayan derslikler.
+            from . import bos_derslik as BD
+            if b.get("binalar"):
+                return {"binalar": BD.bina_listesi(self.con)}
+            return {"bosDerslik": BD.bos_derslikler(
+                self.con, int(b.get("gun") or 0), int(b.get("dakika") or 0),
+                str(b.get("bina") or "") or None, int(b.get("enAz") or 0))}
         if path == "/api/kontenjan/canli":
             # ★ Faz 186 — tarayıcının itu-helper'dan aldığı `lessons.psv`;
             # yalnız kontenjan/yazılan katalog şubelerine yazılıyor.

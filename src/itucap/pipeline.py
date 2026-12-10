@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import changes, config, db, declared, donem_izleyici, explore_prereq, finaller, notlar, prereq, quality, verify
@@ -1238,6 +1239,98 @@ def cmd_notdagilimi(args) -> int:
     return 0
 
 
+def cmd_ders_icerik(args) -> int:
+    """★ FAZ 196 — OBS Ders Katalog Formu: haftalık konular, tanım, kaynaklar.
+
+    Varsayılan kapsam: bu dönem açık şubesi olan dersler (~2100 form, istek
+    arası beklemeyle ~45 dk). TR ve E şube aynı formu paylaştığı için anahtar
+    E'siz koddur; aynı form iki kez sorulmaz. Son `--gun` gün içinde çekilen
+    (ya da "formu yok" diye kaydedilen) dersler atlanır.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from . import ders_katalog
+    from .sources import obs_ders_katalog
+
+    con = db.reference_db()
+    settings = config.Settings.load()
+    if args.ders:
+        kodlar = [k.strip().upper() for k in args.ders if k.strip()]
+    elif args.hepsi:
+        kodlar = [r[0] for r in con.execute("SELECT code FROM course ORDER BY code")]
+    else:
+        kodlar = [r[0] for r in con.execute(
+            "SELECT DISTINCT course_code FROM lesson WHERE course_code IS NOT NULL "
+            "ORDER BY course_code")]
+    anahtarlar = sorted({a for a in map(ders_katalog.anahtar, kodlar) if a})
+    if not args.ders and not args.yenile:
+        sinir = (datetime.now(timezone.utc) - timedelta(days=args.gun)).isoformat()
+        taze = ders_katalog.cekilenler(con, sinir)
+        anahtarlar = [a for a in anahtarlar if a not in taze]
+    if args.en_cok:
+        anahtarlar = anahtarlar[:args.en_cok]
+    print(f"▶  {len(anahtarlar)} ders formu (istek arası {settings.request_delay_s:g} sn)")
+    if args.kuru:
+        print("   (kuru koşu: istek atılmadı)")
+        return 0
+    client = ObsClient(settings, archive=False)
+    ok = bos = yok = hata = 0
+    try:
+        for i, a in enumerate(anahtarlar, 1):
+            try:
+                v = obs_ders_katalog.fetch(client, a)
+            except ders_katalog.Bulunamadi:
+                ders_katalog.yok_kaydet(con, a)
+                yok += 1
+            except Exception as exc:            # noqa: BLE001
+                hata += 1
+                print(f"   ⚠️  {a}: {type(exc).__name__}: {exc}")
+            else:
+                ders_katalog.kaydet(con, v)
+                ok += 1
+                bos += 0 if v["dolu"] else 1
+            if args.verbose or i % 50 == 0:
+                print(f"   {i}/{len(anahtarlar)} · ✔{ok} (iskelet {bos}) · formu yok {yok} · hata {hata}")
+    except KeyboardInterrupt:
+        print("\n⏹  durduruldu — o ana kadar çekilenler KAYITLI.")
+    finally:
+        client.close()
+    db.adim_kaydet(con, "obs.ders_icerik", "fail" if hata and not ok else "ok", ok,
+                   f"{ok} form ({bos} iskelet), {yok} formu yok, {hata} hata")
+    k = ders_katalog.kapsam(con)
+    print(f"✅ {ok} form ({ok - bos} içerikli, {bos} iskelet) · {yok} formu yok · {hata} hata"
+          f" · katalogda toplam {k['ok']} form")
+    return 0
+
+
+def cmd_kontenjan_arsivle(args) -> int:
+    """★ FAZ 198 — kayıt penceresinde itu-helper `lessons.psv`'den bir
+    kontenjan görüntüsü arşive (dizin: `--kok`). Pencere dışında hiçbir şey
+    yapmaz (`--donem` ile zorlanabilir: deneme)."""
+    import httpx
+
+    from . import kontenjan_arsivi as KA
+    from .canli_kontenjan import KAYNAK_URL
+
+    kok = Path(args.kok)
+    if args.ozet:
+        for d in sorted(p for p in kok.iterdir() if p.is_dir() and p.name.isdigit()):
+            o = KA.ozetle(d)
+            print(f"✅ {d.name}: {o['toplam']} şube · pencerede dolan {o['dolan']}"
+                  f" · arşiv başlarken dolu {o['bastaDolu']}")
+        return 0
+    if not args.donem and not KA.pencere(datetime.now(timezone.utc)):
+        print("⏸  kayıt penceresinde değiliz; arşivlenmedi")
+        return 0
+    settings = config.Settings.load()
+    r = httpx.get(KAYNAK_URL, timeout=60, follow_redirects=True,
+                  headers={"User-Agent": settings.user_agent})
+    r.raise_for_status()
+    sonuc = KA.arsivle(kok, r.text, donem=args.donem)
+    print(f"✅ {sonuc['durum']}: dönem {sonuc['donem']} · {sonuc['satir']} satır · {sonuc['dosya']}")
+    return 0
+
+
 def _finaller_kaydi(con, st: dict) -> None:
     """★ Faz 148 — final takvimi adımının sonucu kaynak durumuna."""
     db.adim_kaydet(con, "obs.finaller", "fail" if st["hata"] and not st["ok"] else "ok",
@@ -1280,6 +1373,21 @@ def cmd_havuz_dersleri(args) -> int:
     print(f"✅ {st['eklenen']} ders eklendi · {st['grup']} grup okundu · "
           f"{st['hata']} hata · hâlâ eksik {st['kalan']} kod")
     return 1 if st["hata"] and not st["grup"] else 0
+
+
+def cmd_kaynak_denetle(args) -> int:
+    """FAZ 192 — her veri kaynağına küçük bir canlı yoklama; bozulan varsa 1."""
+    from pathlib import Path
+
+    from . import kaynak_denetimi as KD
+    sonuc = KD.denetle(sadece=set(args.sadece) if args.sadece else None)
+    md = KD.markdown(sonuc)
+    print(md)
+    if args.md:
+        Path(args.md).write_text(md + "\n", encoding="utf-8")
+    if args.json:
+        KD.json_yaz(sonuc, Path(args.json))
+    return 0 if all(y.ok for y in sonuc) else 1
 
 
 def cmd_donem_izle(args) -> int:
@@ -1401,6 +1509,12 @@ def main(argv=None) -> int:
                     help="karar günü (YYYY-AA-GG; deneme için), verilmezse bugün")
     di.set_defaults(func=cmd_donem_izle)
 
+    kd = sub.add_parser("kaynak-denetle",
+                        help="veri kaynaklarına küçük canlı yoklama (Faz 192)")
+    kd.add_argument("--md", help="Markdown raporunu bu dosyaya da yaz")
+    kd.add_argument("--json", help="JSON raporunu bu dosyaya yaz")
+    kd.add_argument("--sadece", nargs="*", help="yalnız bu yoklamalar (ör. ituhelper obs_plan)")
+    kd.set_defaults(func=cmd_kaynak_denetle)
     td = sub.add_parser("takvim-denetle",
                         help="akademik takvim katalogun dönemini ve sonrakini kapsıyor mu (Faz 184)")
     td.add_argument("--donem", default="", help="dönem kodu; verilmezse katalogun dönemi")
@@ -1509,6 +1623,24 @@ def main(argv=None) -> int:
                     help="yalnız bu ders (tekrarlanabilir)")
     nd.add_argument("--verbose", action="store_true")
     nd.set_defaults(func=cmd_notdagilimi)
+
+    di_ = sub.add_parser("ders-icerik",
+                         help="OBS ders katalog formları: haftalık konular, tanım (Faz 196)")
+    di_.add_argument("--ders", action="append", help="yalnız bu ders (tekrarlanabilir)")
+    di_.add_argument("--hepsi", action="store_true", help="bütün katalog (~5400 form)")
+    di_.add_argument("--gun", type=int, default=120,
+                     help="bu kadar gün içinde çekilenleri atla (varsayılan 120)")
+    di_.add_argument("--yenile", action="store_true", help="tazeleri de yeniden çek")
+    di_.add_argument("--en-cok", type=int, default=0, help="en çok bu kadar ders")
+    di_.add_argument("--kuru", action="store_true", help="yalnız say, istek atma")
+    di_.add_argument("--verbose", action="store_true")
+    di_.set_defaults(func=cmd_ders_icerik)
+    ka = sub.add_parser("kontenjan-arsivle",
+                        help="kayıt penceresinde kontenjan görüntüsünü arşive ekle (Faz 198)")
+    ka.add_argument("--kok", default="kontenjan-arsivi", help="arşiv dizini (dal kökü)")
+    ka.add_argument("--donem", default=None, help="pencere dışında da yaz: bu dönem koduna")
+    ka.add_argument("--ozet", action="store_true", help="yalnız ozet.json'ları yeniden üret")
+    ka.set_defaults(func=cmd_kontenjan_arsivle)
 
     fn = sub.add_parser("finaller",
                         help="final sınav takvimini OBS'den çek (Faz 150)")
