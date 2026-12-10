@@ -1,0 +1,18 @@
+{
+ "TS18047: 'finalPuan' is possibly 'null'.": 1,
+ "TS2322: Type 'number' is not assignable to type 'string'.": 1,
+ "TS2322: Type 'string | boolean' is not assignable to type 'string'.": 2,
+ "TS2322: Type 'string | number' is not assignable to type 'string'.": 2,
+ "TS2339: Property 'm' does not exist on type 'never'.": 5,
+ "TS2339: Property 'p' does not exist on type 'never'.": 1,
+ "TS2339: Property 'toDataURL' does not exist on type 'HTMLCanvasElement | { genislik: number; yukseklik: number; paylasildi: boolean; } | { genislik: number; yukseklik: number; paylasildi?: undefined; }'.": 1,
+ "TS2339: Property 'toFixed' does not exist on type 'string | number'.": 1,
+ "TS2345: Argument of type 'string | boolean' is not assignable to parameter of type 'string'.": 3,
+ "TS2345: Argument of type '{}' is not assignable to parameter of type '{ varsayilanKip: boolean; }'.": 2,
+ "TS2349: This expression is not callable.": 1,
+ "TS2362: The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 5,
+ "TS2363: The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 4,
+ "TS2365: Operator '+' cannot be applied to types 'string | number' and 'number'.": 2,
+ "TS2365: Operator '>=' cannot be applied to types 'number' and 'string | number'.": 2,
+ "TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.": 2
+}

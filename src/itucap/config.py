@@ -72,6 +72,10 @@ DIS_BAGLANTILAR = {
                          "aciklama": "CRN girmeden ders programı oluşturma"},
     "ituHelperVeri": {"ad": "itu-helper/data", "url": "https://github.com/itu-helper/data",
                       "aciklama": "bu aracın ders ve şube verisinin kaynağı"},
+    # Faz 193 — hata bildir / öneri gönder: aracın kendi deposunda yeni issue.
+    "geriBildirim": {"ad": "GitHub'da bildir",
+                     "url": "https://github.com/Alptugan77/ITU_Ders_Planlama_Araci/issues/new",
+                     "aciklama": "aracın GitHub sayfasında herkese açık bir kayıt açar"},
 }
 
 

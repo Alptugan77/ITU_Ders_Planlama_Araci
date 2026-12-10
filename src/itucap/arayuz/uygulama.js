@@ -3,6 +3,17 @@ const DAYS = ["Pzt","Sal","Çar","Per","Cum"];
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ★ Faz 193 — son JS hataları (geri bildirim teşhisi için; yalnız bellekte,
+   ileti + dosya adı + satır; adresin sorgu kısmı atılıyor). */
+const JS_HATALARI = [];
+function jsHatasiKaydet(ileti, dosya, satir){
+  const ad = String(dosya || "").split("?")[0].split("#")[0].split("/").pop();
+  JS_HATALARI.push(`${String(ileti || "hata").slice(0, 200)}${ad ? ` (${ad}${satir ? ":" + satir : ""})` : ""}`);
+  if(JS_HATALARI.length > 10) JS_HATALARI.shift();
+}
+window.addEventListener("error", e => jsHatasiKaydet(e.message, e.filename, e.lineno));
+window.addEventListener("unhandledrejection", e =>
+  jsHatasiKaydet("söz reddedildi: " + ((e.reason && e.reason.message) || e.reason)));
 /* ★ FAZ 174 — Uzun açıklamaları gizleyip tek tıkla açan bilgi (i) düğmesi. */
 const bilgiDugmeHTML = (id, etiket) => `<button type="button" class="ibtn" data-ibilgi="${esc(id)}"
   aria-expanded="false" aria-controls="${esc(id)}" aria-label="${esc(etiket || "Açıklamayı göster")}"
@@ -368,6 +379,8 @@ function renderHeader(){
   $("#gizlilik").textContent = (DATA.load && DATA.load.noTranscript) ? ""
     : siteMi() ? "Notlarınız yalnızca bu tarayıcıda saklanır; tarayıcı verileri silindiğinde kaybolur. Yedek almanız önerilir (Ayar)."
     : "Bu dosya notlarınızı içerir; paylaşmayınız.";
+  const gb = $("#geriBildirimBtn");                  // Faz 193
+  if(gb) gb.onclick = geriBildirimDialog;
   renderVeriYasi();
   renderAyarHatasi();
   /* ★ Transkript yokken GNO da yok; "dönem yükü sınırı 35 kredi" o zaman
@@ -412,6 +425,88 @@ function renderHeader(){
     düzeltmişti; bu dört yer eski damgada kalmıştı (doluluk çubuğunun yorumu
     bile "yaşsız bir gerçek gibi durmasın" diyordu). */
 /** Statik site mi (tarayıcıda Python)? Tazeleme yok, veri tarayıcıda. */
+/* ★★ FAZ 193 — GERİ BİLDİRİM / HATA BİLDİR (liste 09.12.2026, madde 5).
+   Bir hata ancak kullanıcı geliştiriciyi bulursa duyuluyordu. Pencere,
+   öğrencinin yazdığı açıklama + GÜVENLİ teşhis bilgisiyle önceden doldurulmuş
+   bir GitHub issue açıyor (ya da metni kopyalıyor). Teşhiste NOT, TRANSKRİPT,
+   DERS, CRN, PLAN YOK: sürüm, katalog tarihi, tarayıcı, ekran ve son JS
+   hataları (yalnız ileti + dosya adı + satır). Gönderilecek metin pencerede
+   olduğu gibi görünüyor; kullanıcı onu GitHub'da göndermeden önce de görüyor. */
+function geriBildirimTeshis(){
+  const A = DATA.dataAge || {};
+  const kip = siteMi() ? "statik site" : (LIVE ? "yerel uygulama" : "dosya");
+  const satir = [
+    ["Kip", kip],
+    ["Dönem", DATA.termLabel || DATA.term || "—"],
+    ["Katalog", A.refreshedAt || (typeof veriTarihi === "function" && veriTarihi()) || "—"],
+    ["Görünüm", typeof GORUNUM === "string" && GORUNUM ? GORUNUM : "—"],
+    ["Dil", localStorage_get("dil") || "tr"],
+    ["Tema", document.documentElement.dataset.tema || localStorage_get("tema") || "—"],
+    ["Ekran", `${window.innerWidth}×${window.innerHeight} (dpr ${window.devicePixelRatio || 1})`],
+    ["Tarayıcı", navigator.userAgent],
+  ];
+  const hatalar = JS_HATALARI.slice(-5).map(h => `- ${h}`);
+  return satir.map(([k, v]) => `- ${k}: ${v}`).join("\n")
+    + `\n\nSon JavaScript hataları:\n${hatalar.length ? hatalar.join("\n") : "- yok"}`;
+}
+function geriBildirimMetni(tur, aciklama){
+  const baslik = tur === "hata" ? "Hata" : "Öneri";
+  return `### ${baslik}\n\n${(aciklama || "").trim() || "(açıklama yazılmadı)"}\n\n`
+    + `### Teşhis (otomatik; not, ders ve plan bilgisi içermez)\n\n${geriBildirimTeshis()}\n`;
+}
+function geriBildirimAdresi(tur, aciklama){
+  const L = (DATA.links || {}).geriBildirim;
+  if(!L || !L.url) return "";
+  const ilk = (aciklama || "").trim().split("\n")[0].slice(0, 70);
+  const baslik = `${tur === "hata" ? "Hata" : "Öneri"}: ${ilk || "(başlık)"}`;
+  /* GitHub adresi ~8 KB'ta kesiliyor: gövde kırpılıyor, kopyala düğmesi tamını veriyor. */
+  const govde = geriBildirimMetni(tur, aciklama).slice(0, 6000);
+  return `${L.url}?title=${encodeURIComponent(baslik)}&body=${encodeURIComponent(govde)}`
+    + (tur === "hata" ? "&labels=bug" : "&labels=enhancement");
+}
+function geriBildirimDialog(){
+  openDialog(`
+    <div class="eyebrow">Geri bildirim</div>
+    <div class="basliksatir">
+      <h2>Hata bildir / öneri gönder</h2>
+      ${bilgiDugmeHTML("gbBilgi", "Geri bildirim açıklaması")}
+    </div>
+    ${bilgiKutuHTML("gbBilgi", "Bildirim, aracın GitHub sayfasında herkese açık bir kayıt (issue) olarak açılır; göndermek için bir GitHub hesabı gerekir. Hesabınız yoksa metni kopyalayıp geliştiriciye başka bir yoldan iletebilirsiniz.")}
+    <div class="radios" role="group" aria-label="Bildirim türü" id="gbTur" style="margin:var(--sp-3) 0">
+      <button type="button" data-tur="hata" aria-pressed="true">Hata</button>
+      <button type="button" data-tur="oneri" aria-pressed="false">Öneri</button>
+    </div>
+    <label class="field"><span>Ne oldu? Ne bekliyordunuz?</span>
+      <textarea id="gbAciklama" rows="5" maxlength="3000"
+        placeholder="Örn. Yol haritasında BLG 223E iki kez görünüyor."></textarea></label>
+    <p class="hint">Lütfen notlarınızı, öğrenci numaranızı veya adınızı yazmayınız; bildirim herkese açıktır.</p>
+    <details class="gbonizleme"><summary>Gönderilecek metin</summary><pre id="gbOnizleme"></pre></details>
+    <div class="toolbar" style="margin-top:var(--sp-3)">
+      <a class="ghost primary" id="gbGonder" target="_blank" rel="noopener noreferrer">GitHub'da bildir</a>
+      <button type="button" class="ghost" id="gbKopyala">Metni kopyala</button>
+    </div>`);
+  let tur = "hata";
+  const ciz = () => {
+    const a = $("#gbAciklama").value;
+    $("#gbOnizleme").textContent = geriBildirimMetni(tur, a);
+    const u = geriBildirimAdresi(tur, a);
+    const g = $("#gbGonder");
+    if(u) g.setAttribute("href", u); else g.hidden = true;
+  };
+  $("#gbTur").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    tur = b.dataset.tur;
+    $("#gbTur").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    ciz();
+  }));
+  $("#gbAciklama").addEventListener("input", ciz);
+  $("#gbKopyala").addEventListener("click", async () => {
+    const metin = geriBildirimMetni(tur, $("#gbAciklama").value);
+    try{ await navigator.clipboard.writeText(metin); say2("Metin panoya kopyalandı."); }
+    catch(_){ say2("Kopyalanamadı; metni “Gönderilecek metin” bölümünden seçebilirsiniz."); }
+  });
+  ciz();
+}
+
 function siteMi(){
   return LIVE && DATA.canRefresh === false;
 }
@@ -4883,6 +4978,8 @@ function wirePicks(){
   if(dan) dan.onclick = danismanDialog;
   const pay = $("#shareBtn");
   if(pay) pay.onclick = paylasDialog;
+  const bd = $("#bosDerslikBtn");                    // Faz 189
+  if(bd) bd.onclick = bosDerslikDialog;
 }
 
 function paylasDialog(){
@@ -9357,6 +9454,92 @@ function karsilastirDialog(){
    "şimdi" diyebilirdi. Bu yüzden söz "programınıza göre"; bir dersin
    gerçekten yapıldığını iddia etmiyor. Meşgul saatler ders değil, sayılmıyor. */
 const GUN_TAM = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+
+/* ★★ FAZ 189 — BOŞ DERSLİK BULUCU (liste 09.12.2026, madde 1).
+   Bir bina ve saat seçiliyor (varsayılan: şimdi); o saatte PROGRAMLI DERSİ
+   OLMAYAN derslikler, ne zamana kadar boş oldukları ile listeleniyor.
+   Kaynak dönem kataloğu (`/api/bosderslik`, `bos_derslik.py`). ⚠️ Sınav,
+   etkinlik, telafi ve kilitli kapı bilinmiyor: "boş" değil "programlı ders
+   yok" diyoruz. Seçim bu tarayıcıda (`itucap.bosDerslik`). */
+const BOS_DERSLIK_ANAHTAR = "bosDerslik";
+function bosDerslikAyar(){
+  try{ return JSON.parse(localStorage_get(BOS_DERSLIK_ANAHTAR) || "{}") || {}; }
+  catch(_){ return {}; }
+}
+function bosDerslikSureYazi(dk){
+  if(dk >= 60) return `${Math.floor(dk / 60)} sa${dk % 60 ? " " + (dk % 60) + " dk" : ""}`;
+  return `${dk} dk`;
+}
+function bosDerslikSonucHTML(r){
+  if(!r || !r.binalar || !r.binalar.length)
+    return `<div class="empty">Bu binada derslik bilgisi olan ders bulunmamaktadır.</div>`;
+  const ozet = `<p class="meta bdozet">${r.odaToplam} derslikten ${r.bosToplam} tanesinde bu saatte programlı ders yok.</p>`;
+  const parca = (t) => `<span>${esc(t)}</span>`;
+  return ozet + r.binalar.map(b => {
+    const ilansiz = (b.ilansiz || []).length
+      ? `<p class="hint bdilansiz">${esc(`Bu binada şu an dersliği ilan edilmemiş ${b.ilansiz.length} ders sürüyor (${
+          b.ilansiz.slice(0, 3).join(", ")}${b.ilansiz.length > 3 ? "…" : ""}); boş görünen bir derslik bunlardan biri olabilir.`)}</p>` : "";
+    const satirlar = b.bos.length ? `<ul class="bdliste">${b.bos.map(o => {
+        const p = o.kadar == null ? [parca("gün sonuna kadar")]
+          : [parca(`${hhmm(o.kadar)}'a kadar`), parca(bosDerslikSureYazi(o.sure))];
+        if(o.sonraki) p.push(parca(`sonra ${o.sonraki}`));
+        if(o.hafta <= 2) p.push(parca("haftada az kullanılıyor, kilitli olabilir"));
+        return `<li><b class="mono">${esc(b.kod)} ${esc(o.oda)}</b> <span class="meta">${p.join(" · ")}</span></li>`;
+      }).join("")}</ul>`
+      : `<p class="meta">${esc(`Bu saatte boş derslik görünmüyor (${b.dolu} derslikte ders var).`)}</p>`;
+    return `<section class="bdbina"><h3>${esc(b.kod)}${b.ad ? ` <span class="meta">${esc(b.ad)}</span>` : ""}</h3>
+      ${ilansiz}${satirlar}</section>`;
+  }).join("");
+}
+async function bosDerslikDialog(){
+  const an = SIMDI();
+  const kayit = bosDerslikAyar();
+  let binalar = [];
+  try{ binalar = (await api("/api/bosderslik", {binalar: true})).binalar || []; }
+  catch(err){ openDialog(`<div class="empty">${esc(`Derslik bilgisi okunamadı: ${err.message || err}`)}</div>`); return; }
+  /* Hafta sonu ya da gece açılırsa "şimdi" anlamsız: ilk iş günü 10:30. */
+  const gun = an.gun <= 5 ? an.gun : 1;
+  const dk = an.gun <= 5 && an.dk >= 8 * 60 + 30 && an.dk < 19 * 60 ? an.dk : 10 * 60 + 30;
+  const secBina = binalar.some(b => b.kod === kayit.bina) ? kayit.bina : "";
+  openDialog(`
+    <div class="eyebrow">Kampüs</div>
+    <div class="basliksatir">
+      <h2>Boş derslik bul</h2>
+      ${bilgiDugmeHTML("bdBilgi", "Boş derslik açıklaması")}
+    </div>
+    ${bilgiKutuHTML("bdBilgi", "Liste dönemin ders programından çıkarılır: seçtiğiniz saatte programlı dersi olmayan derslikler. Sınavlar, etkinlikler, telafi dersleri ve kapısı kilitli derslikler bilinmez; liste bir tahmindir.")}
+    <div class="bdform">
+      <label class="field"><span>Bina</span>
+        <select id="bdBina"><option value="">Tüm binalar</option>${binalar.map(b =>
+          `<option value="${esc(b.kod)}"${b.kod === secBina ? " selected" : ""}>${esc(b.kod)}${
+            b.ad ? " — " + esc(b.ad) : ""} (${b.oda})</option>`).join("")}</select></label>
+      <label class="field"><span>Gün</span>
+        <select id="bdGun">${DAYS.map((g, i) => `<option value="${i + 1}"${i + 1 === gun ? " selected" : ""}>${
+          esc(GUN_TAM[i])}</option>`).join("")}</select></label>
+      <label class="field"><span>Saat</span>
+        <input id="bdSaat" type="time" step="300" value="${hhmm(dk)}"></label>
+      <label class="field"><span>En az</span>
+        <select id="bdEnAz">${[0, 30, 60, 120].map(v => `<option value="${v}"${
+          v === (kayit.enAz || 0) ? " selected" : ""}>${v ? bosDerslikSureYazi(v) : "fark etmez"}</option>`).join("")}</select></label>
+    </div>
+    <div id="bdSonuc" aria-live="polite"><div class="meta">Hesaplanıyor…</div></div>`);
+  const ciz = async () => {
+    const bina = $("#bdBina").value, enAz = Number($("#bdEnAz").value) || 0;
+    const [s, d] = ($("#bdSaat").value || "10:30").split(":").map(Number);
+    localStorage_set(BOS_DERSLIK_ANAHTAR, JSON.stringify({bina, enAz}));
+    const kutu = $("#bdSonuc");
+    try{
+      const r = (await api("/api/bosderslik", {gun: Number($("#bdGun").value), dakika: s * 60 + (d || 0),
+                                                bina, enAz})).bosDerslik;
+      if(kutu && kutu.isConnected) kutu.innerHTML = bosDerslikSonucHTML(r);
+    }catch(err){
+      if(kutu) kutu.innerHTML = `<div class="empty">${esc(err.message || err)}</div>`;
+    }
+  };
+  ["#bdBina", "#bdGun", "#bdSaat", "#bdEnAz"].forEach(s => $(s).addEventListener("change", ciz));
+  ciz();
+}
+
 const SIMDI = () => { const t = new Date();
   return {gun: ((t.getDay() + 6) % 7) + 1, dk: t.getHours() * 60 + t.getMinutes(), tarih: t}; };
 function siradaki(an){
@@ -13399,6 +13582,106 @@ function renderYeniDonem(){
    ★ Kurulum bitince ekranda dokuz bölüm birden açılıyordu ve hiçbiri
    "şimdi şunu yap" demiyordu. Bir kerelik, kapatılabilir bir şerit:
    üç somut eylem, hepsi tıklanabilir. */
+/* ★★ FAZ 194 — "YENİLİKLER" (liste 09.12.2026, madde 6).
+   Bir haftada ~40 özellik eklendi; geri dönen öğrenci yeni araçları ancak
+   rastlarsa buluyordu. Son ziyaretten bu yana eklenenler kısa bir şeritte,
+   tamamı bir pencerede; her satırın yanında aracı açan düğme.
+   · Kayıt: `itucap.yenilikGoruldu` = görülen en yeni girişin tarihi.
+   · Yeni kullanıcıya gösterilmiyor (kurulum kartıyla yarışmasın): ilk
+     açılışta en yeni tarih "görüldü" sayılıyor.
+   · Anahtarı olmayan eski kullanıcıya yalnız son 30 günün girişleri.
+   ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
+   `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
+const YENILIKLER = [
+  {tarih: "2026-12-09", faz: 186, baslik: "Kayıt haftasında güncel kontenjan",
+   metin: "Programınızdaki şubelerin kontenjanı birkaç dakikada bir güncellenen kaynaktan yenilenebilir.",
+   ac: "schedSection"},
+  {tarih: "2026-12-09", faz: 181, baslik: "Dönem bitti: adım adım yeni döneme geçiş",
+   metin: "Notlar açıklanınca transkripti yükleme, dönemi ilerletme ve yeni programı kurma tek kartta sırayla.",
+   ac: "schedSection"},
+  {tarih: "2026-12-09", faz: 182, baslik: "Sade görünüm",
+   metin: "Yan menü yalnız sık kullanılan bölümleri gösterir; dönem dışında devam takibi gibi araçlar gizlenir. Menünün sonundaki düğme hepsini geri getirir.",
+   ac: ""},
+  {tarih: "2026-12-06", faz: 178, baslik: "Haftalık çalışma ve ders dosyaları",
+   metin: "Her ders için hafta hafta konu, not, görsel ve PDF saklayabilirsiniz.",
+   ac: "calismaSection"},
+  {tarih: "2026-12-06", faz: 177, baslik: "Şifreli QR ile başka cihaza aktarma",
+   metin: "Planınızı ve notlarınızı parolayla şifreleyip telefonunuza taşıyabilirsiniz.",
+   ac: "sifreliAktarimDialog"},
+  {tarih: "2026-12-04", faz: 175, baslik: "Dersten çekilme (W) simülatörü",
+   metin: "Bir dersi bırakmanın kredi yüküne, ÇAP tabanına ve önşart zincirine etkisi.",
+   ac: "cekilmeDialog"},
+  {tarih: "2026-12-04", faz: 171, baslik: "Vize ve teslim takvimi",
+   metin: "Vize, ödev, proje ve sınav tarihlerinizi girip takviminize aktarabilirsiniz.",
+   ac: "takvimSection"},
+  {tarih: "2026-12-03", faz: 170, baslik: "Devam takibi",
+   metin: "Derse girip girmediğinizi işaretleyin; kalan devamsızlık hakkınızı araç hesaplar.",
+   ac: "devamSection"},
+];
+const YENILIK_PENCERE_GUN = 30;
+function yenilikGorulen(){
+  let v = localStorage_get("yenilikGoruldu");
+  if(!v && DATA && DATA.onboarding){
+    v = YENILIKLER.length ? YENILIKLER[0].tarih : "";
+    if(v) localStorage_set("yenilikGoruldu", v);
+  }
+  if(!v){
+    const t = SIMDI().tarih;
+    t.setDate(t.getDate() - YENILIK_PENCERE_GUN);
+    v = t.toISOString().slice(0, 10);
+  }
+  return v;
+}
+function yeniGirisler(){
+  const gorulen = yenilikGorulen();
+  return YENILIKLER.filter(g => g.tarih > gorulen);
+}
+function yenilikAc(g){
+  const d = $("#detail"); if(d && d.open) d.close();
+  if(!g.ac) return;
+  const fn = window[g.ac];
+  if(typeof fn === "function"){ fn(); return; }
+  if(acikGorunumler().some(([x]) => x === g.ac)) gorunumAc(g.ac, true);
+  else say2("Bu bölüm şu an kullanılamıyor (ör. henüz programınız yok).");
+}
+function yenilikleriGorulduYap(){
+  if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
+  renderYenilikler();
+}
+function renderYenilikler(){
+  const el = $("#yenilikler");
+  if(!el) return;
+  const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
+  const yeni = yeniGirisler();
+  if(heroDuruyor || !yeni.length || DATA.yeniDonem){ el.hidden = true; return; }
+  el.hidden = false;
+  /* Tek satır: araç sayfasını aşağı itmesin (Faz 137 "plan yukarıda"). */
+  el.innerHTML = `<b id="ynBaslik">${esc(`Yenilikler (${yeni.length})`)}</b>
+    <span class="ynilk">${esc(yeni[0].baslik)}${yeni.length > 1 ? ` · <span>${esc(`ve ${yeni.length - 1} yenilik daha`)}</span>` : ""}</span>
+    <span class="ynbtn">
+      <button type="button" class="ghost mini" data-yn="hepsi">Göz at</button>
+      <button type="button" class="ghost mini kapat" data-yn="tamam">Tamam, gördüm</button>
+    </span>`;
+  el.querySelector('[data-yn="hepsi"]').addEventListener("click", yeniliklerDialog);
+  el.querySelector('[data-yn="tamam"]').addEventListener("click", yenilikleriGorulduYap);
+}
+function yeniliklerDialog(){
+  const gorulen = yenilikGorulen();
+  openDialog(`
+    <div class="eyebrow">Araçtaki değişiklikler</div>
+    <h2>Yenilikler</h2>
+    <ul class="ynpencere">${YENILIKLER.map((g, i) => `<li${g.tarih > gorulen ? ' class="yeni"' : ""}>
+      <div><b>${esc(g.baslik)}</b>${g.tarih > gorulen ? ` <span class="chip">yeni</span>` : ""}
+        <div class="meta">${esc(g.metin)}</div>
+        <div class="meta mono">${esc(g.tarih.split("-").reverse().join("."))}</div></div>
+      ${g.ac ? `<button type="button" class="ghost mini" data-yn-ac="${i}">Aç</button>` : ""}</li>`).join("")}</ul>`);
+  $("#detailBody").querySelectorAll("[data-yn-ac]").forEach(b =>
+    b.addEventListener("click", () => yenilikAc(YENILIKLER[Number(b.dataset.ynAc)])));
+  /* Pencereyi açan "gördüm" demiş sayılır. */
+  if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
+  renderYenilikler();
+}
+
 function renderSonraki(){
   const el = $("#sonraki");
   if(!el) return;
@@ -14196,7 +14479,10 @@ async function olasiProgramDialog(t, dugme){
   try{
     o = (await api("/api/olasiprogram", {term: t.code,
       courses: t.items.filter(i => i.course).map(i => i.course)})).olasi;
-  }catch(err){ say2(err.message, true); return; }
+  /* Faz 190 — `say2` tek bağımsız değişken alıyor; ikinci `true` yok
+     sayılıyordu ve bildirim "hata:" demiyordu (tsc buldu). Düğme `finally`de
+     eski hâline dönüyor; hata yalnız bildirimde. */
+  }catch(err){ hataBildir(null, err); return; }
   finally{ geri(); }
   const ad = {};
   (t.items || []).forEach(i => { if(i.course) ad[i.course] = i.name || ""; });
@@ -15013,6 +15299,12 @@ function renderBasvuruBody(){
   const bitisVar = basvuruKind === "cap" && capBitisHesaplanabilir();
   const cb = bitisVar && CAP_BITIS && CAP_BITIS.veri;
   const sirali = s.options.slice();
+  /* ★ Faz 191 — bu dönem haftaya uyan ders sayısı (`/api/basvuruuyum`). */
+  const uy = BASVURU_UYUM && BASVURU_UYUM.anahtar === basvuruUyumAnahtari(s) && BASVURU_UYUM.veri;
+  if(uy && BASVURU_SIRA === "uyum"){
+    const n = o => { const r = uy[String(o.planId)]; return r ? r.uyan : -1; };
+    sirali.sort((a, b) => n(b) - n(a) || b.alreadyCount - a.alreadyCount);
+  }
   if(cb && BASVURU_SIRA === "bitis"){
     const ix = o => { const r = cb.results[String(o.planId)];
       return r && r.finish ? r.finish.index : 99; };
@@ -15026,6 +15318,7 @@ function renderBasvuruBody(){
         ? `<b style="color:var(--ok)">${o.alreadyCount}</b>` : "0"}
         ${o.alreadyCount ? `<div class="why mono">${o.already.slice(0,4).map(esc).join(", ")}${
           o.alreadyCount > 4 ? " …" : ""}</div>` : ""}</td>
+      <td data-uyum="${esc(String(o.planId))}">${basvuruUyumHucre(s, o.planId)}</td>
       ${bitisVar ? `<td data-bitis="${esc(String(o.planId))}">${capBitisHucre(o.planId)}</td>` : ""}</tr>`).join("");
 
   $("#basvuruBody").innerHTML = `
@@ -15036,14 +15329,20 @@ function renderBasvuruBody(){
     ${s.optionCount ? `
       <div class="chipline"><span class="eyebrow">Başvurulabilecek programlar</span>
         <span class="chip credit">${s.optionCount}</span>
-        ${cb && s.options.length > 1 ? `<button class="ghost mini" id="basvuruSira"
-          >${BASVURU_SIRA === "bitis" ? "Sayılan derse göre sırala"
-                                      : "Bitişe göre sırala"}</button>` : ""}</div>
+        ${s.options.length > 1 ? [["ders", "Sayılan derse göre sırala", true],
+                                  ["uyum", "Bu dönem uyana göre sırala", !!uy],
+                                  ["bitis", "Bitişe göre sırala", !!cb]]
+            .filter(([k, , var_]) => var_ && k !== BASVURU_SIRA)
+            .map(([k, ad]) => `<button class="ghost mini" data-basvuru-sira="${k}">${ad}</button>`).join("") : ""}</div>
       <div style="overflow-x:auto"><table class="list">
         <thead><tr><th>Kod</th><th>Program</th><th>Ders sayısı</th>
-          <th>Sayılan ders</th>${bitisVar ? "<th>Tahmini ÇAP bitişi</th>" : ""}</tr></thead>
+          <th>Sayılan ders</th><th>Bu dönem uyan</th>${bitisVar ? "<th>Tahmini ÇAP bitişi</th>" : ""}</tr></thead>
         <tbody>${rows}</tbody></table></div>
       ${bitisVar ? `<div class="why" id="capBitisNot" style="margin-top:8px">${capBitisNotu()}</div>` : ""}
+      <div class="why" style="margin-top:8px">“Bu dönem uyan”: planın henüz başarılmamış
+        derslerinden bu dönem açılan, önşartı sağlanan ve şubelerinden en az biri
+        şimdiki haftalık programınızla (meşgul saatler dahil) çakışmayanların sayısı.
+        Havuz (seçmeli) dersleri ve kontenjan hesaba katılmamıştır.</div>
       <div class="why" style="margin-top:8px">“Sayılan ders”: bu planda
         <b>ders kodu birebir eşleşen</b> başarılı dersler. Kalan kredi
         gösterilmemektedir; havuz slotlarının sayılma biçimi programdan programa
@@ -15074,12 +15373,59 @@ function renderBasvuruBody(){
         iş yükünü olduğundan fazla gösterir. Planları almak için:
         <span class="mono">make all-plans</span>.
       </div>` : "")}`;
-  const sira = $("#basvuruSira");
-  if(sira) sira.addEventListener("click", () => {
-    BASVURU_SIRA = BASVURU_SIRA === "bitis" ? "ders" : "bitis";
-    renderBasvuruBody();
-  });
+  $("#basvuruBody").querySelectorAll("[data-basvuru-sira]").forEach(b =>
+    b.addEventListener("click", () => { BASVURU_SIRA = b.dataset.basvuruSira; renderBasvuruBody(); }));
   if(bitisVar && !(CAP_BITIS && CAP_BITIS.anahtar === capBitisAnahtari())) capBitisYukle();
+  if(s.options.length && !(BASVURU_UYUM && BASVURU_UYUM.anahtar === basvuruUyumAnahtari(s))) basvuruUyumYukle(s);
+}
+
+/* ★★ FAZ 191 — "BU DÖNEM PROGRAMINA UYAN" (liste 09.12.2026, madde 3).
+   Sayılan ders (Faz 12) ve tahmini bitiş (Faz 59) programı uzun vadede
+   ölçüyordu; bu sütun bugünü ölçüyor: planın bu dönem açılan, önşartı
+   sağlanan ve şimdiki haftayla çakışmayan dersleri. Sunucu tarafı
+   `basvuru.bu_donem_uyumu`; salt okunur, ~0,1 sn. */
+let BASVURU_UYUM = null;
+function basvuruUyumGirdi(s){
+  const ps = typeof picks === "function" ? picks() : [];
+  const dolu = ps.flatMap(p => p.sec.online ? [] : (p.sec.meetings || [])
+                 .map(m => ({day: m.day, start: m.start, end: m.end})))
+    .concat((DATA.busy || []).filter(b => b && b.ok).map(b => ({day: b.day, start: b.start, end: b.end})));
+  return {plans: s.options.map(o => o.planId), dolu, bu: ps.map(p => p.cand.course)};
+}
+function basvuruUyumAnahtari(s){
+  const g = basvuruUyumGirdi(s);
+  return JSON.stringify([basvuruKind, g.plans, g.bu.slice().sort(),
+                         g.dolu.map(d => `${d.day}.${d.start}.${d.end}`).sort()]);
+}
+async function basvuruUyumYukle(s){
+  if(!(LIVE || window.__ITUCAP_API__)) return;
+  const anahtar = basvuruUyumAnahtari(s), kind = basvuruKind;
+  BASVURU_UYUM = {anahtar, veri: null, hata: ""};
+  try{
+    const r = await api("/api/basvuruuyum", basvuruUyumGirdi(s));
+    if(!BASVURU_UYUM || BASVURU_UYUM.anahtar !== anahtar) return;
+    BASVURU_UYUM.veri = r.uyum || {};
+  }catch(err){
+    if(BASVURU_UYUM && BASVURU_UYUM.anahtar === anahtar) BASVURU_UYUM.hata = err.message || "hata";
+  }
+  if($("#basvuruDlg").open && basvuruKind === kind) renderBasvuruBody();
+}
+function basvuruUyumHucre(s, planId){
+  if(!(LIVE || window.__ITUCAP_API__)) return `<span class="why">—</span>`;
+  const B = BASVURU_UYUM;
+  if(!B || B.anahtar !== basvuruUyumAnahtari(s) || (!B.veri && !B.hata)) return `<span class="why">hesaplanıyor…</span>`;
+  if(B.hata) return `<span class="why" title="${esc(B.hata)}">hesaplanamadı</span>`;
+  const r = B.veri[String(planId)];
+  if(!r) return `<span class="why">—</span>`;
+  if(!r.acik) return `<span class="why">bu dönem açılan ders yok</span>`;
+  const notlar = [];
+  if(r.onsartEngelli) notlar.push(`${r.onsartEngelli} dersin önşartı eksik`);
+  if(r.onsartBilinmiyor) notlar.push(`${r.onsartBilinmiyor} dersin önşartı bilinmiyor`);
+  if(r.saatsiz) notlar.push(`${r.saatsiz} dersin saati belli değil`);
+  return `<b class="mono"${r.uyan ? ` style="color:var(--ok)"` : ""}>${r.uyan}</b>
+    <span class="why">${esc(`/ ${r.acik} açık`)}</span>${r.ornek && r.ornek.length ? `<div class="why mono">${
+      esc(r.ornek.slice(0, 3).join(", ") + (r.uyan > 3 ? " …" : ""))}</div>` : ""}${
+      notlar.map(n => `<div class="why">${esc(n)}</div>`).join("")}`;
 }
 
 /* ★★ FAZ 59 — "YA ÇAP'I ŞU BÖLÜMDE YAPSAYDIM?" (fikirler Y.1).
@@ -15670,6 +16016,7 @@ function boot(onceki){
   renderBlockers();
   renderHero();
   renderSonraki();
+  renderYenilikler();       // Faz 194
   renderNotSonrasi();       // Faz 164
   renderYeniDonem();        // Faz 140
   renderBasvuru();
@@ -16001,16 +16348,19 @@ function paletVerisi(){
   });
   [
     ["Kayıt günü CRN listesi", "crn kayıt kepler yedek registration day checklist", crnDialog],
+    ["Boş derslik bul", "boş derslik sınıf oda çalışma bina empty classroom room study building", () => { const d = $("#detail"); if(d && d.open) d.close(); bosDerslikDialog(); }],
     ["Takvime aktar & Vize/teslim tarihleri", "ics takvim vize ödev proje teslim export calendar midterm homework deadline", takvimDialog],
     ["Resim / Duvar kâğıdı (PNG) & Yazdır", "png resim duvar kağıdı telefon yazdır image wallpaper phone print", resimDialog],
     ["Programları karşılaştır", "kıyas karşılaştır alternatif plan compare timetables plans", () => karsilastirDialog()],
     ["Danışman özeti", "danışman özet dilekçe advisor summary petition", danismanDialog],
+    ["Yenilikler", "yenilikler yeni özellik değişiklik neler yeni what's new changelog features", yeniliklerDialog],
     ...(LIVE ? [["Öğretim üyesi tercihleri", "hoca tercih sıralama seç instructor preferences", () => { const d = $("#detail"); if(d && d.open) d.close(); tercihDialog(); }]] : []),
     ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla midterm in-semester score final target", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan("", true); gorunumAc("creditSection", true); }],
     ["Dersten çekilme (W) simülatörü", "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); cekilmeDialog(); }],
     ["Tek sayfa dönem özeti (PDF)", "yazdır pdf özet vize final crn program one-page semester pdf", () => { const d = $("#detail"); if(d && d.open) d.close(); donemOzetiYazdir(); }],
     ["Toplu vize / ödev içe aktar", "csv toplu vize ödev takvim aktar bulk import csv", () => { const d = $("#detail"); if(d && d.open) d.close(); topluTakvimDialog(); }],
     ["Tam yedek indir / yükle", "yedek cihaz aktar devam takvim full backup restore transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("setupbar", true); }],
+    ["Hata bildir / öneri gönder", "hata bildir geri bildirim öneri sorun github bug report feedback suggestion", () => { const d = $("#detail"); if(d && d.open) d.close(); geriBildirimDialog(); }],
     ["Kurum içi yatay geçiş simülatörü", "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); openBasvuru("yatay"); }],
     ["Dilekçe taslağı üretici", "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft", () => { const d = $("#detail"); if(d && d.open) d.close(); danismanDialog(); }],
     ["Şifreli QR / cihaz aktarımı", "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); sifreliAktarimDialog(); }],
