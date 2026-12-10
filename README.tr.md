@@ -73,7 +73,11 @@ Web sürümünde üç adım yeterlidir:
    CRN'leri Kepler'e giriniz.
 
 Uygulamanın içindeki **Kılavuz** düğmesi her özelliği, ilgili görünüme
-götüren düğmelerle birlikte anlatır.
+götüren düğmelerle birlikte anlatır. Bütün araçlar (boş derslik, yaz okulu
+planlayıcı, geçiş intibakı, yatay geçiş şansı ve diğerleri) **Araçlar**
+görünümünde listelenir; `Ctrl+K` / `⌘K` ile her biri adıyla bulunabilir.
+Yeni kullanıcılar sade bir menüyle başlar; menünün sonundaki **Tüm araçları
+göster** düğmesi öbür görünümleri geri getirir.
 
 ## Özellikler
 
@@ -117,6 +121,25 @@ götüren düğmelerle birlikte anlatır.
   derslikle tarih sırasıyla listelenir. Sınav CRN'e bağlıdır; şube
   değişince liste de değişir. Yeri henüz ilan edilmemiş sınav öyle
   gösterilir; **Takvime aktar** sınavları gerçek tarihleriyle ekler.
+  Telefonda liste kapalı başlar.
+* **Güncel kontenjan.** Web sürümündeki **Güncel kontenjanı al** düğmesi,
+  İTÜ Helper'ın OBS'den 5 dakikada bir tazelediği kontenjan dosyasını
+  indirir ve şubelerin kontenjan ile kayıtlı sayısını günceller. Kayıt ve
+  ekle-bırak günlerinde düğme öne çıkarılır. Yalnızca bu herkese açık dosya
+  indirilir; sizinle ilgili hiçbir bilgi gönderilmez. Programınızda yer
+  açılan ya da dolan şubeler adıyla bildirilir; dosya başka bir döneme
+  aitse hiçbir şey değiştirilmez.
+* **Boş derslik bulucu.** Bir bina, gün ve saat seçiniz (açılışta "şimdi"
+  seçilidir); o saatte programlı dersi olmayan derslikler, ne kadar süre
+  boş kalacakları ve sonraki ders listelenir. Katalog yalnızca ders
+  programını bilir; sınav, etkinlik ve kilitli kapılar bilinmez. Az
+  kullanılan derslikler (çoğunlukla laboratuvarlar) "kilitli olabilir"
+  notuyla gösterilir.
+* **OBS'den ders içeriği.** Ders penceresinde kapalı bir **Ders içeriği**
+  bölümü bulunur: OBS ders katalog formundaki tanım, 14 haftalık konu,
+  kitaplar ve ödevler (İngilizce arayüzde formun İngilizce alanları).
+  Haftalık çalışma alanı, kendi konusunu yazmadığınız haftalarda OBS
+  konusunu gösterir.
 * **Kayıt ve paylaşım.** Program Plan A, B, C olarak kaydedilebilir.
   **Kayıt günü** listesi Kepler'e girilecek CRN'leri toplar ve çevrimdışı da
   açılır. Program takvim dosyası (`.ics`; yaklaşan akademik takvim günleri
@@ -142,7 +165,10 @@ götüren düğmelerle birlikte anlatır.
   girilebilir ve bulunulan dönemin ilerletilmesi (örneğin 5'ten 6'ya)
   önerilir. Onay verilmeden hiçbir şey değişmez. Kaydedilen programlar
   dönemiyle saklanır; geçen dönemin CRN'leri bu dönemin programı olarak
-  açılmaz.
+  açılmaz. Dönem sonunda kart üç adımlı bir yola dönüşür: geçen dönemin
+  notları (PDF ya da yapıştırılan transkript), yeni yarıyıl, ardından yeni
+  dönemin programı. Finaller sürerken notların ne zaman bekleneceğini
+  söyler.
 * **Devam takibi.** Kaydedilen programın (yoksa haftalık programın) her
   dersi akademik takvimden, tatiller düşülerek tarih tarih listelenir. Her
   oturumu geldim, gelmedim ya da yapılmadı olarak işaretleyin (ya da "bugün"
@@ -271,6 +297,15 @@ götüren düğmelerle birlikte anlatır.
   programdaki hangi dersle yer değiştireceğiyle), "yaz okulunda alınırsa"
   hesabı ve "bu dersten kalınırsa mezuniyet ne kadar gecikir" (kalma riski)
   analizleri sunulur.
+* **Yaz okulu planlayıcı.** Adaylar yol haritasının sonraki dönemlerinden
+  gelir ve İTÜ Yaz Öğretimi Yönetmeliği'ne (Resmî Gazete 14.06.2025) göre
+  denetlenir: önşartı sağlanmış olmalı, bitirme ya da tasarım projesi
+  olmamalı, bir yazda en çok 12 kredi, öğrenim boyunca başka
+  üniversitelerden en çok 9 kredi alınabilir; kredi İTÜ'dekinden az
+  olmamalı, öbür programın taban puanı sizinkinden düşük olmamalı ve CC
+  karşılığının altındaki notlar kabul edilmez. Dersin geçmiş yazlarda açılıp
+  açılmadığı gösterilir; başka üniversitede alınacak ders için kişisel
+  bilgi doldurulmamış bir dilekçe taslağı hazırlanır.
 * **GNO hedefi ve not senaryosu.** Eşiklerin (ÇAP'a devam, mezuniyet, bir
   üst kredi basamağı) korunması için bu dönem gereken en düşük ortalama ve
   dönem sonu notlarına göre tahmini GNO hesaplanır.
@@ -282,10 +317,25 @@ götüren düğmelerle birlikte anlatır.
   1.90, 4. sınıfta 2.00 altı GNO; listedeyken en çok 18 kredi), GNO
   eşikleri, bitirme çalışması kredi şartı ve ÇAP yarıyıl kredi tabanı
   denetlenir. Eşikler koda gömülü değildir; kaynaklarıyla birlikte
-  `config/kurallar.toml` dosyasında tanımlıdır.
+  `config/kurallar.toml` dosyasında tanımlıdır. İngilizce kredi oranı,
+  bitirme tasarım projesi ve staj kuralları Aralık 2026'da yönetmeliğin
+  güncel metniyle karşılaştırılmıştır (MADDE 14/4, 15/1-c, 15/5, 18/1 ve
+  31/1); doğrulanamayan kural bunu belirtir ve ilgili maddeleri gösterir.
 * **Başvuru uygunluğu.** Başvurulabilecek ÇAP ve yandal programları, her
   programda halihazırda sayılan dersler ve her ÇAP seçeneği için tahmini
-  bitiş yarıyılı listelenir.
+  bitiş yarıyılı listelenir. **Bu dönem uyan** sütunu her programın bu
+  dönem açılan, önşartı sağlanan ve şu anki programınızla çakışmayan bir
+  şubesi bulunan ders sayısını gösterir; liste bu sütuna göre sıralanabilir.
+* **Geçiş intibakı (yatay geçiş / DGS).** Yatay geçiş ya da DGS ile gelen
+  öğrenciler önceki derslerini (kod, ad, kredi, not, yıl) yapıştırır. Her
+  ders adı (Türkçe ya da İngilizce) ve koduyla anadal planındaki bir derse
+  eşlenir; her eşleme elle değiştirilebilir. Denetimler İTÜ Muafiyet ve
+  İntibak İşlemleri Yönergesi'ne göre yapılır: not dönüşüm tablosu, en az
+  CC, İTÜ'dekinden az olmayan kredi, ATA/TUR istisnaları, önlisans
+  derslerinin MAT/FİZ/KİM/İNG yerine sayılmaması, beş yıl sınırı ve muaf
+  kredinin planın yarısını aşmaması. Sonuçta muaf kredi, yarıyıl başına
+  karşılanan kredi ve tahmini başlangıç yarıyılı gösterilir. Girilenler
+  tarayıcıda kalır.
 * **Alınamayan dersler.** Bir dersin neden alınamadığı (önşart, kontenjan,
   programa kapalı şube, bu dönem açılmaması, kredi eşiği) dersin adıyla
   birlikte açıkça gösterilir.
@@ -302,13 +352,47 @@ götüren düğmelerle birlikte anlatır.
   gönderilir (`make watch`). macOS'ta izleme arka planda çalıştırılabilir.
 * **Değişiklik raporu.** İki veri güncellemesi arasında eklenen dersler ve
   dolan kontenjanlar listelenir.
+* **Dönem içinde taze veri.** Web sürümünün kataloğu İTÜ Helper'daki
+  şubeler değiştikçe yeniden yayımlanır: kayıt döneminde her gün (kayıtlı
+  sayıları dahil), öbür zamanlarda haftada bir. Yeni dönemin şubeleri
+  (örneğin Ocak'ta bahar) kendiliğinden alınır.
+* **Kontenjan arşivi.** Bahar kaydı ve ekle-bırak süresince (26 Ocak –
+  12 Şubat 2027) kontenjanlar 30 dakikada bir ayrı `kontenjan-arsivi`
+  dalına kaydedilir; sonraki dönemlerde bir şubenin ne kadar hızlı dolduğu
+  gösterilebilir. Yalnızca CRN'ler ve sayılar saklanır.
+* **Veri kaynağı alarmı.** Haftalık bir denetim bütün dış kaynakları (İTÜ
+  Helper dosyaları, canlı kontenjan dosyası, OBS sayfaları, akademik
+  takvim, arşiv) yoklar. Biri biçim değiştirir ya da yanıt vermezse bir
+  GitHub kaydı (issue) açar, her şey düzelince kapatır.
 
 ### Arayüz
 
 * Masaüstünde yan rayda, telefonda alt sekme çubuğunda gruplanmış
-  görünümler: *Planla* (haftalık program, alınabilecek ve alınamayan
-  dersler), *Durum* (ilerleme, yol haritası, kredi ve not eşikleri, son
-  değişiklikler, başvuru, kademeler), *Ayar* ve *Yardım*.
+  görünümler: *Bu dönem* (haftalık program, alınabilecek ve alınamayan
+  dersler, kaydedilen program, son değişiklikler, devam, haftalık çalışma,
+  vize ve teslim takvimi), *Mezuniyet* (ilerleme, yol haritası, kredi ve
+  not eşikleri, denklikler, başvuru, kademeler), *Araçlar*, *Ayar* ve
+  *Yardım*. Devam, haftalık çalışma ve takvim, içlerinde kaydınız yoksa
+  yalnızca işe yaradıkları haftalarda görünür.
+* **Araçlar görünümü ve ilgili araçlar.** **Araçlar** görünümü bütün
+  araçları, işe yaradıkları zamana göre gruplanmış olarak tek yerde
+  listeler: kayıt haftası, dönem boyunca, mezuniyet ve başvurular, veri ve
+  cihazlar. Her görünümün sonunda o görünüme ait araçlar gösterilir;
+  örneğin Başvuru'nun sonunda yaz okulu, geçiş intibakı ve Erasmus.
+
+  ![Araçlar görünümü: bütün araçlar, işe yaradıkları zamana göre gruplanmış](docs/ekran/araclar.png)
+
+* **Yenilikler.** Geri dönen kullanıcılar, son ziyaretlerinden bu yana
+  eklenen özellikleri tek satırlık bir şeritte görür; tam liste her araç
+  için bir düğmeyle bir pencerede açılır.
+* **Hata bildir / öneri gönder.** Alt bilgideki düğme, açık görünüm,
+  tarayıcı ve son hatalar gibi teknik ayrıntılarla bir GitHub kaydı (ya da
+  kopyalanacak metin) hazırlar. Notlar, dersler, CRN'ler ya da başka
+  kişisel veri asla eklenmez.
+* **Telefon.** Haftalık program ilk ekrandadır, aynı anda tek bir uyarı
+  gösterilir ve final listesi kapalı başlar. Kayıtlı veriyle açılış
+  öncekinden yaklaşık %40 daha kısa sürer, çünkü yol haritasının "ya şöyle
+  olsaydı" soruları yalnızca yol haritası açıldığında hesaplanır.
 * Gündüz ve gece teması; sistem ayarı izlenir, **Tema** düğmesiyle
   değiştirilebilir. Renk kontrastı ölçülerek seçilmiştir.
 * Klavye ile kullanım, ekran okuyucu etiketleri ve hareket azaltma
@@ -406,9 +490,15 @@ girilebilir ya da OBS'den kopyalanan metin yapıştırılarak yüklenebilir.
 | `make gizlilik` | Depoya ya da siteye kişisel veri sızıp sızmadığını denetler |
 | `make tasarim` | CSS envanterini çıkarır (`ARGS=--denetle`: ölçek dışı değer var mı) |
 | `make lint` | Kod kalitesi denetimini çalıştırır (`ruff check src tools tests`) |
+| `make js` | Arayüzün JavaScript'ini ESLint ve TypeScript denetleyicisiyle denetler |
 | `make test` | Test takımını ve gizlilik denetimini çalıştırır |
 
-Tüm komutların listesi için `make help` kullanılabilir.
+Tüm komutların listesi için `make help` kullanılabilir. Daha seyrek işler
+`python -m itucap.pipeline` ile çalıştırılır: `ders-icerik` (OBS ders katalog
+formlarından ders içeriği), `kaynak-denetle` (veri kaynağı denetimi),
+`donem-izle` (yeni dönem ve dönem içi güncelleme kararı), `takvim-denetle`
+(akademik takvim dönemi kapsıyor mu) ve `kontenjan-arsivle` (kontenjan
+arşivine anlık görüntü).
 
 ## Yapılandırma
 
@@ -452,6 +542,10 @@ durumuyla birlikte tanımlanır.
 | OBS not dağılımları | Geçme oranı ve tahmini zorluk |
 | OBS final sınav takvimi | Şubelerin sınav günü, saati ve dersliği |
 | [İTÜ ders programı arşivi](https://github.com/keepdying/itu-web-archive) (MIT) | Öbür mevsimin geçen yılki şubeleri (yol haritasında saat çakışması) |
+| İTÜ Helper kontenjan dosyası (OBS'den 5 dakikada bir tazelenir) | Web sürümünde güncel kontenjan ve kontenjan arşivi |
+| OBS ders katalog formları | Ders tanımı, haftalık konular, kitaplar ve ödevler |
+| İTÜ akademik takvimi | Dönem tarihleri, tatiller, finaller ve kayıt günleri |
+| İTÜ kurum içi yatay geçiş sonuçları ve YÖK Atlas taban puanları | Yatay geçiş şansı için geçmiş taban puanlar (toplu, kişisel veri içermez) |
 
 Veriler herkese açık kaynaklardan, istekler arasında bekleme süresi
 bırakılarak çekilir. Kayıt döneminde `make refresh` komutunun gün içinde
@@ -509,6 +603,20 @@ src/itucap/
   yolharitasi.py çok dönemli mezuniyet planı
   notlar.py      not dağılımları ve tahmini zorluk
   finaller.py    final sınav takvimi (ayrıştırma ve okuma)
+  canli_kontenjan.py  İTÜ Helper'dan güncel kontenjan
+  bos_derslik.py      boş derslik bulucu
+  ders_katalog.py     OBS ders katalog formlarından ders içeriği
+  yaz_okulu.py        yaz okulu denetimleri ve dilekçe taslağı
+  intibak.py          yatay geçiş / DGS ders intibakı
+  yatay_tahmin.py     kurum içi yatay geçiş puanı ve geçmiş taban puanlar
+  not_sonrasi.py      notlar girilince değişenler
+  kayit_denetimi.py   veri tazelenince kaydedilen programın denetimi
+  pdf_transkript.py   PDF transkript okuyucu
+  ceviri.py           İngilizce arayüz metinleri
+  donem_izleyici.py   yeni dönem ve dönem içi güncelleme kararı
+  kaynak_denetimi.py  veri kaynağı yoklamaları
+  kontenjan_arsivi.py kontenjan arşivi
+  takvim_kapsami.py   akademik takvimin kapsadığı dönemler
   progress.py    ilerleme paneli
   basvuru.py     başvuru uygunluğu taraması
   discover.py    aday denklik keşfi
@@ -534,6 +642,9 @@ tools/
   ton_merdiveni.py       ders tonu renk merdiveninin ölçümü
   hayalet_onsart.py      katalogda bulunmayan dersi isteyen önşartlar
   kod_gocu_taramasi.py   kodu değişmiş derslerin taranması
+  js_denetimi.py         arayüz JavaScript'inin ESLint ve TypeScript denetimi
+  ceviri_olcumu.py       İngilizce arayüz kapsamı
+  kaynak_alarmi.py       veri kaynağı alarm kaydını açar ve kapatır
 web/
   app.js, sw.js          tarayıcı çalıştırıcısı (Pyodide, IndexedDB, çevrimdışı önbellek)
 ```
@@ -559,7 +670,7 @@ faz belgelerinde (`docs/fazNNN-*.md`) yer almaktadır. Her belge, isteği,
 make test
 ```
 
-* Test takımı 1.850'yi aşkın test içerir: motor kuralları küçük, elle
+* Test takımı 2.290'ı aşkın test içerir: motor kuralları küçük, elle
   kurulmuş kataloglarla; uçtan uca davranış ise örnek öğrenciyle gerçek
   tarayıcıda (Playwright) sınanır. Playwright kurulu değilse tarayıcı
   testleri atlanır.
@@ -571,7 +682,12 @@ make test
 * Tasarım denetimi, arayüzde tasarım ölçeği dışında bir değer
   kullanılmadığını doğrular.
 * Kod kalitesi (`make lint`) tüm Python ve test dosyalarını `ruff` ile,
-  çeviri denetimi ise İngilizce arayüz kapsamını ölçer.
+  `make js` arayüzün JavaScript'ini ESLint ve TypeScript denetleyicisiyle
+  denetler; çeviri denetimi ise İngilizce arayüzde Türkçe metin kalmadığını
+  doğrular.
+* Her çekme isteğinde (pull request) test takımı Python 3.11, 3.12 ve
+  3.13'te (testler paralel çalışır) ve gizlilik denetimiyle birlikte
+  çalıştırılır.
 
 ## Web sürümünün yayımlanması
 
@@ -598,12 +714,21 @@ OBS planları, denklikler ve not dağılımları olduğu gibi kalır. Kalite
 denetiminde hata yoksa yeni bir `katalog-*` sürümü açar ve yayımlama akışını
 başlatır. Elle çalıştırırken `kuru` seçeneği açık bırakılırsa yalnızca karar
 gösterilir. Aynı denetim yerelde `python -m itucap.pipeline donem-izle`
-komutuyla yapılabilir.
+komutuyla yapılabilir. Aynı akış dönem içinde de şubeler değişince kataloğu
+yeniden yayımlar: kayıt döneminde her gün, öbür zamanlarda pazartesileri.
+
+**Öbür akışlar.** `ders-icerik.yml` (elle) OBS'den ders içeriğini çeker ve
+bir `katalog-*-icerik` sürümü yayımlar; `havuz-dersleri.yml` katalogda
+eksik seçmeli havuz derslerini tamamlar; `kontenjan-arsivi.yml` kayıt
+süresince kontenjanları arşivler; `kaynak-denetimi.yml` haftalık veri
+kaynağı denetimini çalıştırır. Bir şey yayımlayan çalıştırma her zaman
+elle, `kuru` (deneme) seçeneği kapatılarak başlatılır.
 
 ## Katkı
 
-Hata bildirimleri ve değişiklik önerileri memnuniyetle karşılanır. Bu
-süreçte aşağıdaki hususlara dikkat edilmesi rica olunur:
+Hata bildirimleri ve değişiklik önerileri memnuniyetle karşılanır. En
+kolay yol, uygulamanın altındaki **Hata bildir / öneri gönder** düğmesidir;
+kişisel veri içermeyen bir GitHub kaydı hazırlar. Bu süreçte aşağıdaki hususlara dikkat edilmesi rica olunur:
 
 1. **Kişisel veri paylaşılmamalıdır.** Hata bildirimlerinde transkript,
    not ya da `data/` dizinindeki dosyalar yerine hata mesajı ve hatayı
