@@ -843,6 +843,15 @@ _LOADER_CSS = """
 .yukCip code{font-family:"Geist Mono",monospace;color:var(--seal);font-size:12px}
 #yukKabinKopya{font:inherit;font-size:12.5px;font-weight:600;min-height:36px;
   padding:0 12px;background:var(--seal);color:var(--ground);border:0;cursor:pointer}
+#yukSonEkran{margin:18px 0 0;padding:12px 14px;background:var(--surface);
+  border:1px solid var(--border);border-left:3px solid var(--anadal)}
+#yukSonEkran .sonBas{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
+#yukSonEkran .sonBas strong{font-size:16px;color:var(--ink)}
+#yukSonEkran .sonBas span{font-size:13px;color:var(--ink-3)}
+#yukSonEkran .sonListe{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#yukSonEkran li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px;color:var(--ink)}
+#yukSonEkran .sonSaat{font-family:"Geist Mono",monospace;font-size:14px;color:var(--ink-2)}
+#yukSonEkran .sonYer{font-size:14px;color:var(--ink-2)}
 @media (max-width:480px){
   #yukleniyor .yukSimge{width:46px;height:46px}}
 #yukleniyor .gizlilik{font-size:16px;line-height:1.6;color:var(--ink-2);
@@ -910,6 +919,8 @@ def _loader_html(UI) -> str:
   <!-- Hata, durumun HEMEN ALTINDA: gizlilik notunun arkasında kalsaydı
        telefonda "Yeniden dene" ilk ekrandan taşabilirdi. -->
   <div class="yukHata" id="yukHata" hidden></div>
+  <!-- Faz 214: programın son hâli, Python inmeden (app.js sonEkranGoster). -->
+  <section id="yukSonEkran" hidden aria-label="Son programınız"></section>
   <ol class="yukListe" id="yukListe">{adimlar}</ol>
   <aside id="yukKabin" hidden></aside>
   <p class="gizlilik"><b>Notlarınız tarayıcınızın dışına çıkmaz.</b>

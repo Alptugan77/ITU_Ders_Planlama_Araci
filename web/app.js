@@ -543,9 +543,70 @@ function hizliCebimGoster(){
   kap.hidden = false;
 }
 
+/* ★★ Faz 214 — İLK KARE. Arayüz (06-haftalik-program.js `sonEkranYaz`)
+   programın son hâlini `itucap.sonEkran`a yazıyor; burada, Python daha
+   inmeden, bugünün (bugün ders yoksa sıradaki günün) dersleri saat, ders ve
+   derslikle çiziliyor. Saf seçim `sonEkranSec`; DOM yalnız textContent. */
+const SON_GUN_TR = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+const SON_GUN_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function sonEkranSec(veri, gun){
+  if(!veri || veri.v !== 1 || !Array.isArray(veri.dersler)) return null;
+  const gunler = {};
+  veri.dersler.forEach(d => {
+    if(!d || typeof d.k !== "string" || !Array.isArray(d.m)) return;
+    d.m.forEach(m => {
+      if(!m || !(m.g >= 1 && m.g <= 7) || typeof m.b !== "number" || typeof m.s !== "number") return;
+      (gunler[m.g] = gunler[m.g] || []).push({b: m.b, s: m.s, k: d.k, a: String(d.a || ""),
+        y: d.o ? "" : String(m.y || ""), o: !!d.o});
+    });
+  });
+  for(let i = 0; i < 7; i++){
+    const g = ((gun - 1 + i) % 7) + 1;
+    if(gunler[g]) return {gun: g, bugun: i === 0, donem: String(veri.donem || ""),
+      tarih: String(veri.tarih || ""), satirlar: gunler[g].sort((x, y) => x.b - y.b)};
+  }
+  return null;
+}
+function sonEkranGoster(an){
+  const kap = el("yukSonEkran");
+  if(!kap) return;
+  let veri = null;
+  try{ veri = JSON.parse(localStorage.getItem("itucap.sonEkran") || "null"); }catch(e){ return; }
+  const t = an || new Date();
+  const sec = sonEkranSec(veri, ((t.getDay() + 6) % 7) + 1);
+  if(!sec) return;
+  const iki = n => String(n).padStart(2, "0");
+  const saat = dk => `${iki(Math.floor(dk / 60))}:${iki(dk % 60)}`;
+  const yeni = (etiket, sinif, metin) => {
+    const e = document.createElement(etiket);
+    if(sinif) e.className = sinif;
+    if(metin != null) e.textContent = metin;
+    return e;
+  };
+  kap.textContent = "";
+  const bas = yeni("div", "sonBas");
+  const gunAdi = (DIL_EN ? SON_GUN_EN : SON_GUN_TR)[sec.gun - 1];
+  bas.appendChild(yeni("strong", "", sec.bugun ? (DIL_EN ? "Today" : "Bugün") : gunAdi));
+  bas.appendChild(yeni("span", "", DIL_EN
+    ? "Your schedule from last visit · updating"
+    : "Son açılıştaki programınız · güncelleniyor"));
+  kap.appendChild(bas);
+  const ol = yeni("ol", "sonListe");
+  sec.satirlar.forEach(r => {
+    const li = yeni("li");
+    li.appendChild(yeni("span", "sonSaat", `${saat(r.b)}–${saat(r.s)}`));
+    li.appendChild(yeni("b", "", r.k));
+    li.appendChild(yeni("span", "sonYer", r.o ? (DIL_EN ? "online" : "çevrimiçi") : r.y));
+    ol.appendChild(li);
+  });
+  kap.appendChild(ol);
+  kap.hidden = false;
+}
+
 /* ------------------------------------------------------------------ boot */
 async function calistir(){
   yukleyiciyiCevir();
+  try{ sonEkranGoster(); }catch(e){ /* ilk kare olmazsa yükleme sürüyor */ }
   hizliCebimGoster();
   const t0 = performance.now();
   const manifest = await (await _asilFetch("./manifest.json")).json();
