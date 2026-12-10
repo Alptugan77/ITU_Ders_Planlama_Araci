@@ -118,6 +118,8 @@ jobs:
         run: npm ci --prefix tools/js --no-audit --no-fund
       - name: ESLint ve tsc
         run: python tools/js_denetimi.py
+      - name: JS birim testleri (node:test + jsdom, Faz 226)
+        run: python tools/js_birim.py
 
   gizlilik:
     # ★ Ayrı iş: bu araç öğrenci notları tutuyor. Repoya bir transkript ya da
