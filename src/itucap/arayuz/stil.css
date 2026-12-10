@@ -2844,6 +2844,15 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .ynpencere li{display:flex;gap:var(--sp-3);justify-content:space-between;align-items:flex-start;
   padding:var(--sp-2) 0;border-bottom:var(--line-hair) solid var(--border)}
 .ynpencere li.yeni b{color:var(--seal)}
+/* Faz 210 — vize/final hazırlık kartında sınav konuları. */
+.sinavkapsam{margin-bottom:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r)}
+.sinavkapsambas{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);align-items:baseline;margin-bottom:var(--sp-1)}
+.sinavkapsamliste{list-style:none;margin:0 0 var(--sp-2);padding:0;display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
+.sinavkapsamliste li{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);align-items:baseline}
+.sinavkapsamliste li .mono{color:var(--ink-3);min-width:5.5em}
+.sinavkapsamliste li .obs{color:var(--ink-2)}
+.sinavkapsamliste li .calismadurum{margin-left:auto}
+.sinavkapsam>.meta{font-size:var(--fs-xs)}
 /* Faz 193 — geri bildirim. */
 .geribildirim{margin-top:var(--sp-3)}
 .gbonizleme{margin-top:var(--sp-3);font-size:var(--fs-sm)}
