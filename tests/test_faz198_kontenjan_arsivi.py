@@ -26,7 +26,8 @@ def test_pencere_tr_saatiyle():
 
 
 def test_pencere_arayuz_takvimiyle_ayni():
-    js = (KOK / "src" / "itucap" / "arayuz" / "uygulama.js").read_text(encoding="utf-8")
+    from itucap import ui as UI
+    js = UI.uygulama_js()                     # Faz 200 — JS parçalarda
     blok = js[js.index("const KAYIT_TAKVIMI = ["):]
     blok = blok[:blok.index("];")]
     satir = re.findall(r'\["(\d{4}-\d\d-\d\d)", "(\d{4}-\d\d-\d\d)", "([^"]+)"\]', blok)
