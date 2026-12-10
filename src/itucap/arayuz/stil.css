@@ -2782,6 +2782,25 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .ibb.hata .chip{color:var(--danger);border-color:var(--danger)}
 .ibb.uyari .chip{color:var(--warn);border-color:var(--warn)}
 .ibmadde{color:var(--ink-3)}
+/* Faz 207 — yatay geçiş şansı. */
+.ytayar input{width:8.5rem}
+.ytayar label{white-space:nowrap}
+.ytozet{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:baseline;font-size:var(--fs-sm);margin-bottom:var(--sp-2)}
+.ytsuzgec{margin:var(--sp-3) 0 var(--sp-2);flex-wrap:wrap}
+.ytliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+.ytliste>li{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);
+  display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
+.ytliste>li.yt-guclu{box-shadow:inset 3px 0 0 var(--ok)}
+.ytliste>li.yt-olasi{box-shadow:inset 3px 0 0 var(--warn)}
+.ytust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.ytust .ytdurum{margin-left:auto}
+.ytsayi,.ytgecmis{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);align-items:baseline}
+.ytgecmis{font-size:var(--fs-xs)}
+.ytliste .chip.ok{color:var(--ok);border-color:var(--ok)}
+.ytliste .chip.dusuk{color:var(--danger);border-color:var(--danger)}
+.ytuyari{margin:var(--sp-2) 0;border-left:var(--line-accent) solid var(--warn)}
+.ytarti{color:var(--ok)}
+.yteksi{color:var(--danger)}
 /* Faz 197 — yaz okulu planlayıcı. */
 .yzliste{list-style:none;margin:var(--sp-3) 0;padding:0;display:grid;gap:var(--sp-2)}
 .yzaday{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3)}
