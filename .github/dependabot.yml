@@ -1,0 +1,51 @@
+# ★ Faz 231 — bağımlılık güncellemeleri haftada bir, ekosistem başına tek PR.
+#
+# * pip: pyproject.toml (+ requirements-lock.txt)
+# * npm: tools/js (ESLint, tsc, axe-core: yalnız CI/yerel denetim)
+# * github-actions: .github/workflows/*.yml
+#
+# Pyodide sürümü burada değil: tools/site_kur.py PYODIDE_VERSION (elle,
+# sqlite3 vendor denetimiyle birlikte güncellenir; docs/faz231-dependabot.md).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Istanbul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(pip)"
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /tools/js
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Istanbul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(js)"
+    groups:
+      js-denetim:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Istanbul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      actions:
+        patterns: ["*"]

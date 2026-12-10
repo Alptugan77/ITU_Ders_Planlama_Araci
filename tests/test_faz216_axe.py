@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import os
 import sys
 from pathlib import Path
@@ -31,7 +32,8 @@ def test_taban_ve_karsilastirma():
 
 def test_surum_sabit_ve_ci_kuruyor():
     paket = json.loads((KOK / "tools" / "js" / "package.json").read_text(encoding="utf-8"))
-    assert paket["devDependencies"]["axe-core"] == "4.14.1"
+    # Faz 231: sürümü Dependabot yükseltebilir; sabit (aralıksız) kalmalı.
+    assert re.fullmatch(r"\d+\.\d+\.\d+", paket["devDependencies"]["axe-core"])
     wf = (KOK / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")
     i = wf.index("  playwright:")
     assert "npm ci --prefix tools/js" in wf[i:wf.index("  js:", i)]
