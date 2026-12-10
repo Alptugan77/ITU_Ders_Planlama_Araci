@@ -502,7 +502,10 @@ function renderTabs(){
      "Öneriye dön"den sonra kaydedilene geri dönmenin yolu şeritte kalıyor. */
   const kayitliVar = ((DATA.savedPicks && DATA.savedPicks.picks) || [])
     .some(p => sectionOf(p.course, p.crn));
-  $("#tabs").innerHTML = (disKaynak ? kaynakSekmesi(disKaynak, !kaynak)
+  /* Faz 216 (axe: aria-required-parent) — sekmeler bir `tablist` içinde.
+     "Karşılaştır" bir sekme değil (pencere açıyor), listenin DIŞINDA;
+     sarmalayıcı `display:contents`, düzen aynı. */
+  const sekmeler = (disKaynak ? kaynakSekmesi(disKaynak, !kaynak)
       : kayitliVar ? kaynakSekmesi({tur: "kayitli", ad: "Kaydedilen"}, false, false) : "")
     + M().schedules.map((s,i) => {
     const eksik = (s.floorGaps || []);
@@ -527,7 +530,9 @@ function renderTabs(){
        >Öneri ${i+1}<span class="tabfark"> · ${s.credits} kredi${
          oneriFarki(s, i)}</span>${eksik.length
          ? ` <span class="tabtaban">· taban ✗</span>` : ""}</span></button>`;
-  }).join("") || oneriYok();
+  }).join("");
+  $("#tabs").innerHTML = sekmeler
+    ? `<span class="sekmeliste" role="tablist" aria-label="Öneriler">${sekmeler}</span>` : oneriYok();
   /* ★ Faz 27 — yan yana karşılaştırma. Sekmeler arasında geçiş vardı ama
      farkı görmek için ızgarayı iki kez ezberlemek gerekiyordu. */
   if(karsilastirmaSutunlari().length > 1)         // Faz 78 — alternatifler de sayılıyor
@@ -1156,9 +1161,12 @@ function gunAtlaHTML(byDay){
   const bugun = SIMDI().gun;
   return `<nav class="gunatla" aria-label="Güne git">${DAYS.map((g, i) => {
     const n = (byDay[i + 1] || []).filter(x => !x.busy).length;
-    return `<button type="button" data-gun="${i + 1}"${i + 1 === bugun ? " data-bugun" : ""}
-      aria-label="${GUN_TAM[i]}: ${n ? n + " ders" : "boş"}${i + 1 === bugun ? ", bugün" : ""}">
-      <span>${g}</span><small>${n || "–"}</small></button>`;
+    /* Faz 216 (axe, WCAG 2.5.3): `aria-label` görünen "Pzt 2"yle
+       başlamıyordu. Kısaltma ve sayı ekran okuyucudan gizli, tam cümle
+       görünmez bir metin: ad yine "Pazartesi: 2 ders, bugün". */
+    return `<button type="button" data-gun="${i + 1}"${i + 1 === bugun ? " data-bugun" : ""}>
+      <span aria-hidden="true">${g}</span><small aria-hidden="true">${n || "–"}</small><b class="sr-only"
+      >${GUN_TAM[i]}: ${n ? n + " ders" : "boş"}${i + 1 === bugun ? ", bugün" : ""}</b></button>`;
   }).join("")}</nav>`;
 }
 let gunGozcu = null;

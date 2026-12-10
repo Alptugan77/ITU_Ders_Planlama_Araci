@@ -2821,15 +2821,18 @@ __STIL_CSS__</style>
     </div>
     <div class="basdugme">
       <!-- Faz 162: hızlı arama komut paleti (Ctrl+K / ⌘K). -->
+      <!-- Faz 216 (axe, WCAG 2.5.3): erişilebilir ad görünen yazıyla
+           başlamalı; açıklama `title`da. -->
       <button class="ghost" id="hizliAraBtn" type="button"
-        aria-label="Hızlı arama (Ctrl+K)">Ara <kbd class="kisayol">⌘K</kbd></button>
+        title="Hızlı arama (Ctrl+K)">Ara <kbd class="kisayol">⌘K</kbd></button>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
       <button class="ghost" id="kilavuzBtn" type="button">Kılavuz</button>
       <button class="ghost" id="theme">Tema</button>
       <!-- ★ Faz 159 — arayüz dili (N4). Düğme HEDEF dili yazıyor. -->
       <button class="ghost" id="dilBtn" type="button" lang="en"
-        aria-label="Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız">EN</button>
+        aria-label="EN: switch the interface to English"
+        title="Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız">EN</button>
     </div>
   </div>
   <div class="sub" id="subtitle"></div>

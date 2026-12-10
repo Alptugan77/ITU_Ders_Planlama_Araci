@@ -307,6 +307,8 @@ button.kders:hover{border-color:var(--accent);color:var(--accent)}
 
 .tabs{display:flex;gap:0;flex-wrap:wrap;border:1px solid var(--border);
   border-radius:var(--r);overflow:hidden;background:var(--surface)}
+/* Faz 216 — öneri sekmelerinin tablist sarmalayıcısı düzende yok. */
+.sekmeliste{display:contents}
 .tab{border:0;border-left:1px solid var(--border);background:transparent;
   padding:8px 12px;font-size:var(--fs-xs);color:var(--ink-2);font-weight:600;
   letter-spacing:var(--ls-caps);text-transform:uppercase;

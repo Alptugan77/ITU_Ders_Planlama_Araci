@@ -265,7 +265,7 @@ function renderSecNav(){
   /* Faz 182 — sade görünüm anahtarı: masaüstünde rayın sonunda, telefonda
      "Daha" yaprağında (bir alt öğe gibi). */
   nav.insertAdjacentHTML("beforeend", `<a href="#" class="raysade" data-sade data-alt="1"
-      aria-pressed="${sadeMi() ? "true" : "false"}">${raySimge("daha")}<span class="rayad uzun">${
+      role="button" aria-pressed="${sadeMi() ? "true" : "false"}">${raySimge("daha")}<span class="rayad uzun">${
         sadeMi() ? `Tüm araçları göster (${sakli})` : "Sade görünüm"}</span><span class="rayad kisa">${
         sadeMi() ? "Tümü" : "Sade"}</span></a>`);
   /* ★ Telefonda dört sekme yazılı, gerisi "Daha"da. Kaydırmaya bırakmak
