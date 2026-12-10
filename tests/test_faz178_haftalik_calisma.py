@@ -177,7 +177,7 @@ def test_server_materyal_dispatch_ve_salt_okunur(tmp_path, monkeypatch):
 def test_arayuz_baglantilari_ve_ceviri():
     for isaret in (
         '<section class="card pad" id="calismaSection" hidden>',
-        '["calismaSection", "Haftalık çalışma", "PLANLA", "Çalışma", true]',
+        '["calismaSection", "Haftalık çalışma", "BU DÖNEM", "Çalışma", true]',
         'calismaSection: "M',
         'data-git="calismaSection"',
         'id="savedCalisma"',

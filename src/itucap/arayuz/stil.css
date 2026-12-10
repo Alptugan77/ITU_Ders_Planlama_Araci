@@ -3048,3 +3048,10 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .aracoge:focus-visible{outline:var(--line-rule) solid var(--focus);outline-offset:var(--line-hair)}
 .aracad{font-weight:600}
 .aracaciklama{font-size:var(--fs-sm);color:var(--ink-2);line-height:var(--lh-normal)}
+/* ★ FAZ 205 — görünümün sonunda "İlgili araçlar" satırı: küçük, cetvelle
+   ayrılmış; görünümün kendi içeriğiyle yarışmıyor. */
+.ilgiliarac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);
+  margin-top:var(--sp-10);padding-top:var(--sp-6);border-top:var(--line-hair) solid var(--border)}
+.ilgilibaslik{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:var(--ls-eyebrow);
+  text-transform:uppercase;color:var(--ink-3);margin-right:var(--sp-2)}
+.ilgiliarac .ilgilitum{color:var(--seal)}

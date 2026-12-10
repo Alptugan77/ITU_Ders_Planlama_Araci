@@ -284,7 +284,7 @@ def test_GNO_HEDEFI_canli_ve_tahmin_DEGIL():
 
 # ------------------------------------------------------------------ arayüz (statik)
 def test_GORUNUM_kayitli_ve_varsayimlar_PLANIN_USTUNDE():
-    assert '["roadmapSection", "Yol haritası", "DURUM", "Harita", true]' in KAYNAK
+    assert '["roadmapSection", "Yol haritası", "MEZUNİYET", "Harita", true]' in KAYNAK
     assert 'id="roadmapSection"' in KAYNAK and "renderRoadmap();" in KAYNAK
     f = KAYNAK[KAYNAK.index("function renderRoadmap(){"):]
     f = f[:f.index("\n}\n")]

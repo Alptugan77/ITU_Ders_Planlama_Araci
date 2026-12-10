@@ -36,7 +36,8 @@ def test_KILAVUZ_gorunum_listesinde():
 
 def test_GIT_dugmeleri_var_olan_gorunume():
     hedefler = set(re.findall(r'data-git="([^"]+)"', KILAVUZ))
-    gorunumler = set(re.findall(r'\["([A-Za-z]+)", "[^"]+", "[A-Z]+", "[^"]+", (?:true|false)\]', KAYNAK))
+    # Faz 205: grup adları Türkçe ve boşluklu ("BU DÖNEM", "MEZUNİYET").
+    gorunumler = set(re.findall(r'\["([A-Za-z]+)", "[^"]+", "[^"]+", "[^"]+", (?:true|false)\]', KAYNAK))
     assert hedefler and hedefler <= gorunumler, hedefler - gorunumler
     for h in hedefler:
         assert f'id="{h}"' in KAYNAK, h

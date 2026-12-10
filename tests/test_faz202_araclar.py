@@ -40,7 +40,7 @@ def test_palet_ayni_kayittan_okuyor():
 
 def test_her_arac_grubu_ve_islevi_var():
     k = _kayit()
-    gruplar = set(re.findall(r'\["(\w+)", "[^"]+", "[^"]+"\]', k))
+    gruplar = set(re.findall(r'^\s*\["(\w+)", "[^"]+", "[^"]+"\],$', k, re.M))
     assert gruplar == {"kayit", "donem", "mezuniyet", "veri"}
     araclar = re.findall(r'\{grup: "(\w+)", ad: "([^"]+)"', k)
     assert len(araclar) >= 20
@@ -58,7 +58,7 @@ def test_her_arac_grubu_ve_islevi_var():
 def test_ingilizce_karsiliklar():
     k = _kayit()
     metinler = (re.findall(r'ad: "([^"]+)"', k) + re.findall(r'aciklama: "([^"]+)"', k)
-                + [m for t in re.findall(r'\["\w+", "([^"]+)", "([^"]+)"\]', k) for m in t])
+                + [m for t in re.findall(r'^\s*\["\w+", "([^"]+)", "([^"]+)"\],$', k, re.M) for m in t])
     tam = {ceviri._bosluk(x) for x in ceviri.TAM}
     eksik = [m for m in metinler if ceviri._bosluk(m) not in tam]
     assert not eksik, eksik

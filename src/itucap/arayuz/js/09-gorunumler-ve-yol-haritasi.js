@@ -11,27 +11,31 @@
    dönülen dört işe ayrıldı.
    ⚠️ SIRA ÖNEMLİ: ilk uygun görünüm açılış görünümüdür. Haftalık program
    başta duruyor çünkü aracın ÜRETTİĞİ şey o. */
+/* ★ Faz 205 — grup adları öğrencinin sözlüğünde (C5 ilkesi): "PLANLA /
+   DURUM" yerine işin zamanı — bu dönem mi, mezuniyete kadar mı. */
 const SECTIONS = [
-  ["schedSection", "Haftalık program", "PLANLA", "Program", false],
-  ["candSection", "Alınabilecek dersler", "PLANLA", "Dersler", false],
-  ["blockSection", "Alınamayan dersler", "PLANLA", "Engeller", false],
-  ["savedSection", "Kaydedilen program", "PLANLA", "Kayıtlı", true],
+  ["schedSection", "Haftalık program", "BU DÖNEM", "Program", false],
+  ["candSection", "Alınabilecek dersler", "BU DÖNEM", "Dersler", false],
+  ["blockSection", "Alınamayan dersler", "BU DÖNEM", "Engeller", false],
+  ["savedSection", "Kaydedilen program", "BU DÖNEM", "Kayıtlı", true],
+  /* Faz 205 — "Son değişiklikler" bu dönemin şube/kontenjan değişimi: yeri
+     "Bu dönem", mezuniyet durumu değil. */
+  ["changeSection", "Son değişiklikler", "BU DÖNEM", "Değişen", true],
   /* Faz 170 — devam takibi; dönem boyunca her hafta dönülen yer. */
-  ["devamSection", "Devam takibi", "PLANLA", "Yoklama", true],
+  ["devamSection", "Devam takibi", "BU DÖNEM", "Yoklama", true],
   /* Faz 178 — kaydedilen dersler için hafta bazlı görsel, dosya ve çalışma notları. */
-  ["calismaSection", "Haftalık çalışma", "PLANLA", "Çalışma", true],
+  ["calismaSection", "Haftalık çalışma", "BU DÖNEM", "Çalışma", true],
   /* Faz 171 — vize, ödev, proje, lab ve sınav takvimi (GG/AA/YYYY). */
-  ["takvimSection", "Vize ve teslim takvimi", "PLANLA", "Takvim", true],
-  ["panels", "İlerleme durumu", "DURUM", "İlerleme", false],
+  ["takvimSection", "Vize ve teslim takvimi", "BU DÖNEM", "Takvim", true],
+  ["panels", "İlerleme durumu", "MEZUNİYET", "İlerleme", false],
   /* Faz 57 — mezuniyet yol haritası. Telefonda "Daha" altında: dönemde
      birkaç kez bakılan bir şey, kayıt haftasının dört işinden biri değil. */
-  ["roadmapSection", "Yol haritası", "DURUM", "Harita", true],
-  ["creditSection", "Kredi ve not eşikleri", "DURUM", "Kredi", true],
-  ["suggestSection", "Sayılabilecek dersler", "DURUM", "Sayılan", true],
-  ["denklikSection", "Denk dersler", "DURUM", "Denklik", true],
-  ["changeSection", "Son değişiklikler", "DURUM", "Değişen", true],
-  ["basvuruSection", "Başvuru", "DURUM", "Başvuru", true],
-  ["tierSection", "Kademeler", "DURUM", "Kademe", true],
+  ["roadmapSection", "Yol haritası", "MEZUNİYET", "Harita", true],
+  ["creditSection", "Kredi ve not eşikleri", "MEZUNİYET", "Kredi", true],
+  ["suggestSection", "Sayılabilecek dersler", "MEZUNİYET", "Sayılan", true],
+  ["denklikSection", "Denk dersler", "MEZUNİYET", "Denklik", true],
+  ["basvuruSection", "Başvuru", "MEZUNİYET", "Başvuru", true],
+  ["tierSection", "Kademeler", "MEZUNİYET", "Kademe", true],
   /* ★ Faz 202 — bütün araçlar tek yerde (⌘K paletiyle aynı kayıt, `ARACLAR`).
      Kendi başlığı altında: görünümlerin içine dağılmış araçların girişi. */
   ["araclarSection", "Bütün araçlar", "ARAÇLAR", "Araçlar", true],
@@ -127,6 +131,7 @@ function gorunumAc(id, odakla){
   /* Faz 202 — araç listesi açılışta yeniden: koşulları (ör. yol haritası)
      sayfa açıldıktan sonra değişebiliyor. */
   if(id === "araclarSection" && typeof renderAraclar === "function") renderAraclar();
+  if(typeof ilgiliAraclar === "function") ilgiliAraclar(id);   // Faz 205
   if(odakla){
     /* ⚠️ Görünüm değişince sayfa kaydırılmıyor — KAYDIRMAMAK bu değişikliğin
        amacı. Ama ekran okuyucu ve klavye kullanıcısı için odağın nereye
