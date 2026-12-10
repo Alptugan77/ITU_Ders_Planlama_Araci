@@ -2335,6 +2335,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-10", faz: 229, baslik: "Telefonda günler arası kaydırma",
+   metin: "Haftalık programın gün listesinde sola kaydırınca sonraki güne, sağa kaydırınca önceki güne geçilir.",
+   ac: "schedSection"},
   {tarih: "2026-12-10", faz: 223, baslik: "Ayazağa ring saatleri",
    metin: "Duraktan sıradaki ring seferleri ve sıradaki dersinizden önceki son sefer (İTÜ Mobil'deki hafta içi tablosu).",
    ac: "ringDialog"},

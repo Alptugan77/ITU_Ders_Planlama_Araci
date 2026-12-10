@@ -25,7 +25,7 @@ K = UI.kaynak()
 def test_SERIT_ve_bolum_kimlikleri():
     assert "function gunAtlaHTML(byDay)" in K and "gunAtlaBagla(box);" in K
     assert '<section id="gun${d}">' in K
-    assert '<nav class="gunatla" aria-label="Güne git">' in K
+    assert '<nav class="gunatla" aria-label="Güne git"' in K   # Faz 229: + title
     # Meşgul saat ders sayısına girmiyor.
     assert ".filter(x => !x.busy).length" in K
     # Gözcü bantta olanları tutuyor (yalnız değişenler bildiriliyor).
