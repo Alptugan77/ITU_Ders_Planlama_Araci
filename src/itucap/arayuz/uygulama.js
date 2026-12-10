@@ -14678,6 +14678,101 @@ async function yolEtkiYukle(T){
   renderRoadmap();
 }
 
+/* ★★ FAZ 199 — GEÇİŞ İNTİBAKI. Yatay geçiş ya da DGS ile gelen öğrenci eski
+   kurumunun derslerini yapıştırır; araç anadal planındaki derslerle aday
+   eşleşme önerir ve İTÜ Muafiyet ve İntibak İşlemleri Yönergesi'ne göre
+   denetler (not dönüşüm tablosu, CC sınırı, kredi, 5 yıl, ön lisans → MAT/FIZ/
+   KIM/ING yasağı, %50 sınırı). Hesap `intibak.degerlendir`de (Python,
+   `/api/intibak`). Girdi yalnız bu cihazda (`itucap.intibak`). */
+function intibakOku(){
+  try{ return JSON.parse(localStorage_get("intibak") || "null") || {}; }catch(_){ return {}; }
+}
+function intibakYaz(v){ localStorage_set("intibak", JSON.stringify(v)); }
+const INTIBAK_DURUM = {hata: "sayılmaz", uyari: "kontrol edin", bilgi: "bilgi"};
+function intibakBulgu(b){
+  return `<li class="ibb ${esc(b.durum)}"><span class="chip">${esc(INTIBAK_DURUM[b.durum] || b.durum)}</span>${
+    b.madde ? ` <span class="mono ibmadde">md. ${esc(b.madde)}</span>` : ""} ${esc(b.metin)}</li>`;
+}
+async function intibakHesapla(){
+  const v = intibakOku(), kutu = $("#ibSonuc");
+  if(!kutu) return;
+  if(!(v.metin || "").trim()){ kutu.innerHTML = ""; return; }
+  kutu.innerHTML = `<div class="meta">Hesaplanıyor…</div>`;
+  let r;
+  try{
+    r = (await api("/api/intibak", {metin: v.metin, olcek: v.olcek || "harf", tur: v.tur || "yatay",
+      secim: v.secim || {}})).intibak;
+  }catch(err){ kutu.innerHTML = ""; hataBildir(null, err); return; }
+  if(!r || r.hata){ kutu.innerHTML = `<div class="empty">${esc((r && r.hata) || "Hesaplanamadı.")}</div>`; return; }
+  const secenek = (s) => {
+    const kodlar = new Set(s.adaylar.map(a => a.code));
+    const diger = r.planSecenek.filter(p => !kodlar.has(p.code));
+    const opt = (p, etiket) => `<option value="${esc(p.code)}"${p.code === s.hedef ? " selected" : ""}>${esc(etiket)}</option>`;
+    return `<select data-ib-sec="${s.sira}" aria-label="${esc(s.ad)} karşılığı">
+      <option value=""${s.hedef ? "" : " selected"}>Eşleşme yok</option>
+      ${s.adaylar.length ? `<optgroup label="Önerilen">${s.adaylar.map(a =>
+        opt(a, `${a.code} · ${a.name} (${a.credits ?? "?"} kr)`)).join("")}</optgroup>` : ""}
+      <optgroup label="Plandaki diğer dersler">${diger.map(p =>
+        opt(p, `${p.code} · ${p.name} (${p.term}. yy)`)).join("")}</optgroup></select>`;
+  };
+  const oran = r.planKredi ? Math.round(100 * r.muafKredi / r.planKredi) : 0;
+  kutu.innerHTML = `
+    <div class="ibozet">
+      <div class="ibcubuk${oran > 50 ? " asim" : ""}"><span>Muaf kredi (md. 6/11, en çok %50)</span>
+        <b class="mono">${r.muafKredi} / ${r.planKredi} kr · %${oran}</b><i style="width:${Math.min(100, oran * 2)}%"></i></div>
+      <div class="ibkapsam" aria-label="Yarıyıl başına karşılanan kredi">${r.kapsam.map(k =>
+        `<span class="chip${k.muaf ? " ok" : ""}" title="${k.donem}. yarıyıl">${k.donem}. yy <b class="mono">${k.muaf}/${k.toplam}</b></span>`).join("")}</div>
+    </div>
+    <table class="ibtablo"><thead><tr><th>Önceki ders</th><th>Not</th><th>İTÜ karşılığı</th><th>Durum</th></tr></thead>
+    <tbody>${r.dersler.map(s => `<tr class="${s.gecerli ? "gecerli" : ""}">
+      <td><b>${esc(s.ad || s.ham)}</b>${s.kod ? ` <span class="mono meta">${esc(s.kod)}</span>` : ""}
+        <div class="meta">${s.kredi ?? "?"} kr${s.yil ? ` · ${s.yil}` : ""}</div></td>
+      <td class="mono">${esc(s.not || "")}${s.ituNot && s.ituNot !== s.not ? ` → ${esc(s.ituNot)}` : ""}</td>
+      <td>${s.hata ? "" : secenek(s)}</td>
+      <td>${s.gecerli ? `<span class="chip ok">sayılabilir</span>` : ""}
+        ${s.bulgular.length ? `<ul class="ibbulgu">${s.bulgular.map(intibakBulgu).join("")}</ul>` : ""}</td>
+    </tr>`).join("")}</tbody></table>
+    <ul class="ibbulgu">${r.genel.map(intibakBulgu).join("")}</ul>
+    <div class="ibkaynak">Kaynak: ${esc(r.kaynak)} ve ekindeki Not Dönüşüm Tablosu.
+      Karar, fakültenin muafiyet ve intibak komisyonu ile yönetim kurulunundur.</div>`;
+  kutu.querySelectorAll("[data-ib-sec]").forEach(sel => sel.addEventListener("change", () => {
+    const o = intibakOku();
+    o.secim = {...(o.secim || {}), [sel.dataset.ibSec]: sel.value};
+    intibakYaz(o); intibakHesapla();
+  }));
+}
+function intibakDialog(){
+  const v = intibakOku();
+  const ac = (k, d, ad) => `<option value="${k}"${(v.olcek || "harf") === k ? " selected" : ""}>${ad}</option>`;
+  openDialog(`
+    <div class="eyebrow">Yatay geçiş · DGS</div>
+    <h2>Geçiş intibakı</h2>
+    <p class="meta">Önceki üniversitede aldığınız dersleri her satıra bir ders olacak şekilde yapıştırın:
+      <span class="mono">kod; ad; kredi; not; yıl</span> (kod ve yıl isteğe bağlı; sekme, ; ya da | ile ayrılabilir).
+      Dersler anadal planınızdaki derslerle eşleştirilir. Girdiğiniz bilgiler yalnız bu cihazda saklanır.</p>
+    <textarea id="ibMetin" rows="7" spellcheck="false" placeholder="MAT 101; Matematik I; 4; BA; 2024">${esc(v.metin || "")}</textarea>
+    <div class="ibayar">
+      <label>Not ölçeği <select id="ibOlcek">${ac("harf", "", "Harf ya da 4'lük")}${ac("4", "", "4'lük sayı")}${ac("5", "", "5'lik sayı")}</select></label>
+      <div class="radios" role="group" aria-label="Geçiş türü">
+        <button type="button" data-ib-tur="yatay" aria-pressed="${(v.tur || "yatay") === "yatay"}">Yatay geçiş</button>
+        <button type="button" data-ib-tur="dgs" aria-pressed="${v.tur === "dgs"}">DGS (ön lisanstan)</button>
+      </div>
+      <button type="button" class="ghost primary" id="ibHesapla">Eşleştir</button>
+    </div>
+    <div id="ibSonuc" aria-live="polite"></div>`);
+  $("#ibHesapla").addEventListener("click", () => {
+    const o = intibakOku();
+    if(o.metin !== $("#ibMetin").value) o.secim = {};
+    o.metin = $("#ibMetin").value; o.olcek = $("#ibOlcek").value;
+    intibakYaz(o); intibakHesapla();
+  });
+  $("#detailBody").querySelectorAll("[data-ib-tur]").forEach(b => b.addEventListener("click", () => {
+    const o = intibakOku(); o.tur = b.dataset.ibTur; o.metin = $("#ibMetin").value;
+    intibakYaz(o); intibakDialog();
+  }));
+  intibakHesapla();
+}
+
 /* ★★ FAZ 197 — YAZ OKULU PLANLAYICI. Yol haritasındaki kalan derslerden bir
    yaz planı kurulur ve İTÜ Yaz Öğretimi Yönetmeliği'ne (RG 14.06.2025/32926)
    göre denetlenir: 12 kredi (7/3), başka üniversiteden öğrenim boyunca 9
@@ -16546,6 +16641,7 @@ function paletVerisi(){
     ["Kurum içi yatay geçiş simülatörü", "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); openBasvuru("yatay"); }],
     ["Dilekçe taslağı üretici", "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft", () => { const d = $("#detail"); if(d && d.open) d.close(); danismanDialog(); }],
     ["Şifreli QR / cihaz aktarımı", "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); sifreliAktarimDialog(); }],
+    ["Geçiş intibakı (yatay geçiş / DGS)", "intibak muafiyet yatay geçiş dgs dikey önceki üniversite eşleştir transfer exemption course matching", () => { const d = $("#detail"); if(d && d.open) d.close(); intibakDialog(); }],
     ["Yaz okulu planlayıcı", "yaz okulu öğretimi başka üniversite 12 kredi dilekçe summer school planner other university", () => { const d = $("#detail"); if(d && d.open) d.close(); yazPlanDialog(); }],
     ["Haftalık çalışma ve ders dosyaları", "haftalık çalışma ders notu fotoğraf pdf slayt dosya week study files images", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("calismaSection", true); }],
   ].forEach(([ad, anahtar, fn]) => {

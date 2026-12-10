@@ -77,7 +77,7 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "ders_katalog", "finaller", "istek", "kayit_denetimi", "normalize",
+          "discover", "ders_katalog", "finaller", "intibak", "istek", "kayit_denetimi", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
           "simge_sekli", "student", "tasarim", "ui", "yaz_okulu", "yolharitasi"]

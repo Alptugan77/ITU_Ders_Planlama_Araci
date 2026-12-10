@@ -2720,6 +2720,26 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   border-left:var(--line-accent) solid var(--warn);border-radius:var(--r-sm);background:var(--warn-soft);
   font-size:var(--fs-sm);display:grid;gap:var(--sp-2)}
 .tkyogunsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+/* Faz 199 — geçiş intibakı. */
+#ibMetin{width:100%;font-family:var(--font-mono);font-size:var(--fs-sm)}
+.ibayar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-2) 0 var(--sp-3)}
+.ibayar label{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
+.ibozet{display:grid;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.ibcubuk{position:relative;display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-sm);
+  padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);background:var(--surface);overflow:hidden}
+.ibcubuk>i{position:absolute;left:0;bottom:0;height:3px;background:var(--ok)}
+.ibcubuk.asim>i{background:var(--danger)}
+.ibkaynak{margin-top:var(--sp-3);font-size:var(--fs-xs);color:var(--ink-3)}
+.ibkapsam{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.ibtablo{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.ibtablo th{text-align:left;font-size:var(--fs-xs);color:var(--ink-3);padding:var(--sp-1) var(--sp-2)}
+.ibtablo td{vertical-align:top;padding:var(--sp-2);border-top:var(--line-hair) solid var(--border)}
+.ibtablo tr.gecerli td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+.ibtablo select{max-width:16rem}
+.ibbulgu{list-style:none;padding:0;margin:var(--sp-1) 0;display:grid;gap:var(--sp-1);font-size:var(--fs-xs)}
+.ibb.hata .chip{color:var(--danger);border-color:var(--danger)}
+.ibb.uyari .chip{color:var(--warn);border-color:var(--warn)}
+.ibmadde{color:var(--ink-3)}
 /* Faz 197 — yaz okulu planlayıcı. */
 .yzliste{list-style:none;margin:var(--sp-3) 0;padding:0;display:grid;gap:var(--sp-2)}
 .yzaday{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3)}
