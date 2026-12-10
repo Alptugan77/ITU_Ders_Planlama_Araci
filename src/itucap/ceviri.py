@@ -2788,3 +2788,49 @@ def paket() -> dict:
 
 def paket_json() -> str:
     return json.dumps(paket(), ensure_ascii=False)
+
+
+# ---- ★★ Faz 217 — özellik başına çeviri dosyaları.
+# Bu dosya 2 700 satırı geçti ve her yeni özellik buraya ekleme yapıyordu:
+# 10.12.2026 turunda dokuz PR'ın dördü aynı satırların yanına yazdı ve
+# birleştirirken çakıştı. Yeni özelliğin çevirisi artık kendi dosyasında:
+# `src/itucap/ceviriler/f<faz>_<ad>.py`, içinde `TAM = {...}` ve/veya
+# `KALIPLAR = [...]` (biçim yukarıdakiyle aynı). Dosyalar ada göre sırayla
+# yükleniyor; kalıpları öne ekleniyor (buradaki `KALIPLAR[:0] = …` gibi).
+# Aynı anahtar iki yerde farklı çeviriyle olamaz: `parca_cakismalari()` ve
+# test bunu yakalıyor. Statik sitede bu dosya yerine bir taslak gidiyor
+# (`site_kur._ceviri_soy`), sözlük index.html'e gömülü: klasör siteye gitmiyor.
+def _parca_modulleri():
+    import importlib
+    import pkgutil
+
+    try:
+        from . import ceviriler
+    except ImportError:  # pakette klasör yoksa (ör. yalnız ENGINE kopyası): yalnız ana sözlük
+        return
+    for m in sorted(pkgutil.iter_modules(ceviriler.__path__), key=lambda m: m.name):
+        if not m.name.startswith("_"):
+            yield m.name, importlib.import_module(f"{ceviriler.__name__}.{m.name}")
+
+
+def parca_cakismalari() -> list[str]:
+    """Bir parça dosyasındaki TAM anahtarı başka yerde FARKLI çevrilmişse."""
+    gorulen: dict[str, tuple[str, str]] = {}
+    hata = []
+    for ad, mod in _parca_modulleri():
+        for k, v in getattr(mod, "TAM", {}).items():
+            k = _bosluk(k)
+            if k in gorulen and gorulen[k][1] != v:
+                hata.append(f"{ad}: {k!r} → {v!r}, {gorulen[k][0]}: {gorulen[k][1]!r}")
+            gorulen[k] = (ad, v)
+    return hata
+
+
+def _parcalari_yukle() -> None:
+    for _ad, mod in _parca_modulleri():
+        TAM.update(getattr(mod, "TAM", {}))
+        KALIPLAR[:0] = list(getattr(mod, "KALIPLAR", []))
+        SOZCUK.update(getattr(mod, "SOZCUK", {}))
+
+
+_parcalari_yukle()
