@@ -1552,6 +1552,30 @@ KALIPLAR[:0] = [
     (r"^Yenilikler \((\d+)\)$", "What's new ($1)"),
     (r"^ve (\d+) yenilik daha$", "and $1 more"),
 ]
+# ★ Faz 209 — konuya göre ders arama.
+TAM.update({
+    "Konuya göre ders ara": "Search courses by topic",
+    "OBS ders katalog formlarındaki tanım ve haftalık konularda arar (Türkçe ve İngilizce). Formu boş olan dersler bulunamaz.":
+        "Searches the descriptions and weekly topics in OBS course catalog forms (Turkish and English). Courses with an empty form can't be found.",
+    "dizin yükleniyor…": "loading the index…",
+    "Ders içerikleri henüz alınmamıştır.": "Course content hasn't been fetched yet.",
+    "en az iki harf yaz": "type at least two letters",
+    "bu konuyu işleyen ders bulunamadı": "no course covers this topic",
+    "bu dönem açık": "offered this term",
+    "bu dönem açılmıyor": "not offered this term",
+    "dersin tanımında geçiyor": "mentioned in the course description",
+    "Programa ekle": "Add to timetable",
+    "Konuya göre ara": "Search by topic",
+    'Konusuna göre aramak için (örn. "makine öğrenmesi"):': 'To search by topic (e.g. "machine learning"):',
+    "örn. makine öğrenmesi, finite element, kriptografi": "e.g. machine learning, finite element, cryptography",
+    "Haftalık konularda geçen dersler: örn. makine öğrenmesi.": "Courses whose weekly topics mention it, e.g. machine learning.",
+    "OBS ders formlarındaki haftalık konularda arayın: “makine öğrenmesi” yazın, o konuyu işleyen dersleri, haftalarını ve bu dönem açık olup olmadıklarını görün.":
+        "Search the weekly topics in OBS course forms: type “machine learning” to see the courses that cover it, in which weeks, and whether they're offered this term.",
+})
+KALIPLAR[:0] = [
+    (r"^(\d+)\. hafta$", "week $1"),
+    (r"^ve (\d+) hafta daha$", "and $1 more weeks"),
+]
 TAM.update({
     "Notlar işlendi": "Grades processed",
     "Kalınan dersler önerilere yeniden eklendi.": "Failed courses were added back to the suggestions.",

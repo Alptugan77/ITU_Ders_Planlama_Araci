@@ -821,6 +821,131 @@ function dersIcerikAdres(kod){
   const [b, n] = a.split(" ");
   return `${L.url}?bransKodu=${encodeURIComponent(b)}&dersNo=${encodeURIComponent(n)}`;
 }
+/* ★★ FAZ 209 — KONUYA GÖRE DERS ARAMA (liste 10.12.2026, madde 1).
+   "Makine öğrenmesi işleyen hangi seçmeli var?" Katalog araması yalnız kod
+   ve ada bakıyordu. Dizin (`konu_arama.py`): her dolu formun adı, tanımı ve
+   haftalık konuları, TR ve EN. Bir kez iner (sitede `ders-icerik/dizin.json`,
+   ~1,3 MB sıkıştırılmış; yerelde `/api/konudizin`), arama tarayıcıda.
+   Sonuçta: eşleşen haftalar, bu dönem açık mı, planınızda mı (`/api/konubilgi`). */
+let KONU_DIZIN = null;                  // Promise<dizi>
+function konuDizinAl(){
+  if(KONU_DIZIN) return KONU_DIZIN;
+  if(window.__ITUCAP_API__){
+    const kes = new AbortController();
+    const sure = setTimeout(() => kes.abort(), 30000);
+    KONU_DIZIN = fetch("ders-icerik/dizin.json", {signal: kes.signal})
+      .then(r => r.ok ? r.json() : []).catch(() => [])
+      .finally(() => clearTimeout(sure));
+  }else if(LIVE){
+    KONU_DIZIN = api("/api/konudizin", {}).then(r => r.dizin || []).catch(() => []);
+  }else{
+    KONU_DIZIN = Promise.resolve([]);
+  }
+  return KONU_DIZIN.then(d => { if(!d.length) KONU_DIZIN = null; return d; });
+}
+/** Küçük harf, Türkçe İ/ı, aksan yok: "Öğrenme" ve "ogrenme" eşleşsin. */
+function konuKatla(s){
+  return String(s || "").replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase()
+    .replace(/ı/g, "i").normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9+#]+/g, " ").trim();
+}
+const KONU_KATLI = new WeakMap();
+/** Saf arama: her kelime dersin bir yerinde geçmeli. Ad 6, hafta 3, tanım 2.
+    Dönen: [{k, c, ad, puan, haftalar: [[no, tr, en], …]}], puana göre. */
+function konuAra(dizin, q, sinir = 40){
+  const kelimeler = konuKatla(q).split(" ").filter(w => w.length >= 2);
+  if(!kelimeler.length) return [];
+  const out = [];
+  for(const d of dizin || []){
+    /* Katlanmış metin satır başına bir kez (ilk aramada ~170 ms, sonra ~10 ms). */
+    let f = KONU_KATLI.get(d);
+    if(!f){
+      const hk0 = d.h.map(h => konuKatla(h[1] + " " + h[2]));
+      f = {ad: konuKatla(d.ad.join(" ")), tanim: konuKatla(d.t.join(" ")), hk: hk0};
+      f.hepsi = f.ad + " " + f.tanim + " " + hk0.join(" ");
+      KONU_KATLI.set(d, f);
+    }
+    const {ad, tanim, hk, hepsi} = f;
+    if(!kelimeler.every(w => hepsi.includes(w))) continue;
+    let puan = 0;
+    const haftalar = [];
+    for(const w of kelimeler){
+      if(ad.includes(w)) puan += 6;
+      if(tanim.includes(w)) puan += 2;
+    }
+    hk.forEach((t, i) => {
+      const n = kelimeler.filter(w => t.includes(w)).length;
+      if(n){ puan += 3 * n; haftalar.push(d.h[i]); }
+    });
+    out.push({k: d.k, c: d.c, ad: d.ad, puan, haftalar});
+  }
+  out.sort((a, b) => b.puan - a.puan || a.k.localeCompare(b.k));
+  return out.slice(0, sinir);
+}
+const KONU_ROL = {ANADAL: "anadal", CAP: "ÇAP", YANDAL: "yandal"};
+async function konuAramaDialog(ilk){
+  openDialog(`
+    <div class="eyebrow">Ders içeriği</div>
+    <h2 style="margin-bottom:4px">Konuya göre ders ara</h2>
+    <p class="modenote" style="margin:2px 0 10px">OBS ders katalog formlarındaki tanım ve
+      haftalık konularda arar (Türkçe ve İngilizce). Formu boş olan dersler bulunamaz.</p>
+    <label class="field"><span>Konu</span>
+      <input type="search" id="konuQ" autocomplete="off"
+        placeholder="örn. makine öğrenmesi, finite element, kriptografi"></label>
+    <div id="konuSonuc" style="margin-top:10px" aria-live="polite"><div class="empty">dizin yükleniyor…</div></div>`);
+  const kutu = /** @type {HTMLInputElement} */ ($("#konuQ"));
+  const sonuc = $("#konuSonuc");
+  if(ilk) kutu.value = ilk;
+  kutu.focus();
+  const dizin = await konuDizinAl();
+  if(!sonuc.isConnected) return;
+  if(!dizin.length){
+    sonuc.innerHTML = `<div class="empty">Ders içerikleri henüz alınmamıştır.</div>`;
+    return;
+  }
+  let sira = 0, zaman = 0;
+  const ciz = async () => {
+    const benim = ++sira;
+    const q = kutu.value.trim();
+    if(konuKatla(q).replace(/ /g, "").length < 2){
+      sonuc.innerHTML = `<div class="empty">en az iki harf yaz</div>`;
+      return;
+    }
+    const bulunan = konuAra(dizin, q);
+    if(!bulunan.length){
+      sonuc.innerHTML = `<div class="empty">bu konuyu işleyen ders bulunamadı</div>`;
+      return;
+    }
+    let bilgi = {};
+    if(LIVE){
+      try{ bilgi = (await api("/api/konubilgi", {kodlar: bulunan.flatMap(b => b.c)})).bilgi || {}; }
+      catch(_){ bilgi = {}; }
+    }
+    if(benim !== sira || !sonuc.isConnected) return;
+    const en = DIL === "en";
+    sonuc.innerHTML = `<div class="meta">${esc(`${bulunan.length} ders`)}</div>
+      <ul class="konuliste">${bulunan.map(b => {
+        const acik = b.c.filter(k => (bilgi[k] || {}).subeler > 0);
+        const rol = b.c.map(k => (bilgi[k] || {}).rol).find(r => r && r !== "PLAN_DISI");
+        const ad = (en ? b.ad[1] || b.ad[0] : b.ad[0] || b.ad[1]) || "";
+        return `<li>
+          <div class="konubas"><b class="mono">${esc(b.c.join(" / "))}</b> ${esc(ad)}
+            ${rol ? `<span class="chip">${esc(KONU_ROL[rol] || rol)}</span>` : ""}
+            ${LIVE ? (acik.length ? `<span class="chip acik">bu dönem açık</span>`
+                                  : `<span class="chip">bu dönem açılmıyor</span>`) : ""}</div>
+          ${b.haftalar.length ? `<ul class="konuhafta">${b.haftalar.slice(0, 3).map(h =>
+            `<li><span class="mono">${esc(`${h[0]}. hafta`)}</span> ${esc((en ? h[2] || h[1] : h[1] || h[2]) || "")}</li>`).join("")}
+            ${b.haftalar.length > 3 ? `<li class="meta">${esc(`ve ${b.haftalar.length - 3} hafta daha`)}</li>` : ""}</ul>`
+            : `<div class="meta">dersin tanımında geçiyor</div>`}
+          ${acik.length ? `<button type="button" class="ghost mini" data-konu-ekle="${esc(acik[0])}">Programa ekle</button>` : ""}
+        </li>`;
+      }).join("")}</ul>`;
+    sonuc.querySelectorAll("[data-konu-ekle]").forEach(btn => btn.addEventListener("click",
+      () => katalogEkle(/** @type {HTMLElement} */ (btn).dataset.konuEkle, sonuc)));
+  };
+  kutu.addEventListener("input", () => { clearTimeout(zaman); zaman = setTimeout(ciz, 200); });
+  ciz();
+}
 function dersIcerikHTML(kod, v){
   const adres = dersIcerikAdres(kod);
   const link = adres ? disLink("obsKatalog", "OBS'deki formu aç", adres) : "";
@@ -2107,6 +2232,9 @@ const YENILIKLER = [
   {tarih: "2026-12-10", faz: 199, baslik: "Yatay geçiş ve DGS intibakı",
    metin: "Önceki üniversitedeki derslerinizi girin; İTÜ'de neyin yerine sayılabileceğini yönergeye göre denetler.",
    ac: "intibakDialog"},
+  {tarih: "2026-12-10", faz: 209, baslik: "Konuya göre ders ara",
+   metin: "OBS ders formlarındaki haftalık konularda arayın: “makine öğrenmesi” yazın, o konuyu işleyen dersleri, haftalarını ve bu dönem açık olup olmadıklarını görün.",
+   ac: "konuAramaDialog"},
   {tarih: "2026-12-10", faz: 197, baslik: "Yaz okulu planlayıcı",
    metin: "Yaz okulunda alacağınız dersleri kredi sınırı ve denklik kurallarına göre denetler.",
    ac: "yazPlanDialog"},

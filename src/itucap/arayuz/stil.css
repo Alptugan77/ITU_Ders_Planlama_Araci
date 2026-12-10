@@ -2836,6 +2836,13 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .dialan>b{display:block;font-size:var(--fs-xs);color:var(--ink-3);text-transform:uppercase;letter-spacing:var(--ls-caps)}
 .dikaynak{font-size:var(--fs-xs);color:var(--ink-3);margin-top:var(--sp-2)}
 .calismakonucip.katalog{border-style:dashed;color:var(--ink-3)}
+/* Faz 209 — konuya göre ders arama. */
+.konuliste{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:grid;gap:var(--sp-2)}
+.konuliste>li{padding:var(--sp-2) 0;border-bottom:var(--line-hair) solid var(--border)}
+.konubas{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-2)}
+.konuhafta{list-style:none;margin:var(--sp-1) 0 var(--sp-2);padding:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.konuhafta .mono{color:var(--ink-3)}
+.konubas .chip.acik{background:var(--ok-soft);color:var(--ink)}
 /* Faz 194 — yenilikler. */
 .note.yenilikler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);padding-block:var(--sp-2)}
 .ynilk{flex:1 1 16rem;min-width:0;font-size:var(--fs-sm);color:var(--ink-2)}
