@@ -90,7 +90,8 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
                              "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
                              "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
-                             "/api/yataytahmin", "/api/konudizin", "/api/konubilgi"})
+                             "/api/yataytahmin", "/api/kontenjangecmis",
+                             "/api/konudizin", "/api/konubilgi"})
 
 
 class State:
@@ -323,6 +324,13 @@ class State:
             # ★ Faz 196 — OBS ders katalog formu (haftalık konular, tanım).
             from . import ders_katalog as DK
             return {"icerik": DK.getir(self.con, str(b.get("course") or ""))}
+        if path == "/api/kontenjangecmis":
+            # ★ Faz 211 — kayıt haftası arşivinden doluş geçmişi (yerel;
+            # `make kontenjan-gecmis` arşivi data/kontenjan-arsivi'ye açar).
+            from . import kontenjan_arsivi as KAR
+            from .donem_izleyici import katalog_donemi
+            return {"gecmis": KAR.gecmis(config.DATA_DIR / "kontenjan-arsivi",
+                                         katalog_donemi(self.con))}
         if path == "/api/konudizin":
             # ★ Faz 209 — konuya göre arama dizini (yerel; sitede dosya).
             from . import konu_arama as KA

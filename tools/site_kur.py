@@ -485,6 +485,8 @@ def build(pyodide_dir: Path | None = None) -> Path:
     tmp = SITE / "_katalog.sqlite3"
     stats = prune(ref, tmp)
     stats["ders_icerik"] = ders_icerigini_ayir(tmp, SITE / DERS_ICERIK_DIZIN)
+    stats["kontenjan_gecmis"] = kontenjan_gecmisi_yaz(tmp, ROOT / "data" / "kontenjan-arsivi",
+                                                      SITE / KONTENJAN_GECMIS_DOSYASI)
     raw = tmp.stat().st_size
     (SITE / "katalog.sqlite3.gz").write_bytes(
         gzip.compress(tmp.read_bytes(), 9))
@@ -546,6 +548,28 @@ def build(pyodide_dir: Path | None = None) -> Path:
 
 
 DERS_ICERIK_DIZIN = "ders-icerik"
+KONTENJAN_GECMIS_DOSYASI = "kontenjan-gecmis.json"
+
+
+def kontenjan_gecmisi_yaz(katalog: Path, arsiv: Path, hedef: Path) -> int:
+    """★ Faz 211 — kayıt haftası kontenjan arşivinden (Faz 198, `kontenjan-arsivi`
+    dalı; akış `data/kontenjan-arsivi`ye açıyor) bu dönemin ve geçen yılın aynı
+    döneminin doluş geçmişi. Arşiv yoksa dosya da yok; sayfa sessiz kalıyor.
+    Dönen: yazılan dönem sayısı."""
+    if not arsiv.is_dir():
+        return 0
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap import donem_izleyici, kontenjan_arsivi
+    con = sqlite3.connect(katalog)
+    try:
+        donem = donem_izleyici.katalog_donemi(con)
+    finally:
+        con.close()
+    g = kontenjan_arsivi.gecmis(arsiv, donem)
+    if not g["donemler"]:
+        return 0
+    hedef.write_text(json.dumps(g, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return len(g["donemler"])
 
 
 def ders_icerigini_ayir(katalog: Path, hedef: Path) -> int:
