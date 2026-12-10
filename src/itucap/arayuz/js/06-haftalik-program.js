@@ -280,7 +280,8 @@ function haftaSekli(){
     <span class="yerdurum az">${kampusGecis.length} sıkışık kampüs geçişi</span>
     ${bilgiDugmeHTML("kampusGecisBilgi", "Yerleşke ulaşım süreleri")}
   </div>${bilgiKutuHTML("kampusGecisBilgi", kampusGecis.map(g =>
-    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join(""))}` : "";
+    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join("")
+    + `<p class="meta">Yerleşkeler arası süreler doğrulanmamış tahminlerdir; resmî bir kaynaktan alınmadı.</p>`)}` : "";
   return `<div class="ozetsekil"><span class="aciklamali" title="Yüz yüze dersin
     olduğu günler (çevrimiçi şube sayılmıyor)"><b class="mono">${gunler.length}</b>
     gün kampüste</span> · ${gunler.map(d => DAYS[d - 1]).join(" ")} ·

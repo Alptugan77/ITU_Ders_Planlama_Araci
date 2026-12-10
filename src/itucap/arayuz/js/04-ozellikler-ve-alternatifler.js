@@ -320,6 +320,95 @@ const KAMPUS_ULASIM_TABLOSU = {
   "Maçka|Tuzla": [110, "Marmaray + M2 Metro · ~95 dk"],
   "Taşkışla|Tuzla": [110, "Marmaray + M2 Metro · ~95 dk"],
 };
+/* ★★ FAZ 223 — AYAZAĞA RİNG SAATLERİ. Kaynak: İTÜ Mobil → Ring → Service
+   Hours (kullanıcının 10.12.2026 ekran görüntüleri; hafta içi tarifesi).
+   Yalnız yerleşke İÇİ ring; yerleşkeler arası servis değil. Duraklar arası
+   süre ve hafta sonu tarifesi ekranlarda yok: hiçbiri uydurulmuyor.
+   Dakika gece yarısından; ertesi güne geçen seferler 24×60'ın üstünde.
+   KYK ve Arı Kapı için ekranlar 9:30'dan sonra 17:50–23:30'u gösteriyor;
+   aradaki gündüz saatleri tablonun üst yarısıyla aynı kabul edildi. */
+const RING_GUNDUZ = [9 * 60 + 30];
+for(let d = 9 * 60 + 50; d <= 13 * 60 + 10; d += 20) RING_GUNDUZ.push(d);
+for(let d = 14 * 60 + 10; d <= 17 * 60 + 50; d += 20) RING_GUNDUZ.push(d);
+const RING_AKSAM = ["18:50", "19:10", "19:40", "20:10", "20:40", "21:10", "21:40", "22:10", "22:40", "23:10", "23:30"];
+const ringDk = s => { const [h, m] = s.split(":").map(Number); return (h < 5 ? h + 24 : h) * 60 + m; };
+const RING_SUREKLI = [7 * 60 + 30, 9 * 60 + 30];   // 07:30–09:30 sürekli ring (dört durakta)
+const RING_DURAKLAR = [
+  {id: "vadi", ad: "İMKB (Vadi) yurtları", sabah: ["06:30"], gece: ["23:45", "00:45", "01:45"],
+   not: "01:45 seferi 02:00'de Kütüphane önündeki durakta."},
+  {id: "golet", ad: "Gölet yurtları (MED-B)", sabah: ["06:00", "07:00"], gece: ["00:10", "01:10", "02:07"]},
+  {id: "kyk", ad: "KYK Mühendishane yurdu önü", sabah: ["06:00", "07:00"], gece: []},
+  {id: "arikapi", ad: "Arı Kapı (metro) önü", sabah: ["06:30"], gece: []},
+];
+/** Duraktan kalkışlar, dakika (sıralı). Sürekli ring aralığı ayrı (RING_SUREKLI). */
+function ringSeferleri(id){
+  const d = RING_DURAKLAR.find(x => x.id === id);
+  if(!d) return [];
+  return [...d.sabah.map(ringDk), ...RING_GUNDUZ, ...RING_AKSAM.map(ringDk), ...d.gece.map(ringDk)]
+    .sort((a, b) => a - b);
+}
+/** `dk`dan (gece yarısından dakika) sonraki `n` kalkış. Sürekli ring
+    aralığındaysa {surekli: bitiş} döner. Gece 00:00–04:59 önceki günün
+    gece seferlerine bakar. */
+function siradakiRing(id, dk, n){
+  const an = dk < 5 * 60 ? dk + 24 * 60 : dk;
+  if(an >= RING_SUREKLI[0] && an < RING_SUREKLI[1]) return {surekli: RING_SUREKLI[1], seferler: []};
+  return {surekli: 0, seferler: ringSeferleri(id).filter(s => s >= an).slice(0, n || 3)};
+}
+/** Ders başlangıcından en az `pay` dk önceki son kalkış (yoksa null). */
+function dersOncesiRing(id, baslangic, pay){
+  const sinir = baslangic - pay;
+  if(sinir >= RING_SUREKLI[0] && sinir <= RING_SUREKLI[1]) return {surekli: true, dk: sinir};
+  const l = ringSeferleri(id).filter(s => s <= sinir);
+  return l.length ? {surekli: false, dk: l[l.length - 1]} : null;
+}
+const ringSaat = dk => hhmm(dk % (24 * 60));
+const RING_PAY_DK = 15;
+function ringDialog(){
+  let durak = "";
+  try{ durak = localStorage.getItem("itucap.ringDurak") || ""; }catch(e){ durak = ""; }
+  if(!RING_DURAKLAR.some(d => d.id === durak)) durak = "arikapi";
+  const t = new Date(), gun = ((t.getDay() + 6) % 7) + 1, dk = t.getHours() * 60 + t.getMinutes();
+  const ciz = () => {
+    const d = RING_DURAKLAR.find(x => x.id === durak);
+    const r = siradakiRing(durak, dk, 3);
+    const simdi = gun > 5 ? `<p class="note">Bugün hafta sonu: hafta sonu tarifesi bilinmiyor; aşağıdaki saatler hafta içi içindir.</p>` : "";
+    const sira = r.surekli ? `<p><b>Şu an sürekli ring</b> <span class="meta">${ringSaat(r.surekli)}'a kadar</span></p>`
+      : r.seferler.length ? `<p>Sıradaki seferler: <b class="mono">${r.seferler.map(ringSaat).join(" · ")}</b></p>`
+      : `<p class="meta">Bugün bu duraktan başka sefer yok.</p>`;
+    const ilk = picks().flatMap(p => p.sec.online ? [] : p.sec.meetings.map(m => ({p, m})))
+      .filter(x => x.m.day === gun && x.m.start > dk && /^Ayazağa/.test(x.m.campus || ""))
+      .sort((a, b) => a.m.start - b.m.start)[0];
+    let ders = "";
+    if(ilk && gun <= 5){
+      const o = dersOncesiRing(durak, ilk.m.start, RING_PAY_DK);
+      ders = `<p>Sıradaki dersiniz <b class="mono">${esc(ilk.p.cand.course)}</b> <span class="mono">${hhmm(ilk.m.start)}</span> · ${
+        !o ? "<span>dersten önce bu duraktan sefer yok.</span>"
+        : o.surekli ? "<span>o saatte sürekli ring var.</span>"
+        : `<span>dersten en az ${RING_PAY_DK} dk önceki son sefer</span> <b class="mono">${ringSaat(o.dk)}</b>`}</p>`;
+    }
+    const sefer = ringSeferleri(durak);
+    return `${simdi}${sira}${ders}
+      <details class="ringtablo"><summary>Bütün seferler</summary>
+        <p class="mono">${sefer.filter(s => s < RING_SUREKLI[0]).map(ringSaat).join(" · ")}
+          · <span>07:30–09:30 sürekli ring</span> · ${sefer.filter(s => s >= RING_SUREKLI[1]).map(ringSaat).join(" · ")}</p>
+        <p class="meta">13:10–14:10 öğle molası, 17:50–18:50 akşam molası.</p>
+        ${d.not ? `<p class="meta">${esc(d.not)}</p>` : ""}
+      </details>`;
+  };
+  openDialog(`
+    <div class="eyebrow">Ayazağa</div>
+    <h2>Ring saatleri</h2>
+    <label class="field"><span>Durak</span>
+      <select id="ringDurak">${RING_DURAKLAR.map(d => `<option value="${d.id}"${d.id === durak ? " selected" : ""}>${esc(d.ad)}</option>`).join("")}</select></label>
+    <div id="ringSonuc" aria-live="polite">${ciz()}</div>
+    <p class="hint">Kaynak: İTÜ Mobil uygulamasındaki ring tablosu (hafta içi, Aralık 2026). Yalnız Ayazağa yerleşke içi ring. Duraklar arası yolculuk süresi ve hafta sonu tarifesi bilinmiyor; ${RING_PAY_DK} dk pay bir kabuldür. Güncel saatler için İTÜ Mobil esastır.</p>`);
+  $("#ringDurak").addEventListener("change", (e) => {
+    durak = e.target.value;
+    try{ localStorage.setItem("itucap.ringDurak", durak); }catch(_){ /* gizli sekme */ }
+    $("#ringSonuc").innerHTML = ciz();
+  });
+}
 function kisaKampus(k){
   return String(k || "").trim().split(/\s+/)[0] || "";
 }
