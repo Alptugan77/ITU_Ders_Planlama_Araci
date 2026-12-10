@@ -1438,6 +1438,29 @@ KALIPLAR[:0] = [
 
 # ---- Faz 162: geçici yükleniyor/kaydediliyor metinleri. Yavaş makinede
 # (CI) ölçüm bunları ekranda yakalayabiliyor; o anda da İngilizce olmalı.
+# ★ Faz 193 — hata bildir / öneri gönder.
+TAM.update({
+    "Geri bildirim": "Feedback",
+    "Hata bildir / öneri gönder": "Report a bug / send a suggestion",
+    "Geri bildirim açıklaması": "Feedback info",
+    "Bildirim, aracın GitHub sayfasında herkese açık bir kayıt (issue) olarak açılır; göndermek için bir GitHub "
+    "hesabı gerekir. Hesabınız yoksa metni kopyalayıp geliştiriciye başka bir yoldan iletebilirsiniz.":
+        "The report opens as a public issue on the tool's GitHub page; sending it needs a GitHub account. "
+        "If you don't have one, copy the text and send it to the developer another way.",
+    "Bildirim türü": "Report type",
+    "Hata": "Bug",
+    "Öneri": "Suggestion",
+    "Ne oldu? Ne bekliyordunuz?": "What happened? What did you expect?",
+    "Örn. Yol haritasında BLG 223E iki kez görünüyor.": "E.g. BLG 223E shows up twice in the roadmap.",
+    "Lütfen notlarınızı, öğrenci numaranızı veya adınızı yazmayınız; bildirim herkese açıktır.":
+        "Please don't include your grades, student number or name; the report is public.",
+    "Gönderilecek metin": "Text that will be sent",
+    "GitHub'da bildir": "Report on GitHub",
+    "Metni kopyala": "Copy text",
+    "Metin panoya kopyalandı.": "Text copied to the clipboard.",
+    "Kopyalanamadı; metni “Gönderilecek metin” bölümünden seçebilirsiniz.":
+        "Couldn't copy; you can select the text under “Text that will be sent”.",
+})
 TAM.update({
     "hesaplanıyor…": "calculating…",
     "hesaplanıyor… (her ders için yol haritası yeniden kurulmaktadır)":

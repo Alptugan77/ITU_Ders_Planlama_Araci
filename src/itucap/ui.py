@@ -3418,6 +3418,8 @@ __STIL_CSS__</style>
        sanıyor. Uyarı her yerde tekrarlanınca da okunmaz oluyor. -->
   <span id="gizlilik"></span>
   <div id="kaynaklar" class="kaynaklar"></div>
+  <!-- ★ Faz 193 — hata bildir / öneri gönder (GitHub issue, güvenli teşhisle). -->
+  <div class="geribildirim"><button type="button" class="ghost mini" id="geriBildirimBtn">Hata bildir / öneri gönder</button></div>
 </footer>
 </div>
 
