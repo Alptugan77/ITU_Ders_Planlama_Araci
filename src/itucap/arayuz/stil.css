@@ -2991,3 +2991,18 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   .ingdetay .chip{white-space:normal}
   .ingdetay{min-width:0}
 }
+/* ★ FAZ 202 — Araçlar görünümü: gruplar alt alta, araçlar ızgarada; her araç
+   tek bir düğme (adı + ne işe yaradığı), tıklanabilir alan bütün kart. */
+.araclar .aciklama{max-width:70ch}
+.aracgrup{margin-top:var(--sp-8)}
+.aracgrup h3{margin:0;font-size:var(--fs-base);font-weight:600}
+.aracgrup > .meta{margin:var(--sp-1) 0 var(--sp-4);font-size:var(--fs-sm);color:var(--ink-2)}
+.aracliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3);
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))}
+.aracoge{width:100%;height:100%;display:grid;gap:var(--sp-1);align-content:start;text-align:left;
+  padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border);border-radius:var(--r);
+  background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.aracoge:hover{border-color:var(--seal);background:var(--seal-soft)}
+.aracoge:focus-visible{outline:var(--line-rule) solid var(--focus);outline-offset:var(--line-hair)}
+.aracad{font-weight:600}
+.aracaciklama{font-size:var(--fs-sm);color:var(--ink-2);line-height:var(--lh-normal)}

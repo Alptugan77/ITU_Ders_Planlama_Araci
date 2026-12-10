@@ -132,6 +132,7 @@ TAM = {
     "Bölüm, yarıyıl, notlar": "Department, semester, grades",
     "Ayar": "Settings",
     "YARDIM": "HELP",
+    "ARAÇLAR": "TOOLS",
     "Kullanım kılavuzu": "User guide",
     "Daha": "More",
     # ---- haftalık program
@@ -2590,6 +2591,55 @@ KALIPLAR[:0] = [
     (r"^Bu dönem alınacak ders ve yaz okulu önerileri hesaplanamadı: (.+)$",
      "Could not work out this-term and summer school suggestions: $1"),
 ]
+
+
+# ★ Faz 202 — Araçlar görünümü (`ARACLAR` kaydı; ⌘K paleti de okuyor).
+TAM.update({
+    "Araçlar": "Tools",
+    "Bütün araçlar": "All tools",
+    "Görünümlerin içindeki araçların hepsi burada, ne zaman işe yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.":
+        "Every tool from inside the views, grouped by when it helps. You can also find each one with Search (⌘K) at the top.",
+    "Programı Kepler'e taşımak ve seçenekleri tartmak için.": "For moving your timetable into Kepler and weighing the options.",
+    "Dönem boyunca": "During the term",
+    "Takvim, puan ve çalışma; dönem içinde her hafta dönülen işler.": "Calendar, scores and study: things you come back to every week.",
+    "Mezuniyet ve başvurular": "Graduation and applications",
+    "Dilekçe, yaz okulu, geçiş ve değişim hesapları.": "Petitions, summer school, transfer and exchange.",
+    "Veri ve cihazlar": "Data and devices",
+    "Yedek, aktarım, paylaşım ve geri bildirim.": "Backup, transfer, sharing and feedback.",
+    "Kayıt günü CRN listesi": "Registration day CRN list",
+    "Programları karşılaştır": "Compare timetables",
+    "Katalogda ara": "Search the catalog",
+    "Takvime aktar & Vize/teslim tarihleri": "Export to calendar & midterm/due dates",
+    "Resim / Duvar kâğıdı (PNG) & Yazdır": "Image / wallpaper (PNG) & print",
+    "ÇAP / yandal başvuru koşulları": "Double major / minor application requirements",
+    "Değişim (Erasmus) öğrenim anlaşması": "Exchange (Erasmus) learning agreement",
+    "Bağlantı ve arkadaşla karşılaştır": "Share link and compare with a friend",
+    "Kepler'e girilecek CRN'ler ve yedekleri; çevrimdışı da açılır.": "The CRNs to enter in Kepler, with backups; opens offline too.",
+    "Kepler'de yaptığınız kaydı CRN'lerden geri getirir.": "Brings back the registration you made in Kepler from its CRNs.",
+    "Öneriler ve kayıtlı planlar yan yana: fark ve mini hafta.": "Suggestions and saved plans side by side: differences and a mini week.",
+    "Tercih ettiğiniz ya da kaçındığınız hocalar öneriye girer.": "Instructors you prefer or avoid are used in the suggestions.",
+    "Planınızda olmayan bir dersi bütün katalogda bulur.": "Finds a course that is not in your plan across the whole catalog.",
+    "Seçtiğiniz saatte programlı dersi olmayan derslikler.": "Classrooms with no scheduled class at the time you pick.",
+    "Program, finaller ve akademik takvim telefon takviminize (.ics).": "Your timetable, finals and academic calendar in your phone's calendar (.ics).",
+    "Ders izlencesindeki tarihleri tek seferde takvime ekler.": "Adds the dates from a syllabus to your calendar in one go.",
+    "Vize ve ödev puanlarından finalde gereken not.": "The final exam score you need, from your midterm and homework scores.",
+    "Bir dersi bırakırsanız kredi tabanı ve mezuniyet ne olur.": "What happens to your credit floor and graduation if you drop a course.",
+    "Her ders ve hafta için not, fotoğraf ve dosya.": "Notes, photos and files for each course and week.",
+    "Haftalık programın telefon duvar kâğıdı ya da baskısı.": "Your weekly timetable as a phone wallpaper or a printout.",
+    "Program, CRN'ler, vize ve finaller tek sayfada.": "Timetable, CRNs, midterms and finals on one page.",
+    "Danışman görüşmesine götürülecek tek sayfalık durum.": "A one-page status to take to your advisor meeting.",
+    "Denklik, çakışma ve kredi aşımı dilekçesi taslağı.": "Draft petitions for equivalence, time clashes and credit overload.",
+    "Yaz okulunda alacağınız dersleri yönetmeliğe göre denetler.": "Checks your summer school courses against the regulation.",
+    "Önceki üniversitedeki derslerinizin İTÜ'de neyin yerine sayılabileceği.": "Which ITU courses your courses from a previous university can count for.",
+    "Başka bir İTÜ programına geçişte sayılan dersler ve gereken not ortalaması.": "Which courses count and the GPA you need to move to another ITU program.",
+    "Başvuru şartları ve bu dönem haftanıza uyan program dersleri.": "Application requirements and which program courses fit your week this term.",
+    "Karşı üniversitedeki dersler ve İTÜ'de neyin yerine sayılacağı.": "Courses at the host university and what they count for at ITU.",
+    "Programınızı bağlantıyla paylaşır; arkadaşınızınkiyle ortak boşlukları gösterir.": "Shares your timetable as a link and shows free time you have in common with a friend.",
+    "Verilerinizi parolayla şifreleyip başka bir cihaza taşır.": "Encrypts your data with a password and moves it to another device.",
+    "Devam, takvim ve notlar dahil her şeyin dosya yedeği.": "A file backup of everything, including attendance, calendar and notes.",
+    "Son eklenen araçlar ve değişiklikler.": "Recently added tools and changes.",
+    "Bir sorunu ya da fikri GitHub'da bildirir.": "Reports a problem or an idea on GitHub.",
+})
 
 
 def _bosluk(s: str) -> str:

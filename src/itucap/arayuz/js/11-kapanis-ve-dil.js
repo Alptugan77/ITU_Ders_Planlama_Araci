@@ -243,6 +243,150 @@ $("#dilBtn").addEventListener("click", () => {
 });
 dilUygula();
 
+/* ★★ FAZ 202 — ARAÇLAR (kullanıcı 10.12.2026: "can you look into ui and ux
+   to make the features easily accessible and easy to use").
+   Ölçüldü: ~20 araç yalnız bir görünümün içindeki düğmede, bir ders
+   penceresinde ya da yalnız ⌘K paletinde duruyordu — "Geçiş intibakı"nın
+   paletten başka GİRİŞİ YOKTU, yaz okulu planlayıcı yol haritası
+   senaryosunun sonundaydı, W simülatörü ders penceresindeydi.
+   Tek kayıt: Araçlar görünümü VE ⌘K paleti buradan okuyor; yeni bir araç
+   bir kez eklenir, iki yerde birden görünür.
+   `kosul`: araç o an anlamlı değilse (sunucu yok, görünüm kapalı) listede
+   GÖSTERİLMİYOR — tıklayınca boş açılan bir araç, olmayan araçtan kötüdür
+   (Faz 46 ilkesi). */
+const ARAC_GRUPLARI = [
+  ["kayit", "Kayıt haftası", "Programı Kepler'e taşımak ve seçenekleri tartmak için."],
+  ["donem", "Dönem boyunca", "Takvim, puan ve çalışma; dönem içinde her hafta dönülen işler."],
+  ["mezuniyet", "Mezuniyet ve başvurular", "Dilekçe, yaz okulu, geçiş ve değişim hesapları."],
+  ["veri", "Veri ve cihazlar", "Yedek, aktarım, paylaşım ve geri bildirim."],
+];
+const detayKapat = () => { const d = $("#detail"); if(d && d.open) d.close(); };
+const gorunumVar = id => acikGorunumler().some(([x]) => x === id);
+const ARACLAR = [
+  {grup: "kayit", ad: "Kayıt günü CRN listesi", ac: () => crnDialog(),
+   aciklama: "Kepler'e girilecek CRN'ler ve yedekleri; çevrimdışı da açılır.",
+   anahtar: "crn kayıt kepler yedek registration day checklist"},
+  {grup: "kayit", ad: "CRN'den program yükle", ac: () => crnLoadDialog(),
+   aciklama: "Kepler'de yaptığınız kaydı CRN'lerden geri getirir.",
+   anahtar: "crn yükle kepler kayıt geri getir load from crn"},
+  {grup: "kayit", ad: "Programları karşılaştır", ac: () => karsilastirDialog(),
+   aciklama: "Öneriler ve kayıtlı planlar yan yana: fark ve mini hafta.",
+   anahtar: "kıyas karşılaştır alternatif plan compare timetables plans"},
+  {grup: "kayit", ad: "Öğretim üyesi tercihleri", ac: () => tercihDialog(), kosul: () => LIVE,
+   aciklama: "Tercih ettiğiniz ya da kaçındığınız hocalar öneriye girer.",
+   anahtar: "hoca tercih sıralama seç instructor preferences"},
+  {grup: "kayit", ad: "Katalogda ara", ac: () => katalogDialog(),
+   aciklama: "Planınızda olmayan bir dersi bütün katalogda bulur.",
+   anahtar: "katalog ders ara bul seçmeli catalog search course"},
+  {grup: "kayit", ad: "Boş derslik bul", ac: () => bosDerslikDialog(),
+   aciklama: "Seçtiğiniz saatte programlı dersi olmayan derslikler.",
+   anahtar: "boş derslik sınıf oda çalışma bina empty classroom room study building"},
+  {grup: "donem", ad: "Takvime aktar & Vize/teslim tarihleri", ac: () => takvimDialog(),
+   aciklama: "Program, finaller ve akademik takvim telefon takviminize (.ics).",
+   anahtar: "ics takvim vize ödev proje teslim export calendar midterm homework deadline"},
+  {grup: "donem", ad: "Toplu vize / ödev içe aktar", ac: () => topluTakvimDialog(),
+   aciklama: "Ders izlencesindeki tarihleri tek seferde takvime ekler.",
+   anahtar: "csv toplu vize ödev takvim aktar bulk import csv"},
+  {grup: "donem", ad: "Dönem içi puan ve final hedefi",
+   ac: () => { renderDonemPuan("", true); gorunumAc("creditSection", true); },
+   kosul: () => gorunumVar("creditSection"),
+   aciklama: "Vize ve ödev puanlarından finalde gereken not.",
+   anahtar: "vize final puan baraj ortalama hesapla midterm in-semester score final target"},
+  {grup: "donem", ad: "Dersten çekilme (W) simülatörü", ac: () => cekilmeDialog(),
+   aciklama: "Bir dersi bırakırsanız kredi tabanı ve mezuniyet ne olur.",
+   anahtar: "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator"},
+  {grup: "donem", ad: "Haftalık çalışma ve ders dosyaları",
+   ac: () => gorunumAc("calismaSection", true), kosul: () => gorunumVar("calismaSection"),
+   aciklama: "Her ders ve hafta için not, fotoğraf ve dosya.",
+   anahtar: "haftalık çalışma ders notu fotoğraf pdf slayt dosya week study files images"},
+  {grup: "donem", ad: "Resim / Duvar kâğıdı (PNG) & Yazdır", ac: () => resimDialog(),
+   aciklama: "Haftalık programın telefon duvar kâğıdı ya da baskısı.",
+   anahtar: "png resim duvar kağıdı telefon yazdır image wallpaper phone print"},
+  {grup: "donem", ad: "Tek sayfa dönem özeti (PDF)", ac: () => donemOzetiYazdir(),
+   aciklama: "Program, CRN'ler, vize ve finaller tek sayfada.",
+   anahtar: "yazdır pdf özet vize final crn program one-page semester pdf"},
+  {grup: "mezuniyet", ad: "Danışman özeti", ac: () => danismanDialog(),
+   aciklama: "Danışman görüşmesine götürülecek tek sayfalık durum.",
+   anahtar: "danışman özet advisor summary"},
+  {grup: "mezuniyet", ad: "Dilekçe taslağı üretici",
+   ac: () => { danismanDialog(); aracKaydir("#dilekceKutu", $("#detail")); },
+   aciklama: "Denklik, çakışma ve kredi aşımı dilekçesi taslağı.",
+   anahtar: "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft"},
+  {grup: "mezuniyet", ad: "Yaz okulu planlayıcı", ac: () => yazPlanDialog(),
+   aciklama: "Yaz okulunda alacağınız dersleri yönetmeliğe göre denetler.",
+   anahtar: "yaz okulu öğretimi başka üniversite 12 kredi dilekçe summer school planner other university"},
+  {grup: "mezuniyet", ad: "Geçiş intibakı (yatay geçiş / DGS)", ac: () => intibakDialog(),
+   aciklama: "Önceki üniversitedeki derslerinizin İTÜ'de neyin yerine sayılabileceği.",
+   anahtar: "intibak muafiyet yatay geçiş dgs dikey önceki üniversite eşleştir transfer exemption course matching"},
+  {grup: "mezuniyet", ad: "Kurum içi yatay geçiş simülatörü", ac: () => openBasvuru("yatay"),
+   kosul: () => gorunumVar("basvuruSection"),
+   aciklama: "Başka bir İTÜ programına geçişte sayılan dersler ve gereken not ortalaması.",
+   anahtar: "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator"},
+  {grup: "mezuniyet", ad: "ÇAP / yandal başvuru koşulları",
+   ac: () => gorunumAc("basvuruSection", true), kosul: () => gorunumVar("basvuruSection"),
+   aciklama: "Başvuru şartları ve bu dönem haftanıza uyan program dersleri.",
+   anahtar: "çap yandal başvuru koşul şart uyum double major minor application"},
+  {grup: "mezuniyet", ad: "Değişim (Erasmus) öğrenim anlaşması",
+   ac: () => { gorunumAc("roadmapSection", true); aracKaydir("#roadmapSection .yhdegisim"); },
+   kosul: () => gorunumVar("roadmapSection"),
+   aciklama: "Karşı üniversitedeki dersler ve İTÜ'de neyin yerine sayılacağı.",
+   anahtar: "erasmus değişim öğrenim anlaşması exchange learning agreement"},
+  {grup: "veri", ad: "Bağlantı ve arkadaşla karşılaştır", ac: () => paylasDialog(),
+   aciklama: "Programınızı bağlantıyla paylaşır; arkadaşınızınkiyle ortak boşlukları gösterir.",
+   anahtar: "paylaş bağlantı arkadaş ortak boş share link friend compare"},
+  {grup: "veri", ad: "Şifreli QR / cihaz aktarımı", ac: () => sifreliAktarimDialog(),
+   aciklama: "Verilerinizi parolayla şifreleyip başka bir cihaza taşır.",
+   anahtar: "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer"},
+  {grup: "veri", ad: "Tam yedek indir / yükle", ac: () => gorunumAc("setupbar", true),
+   kosul: () => gorunumVar("setupbar"),
+   aciklama: "Devam, takvim ve notlar dahil her şeyin dosya yedeği.",
+   anahtar: "yedek cihaz aktar devam takvim full backup restore transfer"},
+  {grup: "veri", ad: "Yenilikler", ac: () => yeniliklerDialog(),
+   aciklama: "Son eklenen araçlar ve değişiklikler.",
+   anahtar: "yenilikler yeni özellik değişiklik neler yeni what's new changelog features"},
+  {grup: "veri", ad: "Hata bildir / öneri gönder", ac: () => geriBildirimDialog(),
+   aciklama: "Bir sorunu ya da fikri GitHub'da bildirir.",
+   anahtar: "hata bildir geri bildirim öneri sorun github bug report feedback suggestion"},
+];
+/* Aracın görünüm ya da pencere İÇİNDEKİ yerine götürür. ⚠️ `scrollIntoView`
+   değil (Faz 48 kuralı): görünüm yeni açıldığında ölçü bir kare sonra geliyor. */
+function aracKaydir(secici, kap){
+  setTimeout(() => {
+    const el = document.querySelector(secici);
+    if(!el) return;
+    if(kap && kap.open){
+      kap.scrollTo({top: el.offsetTop - 16, behavior: "smooth"});
+      return;
+    }
+    scrollTo({top: el.getBoundingClientRect().top + scrollY - 16, behavior: "smooth"});
+  }, 80);
+}
+function araclarUygun(){
+  return ARACLAR.filter(a => {
+    try{ return !a.kosul || a.kosul(); }catch(_){ return false; }
+  });
+}
+function aracAc(a){
+  detayKapat();
+  a.ac();
+}
+function renderAraclar(){
+  const kutu = $("#araclarBody");
+  if(!kutu) return;
+  const uygun = araclarUygun();
+  kutu.innerHTML = ARAC_GRUPLARI.map(([g, ad, alt]) => {
+    const liste = uygun.filter(a => a.grup === g);
+    if(!liste.length) return "";
+    return `<section class="aracgrup" aria-labelledby="aracGrup-${g}">
+      <h3 id="aracGrup-${g}">${esc(ad)}</h3><p class="meta">${esc(alt)}</p>
+      <ul class="aracliste">${liste.map(a => `<li><button type="button" class="aracoge"
+        data-arac="${ARACLAR.indexOf(a)}"><span class="aracad">${esc(a.ad)}</span
+        ><span class="aracaciklama">${esc(a.aciklama)}</span></button></li>`).join("")}</ul></section>`;
+  }).join("");
+  kutu.querySelectorAll("[data-arac]").forEach(b => b.addEventListener("click", () =>
+    aracAc(ARACLAR[Number(b.dataset.arac)])));
+}
+
 /* ★ FAZ 162 — Hızlı arama komut paleti (Ctrl+K / ⌘K). Ders kodu, ad, CRN,
    hoca, bina, görünüm ve hızlı işlemler tek pencerede aranır. */
 function paletVerisi(){
@@ -289,34 +433,15 @@ function paletVerisi(){
       eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc(id, true); },
     });
   });
-  [
-    ["Kayıt günü CRN listesi", "crn kayıt kepler yedek registration day checklist", crnDialog],
-    ["Boş derslik bul", "boş derslik sınıf oda çalışma bina empty classroom room study building", () => { const d = $("#detail"); if(d && d.open) d.close(); bosDerslikDialog(); }],
-    ["Takvime aktar & Vize/teslim tarihleri", "ics takvim vize ödev proje teslim export calendar midterm homework deadline", takvimDialog],
-    ["Resim / Duvar kâğıdı (PNG) & Yazdır", "png resim duvar kağıdı telefon yazdır image wallpaper phone print", resimDialog],
-    ["Programları karşılaştır", "kıyas karşılaştır alternatif plan compare timetables plans", () => karsilastirDialog()],
-    ["Danışman özeti", "danışman özet dilekçe advisor summary petition", danismanDialog],
-    ["Yenilikler", "yenilikler yeni özellik değişiklik neler yeni what's new changelog features", yeniliklerDialog],
-    ...(LIVE ? [["Öğretim üyesi tercihleri", "hoca tercih sıralama seç instructor preferences", () => { const d = $("#detail"); if(d && d.open) d.close(); tercihDialog(); }]] : []),
-    ["Dönem içi puan ve final hedefi", "vize final puan baraj ortalama hesapla midterm in-semester score final target", () => { const d = $("#detail"); if(d && d.open) d.close(); renderDonemPuan("", true); gorunumAc("creditSection", true); }],
-    ["Dersten çekilme (W) simülatörü", "çekilme drop bırak w kredi taban mezuniyet withdraw drop simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); cekilmeDialog(); }],
-    ["Tek sayfa dönem özeti (PDF)", "yazdır pdf özet vize final crn program one-page semester pdf", () => { const d = $("#detail"); if(d && d.open) d.close(); donemOzetiYazdir(); }],
-    ["Toplu vize / ödev içe aktar", "csv toplu vize ödev takvim aktar bulk import csv", () => { const d = $("#detail"); if(d && d.open) d.close(); topluTakvimDialog(); }],
-    ["Tam yedek indir / yükle", "yedek cihaz aktar devam takvim full backup restore transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("setupbar", true); }],
-    ["Hata bildir / öneri gönder", "hata bildir geri bildirim öneri sorun github bug report feedback suggestion", () => { const d = $("#detail"); if(d && d.open) d.close(); geriBildirimDialog(); }],
-    ["Kurum içi yatay geçiş simülatörü", "yatay geçiş kurum içi transfer sayılan ders gno internal transfer simulator", () => { const d = $("#detail"); if(d && d.open) d.close(); openBasvuru("yatay"); }],
-    ["Dilekçe taslağı üretici", "dilekçe fyk fakülte yönetim kurulu denklik çakışma kredi aşımı petition draft", () => { const d = $("#detail"); if(d && d.open) d.close(); danismanDialog(); }],
-    ["Şifreli QR / cihaz aktarımı", "şifreli qr cihaz aktarım senkronizasyon parola encrypted sync qr transfer", () => { const d = $("#detail"); if(d && d.open) d.close(); sifreliAktarimDialog(); }],
-    ["Geçiş intibakı (yatay geçiş / DGS)", "intibak muafiyet yatay geçiş dgs dikey önceki üniversite eşleştir transfer exemption course matching", () => { const d = $("#detail"); if(d && d.open) d.close(); intibakDialog(); }],
-    ["Yaz okulu planlayıcı", "yaz okulu öğretimi başka üniversite 12 kredi dilekçe summer school planner other university", () => { const d = $("#detail"); if(d && d.open) d.close(); yazPlanDialog(); }],
-    ["Haftalık çalışma ve ders dosyaları", "haftalık çalışma ders notu fotoğraf pdf slayt dosya week study files images", () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("calismaSection", true); }],
-  ].forEach(([ad, anahtar, fn]) => {
+  /* Faz 202 — hızlı işlemler artık `ARACLAR` kaydından: Araçlar görünümü
+     ile palet aynı listeyi okuyor, biri eksik kalamıyor. */
+  araclarUygun().forEach(a => {
     ogeler.push({
       grup: "Hızlı işlemler",
-      baslik: ad,
+      baslik: a.ad,
       alt: "eylem",
-      ara: araBirlestir([ad, anahtar]),
-      eylem: fn,
+      ara: araBirlestir([a.ad, a.anahtar, a.aciklama]),
+      eylem: () => aracAc(a),
     });
   });
   (DATA.blockers || []).forEach(b => {
