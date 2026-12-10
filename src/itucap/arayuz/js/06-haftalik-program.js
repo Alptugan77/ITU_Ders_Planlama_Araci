@@ -274,13 +274,13 @@ function haftaSekli(){
     <span class="yerdurum az">${binaGecis.length} sıkışık bina geçişi</span>
     ${bilgiDugmeHTML("binaGecisBilgi", "Bina geçiş süreleri")}
   </div>${bilgiKutuHTML("binaGecisBilgi", binaGecis.map(g =>
-    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk, tahmini yürüme ~${g.yurumeDk} dk · ${esc(g.onceDers)} → ${esc(g.sonraDers)})</p>`).join(""))}` : "";
+    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk, tahmini yürüme ~${g.yurumeDk} dk · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join(""))}` : "";
   const kampusGecis = typeof kampusGecisAnalizi === "function" ? kampusGecisAnalizi(picks()) : [];
   const kampusHTML = kampusGecis.length ? `<div class="ozetsekil" style="margin-top:var(--sp-1);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
     <span class="yerdurum az">${kampusGecis.length} sıkışık kampüs geçişi</span>
     ${bilgiDugmeHTML("kampusGecisBilgi", "Yerleşke ulaşım süreleri")}
   </div>${bilgiKutuHTML("kampusGecisBilgi", kampusGecis.map(g =>
-    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})</p>`).join(""))}` : "";
+    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join(""))}` : "";
   return `<div class="ozetsekil"><span class="aciklamali" title="Yüz yüze dersin
     olduğu günler (çevrimiçi şube sayılmıyor)"><b class="mono">${gunler.length}</b>
     gün kampüste</span> · ${gunler.map(d => DAYS[d - 1]).join(" ")} ·
@@ -1131,13 +1131,16 @@ function siradakiHTML(an){
     return `<div class="siradaki takvimde" title="İTÜ akademik takvimine göre">${esc(durum.metin)}</div>`;
   const yer = s.p.sec.online ? "çevrimiçi" : yerYazi(s.m);
   const ders = `<b class="mono">${esc(s.p.cand.course)}</b> · <span class="yer">${esc(yer)}</span>`;
+  /* Faz 213 — bağlantı cümlenin SONUNDA: ortada olsaydı çeviri kalıbı
+     ("Sıradaki: … (N dk sonra)") metni bölünmüş bulurdu. */
+  const harita = s.p.sec.online ? "" : haritaLinkHTML(s.m);
   const sure = (dk) => dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa ${dk % 60 ? (dk % 60) + " dk" : ""}`.trim();
   const metin = s.tur === "simdi"
       ? `Şimdi: ${ders} · bitiş ${hhmm(s.m.end)}`
       : s.tur === "sonra"
       ? `Sıradaki: ${hhmm(s.m.start)} ${ders} (${sure(s.fark)} sonra)`
       : `Bugün başka ders yok. ${GUN_TAM[s.gun - 1] || ""} ilk ders: ${hhmm(s.m.start)} ${ders}`;
-  return `<div class="siradaki" title="${takvimDurumu(an.tarih) ? "Programınıza ve İTÜ akademik takvimine göre; telafi dersleri bilinmiyor" : "Programınıza göre; bu dönemin akademik takvimi araçta bulunmadığından tatil ve sınav haftaları bilinmiyor"}">${metin}</div>`;
+  return `<div class="siradaki" title="${takvimDurumu(an.tarih) ? "Programınıza ve İTÜ akademik takvimine göre; telafi dersleri bilinmiyor" : "Programınıza göre; bu dönemin akademik takvimi araçta bulunmadığından tatil ve sınav haftaları bilinmiyor"}">${metin}${harita}</div>`;
 }
 
 /* Sayfa açık kaldıkça yalnız bu satır tazeleniyor (dakikada bir); liste
@@ -1191,7 +1194,43 @@ function gunAtlaBagla(box){
   box.querySelectorAll("section[id^='gun']").forEach(s => gunGozcu.observe(s));
 }
 
+/* ★★ Faz 214 — TELEFONDA İLK KARE. Sitede Pyodide + katalog açılana kadar
+   (yavaş telefonda 10–30 sn) yalnız yükleme çubuğu görünüyordu. Programın
+   SON hâli (saat, ders, derslik) küçük bir JSON olarak saklanıyor; app.js
+   yükleyicide bunu hemen çiziyor: "bugün 09:30 BLG 223E · EEB D01" bilgisi
+   Python'u beklemiyor. HTML değil VERİ saklanıyor (yükleyicide sayfanın
+   CSS'i yok; app.js DOM'u textContent ile kuruyor). `localStorage_set`
+   değil: yedeğe/sunucu eşlemesine girmesin, her açılışta yeniden yazılıyor. */
+const SON_EKRAN_ANAHTAR = "itucap.sonEkran";
+function sonEkranVerisi(liste, donem, bugun){
+  const dersler = [];
+  (liste || []).forEach(p => {
+    const s = p && p.sec, c = p && p.cand;
+    if(!s || !c || !c.course) return;
+    const bul = (s.meetings || []).filter(m => m && m.day && m.start != null && m.end != null)
+      .map(m => ({g: m.day, b: m.start, s: m.end,
+                  y: s.online ? "" : [m.building, m.room].filter(Boolean).join(" ")}));
+    if(!bul.length) return;
+    dersler.push({k: c.course, a: c.name || "", crn: s.crn || "", o: !!s.online, m: bul});
+  });
+  return dersler.length ? {v: 1, donem: donem || "", tarih: bugun, dersler} : null;
+}
+let _sonEkranHam = null;
+function sonEkranYaz(){
+  if(!siteMi()) return;
+  const t = new Date();
+  const gun = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const v = sonEkranVerisi(picks(), DATA.termLabel || DATA.term || "", gun);
+  const ham = v ? JSON.stringify(v) : "";
+  if(ham === _sonEkranHam) return;
+  _sonEkranHam = ham;
+  try{
+    if(ham) localStorage.setItem(SON_EKRAN_ANAHTAR, ham);
+    else localStorage.removeItem(SON_EKRAN_ANAHTAR);
+  }catch(e){ /* dolu depo: ilk kare yalnız eskisi kalır */ }
+}
 function renderDayList(){
+  sonEkranYaz();
   const box = $("#daylist");
   if(!box) return;
   const byDay = {};
