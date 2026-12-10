@@ -1,0 +1,81 @@
+name: ekran
+
+# ★★ Faz 215 — ekran karşılaştırması. Aynı vitrin verisiyle main'in ve PR'ın
+# dokuz sahnesi (masaüstü/telefon, gündüz/gece, İngilizce) AYNI koşucuda
+# çekilip piksel piksel karşılaştırılıyor. Yalnız rapor: değişiklik çoğu
+# zaman isteniyor. Özet işin sayfasında; yan yana resimler (önce · sonra ·
+# fark) `ekran-farklari` yapıtında. Araç: tools/ekran_karsilastir.py.
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "web/**"
+      - "tools/vitrin.py"
+      - "tools/ekran_karsilastir.py"
+      - ".github/workflows/ekran.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ekran-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ekran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Bağımlılıklar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[browser]"
+          echo "PW_SURUM=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        id: pw-onbellek
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PW_SURUM }}
+
+      - name: Chromium
+        run: |
+          if [ "${{ steps.pw-onbellek.outputs.cache-hit }}" = "true" ]; then
+            python -m playwright install-deps chromium
+          else
+            python -m playwright install --with-deps chromium
+          fi
+
+      - name: Taban ağacı (PR'ın tabanı)
+        run: git worktree add ../taban "${{ github.event.pull_request.base.sha }}"
+
+      # Aracın kendisi PR'dan; ama arayüz ve vitrin tabandan (PYTHONPATH).
+      - name: Önce (taban)
+        run: PYTHONPATH=../taban/src python tools/ekran_karsilastir.py cek --kok ../taban --cikti ekran/once
+
+      - name: Sonra (bu PR)
+        run: PYTHONPATH=src python tools/ekran_karsilastir.py cek --kok . --cikti ekran/sonra
+
+      - name: Karşılaştır
+        run: >-
+          python tools/ekran_karsilastir.py karsilastir ekran/once ekran/sonra
+          --fark ekran/fark --ozet "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ekran-farklari
+          path: ekran/
+          retention-days: 14
+          if-no-files-found: ignore
