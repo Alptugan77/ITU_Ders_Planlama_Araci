@@ -77,7 +77,7 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "ders_katalog", "finaller", "intibak", "istek", "kayit_denetimi", "konu_arama", "normalize",
+          "discover", "ders_katalog", "finaller", "intibak", "istek", "kayit_denetimi", "konu_arama", "konu_tema", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
           "simge_sekli", "student", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]
@@ -599,6 +599,11 @@ def ders_icerigini_ayir(katalog: Path, hedef: Path) -> int:
         from itucap import konu_arama
         (hedef / konu_arama.DIZIN_DOSYASI).write_text(
             json.dumps(konu_arama.dizin_kur(dosyalar), ensure_ascii=False,
+                       separators=(",", ":")), encoding="utf-8")
+        # ★ Faz 221 — seçmeli temaları (aday listesinde havuz seçilince iner).
+        from itucap import konu_tema
+        (hedef / konu_tema.TEMA_DOSYASI).write_text(
+            json.dumps(konu_tema.temalar_kur(konu_arama.dizin_kur(dosyalar)), ensure_ascii=False,
                        separators=(",", ":")), encoding="utf-8")
     return n
 

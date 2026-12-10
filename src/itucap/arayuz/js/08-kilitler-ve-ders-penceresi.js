@@ -828,6 +828,64 @@ function dersIcerikAdres(kod){
    ~1,3 MB sıkıştırılmış; yerelde `/api/konudizin`), arama tarayıcıda.
    Sonuçta: eşleşen haftalar, bu dönem açık mı, planınızda mı (`/api/konubilgi`). */
 let KONU_DIZIN = null;                  // Promise<dizi>
+
+/* ★ FAZ 221 — SEÇMELİ TEMALARI. Havuzda 20–40 ders; öğrenci çoğu zaman
+   "yapay zekâ üzerine iki seçmeli" diye seçiyor. Temalar Faz 209 dizininin
+   İngilizce metninden, açık bir anahtar kelime tablosuyla (`konu_tema.py`):
+   havuz seçilince "Tema" süzgeci çıkıyor. Bir kez iner (sitede
+   `ders-icerik/temalar.json` ~100 KB, yerelde `/api/konutema`). */
+let KONU_TEMA = null;                   // {temalar: [[id, ad]], dersler: {kod: [[id, puan, kökler]]}}
+let KONU_TEMA_ISTEK = null;
+function konuTemaAl(){
+  if(KONU_TEMA_ISTEK) return KONU_TEMA_ISTEK;
+  const bos = {temalar: [], dersler: {}};
+  if(window.__ITUCAP_API__){
+    KONU_TEMA_ISTEK = fetch("ders-icerik/temalar.json").then(r => r.ok ? r.json() : bos).catch(() => bos);
+  }else if(LIVE){
+    KONU_TEMA_ISTEK = api("/api/konutema", {}).then(r => r.tema || bos).catch(() => bos);
+  }else{
+    KONU_TEMA_ISTEK = Promise.resolve(bos);
+  }
+  return KONU_TEMA_ISTEK.then(t => { KONU_TEMA = t; return t; });
+}
+/** Dersin temaları ([[id, puan, kökler]]); kod `BLG 454E` ya da `BLG 454`. */
+function dersTemalari(kod){
+  const d = (KONU_TEMA && KONU_TEMA.dersler) || {};
+  return d[kod] || d[String(kod).replace(/E$/, "")] || [];
+}
+/** Havuz süzgecinden geçen adaylardaki temalar ve ders sayıları, çoktan aza. */
+function havuzTemaSayilari(adaylar){
+  const n = {};
+  adaylar.forEach(c => dersTemalari(c.course).forEach(t => { n[t[0]] = (n[t[0]] || 0) + 1; }));
+  const ad = Object.fromEntries((KONU_TEMA && KONU_TEMA.temalar) || []);
+  return Object.entries(n).filter(([id]) => ad[id]).map(([id, s]) => [id, ad[id], s])
+    .sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1], "tr"));
+}
+/** Araçlar ve Yenilikler: aday listesini seçmelilere süzüp tema satırını açar. */
+function secmeliTemalariAc(){
+  gorunumAc("candSection", true);
+  if(M().candidates.some(c => c.pool)){ FILT.pool = FILT.pool || "__SECMELI__"; renderCandFilters(); renderCandidates(); }
+}
+function temaSuzgeciCiz(){
+  const wrap = $("#candTemaWrap"), box = $("#candTema");
+  if(!wrap || !box) return;
+  if(!FILT.pool){ wrap.hidden = true; FILT.tema = ""; return; }
+  if(!KONU_TEMA){
+    wrap.hidden = true;
+    konuTemaAl().then(() => { if(FILT.pool){ renderCandFilters(); if(FILT.tema) renderCandidates(); } });
+    return;
+  }
+  const havuzda = M().candidates.filter(c => FILT.pool === "__SECMELI__" ? c.pool : c.pool === FILT.pool);
+  const temalar = havuzTemaSayilari(havuzda);
+  wrap.hidden = !temalar.length;
+  if(!temalar.some(t => t[0] === FILT.tema)) FILT.tema = "";
+  box.innerHTML = [["", "Hepsi", 0], ...temalar].map(([id, ad, n]) =>
+    `<button type="button" data-t="${esc(id)}" aria-pressed="${id === FILT.tema}"><span>${esc(ad)}</span>${
+      n ? ` <span class="meta">${n}</span>` : ""}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    FILT.tema = b.dataset.t; renderCandFilters(); renderCandidates();
+  }));
+}
 function konuDizinAl(){
   if(KONU_DIZIN) return KONU_DIZIN;
   if(window.__ITUCAP_API__){
@@ -1385,7 +1443,7 @@ document.addEventListener("keydown", (e) => {
      * anadal/ÇAP karışık geldiği için "yalnız kendi bölümüm" bakılamıyordu.
    ⚠️ Arama SIRALAMAYI değiştirmiyor; puan sırası korunuyor. Eşleşmeye göre
    yeniden sıralamak, motorun gerekçeli sırasını sessizce ezerdi. */
-const FILT = {q: "", role: "", free: false, fit: false, online: false, istek: false, pool: "", hoca: "", sort: ""};
+const FILT = {q: "", role: "", free: false, fit: false, online: false, istek: false, pool: "", hoca: "", sort: "", tema: ""};
 const LIMIT = 30;
 
 /* ★★ FAZ 74 — "PROGRAMIMA DAHA NE SIĞAR?"
@@ -1450,6 +1508,7 @@ function filteredCandidates(){
     if(FILT.role && c.role !== FILT.role) return false;
     if(FILT.pool === "__SECMELI__" && !c.pool) return false;
     if(FILT.pool && FILT.pool !== "__SECMELI__" && c.pool !== FILT.pool) return false;
+    if(FILT.tema && !dersTemalari(c.course).some(t => t[0] === FILT.tema)) return false;
     if(FILT.hoca === "__ISTENEN__" && !c.sections.some(s => hocaTercihDurumu(s.instructor) === "iste")) return false;
     if(FILT.hoca === "__KACINILMAYAN__" && !c.sections.some(s => hocaTercihDurumu(s.instructor) !== "kacin")) return false;
     if(FILT.hoca && FILT.hoca !== "__ISTENEN__" && FILT.hoca !== "__KACINILMAYAN__"
@@ -1511,6 +1570,7 @@ function renderCandFilters(){
       }));
     }
   }
+  temaSuzgeciCiz();
   /* ★ Faz 172 — Öğretim üyesi süzgeci. */
   const hWrap = $("#candHocaWrap"), hSel = $("#candHoca");
   if(hWrap && hSel){
@@ -1716,7 +1776,7 @@ function renderCandidates(){
     /* ★ İki BOŞ birbirinden ayrı: süzgeç boşalttıysa çıkış yolunu söyle,
        havuz baştan boşsa NEDEN boş olduğunu söyle. Tek bir "aday ders yok"
        ikisini de aynı çıkmaza sokuyordu. */
-    (FILT.q || FILT.role || FILT.free || FILT.fit || FILT.online || FILT.istek || FILT.pool || FILT.hoca)
+    (FILT.q || FILT.role || FILT.free || FILT.fit || FILT.online || FILT.istek || FILT.pool || FILT.hoca || FILT.tema)
       ? `süzgece uyan ders bulunmamaktadır — <a href="#" id="candClear">süzgeci temizle</a>`
       : (M().candidates.length
           ? "aday ders bulunmamaktadır"
@@ -1737,7 +1797,7 @@ function renderCandidates(){
   if(clr) clr.addEventListener("click", (e) => {
     e.preventDefault();
     FILT.q = ""; FILT.role = ""; FILT.free = false; FILT.fit = false;
-    FILT.online = false; FILT.istek = false; FILT.pool = ""; FILT.hoca = "";
+    FILT.online = false; FILT.istek = false; FILT.pool = ""; FILT.hoca = ""; FILT.tema = "";
     $("#candQ").value = ""; $("#candFree").checked = false; $("#candFit").checked = false;
     if($("#candOnline")) $("#candOnline").checked = false;
     if($("#candIstek")) $("#candIstek").checked = false;
@@ -2223,6 +2283,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-10", faz: 221, baslik: "Seçmeli temaları",
+   metin: "Aday listesinde bir havuz seçince “Tema” süzgeci çıkar: dersler OBS’deki haftalık konularına göre yapay zekâ, enerji, yapı gibi temalara ayrılır.",
+   ac: "secmeliTemalariAc"},
   {tarih: "2026-12-10", faz: 219, baslik: "Bildirimler",
    metin: "Site açıkken dersten 10 dakika önce ve programınızdaki bir şubede yer açılınca tarayıcı bildirimi.",
    ac: "bildirimDialog"},
