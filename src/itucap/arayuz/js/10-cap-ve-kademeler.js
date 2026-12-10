@@ -612,7 +612,7 @@ function boot(onceki){
   // ★ Paylaşılan bağlantı (#crn=…) EN SON: kaydedilen programı da eziyor,
   // çünkü kullanıcı o bağlantıya bilerek tıkladı. ⚠️ Yalnız İLK açılışta —
   // yoksa her ayar değişikliği bağlantının programını yeniden yüklerdi.
-  if(!onceki) baglantidanYukle();
+  if(!onceki && !baglantidanYukle() && typeof kisayolAc === "function") kisayolAc();  // Faz 218
   _acildi = true;
 }
 

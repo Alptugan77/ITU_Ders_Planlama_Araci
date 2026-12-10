@@ -348,6 +348,9 @@ const ARACLAR = [
   {grup: "veri", ad: "Yenilikler", ac: () => yeniliklerDialog(),
    aciklama: "Son eklenen araçlar ve değişiklikler.",
    anahtar: "yenilikler yeni özellik değişiklik neler yeni what's new changelog features"},
+  {grup: "veri", ad: "Ana ekrana ekle", ac: () => anaEkranDialog(), kosul: () => siteMi(),
+   aciklama: "Siteyi telefonda uygulama gibi açar; simgeye basılı tutunca Bugün, Ara ve Kayıt günü.",
+   anahtar: "ana ekran uygulama yükle kur kısayol telefon install home screen app shortcut pwa"},
   {grup: "veri", ad: "Hata bildir / öneri gönder", ac: () => geriBildirimDialog(),
    aciklama: "Bir sorunu ya da fikri GitHub'da bildirir.",
    anahtar: "hata bildir geri bildirim öneri sorun github bug report feedback suggestion"},
@@ -569,5 +572,103 @@ document.addEventListener("keydown", (e) => {
     hizliAraDialog();
   }
 });
+
+/* ★★ Faz 218 — ANA EKRAN KISAYOLLARI. Manifestte (`ui.web_manifest`)
+   üç kısayol var: simgeye basılı tutunca "Bugün", "Ara", "Kayıt günü".
+   Her biri `./?ac=…` açıyor; ilk çizimden sonra (`baglantidanYukle`
+   gibi, 10-cap-ve-kademeler.js) burada yerine getiriliyor ve adres
+   temizleniyor (yenileyince yeniden açılmasın). Bilinmeyen değer yok
+   sayılıyor. Çevrimdışı da çalışıyor: sw.js kabuğu `ignoreSearch` ile buluyor. */
+const KISAYOL_EYLEM = {
+  bugun: () => {
+    gorunumAc("schedSection", true);
+    requestAnimationFrame(() => {
+      const g = document.getElementById(`gun${SIMDI().gun}`);
+      if(g && matchMedia("(max-width: 700px)").matches) g.scrollIntoView({block: "start"});
+    });
+  },
+  ara: () => hizliAraDialog(),
+  kayit: () => crnDialog(),
+};
+function kisayolDegeri(adres){
+  try{
+    const ac = new URL(adres).searchParams.get("ac");
+    return ac && Object.prototype.hasOwnProperty.call(KISAYOL_EYLEM, ac) ? ac : "";
+  }catch(e){ return ""; }
+}
+function kisayolAc(){
+  const ac = kisayolDegeri(location.href);
+  if(!ac) return false;
+  const u = new URL(location.href);
+  u.searchParams.delete("ac");
+  history.replaceState(null, "", u.pathname + u.search + u.hash);
+  KISAYOL_EYLEM[ac]();
+  return true;
+}
+
+/* (Cümlelerde <b> yok: çevirici metin düğümünü bütün olarak çeviriyor.)
+   Ana ekrana ekleme: Chrome/Android `beforeinstallprompt` olayını veriyor
+   (düğmeyle kurulum); iOS Safari vermiyor, orada yol tarifi yazılıyor.
+   Zaten uygulama olarak açıksa (standalone) araç bunu söylüyor. */
+let KURULUM_ISTEMI = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); KURULUM_ISTEMI = e; });
+function uygulamaOlarakAcik(){
+  return matchMedia("(display-mode: standalone)").matches || /** @type {any} */ (navigator).standalone === true;
+}
+function anaEkranDialog(){
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const govde = uygulamaOlarakAcik()
+    ? `<p>Site zaten ana ekrandan, uygulama olarak açık. Simgeye basılı tutunca
+        Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>`
+    : KURULUM_ISTEMI
+    ? `<p>Ana ekrana eklenince site adres çubuğu olmadan, uygulama gibi açılır;
+        simgeye basılı tutunca Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>
+       <p><button type="button" class="primary" id="anaEkranKur">Ana ekrana ekle</button></p>`
+    : ios
+    ? `<p>Safari'de alttaki Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokunun.
+        Site adres çubuğu olmadan, uygulama gibi açılır.</p>`
+    : `<p>Tarayıcının menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle” seçeneğini seçin.
+        Simgeye basılı tutunca Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>`;
+  openDialog(`<div class="eyebrow">Telefon</div><h2>Ana ekrana ekle</h2>${govde}
+    <p class="modenote">Verileriniz yine yalnız bu tarayıcıda kalır; ana ekran
+      simgesi aynı siteyi açar.</p>`);
+  const b = document.getElementById("anaEkranKur");
+  if(b) b.addEventListener("click", async () => {
+    const istem = KURULUM_ISTEMI;
+    KURULUM_ISTEMI = null;
+    if(!istem) return;
+    istem.prompt();
+    try{ await istem.userChoice; }catch(e){ /* kullanıcı kapattı */ }
+    $("#detail").close();
+  });
+}
+
+/* Tek seferlik ipucu: yalnız sitede, telefonda, tarayıcıdan (uygulama
+   değil) ÜÇÜNCÜ açılışta. Gösterildiği an "gösterildi" yazılıyor; bir daha
+   çıkmıyor. Sayfanın altında küçük bir şerit (Faz 203: üstte tek şerit
+   kuralı ilk ekranı korumak için; bu, içeriğin üstüne binmiyor). */
+function anaEkranIpucuGoster(simdi){
+  if(!siteMi() || uygulamaOlarakAcik() || !matchMedia("(max-width: 700px)").matches) return false;
+  let n = 0;
+  try{
+    if(localStorage.getItem("itucap.anaEkranIpucu")) return false;
+    n = (+localStorage.getItem("itucap.acilisSayisi") || 0) + 1;
+    localStorage.setItem("itucap.acilisSayisi", String(n));
+  }catch(e){ return false; }
+  if(n < 3 || document.getElementById("anaEkranIpucu")) return false;
+  try{ localStorage.setItem("itucap.anaEkranIpucu", simdi || new Date().toISOString().slice(0, 10)); }catch(e){}
+  const bar = document.createElement("div");
+  bar.id = "anaEkranIpucu";
+  bar.className = "anaekranipucu";
+  bar.setAttribute("role", "status");
+  bar.innerHTML = `<span>Siteyi ana ekrana ekleyin: uygulama gibi açılır.</span>
+    <button type="button" class="ghost mini" data-ae="nasil">Nasıl?</button>
+    <button type="button" class="ghost mini" data-ae="kapat" aria-label="Kapat">×</button>`;
+  bar.querySelector('[data-ae="nasil"]').addEventListener("click", () => { bar.remove(); anaEkranDialog(); });
+  bar.querySelector('[data-ae="kapat"]').addEventListener("click", () => bar.remove());
+  document.body.appendChild(bar);
+  return true;
+}
+setTimeout(() => { try{ anaEkranIpucuGoster(); }catch(e){ /* önemli değil */ } }, 4000);
 
 boot();
