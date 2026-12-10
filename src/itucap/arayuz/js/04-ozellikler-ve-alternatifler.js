@@ -291,6 +291,8 @@ function binaGecisAnalizi(liste){
           sonraDers: sonra.ders,
           nereden: binaKoduCikar(once.building),
           nereye: binaKoduCikar(sonra.building),
+          neredenYer: {bina: binaKoduCikar(once.building), kampus: once.campus},
+          nereyeYer: {bina: binaKoduCikar(sonra.building), kampus: sonra.campus},
           ara,
           yurumeDk: dk,
           bitis: once.end,
@@ -302,10 +304,14 @@ function binaGecisAnalizi(liste){
   return uyarilar;
 }
 
+/* Faz 213: Ayazağa ↔ Taşkışla (Taksim) karşılaştırıldı: rome2rio 10.12.2026,
+   M2 İTÜ-Ayazağa → Taksim 18 dk tren, kapıdan kapıya ~50 dk (eski metin ~45).
+   Öbür satırlar hâlâ ölçülmemiş tahmin; uyarılar "tahmini" diyor ve her
+   uyarıda harita servisinin yol tarifi bağlantısı var (01-cekirdek.js). */
 const KAMPUS_ULASIM_TABLOSU = {
   "Ayazağa|Gümüşsuyu": [60, "M2 Metro + yürüyüş · ~50 dk"],
   "Ayazağa|Maçka": [60, "M2 Metro + yürüyüş · ~50 dk"],
-  "Ayazağa|Taşkışla": [60, "M2 Metro + yürüyüş · ~45 dk"],
+  "Ayazağa|Taşkışla": [60, "M2 Metro (18 dk) + yürüyüş · ~50 dk"],
   "Gümüşsuyu|Maçka": [30, "yürüyüş · ~20 dk"],
   "Gümüşsuyu|Taşkışla": [20, "Taksim yürüyüş · ~12 dk"],
   "Maçka|Taşkışla": [25, "Maçka Parkı / Teleferik · ~15 dk"],
@@ -420,7 +426,7 @@ function kampusGecisAnalizi(secimler){
     const ders = p && p.cand && p.cand.course;
     if(!s || !ders || s.online) return;
     (s.meetings || []).forEach(m => {
-      if(m.day && m.campus) duz.push({ders, day: m.day, start: m.start, end: m.end, campus: m.campus});
+      if(m.day && m.campus) duz.push({ders, day: m.day, start: m.start, end: m.end, campus: m.campus, building: m.building || ""});
     });
   });
   const uyarilar = [];
@@ -438,6 +444,8 @@ function kampusGecisAnalizi(secimler){
           sonraDers: sonra.ders,
           nereden: kisaKampus(once.campus),
           nereye: kisaKampus(sonra.campus),
+          neredenYer: {bina: once.building, kampus: once.campus},
+          nereyeYer: {bina: sonra.building, kampus: sonra.campus},
           ara,
           esik: u.min,
           yol: u.route,
@@ -1391,7 +1399,10 @@ function katalogDialog(){
     <label class="field"><span>Kod veya ad</span>
       <input type="search" id="katQ" autocomplete="off"
         placeholder="örn. MAT 271, olasılık, thermodynamics"></label>
+    <div class="meta" style="margin-top:6px">Konusuna göre aramak için (örn. "makine öğrenmesi"):
+      <button type="button" class="ghost mini" id="katKonu">Konuya göre ara</button></div>
     <div id="katSonuc" style="margin-top:10px"></div>`);
+  $("#katKonu").addEventListener("click", () => konuAramaDialog($("#katQ").value.trim()));
   const kutu = $("#katQ");
   kutu.focus();
   /* Harf başına sorgu atmıyoruz; 220 ms dursun diye bekliyoruz.
@@ -1461,13 +1472,15 @@ function katalogCiz(k){
     b.addEventListener("click", () => katalogEkle(b.dataset.kat)));
 }
 
-async function katalogEkle(course){
-  $("#katSonuc").innerHTML = `<div class="empty">şubeler getiriliyor…</div>`;
+/** `hedef`: durum yazılacak kutu (Faz 209 konu araması kendi kutusunu verir). */
+async function katalogEkle(course, hedef){
+  const kutu = hedef || $("#katSonuc");
+  kutu.innerHTML = `<div class="empty">şubeler getiriliyor…</div>`;
   try{
     const r = await api("/api/ders", {course});
     const bulunan = (r.crn || {}).found || [];
     if(!bulunan.length){
-      $("#katSonuc").innerHTML = `<div class="empty">bu dersin açık şubesi bulunmamaktadır</div>`;
+      kutu.innerHTML = `<div class="empty">bu dersin açık şubesi bulunmamaktadır</div>`;
       return;
     }
     injectSections(bulunan);
@@ -1475,7 +1488,7 @@ async function katalogEkle(course){
     $("#detail").close();
     addDialog(course);            /* şube seçimi normal akışla */
   }catch(err){
-    $("#katSonuc").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+    kutu.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
   }
 }
 

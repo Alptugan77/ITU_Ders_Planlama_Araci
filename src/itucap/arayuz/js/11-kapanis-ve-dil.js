@@ -223,7 +223,11 @@ function dilUygula(){
   if(b){
     b.textContent = DIL === "en" ? "TR" : "EN";
     b.setAttribute("lang", DIL === "en" ? "tr" : "en");
+    /* Faz 216 (axe, WCAG 2.5.3): ad görünen "EN"/"TR" ile başlıyor ve
+       düğmenin `lang`ı olan HEDEF dilde; uzun açıklama `title`da. */
     b.setAttribute("aria-label", DIL === "en"
+      ? "TR: arayüzü Türkçeye çevir" : "EN: switch the interface to English");
+    b.setAttribute("title", DIL === "en"
       ? "Interface language: English. Türkçeye geçmek için tıklayınız"
       : "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız");
   }
@@ -284,6 +288,9 @@ const ARACLAR = [
   {grup: "donem", ad: "Ring saatleri", yer: ["schedSection"], ac: () => ringDialog(),
    aciklama: "Ayazağa yerleşke içi ring: duraktan sıradaki seferler ve dersten önceki son sefer.",
    anahtar: "ring servis otobüs durak yurt metro arı kapı vadi gölet kyk shuttle bus campus"},
+  {grup: "kayit", ad: "Konuya göre ders ara", yer: ["candSection", "blockSection"], ac: () => konuAramaDialog(),
+   aciklama: "Haftalık konularda geçen dersler: örn. makine öğrenmesi.",
+   anahtar: "konu içerik haftalık seçmeli ders ara topic content weekly elective search syllabus"},
   {grup: "donem", ad: "Takvime aktar & Vize/teslim tarihleri", yer: ["takvimSection", "devamSection"], ac: () => takvimDialog(),
    aciklama: "Program, finaller ve akademik takvim telefon takviminize (.ics).",
    anahtar: "ics takvim vize ödev proje teslim export calendar midterm homework deadline"},
@@ -348,9 +355,18 @@ const ARACLAR = [
    kosul: () => gorunumVar("setupbar"),
    aciklama: "Devam, takvim ve notlar dahil her şeyin dosya yedeği.",
    anahtar: "yedek cihaz aktar devam takvim full backup restore transfer"},
+  {grup: "donem", ad: "Seçmeli temaları", yer: ["candSection"], ac: () => secmeliTemalariAc(),
+   aciklama: "Seçmeli havuzundaki dersleri haftalık konularına göre temalara ayırır: yapay zekâ, enerji, yapı…",
+   anahtar: "seçmeli tema konu alan yapay zeka enerji havuz elective theme topic area pool"},
   {grup: "veri", ad: "Yenilikler", ac: () => yeniliklerDialog(),
    aciklama: "Son eklenen araçlar ve değişiklikler.",
    anahtar: "yenilikler yeni özellik değişiklik neler yeni what's new changelog features"},
+  {grup: "veri", ad: "Bildirimler", ac: () => bildirimDialog(), kosul: () => bildirimDestekli(),
+   aciklama: "Dersten 10 dakika önce ve programınızdaki bir şubede yer açılınca; site açıkken.",
+   anahtar: "bildirim uyarı hatırlatma alarm ders yaklaşıyor kontenjan yer açıldı notification alert reminder seat"},
+  {grup: "veri", ad: "Ana ekrana ekle", ac: () => anaEkranDialog(), kosul: () => siteMi(),
+   aciklama: "Siteyi telefonda uygulama gibi açar; simgeye basılı tutunca Bugün, Ara ve Kayıt günü.",
+   anahtar: "ana ekran uygulama yükle kur kısayol telefon install home screen app shortcut pwa"},
   {grup: "veri", ad: "Hata bildir / öneri gönder", ac: () => geriBildirimDialog(),
    aciklama: "Bir sorunu ya da fikri GitHub'da bildirir.",
    anahtar: "hata bildir geri bildirim öneri sorun github bug report feedback suggestion"},
@@ -572,5 +588,251 @@ document.addEventListener("keydown", (e) => {
     hizliAraDialog();
   }
 });
+
+/* ★★ Faz 218 — ANA EKRAN KISAYOLLARI. Manifestte (`ui.web_manifest`)
+   üç kısayol var: simgeye basılı tutunca "Bugün", "Ara", "Kayıt günü".
+   Her biri `./?ac=…` açıyor; ilk çizimden sonra (`baglantidanYukle`
+   gibi, 10-cap-ve-kademeler.js) burada yerine getiriliyor ve adres
+   temizleniyor (yenileyince yeniden açılmasın). Bilinmeyen değer yok
+   sayılıyor. Çevrimdışı da çalışıyor: sw.js kabuğu `ignoreSearch` ile buluyor. */
+const KISAYOL_EYLEM = {
+  bugun: () => {
+    gorunumAc("schedSection", true);
+    /* Telefonda gün şeridindeki bugünün düğmesi (Faz 157; scrollIntoView değil, Faz 48). */
+    requestAnimationFrame(() => {
+      const b = document.querySelector(`#daylist .gunatla [data-gun="${SIMDI().gun}"]`);
+      if(b && matchMedia("(max-width: 700px)").matches) /** @type {HTMLElement} */ (b).click();
+    });
+  },
+  ara: () => hizliAraDialog(),
+  kayit: () => crnDialog(),
+};
+function kisayolDegeri(adres){
+  try{
+    const ac = new URL(adres).searchParams.get("ac");
+    return ac && Object.prototype.hasOwnProperty.call(KISAYOL_EYLEM, ac) ? ac : "";
+  }catch(e){ return ""; }
+}
+function kisayolAc(){
+  const ac = kisayolDegeri(location.href);
+  if(!ac) return false;
+  const u = new URL(location.href);
+  u.searchParams.delete("ac");
+  history.replaceState(null, "", u.pathname + u.search + u.hash);
+  KISAYOL_EYLEM[ac]();
+  return true;
+}
+
+/* ★ FAZ 219 — SAYFA AÇIKKEN BİLDİRİM. Sunucu ve push yok: site bir sekmede
+   açık kaldıkça dakikada bir bakılıyor. (1) Programdaki bir ders 10 dakika
+   içinde başlıyorsa (tatil/sınav haftasında değil). (2) Yalnız statik sitede:
+   5 dakikada bir itu-helper kontenjanı alınıyor; programınızdaki ya da
+   izlediğiniz bir dersin şubesinde yer açıldıysa. Ayar ve gönderilenler
+   yalnız bu tarayıcıda (localStorage). */
+const BILDIRIM_ANAHTAR = "itucap.bildirim";
+const BILDIRIM_GIDEN = "itucap.bildirimGiden";
+const BILDIRIM_ONCE_DK = 10;
+const BILDIRIM_KONTENJAN_MS = 5 * 60 * 1000;
+function bildirimAyar(){
+  try{ return JSON.parse(localStorage.getItem(BILDIRIM_ANAHTAR) || "null") || {}; }catch(e){ return {}; }
+}
+function bildirimAyarYaz(a){
+  try{ localStorage.setItem(BILDIRIM_ANAHTAR, JSON.stringify(a)); }catch(e){ /* gizli sekme */ }
+}
+function bildirimDestekli(){ return typeof Notification !== "undefined"; }
+function bildirimIzinli(){ return bildirimDestekli() && Notification.permission === "granted"; }
+/** Bugünün tarihiyle anahtarlar: aynı ders/şube için günde bir bildirim,
+    sayfa yenilense de. */
+function bildirimGittiMi(anahtar, gun){
+  let k = null;
+  try{ k = JSON.parse(localStorage.getItem(BILDIRIM_GIDEN) || "null"); }catch(e){ k = null; }
+  if(!k || k.gun !== gun) k = {gun, anahtar: []};
+  if(k.anahtar.includes(anahtar)) return true;
+  k.anahtar.push(anahtar);
+  try{ localStorage.setItem(BILDIRIM_GIDEN, JSON.stringify(k)); }catch(e){ /* önemli değil */ }
+  return false;
+}
+async function bildirimGonder(baslik, govde, etiket){
+  if(!bildirimIzinli()) return false;
+  const secenek = {body: govde, tag: etiket || baslik, icon: "icon-192.png", lang: DIL === "en" ? "en" : "tr"};
+  try{
+    /* Android Chrome sayfadan `new Notification` kabul etmiyor: servis işçisi. */
+    const kayit = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if(kayit){ await kayit.showNotification(baslik, secenek); return true; }
+    const n = new Notification(baslik, secenek);
+    n.onclick = () => { window.focus(); n.close(); };
+    return true;
+  }catch(e){ return false; }
+}
+/** `dersler`: [{p, m}] (m.day 1–7, m.start dakika). `an`: {gun, dk}.
+    Başlamasına 0 < fark ≤ `once` dakika kalan dersler. */
+function dersHatirlatmalari(dersler, an, once){
+  return dersler.filter(x => x.m.day === an.gun && x.m.start - an.dk > 0 && x.m.start - an.dk <= once)
+    .map(x => ({...x, fark: x.m.start - an.dk, anahtar: `ders:${x.p.cand.course}:${x.m.start}`}));
+}
+/** Kontenjanı izlenen CRN → ders: programdaki şubeler + izleme listesindeki
+    derslerin bütün şubeleri. */
+function bildirimKontenjanHedefleri(){
+  const h = new Map(picks().map(p => [String(p.sec.crn), p.cand.course]));
+  const tum = TUM_CAND();
+  (DATA.watch || []).forEach(k => {
+    const c = tum[k];
+    if(c) (c.sections || []).forEach(s => { if(s.crn && !h.has(String(s.crn))) h.set(String(s.crn), c.course); });
+  });
+  return h;
+}
+function bugunKodu(t){
+  const d = t || new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function bildirimDersTuru(an){
+  const durum = takvimDurumu(an.tarih);
+  if(durum && durum.tur !== "ders") return 0;
+  const gun = bugunKodu(an.tarih);
+  const liste = dersHatirlatmalari(picks().flatMap(p => p.sec.meetings.map(m => ({p, m}))), an, BILDIRIM_ONCE_DK);
+  let n = 0;
+  liste.forEach(x => {
+    if(bildirimGittiMi(x.anahtar, gun)) return;
+    const yer = x.p.sec.online ? dilde("çevrimiçi") : yerYazi(x.m);
+    bildirimGonder(dilde("Ders yaklaşıyor"), `${x.p.cand.course} · ${hhmm(x.m.start)} · ${yer}`, x.anahtar);
+    n++;
+  });
+  return n;
+}
+let BILDIRIM_KONTENJAN_SON = 0;
+async function bildirimKontenjanTuru(simdi){
+  if(!siteMi() || !DATA.liveSeatsSource || simdi - BILDIRIM_KONTENJAN_SON < BILDIRIM_KONTENJAN_MS) return 0;
+  BILDIRIM_KONTENJAN_SON = simdi;
+  const hedef = bildirimKontenjanHedefleri();
+  if(!hedef.size) return 0;
+  let k;
+  try{ k = await canliKontenjanCek(); }catch(e){ return 0; }
+  if(!k || k.durum !== "tamam") return 0;
+  const gun = bugunKodu();
+  let n = 0;
+  (k.acilan || []).map(String).filter(c => hedef.has(c)).forEach(crn => {
+    if(bildirimGittiMi(`yer:${crn}:${k.zaman || ""}`, gun)) return;
+    bildirimGonder(dilde("Şubede yer açıldı"), `${hedef.get(crn)} · CRN ${crn}`, `yer:${crn}`);
+    n++;
+  });
+  return n;
+}
+function bildirimTuru(){
+  if(!bildirimIzinli()) return;
+  const a = bildirimAyar();
+  try{ if(a.ders) bildirimDersTuru(SIMDI()); }catch(e){ /* önemli değil */ }
+  if(a.kontenjan) bildirimKontenjanTuru(Date.now()).catch(() => 0);
+}
+setInterval(bildirimTuru, 60000);
+function bildirimDialog(){
+  const a = bildirimAyar();
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !uygulamaOlarakAcik();
+  const izin = bildirimDestekli() ? Notification.permission : "yok";
+  const durum = izin === "yok"
+    ? (ios ? "iPhone'da bildirim yalnız ana ekrana eklenmiş siteden gösterilir. Önce siteyi ana ekrana ekleyin, sonra oradan açın."
+       : "Bu tarayıcı bildirim göstermiyor.")
+    : izin === "denied" ? "Bildirim izni bu site için tarayıcı ayarlarında kapalı. Açmak için adres çubuğundaki site ayarlarından izin verin."
+    : izin === "granted" ? "Bildirim izni verildi." : "Seçip kaydedince tarayıcı bir kez izin soracak.";
+  openDialog(`
+    <div class="eyebrow">Araçlar</div>
+    <h2>Bildirimler</h2>
+    <p>${esc(durum)}</p>
+    <label class="tickbox"><input type="checkbox" id="bdlDers"${a.ders ? " checked" : ""}>
+      <span>Dersten 10 dakika önce (yer ve saatle)</span></label>
+    ${siteMi() ? `<label class="tickbox"><input type="checkbox" id="bdlKont"${a.kontenjan ? " checked" : ""}>
+      <span>Programımdaki ya da izlediğim bir derste yer açılınca</span></label>
+    <p class="hint">Kontenjan 5 dakikada bir itu-helper'dan alınır; yalnız bu dosya indirilir.</p>` : ""}
+    <p class="hint">Bildirimler yalnız site bir sekmede açıkken gelir; site kapalıyken bildirim gelmez. Hiçbir sunucuya kayıt yapılmaz.</p>
+    ${izin === "yok" && ios ? `<button type="button" class="ghost" id="bdlAnaEkran">Ana ekrana ekle</button>` : ""}
+    ${izin !== "yok" && izin !== "denied" ? `<button type="button" id="bdlKaydet">Kaydet</button>` : ""}
+    <p class="meta" id="bdlSonuc" aria-live="polite"></p>`);
+  const ae = document.getElementById("bdlAnaEkran");
+  if(ae) ae.addEventListener("click", () => anaEkranDialog());
+  const kb = document.getElementById("bdlKaydet");
+  if(kb) kb.addEventListener("click", async () => {
+    const yeni = {ders: !!document.getElementById("bdlDers")?.checked,
+                  kontenjan: !!document.getElementById("bdlKont")?.checked};
+    let izinS = Notification.permission;
+    if((yeni.ders || yeni.kontenjan) && izinS === "default"){
+      try{ izinS = await Notification.requestPermission(); }catch(e){ izinS = "denied"; }
+    }
+    const sonuc = document.getElementById("bdlSonuc");
+    if((yeni.ders || yeni.kontenjan) && izinS !== "granted"){
+      bildirimAyarYaz({});
+      if(sonuc) sonuc.textContent = dilde("İzin verilmedi; bildirimler kapalı.");
+      return;
+    }
+    bildirimAyarYaz(yeni);
+    if(yeni.ders || yeni.kontenjan){
+      bildirimGonder(dilde("Bildirimler açık"), dilde("Site açık kaldıkça haber vereceğiz."), "bildirim-deneme");
+      if(sonuc) sonuc.textContent = dilde("Kaydedildi. Deneme bildirimi gönderildi.");
+    }else if(sonuc) sonuc.textContent = dilde("Bildirimler kapalı.");
+  });
+}
+
+/* (Cümlelerde <b> yok: çevirici metin düğümünü bütün olarak çeviriyor.)
+   Ana ekrana ekleme: Chrome/Android `beforeinstallprompt` olayını veriyor
+   (düğmeyle kurulum); iOS Safari vermiyor, orada yol tarifi yazılıyor.
+   Zaten uygulama olarak açıksa (standalone) araç bunu söylüyor. */
+let KURULUM_ISTEMI = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); KURULUM_ISTEMI = e; });
+function uygulamaOlarakAcik(){
+  return matchMedia("(display-mode: standalone)").matches || /** @type {any} */ (navigator).standalone === true;
+}
+function anaEkranDialog(){
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const govde = uygulamaOlarakAcik()
+    ? `<p>Site zaten ana ekrandan, uygulama olarak açık. Simgeye basılı tutunca
+        Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>`
+    : KURULUM_ISTEMI
+    ? `<p>Ana ekrana eklenince site adres çubuğu olmadan, uygulama gibi açılır;
+        simgeye basılı tutunca Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>
+       <p><button type="button" class="primary" id="anaEkranKur">Ana ekrana ekle</button></p>`
+    : ios
+    ? `<p>Safari'de alttaki Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokunun.
+        Site adres çubuğu olmadan, uygulama gibi açılır.</p>`
+    : `<p>Tarayıcının menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle” seçeneğini seçin.
+        Simgeye basılı tutunca Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>`;
+  openDialog(`<div class="eyebrow">Telefon</div><h2>Ana ekrana ekle</h2>${govde}
+    <p class="modenote">Verileriniz yine yalnız bu tarayıcıda kalır; ana ekran
+      simgesi aynı siteyi açar.</p>`);
+  const b = document.getElementById("anaEkranKur");
+  if(b) b.addEventListener("click", async () => {
+    const istem = KURULUM_ISTEMI;
+    KURULUM_ISTEMI = null;
+    if(!istem) return;
+    istem.prompt();
+    try{ await istem.userChoice; }catch(e){ /* kullanıcı kapattı */ }
+    $("#detail").close();
+  });
+}
+
+/* Tek seferlik ipucu: yalnız sitede, telefonda, tarayıcıdan (uygulama
+   değil) ÜÇÜNCÜ açılışta. Gösterildiği an "gösterildi" yazılıyor; bir daha
+   çıkmıyor. Sayfanın altında küçük bir şerit (Faz 203: üstte tek şerit
+   kuralı ilk ekranı korumak için; bu, içeriğin üstüne binmiyor). */
+function anaEkranIpucuGoster(simdi){
+  if(!siteMi() || uygulamaOlarakAcik() || !matchMedia("(max-width: 700px)").matches) return false;
+  let n = 0;
+  try{
+    if(localStorage.getItem("itucap.anaEkranIpucu")) return false;
+    n = (+localStorage.getItem("itucap.acilisSayisi") || 0) + 1;
+    localStorage.setItem("itucap.acilisSayisi", String(n));
+  }catch(e){ return false; }
+  if(n < 3 || document.getElementById("anaEkranIpucu")) return false;
+  try{ localStorage.setItem("itucap.anaEkranIpucu", simdi || new Date().toISOString().slice(0, 10)); }catch(e){}
+  const bar = document.createElement("div");
+  bar.id = "anaEkranIpucu";
+  bar.className = "anaekranipucu";
+  bar.setAttribute("role", "status");
+  bar.innerHTML = `<span>Siteyi ana ekrana ekleyin: uygulama gibi açılır.</span>
+    <button type="button" class="ghost mini" data-ae="nasil">Nasıl?</button>
+    <button type="button" class="ghost mini" data-ae="kapat" aria-label="Kapat">×</button>`;
+  bar.querySelector('[data-ae="nasil"]').addEventListener("click", () => { bar.remove(); anaEkranDialog(); });
+  bar.querySelector('[data-ae="kapat"]').addEventListener("click", () => bar.remove());
+  document.body.appendChild(bar);
+  return true;
+}
+setTimeout(() => { try{ anaEkranIpucuGoster(); }catch(e){ /* önemli değil */ } }, 4000);
 
 boot();

@@ -108,6 +108,29 @@ jobs:
           pip install -q -e ".[icons]"
           python -m itucap.pipeline onceki-donem
 
+      # ★ Faz 222 — geçmiş görüntüler değişmiyor: indirilen CSV'ler önbellekte.
+      - uses: actions/cache@v4
+        with:
+          path: data/onceki_donem
+          key: itu-web-archive-${{ github.run_id }}
+          restore-keys: itu-web-archive-
+
+      - name: Dersi geçmiş dönemlerde verenler
+        # ★ Faz 222 — son 6 dönemin hocaları (aynı arşiv, MIT). Düşerse site
+        # YİNE yayınlanıyor: ders penceresinde o bölüm görünmüyor.
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          python -c "import itucap, httpx" 2>/dev/null || pip install -q -e ".[icons]"
+          python -m itucap.pipeline gecmis-hocalar
+
+      - name: Kontenjan doluş geçmişi
+        # ★ Faz 211 — kayıt haftası arşivi (Faz 198) `kontenjan-arsivi`
+        # dalında; site "geçen yıl bu ders ne kadar sürede doldu"yu oradan
+        # yazıyor. Dal yoksa ya da adım düşerse site YİNE yayınlanıyor.
+        continue-on-error: true
+        run: python tools/kontenjan_gecmis_ac.py
+
       - name: Akademik takvim kapsamı
         # ★ Faz 184 — takvimde olmayan dönem için uyarı (yayını durdurmaz).
         continue-on-error: true

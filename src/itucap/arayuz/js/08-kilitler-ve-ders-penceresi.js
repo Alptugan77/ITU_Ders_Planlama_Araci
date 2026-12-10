@@ -821,6 +821,189 @@ function dersIcerikAdres(kod){
   const [b, n] = a.split(" ");
   return `${L.url}?bransKodu=${encodeURIComponent(b)}&dersNo=${encodeURIComponent(n)}`;
 }
+/* ★★ FAZ 209 — KONUYA GÖRE DERS ARAMA (liste 10.12.2026, madde 1).
+   "Makine öğrenmesi işleyen hangi seçmeli var?" Katalog araması yalnız kod
+   ve ada bakıyordu. Dizin (`konu_arama.py`): her dolu formun adı, tanımı ve
+   haftalık konuları, TR ve EN. Bir kez iner (sitede `ders-icerik/dizin.json`,
+   ~1,3 MB sıkıştırılmış; yerelde `/api/konudizin`), arama tarayıcıda.
+   Sonuçta: eşleşen haftalar, bu dönem açık mı, planınızda mı (`/api/konubilgi`). */
+let KONU_DIZIN = null;                  // Promise<dizi>
+
+/* ★ FAZ 221 — SEÇMELİ TEMALARI. Havuzda 20–40 ders; öğrenci çoğu zaman
+   "yapay zekâ üzerine iki seçmeli" diye seçiyor. Temalar Faz 209 dizininin
+   İngilizce metninden, açık bir anahtar kelime tablosuyla (`konu_tema.py`):
+   havuz seçilince "Tema" süzgeci çıkıyor. Bir kez iner (sitede
+   `ders-icerik/temalar.json` ~100 KB, yerelde `/api/konutema`). */
+let KONU_TEMA = null;                   // {temalar: [[id, ad]], dersler: {kod: [[id, puan, kökler]]}}
+let KONU_TEMA_ISTEK = null;
+function konuTemaAl(){
+  if(KONU_TEMA_ISTEK) return KONU_TEMA_ISTEK;
+  const bos = {temalar: [], dersler: {}};
+  if(window.__ITUCAP_API__){
+    KONU_TEMA_ISTEK = fetch("ders-icerik/temalar.json").then(r => r.ok ? r.json() : bos).catch(() => bos);
+  }else if(LIVE){
+    KONU_TEMA_ISTEK = api("/api/konutema", {}).then(r => r.tema || bos).catch(() => bos);
+  }else{
+    KONU_TEMA_ISTEK = Promise.resolve(bos);
+  }
+  return KONU_TEMA_ISTEK.then(t => { KONU_TEMA = t; return t; });
+}
+/** Dersin temaları ([[id, puan, kökler]]); kod `BLG 454E` ya da `BLG 454`. */
+function dersTemalari(kod){
+  const d = (KONU_TEMA && KONU_TEMA.dersler) || {};
+  return d[kod] || d[String(kod).replace(/E$/, "")] || [];
+}
+/** Havuz süzgecinden geçen adaylardaki temalar ve ders sayıları, çoktan aza. */
+function havuzTemaSayilari(adaylar){
+  const n = {};
+  adaylar.forEach(c => dersTemalari(c.course).forEach(t => { n[t[0]] = (n[t[0]] || 0) + 1; }));
+  const ad = Object.fromEntries((KONU_TEMA && KONU_TEMA.temalar) || []);
+  return Object.entries(n).filter(([id]) => ad[id]).map(([id, s]) => [id, ad[id], s])
+    .sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1], "tr"));
+}
+/** Araçlar ve Yenilikler: aday listesini seçmelilere süzüp tema satırını açar. */
+function secmeliTemalariAc(){
+  gorunumAc("candSection", true);
+  if(M().candidates.some(c => c.pool)){ FILT.pool = FILT.pool || "__SECMELI__"; renderCandFilters(); renderCandidates(); }
+}
+function temaSuzgeciCiz(){
+  const wrap = $("#candTemaWrap"), box = $("#candTema");
+  if(!wrap || !box) return;
+  if(!FILT.pool){ wrap.hidden = true; FILT.tema = ""; return; }
+  if(!KONU_TEMA){
+    wrap.hidden = true;
+    konuTemaAl().then(() => { if(FILT.pool){ renderCandFilters(); if(FILT.tema) renderCandidates(); } });
+    return;
+  }
+  const havuzda = M().candidates.filter(c => FILT.pool === "__SECMELI__" ? c.pool : c.pool === FILT.pool);
+  const temalar = havuzTemaSayilari(havuzda);
+  wrap.hidden = !temalar.length;
+  if(!temalar.some(t => t[0] === FILT.tema)) FILT.tema = "";
+  box.innerHTML = [["", "Hepsi", 0], ...temalar].map(([id, ad, n]) =>
+    `<button type="button" data-t="${esc(id)}" aria-pressed="${id === FILT.tema}"><span>${esc(ad)}</span>${
+      n ? ` <span class="meta">${n}</span>` : ""}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    FILT.tema = b.dataset.t; renderCandFilters(); renderCandidates();
+  }));
+}
+function konuDizinAl(){
+  if(KONU_DIZIN) return KONU_DIZIN;
+  if(window.__ITUCAP_API__){
+    const kes = new AbortController();
+    const sure = setTimeout(() => kes.abort(), 30000);
+    KONU_DIZIN = fetch("ders-icerik/dizin.json", {signal: kes.signal})
+      .then(r => r.ok ? r.json() : []).catch(() => [])
+      .finally(() => clearTimeout(sure));
+  }else if(LIVE){
+    KONU_DIZIN = api("/api/konudizin", {}).then(r => r.dizin || []).catch(() => []);
+  }else{
+    KONU_DIZIN = Promise.resolve([]);
+  }
+  return KONU_DIZIN.then(d => { if(!d.length) KONU_DIZIN = null; return d; });
+}
+/** Küçük harf, Türkçe İ/ı, aksan yok: "Öğrenme" ve "ogrenme" eşleşsin. */
+function konuKatla(s){
+  return String(s || "").replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase()
+    .replace(/ı/g, "i").normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9+#]+/g, " ").trim();
+}
+const KONU_KATLI = new WeakMap();
+/** Saf arama: her kelime dersin bir yerinde geçmeli. Ad 6, hafta 3, tanım 2.
+    Dönen: [{k, c, ad, puan, haftalar: [[no, tr, en], …]}], puana göre. */
+function konuAra(dizin, q, sinir = 40){
+  const kelimeler = konuKatla(q).split(" ").filter(w => w.length >= 2);
+  if(!kelimeler.length) return [];
+  const out = [];
+  for(const d of dizin || []){
+    /* Katlanmış metin satır başına bir kez (ilk aramada ~170 ms, sonra ~10 ms). */
+    let f = KONU_KATLI.get(d);
+    if(!f){
+      const hk0 = d.h.map(h => konuKatla(h[1] + " " + h[2]));
+      f = {ad: konuKatla(d.ad.join(" ")), tanim: konuKatla(d.t.join(" ")), hk: hk0};
+      f.hepsi = f.ad + " " + f.tanim + " " + hk0.join(" ");
+      KONU_KATLI.set(d, f);
+    }
+    const {ad, tanim, hk, hepsi} = f;
+    if(!kelimeler.every(w => hepsi.includes(w))) continue;
+    let puan = 0;
+    const haftalar = [];
+    for(const w of kelimeler){
+      if(ad.includes(w)) puan += 6;
+      if(tanim.includes(w)) puan += 2;
+    }
+    hk.forEach((t, i) => {
+      const n = kelimeler.filter(w => t.includes(w)).length;
+      if(n){ puan += 3 * n; haftalar.push(d.h[i]); }
+    });
+    out.push({k: d.k, c: d.c, ad: d.ad, puan, haftalar});
+  }
+  out.sort((a, b) => b.puan - a.puan || a.k.localeCompare(b.k));
+  return out.slice(0, sinir);
+}
+const KONU_ROL = {ANADAL: "anadal", CAP: "ÇAP", YANDAL: "yandal"};
+async function konuAramaDialog(ilk){
+  openDialog(`
+    <div class="eyebrow">Ders içeriği</div>
+    <h2 style="margin-bottom:4px">Konuya göre ders ara</h2>
+    <p class="modenote" style="margin:2px 0 10px">OBS ders katalog formlarındaki tanım ve
+      haftalık konularda arar (Türkçe ve İngilizce). Formu boş olan dersler bulunamaz.</p>
+    <label class="field"><span>Konu</span>
+      <input type="search" id="konuQ" autocomplete="off"
+        placeholder="örn. makine öğrenmesi, finite element, kriptografi"></label>
+    <div id="konuSonuc" style="margin-top:10px" aria-live="polite"><div class="empty">dizin yükleniyor…</div></div>`);
+  const kutu = /** @type {HTMLInputElement} */ ($("#konuQ"));
+  const sonuc = $("#konuSonuc");
+  if(ilk) kutu.value = ilk;
+  kutu.focus();
+  const dizin = await konuDizinAl();
+  if(!sonuc.isConnected) return;
+  if(!dizin.length){
+    sonuc.innerHTML = `<div class="empty">Ders içerikleri henüz alınmamıştır.</div>`;
+    return;
+  }
+  let sira = 0, zaman = 0;
+  const ciz = async () => {
+    const benim = ++sira;
+    const q = kutu.value.trim();
+    if(konuKatla(q).replace(/ /g, "").length < 2){
+      sonuc.innerHTML = `<div class="empty">en az iki harf yaz</div>`;
+      return;
+    }
+    const bulunan = konuAra(dizin, q);
+    if(!bulunan.length){
+      sonuc.innerHTML = `<div class="empty">bu konuyu işleyen ders bulunamadı</div>`;
+      return;
+    }
+    let bilgi = {};
+    if(LIVE){
+      try{ bilgi = (await api("/api/konubilgi", {kodlar: bulunan.flatMap(b => b.c)})).bilgi || {}; }
+      catch(_){ bilgi = {}; }
+    }
+    if(benim !== sira || !sonuc.isConnected) return;
+    const en = DIL === "en";
+    sonuc.innerHTML = `<div class="meta">${esc(`${bulunan.length} ders`)}</div>
+      <ul class="konuliste">${bulunan.map(b => {
+        const acik = b.c.filter(k => (bilgi[k] || {}).subeler > 0);
+        const rol = b.c.map(k => (bilgi[k] || {}).rol).find(r => r && r !== "PLAN_DISI");
+        const ad = (en ? b.ad[1] || b.ad[0] : b.ad[0] || b.ad[1]) || "";
+        return `<li>
+          <div class="konubas"><b class="mono">${esc(b.c.join(" / "))}</b> ${esc(ad)}
+            ${rol ? `<span class="chip">${esc(KONU_ROL[rol] || rol)}</span>` : ""}
+            ${LIVE ? (acik.length ? `<span class="chip acik">bu dönem açık</span>`
+                                  : `<span class="chip">bu dönem açılmıyor</span>`) : ""}</div>
+          ${b.haftalar.length ? `<ul class="konuhafta">${b.haftalar.slice(0, 3).map(h =>
+            `<li><span class="mono">${esc(`${h[0]}. hafta`)}</span> ${esc((en ? h[2] || h[1] : h[1] || h[2]) || "")}</li>`).join("")}
+            ${b.haftalar.length > 3 ? `<li class="meta">${esc(`ve ${b.haftalar.length - 3} hafta daha`)}</li>` : ""}</ul>`
+            : `<div class="meta">dersin tanımında geçiyor</div>`}
+          ${acik.length ? `<button type="button" class="ghost mini" data-konu-ekle="${esc(acik[0])}">Programa ekle</button>` : ""}
+        </li>`;
+      }).join("")}</ul>`;
+    sonuc.querySelectorAll("[data-konu-ekle]").forEach(btn => btn.addEventListener("click",
+      () => katalogEkle(/** @type {HTMLElement} */ (btn).dataset.konuEkle, sonuc)));
+  };
+  kutu.addEventListener("input", () => { clearTimeout(zaman); zaman = setTimeout(ciz, 200); });
+  ciz();
+}
 function dersIcerikHTML(kod, v){
   const adres = dersIcerikAdres(kod);
   const link = adres ? disLink("obsKatalog", "OBS'deki formu aç", adres) : "";
@@ -843,6 +1026,54 @@ function dersIcerikHTML(kod, v){
     ${alan("Ödevler ve projeler", "odevler")}
     <div class="dikaynak">Kaynak: OBS Ders Katalog Formu. Değerlendirme ağırlıkları bu formda yer almamaktadır. ${link}</div>
   </details>`;
+}
+/* ★★ FAZ 222 — DERSİ GEÇMİŞ DÖNEMLERDE KİMLER VERDİ. OBS yalnız bu dönemi
+   gösteriyor; `keepdying/itu-web-archive` (MIT) arşivinden son 6 dönem
+   (`pipeline gecmis-hocalar`, katalogda `gecmis_hoca`). Sitede
+   `gecmis-hoca/BRANŞ.json` yalnız o branştan bir ders açılınca iniyor;
+   yerelde `/api/gecmishoca`. Bu dönemki hocalar için "kaç dönemde verdi". */
+const GECMIS_HOCA = new Map();          // kod → [[dönem, [[ad, şube]]]]
+const GECMIS_HOCA_BRANS = new Map();    // branş → Promise
+async function gecmisHocaAl(kod){
+  if(GECMIS_HOCA.has(kod)) return GECMIS_HOCA.get(kod);
+  let v = [];
+  try{
+    if(window.__ITUCAP_API__){
+      const brans = String(kod).split(" ")[0];
+      if(!GECMIS_HOCA_BRANS.has(brans))
+        GECMIS_HOCA_BRANS.set(brans, fetch(`gecmis-hoca/${encodeURIComponent(brans)}.json`)
+          .then(r => r.ok ? r.json() : {}).catch(() => ({})));
+      v = (await GECMIS_HOCA_BRANS.get(brans))[kod] || [];
+    }else if(LIVE){
+      v = (await api("/api/gecmishoca", {course: kod})).gecmis || [];
+    }
+  }catch(_){ v = []; }
+  GECMIS_HOCA.set(kod, v);
+  return v;
+}
+/** Bu dönemki her hoca için geçmiş dönem sayısı: [[ad, n]], arşivde
+    hiç görünmeyenler 0. */
+function buDonemHocaGecmisi(sections, gecmis){
+  const adlar = [...new Set((sections || []).filter(s => !s.sinav)
+    .map(s => (s.instructor || "").trim()).filter(a => a && a !== "-"))];
+  return adlar.map(ad => [ad, gecmis.filter(([, h]) => h.some(x => x[0] === ad)).length]);
+}
+function gecmisHocaHTML(cand, gecmis){
+  if(!gecmis || !gecmis.length) return "";
+  const bugun = buDonemHocaGecmisi(cand.sections, gecmis);
+  return `<details class="gecmishoca">
+    <summary>Geçmiş dönemlerde verenler <span class="meta">${gecmis.length} dönem</span></summary>
+    ${bugun.length ? `<ul class="ghbugun">${bugun.map(([ad, n]) => `<li><b>${esc(ad)}</b> <span>${
+      n ? `${n} dönemde verdi` : "geçmiş dönemlerde görünmüyor"}</span></li>`).join("")}</ul>` : ""}
+    <table class="ghtablo"><tbody>${gecmis.map(([t, h]) => `<tr><th scope="row">${esc(donemIleri(t, 0) || t)}</th>
+      <td>${h.map(([ad, s]) => `<span class="ghhoca">${esc(ad)}${s > 1 ? ` <span class="meta">×${s}</span>` : ""}</span>`).join(" ")}</td></tr>`).join("")}</tbody></table>
+    <div class="dikaynak">Kaynak: OBS ders programının arşivi (keepdying/itu-web-archive); her dönemin son görüntüsü, ek sınav şubeleri hariç. ×2: iki şube.</div>
+  </details>`;
+}
+async function gecmisHocaYukle(cand, kutu){
+  if(!kutu || !cand) return;
+  const v = await gecmisHocaAl(cand.course);
+  if(kutu.isConnected) kutu.innerHTML = gecmisHocaHTML(cand, v);
 }
 async function dersIcerikYukle(kod, kutu){
   if(!kutu) return;
@@ -916,6 +1147,7 @@ function courseDialog(course){
     ${zorlukKutusu(cand)}
     ${notDagilimi(cand)}
     <div id="dersIcerikKutu" class="dersicerikkutu"></div>
+    <div id="gecmisHocaKutu" class="gecmishocakutu"></div>
     ${dersNotuBolumuHTML(cand.course)}
     <div class="dislinkler">Resmî kaynaklarda: ${disLink("obsProgram", "şube ve kontenjan (OBS Ders Programı)")}
       · ${disLink("obsPlan", "önşart ve ders planı (OBS Ders Planları)")}</div>
@@ -954,6 +1186,7 @@ function courseDialog(course){
   wireWatch();
   ndBagla(course);            // dönem sekmeleri + artı kırılımı (Faz 38b)
   dersIcerikYukle(course, $("#dersIcerikKutu"));   // Faz 196
+  gecmisHocaYukle(cand, $("#gecmisHocaKutu"));      // Faz 222
 }
 
 /* ★★ Faz 136 — PENCERENİN ÜSTÜNDE DERSİN KENDİ ŞUBESİ. Eskiden pencere
@@ -968,7 +1201,7 @@ function mevcutSube(cand, crn){
   if(!s) return "";
   const saat = s.meetings.length
     ? s.meetings.map(m => `<span>${DAYS[m.day-1]} <span class="mono">${hhmm(m.start)}–${hhmm(m.end)}</span>
-        <span class="yer" title="${esc(yerBaslik(m))}">${esc(yerYazi(m))}</span></span>`).join("")
+        <span class="yer" title="${esc(yerBaslik(m))}">${esc(yerYazi(m))}</span>${s.online ? "" : haritaLinkHTML(m)}</span>`).join("")
     : `<span>${saatsizYazi(s, "kisa")}</span>`;
   const hDur = s.instructor ? hocaTercihDurumu(s.instructor) : "";
   const hocaHtml = s.instructor ? `<span class="mshoca"><span class="hoca">${esc(s.instructor)}</span>${hocaRozet(s.instructor)}${
@@ -1260,7 +1493,7 @@ document.addEventListener("keydown", (e) => {
      * anadal/ÇAP karışık geldiği için "yalnız kendi bölümüm" bakılamıyordu.
    ⚠️ Arama SIRALAMAYI değiştirmiyor; puan sırası korunuyor. Eşleşmeye göre
    yeniden sıralamak, motorun gerekçeli sırasını sessizce ezerdi. */
-const FILT = {q: "", role: "", free: false, fit: false, online: false, istek: false, pool: "", hoca: "", sort: ""};
+const FILT = {q: "", role: "", free: false, fit: false, online: false, istek: false, pool: "", hoca: "", sort: "", tema: ""};
 const LIMIT = 30;
 
 /* ★★ FAZ 74 — "PROGRAMIMA DAHA NE SIĞAR?"
@@ -1325,6 +1558,7 @@ function filteredCandidates(){
     if(FILT.role && c.role !== FILT.role) return false;
     if(FILT.pool === "__SECMELI__" && !c.pool) return false;
     if(FILT.pool && FILT.pool !== "__SECMELI__" && c.pool !== FILT.pool) return false;
+    if(FILT.tema && !dersTemalari(c.course).some(t => t[0] === FILT.tema)) return false;
     if(FILT.hoca === "__ISTENEN__" && !c.sections.some(s => hocaTercihDurumu(s.instructor) === "iste")) return false;
     if(FILT.hoca === "__KACINILMAYAN__" && !c.sections.some(s => hocaTercihDurumu(s.instructor) !== "kacin")) return false;
     if(FILT.hoca && FILT.hoca !== "__ISTENEN__" && FILT.hoca !== "__KACINILMAYAN__"
@@ -1386,6 +1620,7 @@ function renderCandFilters(){
       }));
     }
   }
+  temaSuzgeciCiz();
   /* ★ Faz 172 — Öğretim üyesi süzgeci. */
   const hWrap = $("#candHocaWrap"), hSel = $("#candHoca");
   if(hWrap && hSel){
@@ -1591,7 +1826,7 @@ function renderCandidates(){
     /* ★ İki BOŞ birbirinden ayrı: süzgeç boşalttıysa çıkış yolunu söyle,
        havuz baştan boşsa NEDEN boş olduğunu söyle. Tek bir "aday ders yok"
        ikisini de aynı çıkmaza sokuyordu. */
-    (FILT.q || FILT.role || FILT.free || FILT.fit || FILT.online || FILT.istek || FILT.pool || FILT.hoca)
+    (FILT.q || FILT.role || FILT.free || FILT.fit || FILT.online || FILT.istek || FILT.pool || FILT.hoca || FILT.tema)
       ? `süzgece uyan ders bulunmamaktadır — <a href="#" id="candClear">süzgeci temizle</a>`
       : (M().candidates.length
           ? "aday ders bulunmamaktadır"
@@ -1612,7 +1847,7 @@ function renderCandidates(){
   if(clr) clr.addEventListener("click", (e) => {
     e.preventDefault();
     FILT.q = ""; FILT.role = ""; FILT.free = false; FILT.fit = false;
-    FILT.online = false; FILT.istek = false; FILT.pool = ""; FILT.hoca = "";
+    FILT.online = false; FILT.istek = false; FILT.pool = ""; FILT.hoca = ""; FILT.tema = "";
     $("#candQ").value = ""; $("#candFree").checked = false; $("#candFit").checked = false;
     if($("#candOnline")) $("#candOnline").checked = false;
     if($("#candIstek")) $("#candIstek").checked = false;
@@ -1743,8 +1978,10 @@ function addDialog(course){
     <div class="optlist">${rows.map(r => r[1]).join("")}</div>
     ${zorlukKutusu(cand)}
     ${gecmisDonemNotu(cand)}
+    <div id="gecmisHocaKutu" class="gecmishocakutu"></div>
     ${dersNotuBolumuHTML(cand.course)}`);
   dersNotuBagla(cand.course);
+  gecmisHocaYukle(cand, $("#gecmisHocaKutu"));      // Faz 222
 }
 
 /* ---------- darboğaz ---------- */
@@ -2101,24 +2338,48 @@ const YENILIKLER = [
   {tarih: "2026-12-10", faz: 223, baslik: "Ayazağa ring saatleri",
    metin: "Duraktan sıradaki ring seferleri ve sıradaki dersinizden önceki son sefer (İTÜ Mobil'deki hafta içi tablosu).",
    ac: "ringDialog"},
+  {tarih: "2026-12-10", faz: 222, baslik: "Dersi geçmişte kimler verdi",
+   metin: "Ders penceresinde son 6 dönemde dersi veren hocalar ve bu dönemki hocanın kaç dönemde verdiği.",
+   ac: "candSection"},
+  {tarih: "2026-12-10", faz: 221, baslik: "Seçmeli temaları",
+   metin: "Aday listesinde bir havuz seçince “Tema” süzgeci çıkar: dersler OBS’deki haftalık konularına göre yapay zekâ, enerji, yapı gibi temalara ayrılır.",
+   ac: "secmeliTemalariAc"},
+  {tarih: "2026-12-10", faz: 219, baslik: "Bildirimler",
+   metin: "Site açıkken dersten 10 dakika önce ve programınızdaki bir şubede yer açılınca tarayıcı bildirimi.",
+   ac: "bildirimDialog"},
+  {tarih: "2026-12-10", faz: 218, baslik: "Ana ekran kısayolları",
+   metin: "Siteyi telefonda ana ekrana ekleyince simgeye basılı tutun: Bugün, Ara ve Kayıt günü doğrudan açılır.",
+   ac: "anaEkranDialog"},
   {tarih: "2026-12-10", faz: 202, baslik: "Bütün araçlar tek sayfada",
    metin: "Yaz okulu, intibak, W simülatörü, boş derslik ve 20'den fazla araç, ne zaman işe yaradıklarına göre gruplanmış. Her görünümün sonunda da o konudaki araçlar var.",
    ac: "araclarSection"},
+  {tarih: "2026-12-10", faz: 208, baslik: "Yedek hatırlatıcı",
+   metin: "Verileriniz yalnızca bu tarayıcıda durduğu için hiç yedek yoksa, son yedekten sonra dersleriniz değiştiyse ya da yedek 30 günden eskiyse tek satırla hatırlatır.",
+   ac: ""},
   {tarih: "2026-12-10", faz: 207, baslik: "Yatay geçiş şansı",
    metin: "ÖSYS puanınızı girin; her İTÜ programı için yönergedeki değerlendirme puanınızı geçmiş yılların tabanıyla karşılaştırır.",
    ac: "yatayTahminDialog"},
   {tarih: "2026-12-10", faz: 199, baslik: "Yatay geçiş ve DGS intibakı",
    metin: "Önceki üniversitedeki derslerinizi girin; İTÜ'de neyin yerine sayılabileceğini yönergeye göre denetler.",
    ac: "intibakDialog"},
+  {tarih: "2026-12-10", faz: 209, baslik: "Konuya göre ders ara",
+   metin: "OBS ders formlarındaki haftalık konularda arayın: “makine öğrenmesi” yazın, o konuyu işleyen dersleri, haftalarını ve bu dönem açık olup olmadıklarını görün.",
+   ac: "konuAramaDialog"},
   {tarih: "2026-12-10", faz: 197, baslik: "Yaz okulu planlayıcı",
    metin: "Yaz okulunda alacağınız dersleri kredi sınırı ve denklik kurallarına göre denetler.",
    ac: "yazPlanDialog"},
   {tarih: "2026-12-10", faz: 191, baslik: "ÇAP ve yandal: bu dönem haftanıza uyan dersler",
    metin: "Başvuru bölümünde her programın bu dönem programınıza çakışmadan sığan ders sayısı.",
    ac: "basvuruSection"},
+  {tarih: "2026-12-10", faz: 213, baslik: "Derslik haritada, yol tarifiyle",
+   metin: "Ders penceresinde ve sıradaki ders satırında Haritada aç bağlantısı var. Sıkışık bina ve yerleşke geçişlerinde Yol tarifi gerçek süreyi gösteriyor.",
+   ac: ""},
   {tarih: "2026-12-10", faz: 189, baslik: "Boş derslik bul",
    metin: "Seçtiğiniz saatte programlı dersi olmayan derslikler, bina bina ve ne zamana kadar boş oldukları.",
    ac: "bosDerslikDialog"},
+  {tarih: "2026-12-10", faz: 210, baslik: "Vize hazırlığında sınav konuları",
+   metin: "Haftalık çalışmada vize kartı, vize tarihinize kadar işlenen haftaları ve OBS konularını, hangilerini çalıştığınızla birlikte listeler.",
+   ac: "calismaSection"},
   {tarih: "2026-12-10", faz: 193, baslik: "Hata bildir / öneri gönder",
    metin: "Bir sorunu ya da fikri birkaç tıkla GitHub'da bildirin.",
    ac: "geriBildirimDialog"},
@@ -2211,6 +2472,85 @@ function yeniliklerDialog(){
   if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
   renderYenilikler();
 }
+
+/* ★ FAZ 208 — YEDEK HATIRLATICI (liste 10.12.2026, madde 4).
+   Sitede her şey yalnız bu tarayıcının deposunda; tarayıcı verisi silinince
+   ya da Safari 7 gün girilmeyen sitenin deposunu temizleyince gidiyor. Yedek
+   düğmesi Faz 54'ten beri Ayar'da ama kimse hatırlatmıyordu.
+   · Kayıt: `itucap.sonYedek` (ISO zaman), `itucap.sonYedekDers` (o anki
+     transkript satırı sayısı), `itucap.yedekErtele` (bu güne kadar sorma).
+     Üçü de yedeğe GİRMİYOR: yüklenen yedek "yedek alındı" demek değil.
+   · Hatırlat: hiç yedek yoksa; son yedekten beri ders sayısı değiştiyse
+     (not girildi, transkript yüklendi); son yedek 30 günden eskiyse.
+   · Yalnız sitede (yerel sürümde veri `data/` altında), kurulum kartı ve
+     öbür şeritler (yenilikler, yeni dönem, notlar, kayıt denetimi) yokken:
+     aynı anda tek bildirim (Faz 203). */
+const YEDEK_HATIR_GUN = 30, YEDEK_ERTELE_GUN = 7;
+/** Saf karar: `null` ya da `{neden: "hic"|"degisti"|"eski", gun}`.
+    @param {{ders:number, sonYedek:string, sonYedekDers:(number|null), ertele:string, bugun:string}} o */
+function yedekHatirlatmaDurumu(o){
+  if(!o || !(o.ders > 0)) return null;
+  if(o.ertele && o.bugun < o.ertele) return null;
+  if(!o.sonYedek) return {neden: "hic", gun: 0};
+  const gun = Math.max(0, Math.floor((Date.parse(o.bugun) - Date.parse(o.sonYedek.slice(0, 10))) / 864e5));
+  if(o.sonYedekDers != null && o.sonYedekDers !== o.ders) return {neden: "degisti", gun};
+  if(gun >= YEDEK_HATIR_GUN) return {neden: "eski", gun};
+  return null;
+}
+function _yedekBugun(){
+  const t = SIMDI().tarih;
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+/** Bir tam yedek indirilince (app.js `itucap-yedek-indi` olayı) çağrılır. */
+function yedekAlindiKaydet(){
+  localStorage_set("sonYedek", new Date().toISOString());
+  localStorage_set("sonYedekDers", String(SETUP ? SETUP.transcript.length : 0));
+  localStorage_set("yedekErtele", "");
+  renderYedekHatir();
+}
+function renderYedekHatir(){
+  const el = $("#yedekHatir");
+  if(!el) return;
+  const Y = window.__ITUCAP_YEDEK__;
+  const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
+  const baskasi = ["#yenilikler", "#yeniDonem", "#notSonrasi", "#kayitDenetim"].some(s => {
+    const e = $(s); return !!(e && !e.hidden);
+  });
+  const sd = localStorage_get("sonYedekDers");
+  const d = (siteMi() && Y && !heroDuruyor && !baskasi) ? yedekHatirlatmaDurumu({
+    ders: SETUP ? SETUP.transcript.length : 0,
+    sonYedek: localStorage_get("sonYedek") || "",
+    sonYedekDers: sd == null || sd === "" ? null : Number(sd),
+    ertele: localStorage_get("yedekErtele") || "",
+    bugun: _yedekBugun(),
+  }) : null;
+  if(!d){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const baslik = d.neden === "hic" ? "Verilerinizin yedeği yok"
+    : d.neden === "degisti" ? "Son yedekten sonra dersleriniz değişti"
+    : `Son yedek ${d.gun} gün önce`;
+  el.innerHTML = `<b id="yhBaslik">${esc(baslik)}</b>
+    <span class="ynilk">Verileriniz yalnızca bu tarayıcıda; tarayıcı verisi silinirse kaybolur.</span>
+    <span class="ynbtn">
+      <button type="button" class="ghost mini" data-yh="indir">Yedek indir</button>
+      <button type="button" class="ghost mini kapat" data-yh="sonra">Sonra hatırlat</button>
+    </span>`;
+  el.querySelector('[data-yh="indir"]').addEventListener("click", async (ev) => {
+    const b = /** @type {HTMLButtonElement} */ (ev.currentTarget);
+    try{
+      await Y.indir();
+      say2("Tam yedek indirildi. Dosyayı güvenli bir yerde saklayınız.");
+    }catch(e){ hataBildir(b, e); }
+  });
+  el.querySelector('[data-yh="sonra"]').addEventListener("click", () => {
+    const t = SIMDI().tarih;
+    t.setDate(t.getDate() + YEDEK_ERTELE_GUN);
+    localStorage_set("yedekErtele",
+      `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`);
+    renderYedekHatir();
+  });
+}
+window.addEventListener("itucap-yedek-indi", () => yedekAlindiKaydet());
 
 function renderSonraki(){
   const el = $("#sonraki");

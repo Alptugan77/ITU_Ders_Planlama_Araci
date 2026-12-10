@@ -1,0 +1,106 @@
+name: telefon-hizi
+
+# ★★ Faz 220 — telefonda hız bütçesi. Faz 185'te elle ölçülen üç adım
+# (ilk açılış, anadal kaydı, kayıtlı veriyle açılış) her PR'da, gerçek
+# katalogla kurulan statik sitede, 390 px + 4x CPU yavaşlatmayla ölçülüyor.
+# Koşucular arası fark büyük: main (PR'ın tabanı) ve PR AYNI koşucuda,
+# dönüşümlü, üçer kez; her adımın en iyisi karşılaştırılıyor. PR bir adımda
+# main'den hem %30 hem 2 sn'den fazla yavaşsa iş kırmızı. Araç:
+# tools/telefon_hizi.py; belge: docs/faz220-telefon-hizi.md.
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "web/**"
+      - "tools/site_kur.py"
+      - "tools/telefon_hizi.py"
+      - ".github/workflows/telefon-hizi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telefon-hizi-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hiz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Bağımlılıklar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[browser,icons]"
+          echo "PW_SURUM=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        id: pw-onbellek
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PW_SURUM }}
+
+      - name: Chromium
+        run: |
+          if [ "${{ steps.pw-onbellek.outputs.cache-hit }}" = "true" ]; then
+            python -m playwright install-deps chromium
+          else
+            python -m playwright install --with-deps chromium
+          fi
+
+      - name: Katalogu indir
+        # pages.yml ile aynı: en son 'katalog-*' sürümünün reference.sqlite3'ü.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          etiket=$(gh release list --limit 50 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("katalog-"))][0].tagName')
+          echo "katalog sürümü: $etiket"
+          gh release download "$etiket" --pattern 'reference.sqlite3' --dir data
+
+      - name: Pyodide indir
+        run: |
+          V=$(python -c "import sys;sys.path.insert(0,'tools');import site_kur;print(site_kur.PYODIDE_VERSION)")
+          npm install "pyodide@$V" --silent --no-save --prefix "$RUNNER_TEMP/pyo"
+          echo "PYODIDE=$RUNNER_TEMP/pyo/node_modules/pyodide" >> "$GITHUB_ENV"
+
+      - name: Taban sitesi (PR'ın tabanı)
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add ../taban "${{ github.event.pull_request.base.sha }}"
+          mkdir -p ../taban/data && cp data/reference.sqlite3 ../taban/data/
+          cd ../taban && PYTHONPATH=src python tools/site_kur.py "$PYODIDE" > /dev/null
+
+      - name: PR sitesi
+        run: PYTHONPATH=src python tools/site_kur.py "$PYODIDE" > /dev/null
+
+      # Araç PR'dan; iki site dönüşümlü ölçülüyor.
+      - name: Ölç
+        run: |
+          taban=""
+          if [ -d ../taban/site ]; then taban="--taban ../taban/site"; fi
+          python tools/telefon_hizi.py olc $taban --pr site --tekrar 3 --cikti hiz.json
+
+      - name: Bütçe
+        run: python tools/telefon_hizi.py rapor hiz.json --ozet "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: telefon-hizi
+          path: hiz.json
+          retention-days: 14
+          if-no-files-found: ignore

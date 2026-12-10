@@ -1,0 +1,104 @@
+name: yeni-veri
+
+# ★★ Faz 212 — yılda bir gelen verinin kendiliğinden alınması.
+#
+# Her sabah iki soru (`pipeline yeni-veri`, OBS'ye en fazla iki istek):
+#
+#   * Katalogdaki dönemden önceki dönemin NOT DAĞILIMLARI OBS'de yayınlandı
+#     mı? (Güz 2026 → Şubat 2027.) Yayınlandıysa: hepsini çeker
+#     (`notdagilimi --guncelle`, ~30–45 dk), yeni bir `katalog-*` sürümü açar
+#     ve `pages` akışını başlatır.
+#   * İTÜ YENİ AKADEMİK YILIN TAKVİMİNİ ilan etti mi? Ettiyse bir issue açar
+#     (etiket `yeni-veri`): AKADEMIK_TAKVIM / KAYIT_TAKVIMI elle girilir,
+#     çünkü tatiller ve kayıt saatleri okunup doğrulanmalı.
+#
+# Elle çalıştırırken `kuru: true` (varsayılan) yalnız kararı gösterir.
+
+on:
+  schedule:
+    - cron: "23 3 * * *"          # her gün 06:23 (Türkiye)
+  workflow_dispatch:
+    inputs:
+      kuru:
+        description: "Yalnız karar ver: çekme, sürüm açma, issue açma"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write                 # sürüm açmak için
+  actions: write                  # pages akışını başlatmak için
+  issues: write                   # takvim bildirimi
+
+concurrency:
+  group: yeni-veri
+  cancel-in-progress: false
+
+jobs:
+  bak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kur
+        run: pip install -q -e .
+
+      - name: Katalogu indir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          etiket=$(gh release list --limit 50 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("katalog-"))][0].tagName')
+          echo "katalog sürümü: $etiket"
+          gh release download "$etiket" --pattern 'reference.sqlite3' --dir data
+
+      - name: Yeni veri var mı?
+        id: bak
+        run: python -m itucap.pipeline yeni-veri
+
+      - name: Not dağılımlarını çek
+        if: steps.bak.outputs.yeni_not == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.kuru)
+        env:
+          YIL: ${{ steps.bak.outputs.not_yili }}
+        run: python -m itucap.pipeline notdagilimi --guncelle --yil "$YIL"
+
+      - name: Sürüm aç ve siteyi yayınla
+        if: steps.bak.outputs.yeni_not == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.kuru)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DONEM: ${{ steps.bak.outputs.not_donemi }}
+        run: |
+          etiket="katalog-$(date -u +%Y%m%d)-notlar"
+          if gh release view "$etiket" >/dev/null 2>&1; then etiket="$etiket-$(date -u +%H%M)"; fi
+          gh release create "$etiket" data/reference.sqlite3 \
+            --title "Katalog $etiket (not dağılımları $DONEM)" \
+            --notes "Yeni veri akışı (Faz 212): $DONEM dönemi not dağılımları OBS'de yayınlandı ve eklendi."
+          gh workflow run pages.yml --ref main
+
+      - name: Yeni takvim için issue
+        if: steps.bak.outputs.yeni_takvim != '' && !(github.event_name == 'workflow_dispatch' && inputs.kuru)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YILLAR: ${{ steps.bak.outputs.yeni_takvim }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python tools/yeni_veri_bildir.py --yillar "$YILLAR" --repo "$REPO" --kosu "$RUN_URL"
+
+      - name: Özet
+        if: always()
+        env:
+          YENI_NOT: ${{ steps.bak.outputs.yeni_not }}
+          DONEM: ${{ steps.bak.outputs.not_donemi }}
+          TAKVIM: ${{ steps.bak.outputs.yeni_takvim }}
+        run: |
+          {
+            echo "### Yeni veri"
+            echo ""
+            echo "- Not dağılımı ($DONEM): $YENI_NOT"
+            echo "- Yeni akademik takvim: ${TAKVIM:-yok}"
+          } >> "$GITHUB_STEP_SUMMARY"
