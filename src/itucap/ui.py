@@ -1541,6 +1541,18 @@ def web_manifest() -> dict:
              "purpose": "maskable"},
             {"src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
         ],
+        # ★ Faz 218 — simgeye basılı tutunca. `?ac=` arayüzde `kisayolAc`.
+        "shortcuts": [
+            {"name": "Bugünkü dersler", "short_name": "Bugün", "url": "./?ac=bugun",
+             "description": "Bugünün dersleri, saat ve derslikleriyle",
+             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "Hızlı arama", "short_name": "Ara", "url": "./?ac=ara",
+             "description": "Ders, araç ya da ayar ara",
+             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "Kayıt günü CRN listesi", "short_name": "Kayıt günü", "url": "./?ac=kayit",
+             "description": "Kepler'e girilecek CRN'ler, çevrimdışı da",
+             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+        ],
     }
 
 

@@ -2223,6 +2223,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-10", faz: 218, baslik: "Ana ekran kısayolları",
+   metin: "Siteyi telefonda ana ekrana ekleyince simgeye basılı tutun: Bugün, Ara ve Kayıt günü doğrudan açılır.",
+   ac: "anaEkranDialog"},
   {tarih: "2026-12-10", faz: 202, baslik: "Bütün araçlar tek sayfada",
    metin: "Yaz okulu, intibak, W simülatörü, boş derslik ve 20'den fazla araç, ne zaman işe yaradıklarına göre gruplanmış. Her görünümün sonunda da o konudaki araçlar var.",
    ac: "araclarSection"},

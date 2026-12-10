@@ -2748,6 +2748,12 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
    görünmeyen pencere ve araç stilleri olmalı; sıra değişmediği için öncelik
    aynı. Yeni özellik stilleri bu sınırın ALTINA eklenir. */
 #cssErteleSiniri{--ertele:1}
+/* Faz 218 — tek seferlik "ana ekrana ekle" ipucu (telefon, sayfanın altı). */
+.anaekranipucu{position:fixed;left:var(--sp-3);right:var(--sp-3);bottom:calc(var(--sp-3) + env(safe-area-inset-bottom));
+  z-index:var(--z-toast);display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);
+  background:var(--surface);border:var(--line-hair) solid var(--border-strong);border-radius:var(--r);
+  box-shadow:var(--shadow-toast);font-size:var(--fs-sm)}
+.anaekranipucu span{flex:1}
 /* Faz 213 — harita ve yol tarifi bağlantıları (yeni sekmede). */
 .haritalink{font-size:var(--fs-xs);color:var(--accent);text-decoration:underline;
   text-underline-offset:2px;white-space:nowrap;margin-left:var(--sp-1)}
