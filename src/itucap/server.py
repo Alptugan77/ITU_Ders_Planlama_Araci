@@ -90,9 +90,8 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
                              "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
                              "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
-                             "/api/yataytahmin", "/api/konudizin", "/api/konubilgi",
-                             "/api/konutema",
-                             "/api/kontenjangecmis"})
+                             "/api/yataytahmin", "/api/gecmishoca",
+                             "/api/konudizin", "/api/konubilgi", "/api/konutema", "/api/kontenjangecmis"})
 
 
 class State:
@@ -325,6 +324,10 @@ class State:
             # ★ Faz 196 — OBS ders katalog formu (haftalık konular, tanım).
             from . import ders_katalog as DK
             return {"icerik": DK.getir(self.con, str(b.get("course") or ""))}
+        if path == "/api/gecmishoca":
+            # ★ Faz 222 — dersi geçmiş dönemlerde verenler (sitede gecmis-hoca/BRANŞ.json).
+            from . import gecmis_hoca as GH
+            return {"gecmis": GH.getir(self.con, str(b.get("course") or ""))}
         if path == "/api/kontenjangecmis":
             # ★ Faz 211 — kayıt haftası arşivinden doluş geçmişi (yerel;
             # `make kontenjan-gecmis` arşivi data/kontenjan-arsivi'ye açar).

@@ -1027,6 +1027,54 @@ function dersIcerikHTML(kod, v){
     <div class="dikaynak">Kaynak: OBS Ders Katalog Formu. Değerlendirme ağırlıkları bu formda yer almamaktadır. ${link}</div>
   </details>`;
 }
+/* ★★ FAZ 222 — DERSİ GEÇMİŞ DÖNEMLERDE KİMLER VERDİ. OBS yalnız bu dönemi
+   gösteriyor; `keepdying/itu-web-archive` (MIT) arşivinden son 6 dönem
+   (`pipeline gecmis-hocalar`, katalogda `gecmis_hoca`). Sitede
+   `gecmis-hoca/BRANŞ.json` yalnız o branştan bir ders açılınca iniyor;
+   yerelde `/api/gecmishoca`. Bu dönemki hocalar için "kaç dönemde verdi". */
+const GECMIS_HOCA = new Map();          // kod → [[dönem, [[ad, şube]]]]
+const GECMIS_HOCA_BRANS = new Map();    // branş → Promise
+async function gecmisHocaAl(kod){
+  if(GECMIS_HOCA.has(kod)) return GECMIS_HOCA.get(kod);
+  let v = [];
+  try{
+    if(window.__ITUCAP_API__){
+      const brans = String(kod).split(" ")[0];
+      if(!GECMIS_HOCA_BRANS.has(brans))
+        GECMIS_HOCA_BRANS.set(brans, fetch(`gecmis-hoca/${encodeURIComponent(brans)}.json`)
+          .then(r => r.ok ? r.json() : {}).catch(() => ({})));
+      v = (await GECMIS_HOCA_BRANS.get(brans))[kod] || [];
+    }else if(LIVE){
+      v = (await api("/api/gecmishoca", {course: kod})).gecmis || [];
+    }
+  }catch(_){ v = []; }
+  GECMIS_HOCA.set(kod, v);
+  return v;
+}
+/** Bu dönemki her hoca için geçmiş dönem sayısı: [[ad, n]], arşivde
+    hiç görünmeyenler 0. */
+function buDonemHocaGecmisi(sections, gecmis){
+  const adlar = [...new Set((sections || []).filter(s => !s.sinav)
+    .map(s => (s.instructor || "").trim()).filter(a => a && a !== "-"))];
+  return adlar.map(ad => [ad, gecmis.filter(([, h]) => h.some(x => x[0] === ad)).length]);
+}
+function gecmisHocaHTML(cand, gecmis){
+  if(!gecmis || !gecmis.length) return "";
+  const bugun = buDonemHocaGecmisi(cand.sections, gecmis);
+  return `<details class="gecmishoca">
+    <summary>Geçmiş dönemlerde verenler <span class="meta">${gecmis.length} dönem</span></summary>
+    ${bugun.length ? `<ul class="ghbugun">${bugun.map(([ad, n]) => `<li><b>${esc(ad)}</b> <span>${
+      n ? `${n} dönemde verdi` : "geçmiş dönemlerde görünmüyor"}</span></li>`).join("")}</ul>` : ""}
+    <table class="ghtablo"><tbody>${gecmis.map(([t, h]) => `<tr><th scope="row">${esc(donemIleri(t, 0) || t)}</th>
+      <td>${h.map(([ad, s]) => `<span class="ghhoca">${esc(ad)}${s > 1 ? ` <span class="meta">×${s}</span>` : ""}</span>`).join(" ")}</td></tr>`).join("")}</tbody></table>
+    <div class="dikaynak">Kaynak: OBS ders programının arşivi (keepdying/itu-web-archive); her dönemin son görüntüsü, ek sınav şubeleri hariç. ×2: iki şube.</div>
+  </details>`;
+}
+async function gecmisHocaYukle(cand, kutu){
+  if(!kutu || !cand) return;
+  const v = await gecmisHocaAl(cand.course);
+  if(kutu.isConnected) kutu.innerHTML = gecmisHocaHTML(cand, v);
+}
 async function dersIcerikYukle(kod, kutu){
   if(!kutu) return;
   const v = await dersIcerigiAl(kod);
@@ -1099,6 +1147,7 @@ function courseDialog(course){
     ${zorlukKutusu(cand)}
     ${notDagilimi(cand)}
     <div id="dersIcerikKutu" class="dersicerikkutu"></div>
+    <div id="gecmisHocaKutu" class="gecmishocakutu"></div>
     ${dersNotuBolumuHTML(cand.course)}
     <div class="dislinkler">Resmî kaynaklarda: ${disLink("obsProgram", "şube ve kontenjan (OBS Ders Programı)")}
       · ${disLink("obsPlan", "önşart ve ders planı (OBS Ders Planları)")}</div>
@@ -1137,6 +1186,7 @@ function courseDialog(course){
   wireWatch();
   ndBagla(course);            // dönem sekmeleri + artı kırılımı (Faz 38b)
   dersIcerikYukle(course, $("#dersIcerikKutu"));   // Faz 196
+  gecmisHocaYukle(cand, $("#gecmisHocaKutu"));      // Faz 222
 }
 
 /* ★★ Faz 136 — PENCERENİN ÜSTÜNDE DERSİN KENDİ ŞUBESİ. Eskiden pencere
@@ -1928,8 +1978,10 @@ function addDialog(course){
     <div class="optlist">${rows.map(r => r[1]).join("")}</div>
     ${zorlukKutusu(cand)}
     ${gecmisDonemNotu(cand)}
+    <div id="gecmisHocaKutu" class="gecmishocakutu"></div>
     ${dersNotuBolumuHTML(cand.course)}`);
   dersNotuBagla(cand.course);
+  gecmisHocaYukle(cand, $("#gecmisHocaKutu"));      // Faz 222
 }
 
 /* ---------- darboğaz ---------- */
@@ -2283,6 +2335,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-10", faz: 222, baslik: "Dersi geçmişte kimler verdi",
+   metin: "Ders penceresinde son 6 dönemde dersi veren hocalar ve bu dönemki hocanın kaç dönemde verdiği.",
+   ac: "candSection"},
   {tarih: "2026-12-10", faz: 221, baslik: "Seçmeli temaları",
    metin: "Aday listesinde bir havuz seçince “Tema” süzgeci çıkar: dersler OBS’deki haftalık konularına göre yapay zekâ, enerji, yapı gibi temalara ayrılır.",
    ac: "secmeliTemalariAc"},

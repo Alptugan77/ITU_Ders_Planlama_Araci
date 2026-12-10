@@ -1423,6 +1423,17 @@ def step_onceki_donem(con, settings) -> dict:
         raise
 
 
+def cmd_gecmis_hocalar(args) -> int:
+    """FAZ 222 — `python -m itucap.pipeline gecmis-hocalar`."""
+    from .sources import gecmis_hoca
+    con = db.reference_db()
+    satir = con.execute("SELECT term FROM lesson WHERE term IS NOT NULL LIMIT 1").fetchone()
+    term = (satir[0] if satir else "") or config.Settings.load().term
+    st = gecmis_hoca.fetch_and_store(con, config.Settings.load(), term)
+    print(f"✅ geçmiş hocalar: {st['satir']} satır; {', '.join(st['donemler']) or 'uygun görüntü yok'}")
+    return 0
+
+
 def cmd_onceki_donem(args) -> int:
     """FAZ 147 — `python -m itucap.pipeline onceki-donem`."""
     st = step_onceki_donem(db.reference_db(), config.Settings.load())
@@ -1732,6 +1743,10 @@ def main(argv=None) -> int:
     hd = sub.add_parser("havuz-dersleri",
                         help="katalogda olmayan havuz derslerini OBS'den ekle (Faz 168)")
     hd.set_defaults(func=cmd_havuz_dersleri)
+
+    gh = sub.add_parser("gecmis-hocalar",
+                        help="dersi geçmiş dönemlerde veren hocalar (Faz 222)")
+    gh.set_defaults(func=cmd_gecmis_hocalar)
 
     od = sub.add_parser("onceki-donem",
                         help="öbür mevsimin geçen yılki şube saatleri (Faz 147)")
