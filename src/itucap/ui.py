@@ -2879,6 +2879,17 @@ __STIL_CSS__</style>
 
 <section class="setupbar" id="setupbar"></section>
 
+<!-- ★★ Faz 202 — ARAÇLAR. Görünümlerin içine dağılmış araçların (yaz okulu,
+     intibak, W simülatörü, şifreli aktarım…) tek listesi; içerik `ARACLAR`
+     kaydından çiziliyor (⌘K paleti de aynı kaydı okuyor). -->
+<section class="card pad araclar" id="araclarSection" aria-labelledby="araclarBaslik">
+  <div class="sechead"><div class="eyebrow">Araçlar</div><div class="rule"></div></div>
+  <h2 id="araclarBaslik">Bütün araçlar</h2>
+  <p class="aciklama">Görünümlerin içindeki araçların hepsi burada, ne zaman işe
+    yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.</p>
+  <div id="araclarBody"></div>
+</section>
+
 <!-- ★★ Faz 96 — KULLANIM KILAVUZU (kullanıcı isteği 25.09.2026: "aracın
      kullanım alanlarını, yapabildiklerini ve nasıl kullanılacağını anlatan bir
      yardım bölümü"). Özellikler 95 fazda eklendi ve çoğu bir düğmenin ya da

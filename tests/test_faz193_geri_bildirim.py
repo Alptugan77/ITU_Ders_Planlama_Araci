@@ -39,7 +39,8 @@ def test_hata_tamponu_sinirli_ve_sorgusuz():
 def test_giris_noktalari():
     k = UI.kaynak()
     assert 'id="geriBildirimBtn"' in k
-    assert re.search(r'\["Hata bildir / öneri gönder", "[^"]+", \(\) =>', k)
+    # Faz 202: palet ve Araçlar görünümü aynı `ARACLAR` kaydından okuyor.
+    assert re.search(r'ad: "Hata bildir / öneri gönder", ac: \(\) => geriBildirimDialog\(\)', k)
     assert 'gb.onclick = geriBildirimDialog' in k
 
 
