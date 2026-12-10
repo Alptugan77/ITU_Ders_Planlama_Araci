@@ -708,20 +708,25 @@ function canliKontenjanParcasi(){
     title="Kontenjan, itu-helper'ın 5 dakikada bir OBS'den tazelediği dosyadan alınır.
 Yalnız bu dosya indirilir; notlarınız ve planınız hiçbir yere gönderilmez.">${etiket}</button>`;
 }
+/** itu-helper dosyasını indirip motora işler; `canliKontenjan` özetini döner
+    (`acilan`/`dolan` CRN listeleri). Faz 219 bildirimleri de bunu kullanıyor. */
+async function canliKontenjanCek(){
+  /* Adres tek yerde: `canli_kontenjan.KAYNAK_URL` (Faz 67 kuralı). */
+  const res = await fetch(DATA.liveSeatsSource, {cache: "no-store", credentials: "omit",
+                                                referrerPolicy: "no-referrer"});
+  if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
+  const psv = await res.text();
+  await bekleBoyansin();
+  const r = await api("/api/kontenjan/canli", {psv});
+  applyState(r);
+  return r.canliKontenjan || {};
+}
 async function canliKontenjanAl(btn){
   if(!btn || btn.disabled) return;
   const geri = dugmeMesgul(btn, "Kontenjan alınıyor…");
   const benim = new Map(picks().map(p => [String(p.sec.crn), p.cand.course]));
   try{
-    /* Adres tek yerde: `canli_kontenjan.KAYNAK_URL` (Faz 67 kuralı). */
-    const res = await fetch(DATA.liveSeatsSource, {cache: "no-store", credentials: "omit",
-                                                  referrerPolicy: "no-referrer"});
-    if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
-    const psv = await res.text();
-    await bekleBoyansin();
-    const r = await api("/api/kontenjan/canli", {psv});
-    applyState(r);
-    const k = r.canliKontenjan || {};
+    const k = await canliKontenjanCek();
     if(k.durum === "baska_donem"){
       say2("itu-helper verisi başka bir döneme aittir; kontenjan değiştirilmedi");
       return;

@@ -120,3 +120,15 @@ self.addEventListener("fetch", (e) => {
   if(pyodideYolu(r.url)) e.respondWith(onbellekOnce(r));
   else if(r.method === "GET") e.respondWith(agOnce(r));
 });
+
+/* Faz 219 — sayfa açıkken gösterilen bildirime dokununca siteyi öne getirir.
+   (Android Chrome sayfadan `new Notification` kabul etmiyor; sayfa bildirimi
+   bu kayıt üzerinden `showNotification` ile gösteriyor.) Push YOK: sunucu
+   yok, site kapalıyken hiçbir bildirim gelmez. */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then((liste) => {
+    const acik = liste.find((c) => new URL(c.url).origin === self.location.origin);
+    return acik ? acik.focus() : self.clients.openWindow("./");
+  }));
+});
