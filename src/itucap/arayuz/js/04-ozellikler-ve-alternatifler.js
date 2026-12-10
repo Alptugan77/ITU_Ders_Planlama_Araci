@@ -1302,7 +1302,10 @@ function katalogDialog(){
     <label class="field"><span>Kod veya ad</span>
       <input type="search" id="katQ" autocomplete="off"
         placeholder="örn. MAT 271, olasılık, thermodynamics"></label>
+    <div class="meta" style="margin-top:6px">Konusuna göre aramak için (örn. "makine öğrenmesi"):
+      <button type="button" class="ghost mini" id="katKonu">Konuya göre ara</button></div>
     <div id="katSonuc" style="margin-top:10px"></div>`);
+  $("#katKonu").addEventListener("click", () => konuAramaDialog($("#katQ").value.trim()));
   const kutu = $("#katQ");
   kutu.focus();
   /* Harf başına sorgu atmıyoruz; 220 ms dursun diye bekliyoruz.
@@ -1372,13 +1375,15 @@ function katalogCiz(k){
     b.addEventListener("click", () => katalogEkle(b.dataset.kat)));
 }
 
-async function katalogEkle(course){
-  $("#katSonuc").innerHTML = `<div class="empty">şubeler getiriliyor…</div>`;
+/** `hedef`: durum yazılacak kutu (Faz 209 konu araması kendi kutusunu verir). */
+async function katalogEkle(course, hedef){
+  const kutu = hedef || $("#katSonuc");
+  kutu.innerHTML = `<div class="empty">şubeler getiriliyor…</div>`;
   try{
     const r = await api("/api/ders", {course});
     const bulunan = (r.crn || {}).found || [];
     if(!bulunan.length){
-      $("#katSonuc").innerHTML = `<div class="empty">bu dersin açık şubesi bulunmamaktadır</div>`;
+      kutu.innerHTML = `<div class="empty">bu dersin açık şubesi bulunmamaktadır</div>`;
       return;
     }
     injectSections(bulunan);
@@ -1386,7 +1391,7 @@ async function katalogEkle(course){
     $("#detail").close();
     addDialog(course);            /* şube seçimi normal akışla */
   }catch(err){
-    $("#katSonuc").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+    kutu.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
   }
 }
 
