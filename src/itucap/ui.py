@@ -2865,7 +2865,7 @@ __STIL_CSS__</style>
 <section class="card pad hero" id="hero" hidden></section>
 
 <!-- Faz 26: kurulum bitince "şimdi ne yapabilirsin". Bir kerelik. -->
-<div class="note sonraki" id="sonraki" hidden></div>
+<section class="note sonraki" id="sonraki" aria-label="Sıradaki adımlar" hidden></section>
 <!-- ★ Faz 140 — yeni dönem: geçen dönemin notları ve bulunulan dönem. -->
 <section class="note notsonrasi" id="notSonrasi" aria-labelledby="nsBaslik" hidden></section>
 <section class="note yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
