@@ -968,7 +968,7 @@ function mevcutSube(cand, crn){
   if(!s) return "";
   const saat = s.meetings.length
     ? s.meetings.map(m => `<span>${DAYS[m.day-1]} <span class="mono">${hhmm(m.start)}–${hhmm(m.end)}</span>
-        <span class="yer" title="${esc(yerBaslik(m))}">${esc(yerYazi(m))}</span></span>`).join("")
+        <span class="yer" title="${esc(yerBaslik(m))}">${esc(yerYazi(m))}</span>${s.online ? "" : haritaLinkHTML(m)}</span>`).join("")
     : `<span>${saatsizYazi(s, "kisa")}</span>`;
   const hDur = s.instructor ? hocaTercihDurumu(s.instructor) : "";
   const hocaHtml = s.instructor ? `<span class="mshoca"><span class="hoca">${esc(s.instructor)}</span>${hocaRozet(s.instructor)}${
@@ -2113,6 +2113,9 @@ const YENILIKLER = [
   {tarih: "2026-12-10", faz: 191, baslik: "ÇAP ve yandal: bu dönem haftanıza uyan dersler",
    metin: "Başvuru bölümünde her programın bu dönem programınıza çakışmadan sığan ders sayısı.",
    ac: "basvuruSection"},
+  {tarih: "2026-12-10", faz: 213, baslik: "Derslik haritada, yol tarifiyle",
+   metin: "Ders penceresinde ve sıradaki ders satırında Haritada aç bağlantısı var. Sıkışık bina ve yerleşke geçişlerinde Yol tarifi gerçek süreyi gösteriyor.",
+   ac: ""},
   {tarih: "2026-12-10", faz: 189, baslik: "Boş derslik bul",
    metin: "Seçtiğiniz saatte programlı dersi olmayan derslikler, bina bina ve ne zamana kadar boş oldukları.",
    ac: "bosDerslikDialog"},

@@ -291,6 +291,8 @@ function binaGecisAnalizi(liste){
           sonraDers: sonra.ders,
           nereden: binaKoduCikar(once.building),
           nereye: binaKoduCikar(sonra.building),
+          neredenYer: {bina: binaKoduCikar(once.building), kampus: once.campus},
+          nereyeYer: {bina: binaKoduCikar(sonra.building), kampus: sonra.campus},
           ara,
           yurumeDk: dk,
           bitis: once.end,
@@ -302,10 +304,14 @@ function binaGecisAnalizi(liste){
   return uyarilar;
 }
 
+/* Faz 213: Ayazağa ↔ Taşkışla (Taksim) karşılaştırıldı: rome2rio 10.12.2026,
+   M2 İTÜ-Ayazağa → Taksim 18 dk tren, kapıdan kapıya ~50 dk (eski metin ~45).
+   Öbür satırlar hâlâ ölçülmemiş tahmin; uyarılar "tahmini" diyor ve her
+   uyarıda harita servisinin yol tarifi bağlantısı var (01-cekirdek.js). */
 const KAMPUS_ULASIM_TABLOSU = {
   "Ayazağa|Gümüşsuyu": [60, "M2 Metro + yürüyüş · ~50 dk"],
   "Ayazağa|Maçka": [60, "M2 Metro + yürüyüş · ~50 dk"],
-  "Ayazağa|Taşkışla": [60, "M2 Metro + yürüyüş · ~45 dk"],
+  "Ayazağa|Taşkışla": [60, "M2 Metro (18 dk) + yürüyüş · ~50 dk"],
   "Gümüşsuyu|Maçka": [30, "yürüyüş · ~20 dk"],
   "Gümüşsuyu|Taşkışla": [20, "Taksim yürüyüş · ~12 dk"],
   "Maçka|Taşkışla": [25, "Maçka Parkı / Teleferik · ~15 dk"],
@@ -331,7 +337,7 @@ function kampusGecisAnalizi(secimler){
     const ders = p && p.cand && p.cand.course;
     if(!s || !ders || s.online) return;
     (s.meetings || []).forEach(m => {
-      if(m.day && m.campus) duz.push({ders, day: m.day, start: m.start, end: m.end, campus: m.campus});
+      if(m.day && m.campus) duz.push({ders, day: m.day, start: m.start, end: m.end, campus: m.campus, building: m.building || ""});
     });
   });
   const uyarilar = [];
@@ -349,6 +355,8 @@ function kampusGecisAnalizi(secimler){
           sonraDers: sonra.ders,
           nereden: kisaKampus(once.campus),
           nereye: kisaKampus(sonra.campus),
+          neredenYer: {bina: once.building, kampus: once.campus},
+          nereyeYer: {bina: sonra.building, kampus: sonra.campus},
           ara,
           esik: u.min,
           yol: u.route,

@@ -274,13 +274,13 @@ function haftaSekli(){
     <span class="yerdurum az">${binaGecis.length} sıkışık bina geçişi</span>
     ${bilgiDugmeHTML("binaGecisBilgi", "Bina geçiş süreleri")}
   </div>${bilgiKutuHTML("binaGecisBilgi", binaGecis.map(g =>
-    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk, tahmini yürüme ~${g.yurumeDk} dk · ${esc(g.onceDers)} → ${esc(g.sonraDers)})</p>`).join(""))}` : "";
+    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk, tahmini yürüme ~${g.yurumeDk} dk · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join(""))}` : "";
   const kampusGecis = typeof kampusGecisAnalizi === "function" ? kampusGecisAnalizi(picks()) : [];
   const kampusHTML = kampusGecis.length ? `<div class="ozetsekil" style="margin-top:var(--sp-1);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
     <span class="yerdurum az">${kampusGecis.length} sıkışık kampüs geçişi</span>
     ${bilgiDugmeHTML("kampusGecisBilgi", "Yerleşke ulaşım süreleri")}
   </div>${bilgiKutuHTML("kampusGecisBilgi", kampusGecis.map(g =>
-    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})</p>`).join(""))}` : "";
+    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join(""))}` : "";
   return `<div class="ozetsekil"><span class="aciklamali" title="Yüz yüze dersin
     olduğu günler (çevrimiçi şube sayılmıyor)"><b class="mono">${gunler.length}</b>
     gün kampüste</span> · ${gunler.map(d => DAYS[d - 1]).join(" ")} ·
@@ -1131,13 +1131,16 @@ function siradakiHTML(an){
     return `<div class="siradaki takvimde" title="İTÜ akademik takvimine göre">${esc(durum.metin)}</div>`;
   const yer = s.p.sec.online ? "çevrimiçi" : yerYazi(s.m);
   const ders = `<b class="mono">${esc(s.p.cand.course)}</b> · <span class="yer">${esc(yer)}</span>`;
+  /* Faz 213 — bağlantı cümlenin SONUNDA: ortada olsaydı çeviri kalıbı
+     ("Sıradaki: … (N dk sonra)") metni bölünmüş bulurdu. */
+  const harita = s.p.sec.online ? "" : haritaLinkHTML(s.m);
   const sure = (dk) => dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa ${dk % 60 ? (dk % 60) + " dk" : ""}`.trim();
   const metin = s.tur === "simdi"
       ? `Şimdi: ${ders} · bitiş ${hhmm(s.m.end)}`
       : s.tur === "sonra"
       ? `Sıradaki: ${hhmm(s.m.start)} ${ders} (${sure(s.fark)} sonra)`
       : `Bugün başka ders yok. ${GUN_TAM[s.gun - 1] || ""} ilk ders: ${hhmm(s.m.start)} ${ders}`;
-  return `<div class="siradaki" title="${takvimDurumu(an.tarih) ? "Programınıza ve İTÜ akademik takvimine göre; telafi dersleri bilinmiyor" : "Programınıza göre; bu dönemin akademik takvimi araçta bulunmadığından tatil ve sınav haftaları bilinmiyor"}">${metin}</div>`;
+  return `<div class="siradaki" title="${takvimDurumu(an.tarih) ? "Programınıza ve İTÜ akademik takvimine göre; telafi dersleri bilinmiyor" : "Programınıza göre; bu dönemin akademik takvimi araçta bulunmadığından tatil ve sınav haftaları bilinmiyor"}">${metin}${harita}</div>`;
 }
 
 /* Sayfa açık kaldıkça yalnız bu satır tazeleniyor (dakikada bir); liste
