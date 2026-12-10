@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: js help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller havuz-dersleri suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim lint status verify sequence student transcript progress recommend ui test prereq-report clean
+.PHONY: js help setup refresh offline app watch watch-kur watch-kaldir watch-durum changes notdagilimi finaller havuz-dersleri kontenjan-gecmis suggest all-plans plans kesif plan-info programs basvuru site gizlilik vitrin tasarim lint status verify sequence student transcript progress recommend ui test prereq-report clean
 
 help:
 	@echo "make setup     - sanal ortam + bağımlılıklar"
@@ -16,6 +16,7 @@ help:
 	@echo "make notdagilimi - geçmiş dönemlerin harf notu dağılımı (ARGS=\"--hepsi\")"
 	@echo "make finaller  - final sınav takvimi (OBS; make refresh de çeker)"
 	@echo "make havuz-dersleri - katalogda olmayan havuz derslerinin adı/kredisi (OBS)"
+	@echo "make kontenjan-gecmis - kayıt haftası kontenjan arşivini (kontenjan-arsivi dalı) data/ altına açar"
 	@echo "make suggest   - aday denklikler (aldığın ders = plandaki ders)"
 	@echo "make watch     - kontenjan nöbeti: yer açılınca bildirim (Ctrl+C ile dur)"
 	@echo "make watch-kur - nöbeti ARKA PLANDA kur (macOS; watch-durum / watch-kaldir)"
@@ -140,6 +141,11 @@ finaller:
 
 havuz-dersleri:
 	$(BIN)/python -m itucap.pipeline havuz-dersleri $(ARGS)
+
+# ★ Faz 211 — kayıt haftası kontenjan arşivi (Faz 198) ayrı dalda; doluş
+# geçmişi için data/kontenjan-arsivi'ye açılır. Dal yoksa hiçbir şey yapmaz.
+kontenjan-gecmis:
+	$(PY) tools/kontenjan_gecmis_ac.py
 
 suggest:
 	$(BIN)/python -m itucap.pipeline suggest

@@ -93,6 +93,13 @@ def arsivle(kok: Path, metin: str, an: datetime | None = None,
                 w.writerow([zaman, crn, kap, "" if yaz is None else yaz])
     son_yol.write_text(json.dumps({"zaman": zaman, "subeler": {c: list(v) for c, v in simdi.items()}},
                                   separators=(",", ":")), encoding="utf-8")
+    # ★ Faz 211 — CRN → (ders, hoca). Gelecek yıl CRN'ler değişiyor; "geçen
+    # bahar bu ders ne kadar sürede doldu" ancak ders koduyla eşlenebilir.
+    dersler_yol = dizin / "dersler.json"
+    dersler = json.loads(dersler_yol.read_text(encoding="utf-8")) if dersler_yol.exists() else {}
+    dersler.update(dersleri_oku(metin))
+    dersler_yol.write_text(json.dumps(dict(sorted(dersler.items())), ensure_ascii=False,
+                                      separators=(",", ":")), encoding="utf-8")
     return {"durum": "yazildi" if yazilacak else "degisiklik_yok", "donem": donem,
             "satir": len(yazilacak), "dosya": gunluk.name}
 
@@ -113,15 +120,77 @@ def ozetle(dizin: Path) -> dict:
     pencerede en az boş yer, son görüntü. `ozet.json`a yazar (liste biçimi,
     ~3700 şubede dosya küçük kalsın)."""
     sube = {}
-    for crn, seri in seriler(dizin).items():
+    tum = seriler(dizin)
+    ilk = min((seri[0][0] for seri in tum.values() if seri), default=None)
+    for crn, seri in tum.items():
         doldu = next((z for z, k, y in seri if k > 0 and y is not None and y >= k), None)
         bos = [k - y for z, k, y in seri if y is not None and k > 0]
         sube[crn] = [doldu, bool(doldu and doldu == seri[0][0]),
                      min(bos) if bos else None, seri[-1][1], seri[-1][2]]
     ozet = {"alanlar": ["doldu", "bastaDolu", "enAzBos", "sonKontenjan", "sonYazilan"],
-            "subeler": sube, "toplam": len(sube),
+            "ilk": ilk, "subeler": sube, "toplam": len(sube),
             "dolan": sum(1 for v in sube.values() if v[0] and not v[1]),
             "bastaDolu": sum(1 for v in sube.values() if v[1])}
     (Path(dizin) / "ozet.json").write_text(json.dumps(ozet, ensure_ascii=False,
                                                       separators=(",", ":")), encoding="utf-8")
     return ozet
+
+
+# ----------------------------------------------------- ★ Faz 211: doluş geçmişi
+def dersleri_oku(metin: str) -> dict[str, list[str]]:
+    """`lessons.psv` metninden {crn: [ders kodu, öğretim üyesi]}."""
+    out: dict[str, list[str]] = {}
+    for satir in str(metin or "").splitlines():
+        r = [c.strip() for c in satir.split("|")]
+        if len(r) >= 10 and r[0].isdigit() and r[1]:
+            out[r[0]] = [r[1], r[3]]
+    return out
+
+
+def _dakika(bas: str, son: str) -> int:
+    a, b = datetime.fromisoformat(bas), datetime.fromisoformat(son)
+    return max(0, round((b - a).total_seconds() / 60))
+
+
+def dolma_gecmisi(dizin: Path) -> dict | None:
+    """Bir dönemin arşivinden doluş geçmişi (sitede ve uygulamada gösterilen).
+
+    `crn`: {crn: [dakika, bastaDolu, enAzBos]} — dakika: arşivin ilk
+    görüntüsünden (kayıt penceresinin başı) şubenin ilk dolduğu görüntüye;
+    30 dakikalık görüntülerden, yani en fazla 30 dk sapmalı.
+    `ders`: {kod: [şube, pencerede dolan, başta dolu, medyan dakika, en hızlı]}.
+    Arşivde görüntü yoksa None."""
+    dizin = Path(dizin)
+    if not any(dizin.glob("????-??-??.csv")):
+        return None
+    ozet = ozetle(dizin)
+    ilk = ozet.get("ilk")
+    yol = dizin / "dersler.json"
+    dersler = json.loads(yol.read_text(encoding="utf-8")) if yol.exists() else {}
+    crn: dict[str, list] = {}
+    gruplar: dict[str, list] = {}
+    for c, (doldu, basta, en_az, _k, _y) in ozet["subeler"].items():
+        dk = _dakika(ilk, doldu) if doldu and not basta and ilk else None
+        crn[c] = [dk, int(bool(basta)), en_az]
+        kod = (dersler.get(c) or [None])[0]
+        if kod:
+            gruplar.setdefault(kod, []).append((dk, bool(basta)))
+    ders = {}
+    for kod, xs in sorted(gruplar.items()):
+        dks = sorted(d for d, b in xs if d is not None)
+        ders[kod] = [len(xs), len(dks), sum(1 for _, b in xs if b),
+                     dks[len(dks) // 2] if dks else None, dks[0] if dks else None]
+    return {"ilk": ilk, "crn": crn, "ders": ders}
+
+
+def gecmis(kok: Path, donem: str) -> dict:
+    """Bu dönemin ve geçen yılın aynı döneminin doluş geçmişi (hangisi varsa)."""
+    out: dict[str, dict] = {}
+    if donem and donem.isdigit():
+        for t in (donem, str(int(donem) - 100)):
+            d = Path(kok) / t
+            if d.is_dir():
+                g = dolma_gecmisi(d)
+                if g:
+                    out[t] = g
+    return {"donem": donem, "donemler": out}

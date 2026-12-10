@@ -260,6 +260,69 @@ const yerTakvim = (m) => {
   const ad = (DATA.buildings || {})[b];
   return `${r ? `${b} ${r}` : b}${ad ? ` — ${ad}` : ""}`;
 };
+/* ★★ Faz 213 — HARİTA VE YOL TARİFİ. Derslik kodu ("EEB 5307") yeni
+   öğrenciye bir yer söylemiyor; bina süreleri de (aşağıda AYAZAGA_YURUME_DK,
+   KAMPUS_ULASIM_TABLOSU) hiç ölçülmemiş tahminler. Koordinat kaynağı
+   (OSM) bu ortamdan okunamadığı için koordinat UYDURULMUYOR: harita bir
+   ARAMA bağlantısı ("İTÜ Elektrik-Elektronik Fakültesi Ayazağa"), yol
+   tarifi de iki aramanın arası. Gerçek süreyi harita servisi o anki
+   trafiğe göre veriyor; araç kendi tahminini "tahmini" diye yazmaya devam.
+   Katalogdaki bina adı ("İnşaat Binası") haritada tanınmayabildiği için
+   çok kullanılan binalar haritadaki bilinen adlarıyla yazıldı. */
+const BINA_HARITA_ADI = {
+  EEB: "İTÜ Elektrik-Elektronik Fakültesi", INB: "İTÜ İnşaat Fakültesi",
+  FEB: "İTÜ Fen-Edebiyat Fakültesi", MED: "İTÜ Merkezi Derslik Binası",
+  MEDB: "İTÜ Gölet Derslik Binası", MEDC: "İTÜ Merkezi Derslik C Binası",
+  MDB: "İTÜ Maden Fakültesi", KMB: "İTÜ Kimya-Metalurji Fakültesi",
+  BBB: "İTÜ Bilgisayar ve Bilişim Fakültesi", UUB: "İTÜ Uçak ve Uzay Bilimleri Fakültesi",
+  GDB: "İTÜ Gemi İnşaatı ve Deniz Bilimleri Fakültesi", SDKM: "İTÜ Süleyman Demirel Kültür Merkezi",
+  MMB: "İTÜ Mimarlık Fakültesi Taşkışla", TMB: "İTÜ Türk Musikisi Devlet Konservatuvarı",
+  ISB: "İTÜ İşletme Fakültesi Maçka", MSB: "İTÜ Maçka Silahhane Binası",
+  MKB: "İTÜ Makina Fakültesi Gümüşsuyu", DZB: "İTÜ Denizcilik Fakültesi Tuzla",
+  YDY: "İTÜ Yabancı Diller Yüksekokulu",
+};
+const HARITA_DISI = /^(undeclared|online|çevrimiçi)/i;
+/* Saf: bina kodu + yerleşke → harita araması. Bilinmeyen bina: katalog adı
+   + yerleşke; adı da yoksa null (kod tek başına aranırsa başka yer çıkar). */
+function haritaSorgusu(bina, kampus, adlar){
+  const kod = String(bina || "").trim();
+  if(!kod || HARITA_DISI.test(kod)) return null;
+  const yerleske = String(kampus || "").trim().split(/\s+/)[0] || "";
+  const bilinen = BINA_HARITA_ADI[kod.toUpperCase()];
+  if(bilinen) return yerleske && !bilinen.includes(yerleske) ? `${bilinen} ${yerleske}` : bilinen;
+  const ad = (adlar || {})[kod];
+  if(!ad) return null;
+  return `İTÜ ${ad}${yerleske ? ` ${yerleske}` : ""}`;
+}
+/* Adresler config.DIS_BAGLANTILAR'da (Faz 67: arayüzde elle dış adres yok). */
+const haritaAdresi = (k) => ((DATA.links || {})[k] || {}).url || "";
+function haritaUrl(bina, kampus){
+  const q = haritaSorgusu(bina, kampus, DATA.buildings);
+  const kok = haritaAdresi("haritaAra");
+  return q && kok ? kok + encodeURIComponent(q) : "";
+}
+/* Saf: iki yer arası yol tarifi. Aynı yerleşke → yürüyüş, değilse toplu
+   taşıma. Biri bilinmiyorsa "". */
+function yolTarifiUrl(a, b, adlar, kok){
+  const qa = haritaSorgusu(a && a.bina, a && a.kampus, adlar);
+  const qb = haritaSorgusu(b && b.bina, b && b.kampus, adlar);
+  if(!qa || !qb || qa === qb || !kok) return "";
+  const ka = String((a && a.kampus) || "").split(/\s+/)[0];
+  const kb = String((b && b.kampus) || "").split(/\s+/)[0];
+  const mod = ka && kb && ka !== kb ? "transit" : "walking";
+  return kok + "&origin=" + encodeURIComponent(qa) +
+    "&destination=" + encodeURIComponent(qb) + "&travelmode=" + mod;
+}
+const haritaLinkHTML = (m, etiket) => {
+  const u = m ? haritaUrl(_yerBina(m), m.campus) : "";
+  return u ? ` <a class="haritalink" href="${esc(u)}" target="_blank" rel="noopener noreferrer"
+    title="${esc(yerYazi(m))} haritada (yeni sekmede)">${etiket || "Haritada aç"}</a>` : "";
+};
+const yolTarifiHTML = (a, b) => {
+  const u = yolTarifiUrl(a, b, DATA.buildings, haritaAdresi("haritaYol"));
+  return u ? ` <a class="haritalink" href="${esc(u)}" target="_blank" rel="noopener noreferrer"
+    title="Gerçek süre harita servisinden, yeni sekmede">Yol tarifi</a>` : "";
+};
 
 let LBL = DATA.secondLabel || "ÇAP";
 /* ★ ÇAP ve yandal aynı anda olabiliyor: başlıklar TEK programa göre
@@ -645,20 +708,25 @@ function canliKontenjanParcasi(){
     title="Kontenjan, itu-helper'ın 5 dakikada bir OBS'den tazelediği dosyadan alınır.
 Yalnız bu dosya indirilir; notlarınız ve planınız hiçbir yere gönderilmez.">${etiket}</button>`;
 }
+/** itu-helper dosyasını indirip motora işler; `canliKontenjan` özetini döner
+    (`acilan`/`dolan` CRN listeleri). Faz 219 bildirimleri de bunu kullanıyor. */
+async function canliKontenjanCek(){
+  /* Adres tek yerde: `canli_kontenjan.KAYNAK_URL` (Faz 67 kuralı). */
+  const res = await fetch(DATA.liveSeatsSource, {cache: "no-store", credentials: "omit",
+                                                referrerPolicy: "no-referrer"});
+  if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
+  const psv = await res.text();
+  await bekleBoyansin();
+  const r = await api("/api/kontenjan/canli", {psv});
+  applyState(r);
+  return r.canliKontenjan || {};
+}
 async function canliKontenjanAl(btn){
   if(!btn || btn.disabled) return;
   const geri = dugmeMesgul(btn, "Kontenjan alınıyor…");
   const benim = new Map(picks().map(p => [String(p.sec.crn), p.cand.course]));
   try{
-    /* Adres tek yerde: `canli_kontenjan.KAYNAK_URL` (Faz 67 kuralı). */
-    const res = await fetch(DATA.liveSeatsSource, {cache: "no-store", credentials: "omit",
-                                                  referrerPolicy: "no-referrer"});
-    if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
-    const psv = await res.text();
-    await bekleBoyansin();
-    const r = await api("/api/kontenjan/canli", {psv});
-    applyState(r);
-    const k = r.canliKontenjan || {};
+    const k = await canliKontenjanCek();
     if(k.durum === "baska_donem"){
       say2("itu-helper verisi başka bir döneme aittir; kontenjan değiştirilmedi");
       return;
