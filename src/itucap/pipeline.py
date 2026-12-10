@@ -1167,6 +1167,11 @@ def cmd_notdagilimi(args) -> int:
         kodlar = [k.strip().upper() for k in args.ders if k.strip()]
     elif args.hepsi:
         kodlar = [r[0] for r in con.execute("SELECT code FROM course ORDER BY code")]
+    elif getattr(args, "guncelle", False):
+        # ★ Faz 212 — `yeni-veri` akışı: kişisel plan yok; dağılımı bilinen
+        # her ders + bu dönem açık olanlar.
+        from . import yeni_veri
+        kodlar = yeni_veri.guncellenecek_dersler(con)
     else:
         # ⚠️ `resolve_plans` yalnız İLK ikinci programı verir; ÇAP + yandal
         # birlikteyken yandalın dersleri sessizce dışarıda kalırdı.
@@ -1236,6 +1241,74 @@ def cmd_notdagilimi(args) -> int:
     print(f"✅ {ok} ders dağılımı · {yok} yayınlanmamış · {hata} hata")
     if hata:
         print("   ⚠️  Hatalı dersler tekrar denenebilir; kayıtlılar korunuyor.")
+    return 0
+
+
+def cmd_yeni_veri(args) -> int:
+    """★ FAZ 212 — yılda bir gelen veri geldi mi? (`yeni-veri.yml` her gün)
+
+    * Not dağılımı: katalogdaki dönemden önceki düzenli dönemin dağılımı
+      katalogda yoksa OBS'ye bir-iki ders sorulur; o dönem görünüyorsa
+      `yeni_not=true` (akış `notdagilimi --guncelle` ile hepsini çeker).
+    * Takvim: İTÜ takvim sayfasında araçta olmayan bir akademik yıl varsa
+      `yeni_takvim=2027-2028`.
+    Çıkış kodu 0; sonuç JSON ve `GITHUB_OUTPUT`."""
+    import json
+    import os
+
+    import httpx
+
+    from . import takvim_kapsami, yeni_veri
+    from .http import ascii_header
+
+    settings = config.Settings.load()
+    sonuc: dict = {"yeni_not": False, "not_donemi": "", "not_yili": "", "yeni_takvim": [],
+                   "neden": []}
+    if args.sadece in (None, "not"):
+        con = db.reference_db()
+        hedef = yeni_veri.son_biten_donem(donem_izleyici.katalog_donemi(con))
+        sonuc["not_donemi"] = hedef
+        yil = config.term_year(hedef) if hedef else None
+        sonuc["not_yili"] = str(yil or "")
+        if not hedef or not yil:
+            sonuc["neden"].append("katalog dönemi çözülemedi")
+        elif yeni_veri.notlar_var_mi(con, hedef):
+            sonuc["neden"].append(f"{hedef} dağılımları katalogda zaten var")
+        else:
+            client = ObsClient(settings, archive=False)
+            try:
+                for kod in yeni_veri.YOKLAMA_DERSLERI:
+                    try:
+                        d = obs_notdagilimi.fetch(client, kod, yil)
+                    except notlar.NotFound:
+                        continue
+                    if any(t.term == hedef for t in d.terms):
+                        sonuc["yeni_not"] = True
+                        break
+            except Exception as e:              # noqa: BLE001 — karar "yok"
+                sonuc["neden"].append(f"OBS yoklaması düştü: {type(e).__name__}")
+            finally:
+                client.close()
+            sonuc["neden"].append(f"{hedef} dağılımı OBS'de "
+                                  + ("yayınlanmış" if sonuc["yeni_not"] else "henüz yok"))
+    if args.sadece in (None, "takvim"):
+        try:
+            r = httpx.get("https://www.takvim.sis.itu.edu.tr/AkademikTakvim/AkademikTakvimTablo.php",
+                          headers={"User-Agent": ascii_header(settings.user_agent)},
+                          timeout=60, follow_redirects=True)
+            r.raise_for_status()
+            sonuc["yeni_takvim"] = yeni_veri.takvim_yeni_yillar(
+                yeni_veri.takvim_yillari(r.text), takvim_kapsami.takvim_donemleri())
+        except Exception as e:                  # noqa: BLE001
+            sonuc["neden"].append(f"takvim sayfası okunamadı: {type(e).__name__}")
+    print(json.dumps(sonuc, ensure_ascii=False))
+    cikti = os.environ.get("GITHUB_OUTPUT")
+    if cikti:
+        with open(cikti, "a", encoding="utf-8") as fh:
+            fh.write(f"yeni_not={'true' if sonuc['yeni_not'] else 'false'}\n")
+            fh.write(f"not_donemi={sonuc['not_donemi']}\n")
+            fh.write(f"not_yili={sonuc['not_yili']}\n")
+            fh.write(f"yeni_takvim={' '.join(sonuc['yeni_takvim'])}\n")
     return 0
 
 
@@ -1621,8 +1694,15 @@ def main(argv=None) -> int:
                     help="yalnız planındaki dersler (dar kapsam, ~4 dk)")
     nd.add_argument("--ders", action="append",
                     help="yalnız bu ders (tekrarlanabilir)")
+    nd.add_argument("--guncelle", action="store_true",
+                    help="planı olmadan: dağılımı bilinen + açık şubeli dersler (Faz 212)")
     nd.add_argument("--verbose", action="store_true")
     nd.set_defaults(func=cmd_notdagilimi)
+
+    yv = sub.add_parser("yeni-veri",
+                        help="yeni not dağılımı / akademik takvim ilan edildi mi (Faz 212)")
+    yv.add_argument("--sadece", choices=["not", "takvim"], default=None)
+    yv.set_defaults(func=cmd_yeni_veri)
 
     di_ = sub.add_parser("ders-icerik",
                          help="OBS ders katalog formları: haftalık konular, tanım (Faz 196)")

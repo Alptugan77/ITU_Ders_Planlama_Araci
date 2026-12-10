@@ -2748,6 +2748,10 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
    görünmeyen pencere ve araç stilleri olmalı; sıra değişmediği için öncelik
    aynı. Yeni özellik stilleri bu sınırın ALTINA eklenir. */
 #cssErteleSiniri{--ertele:1}
+/* Faz 213 — harita ve yol tarifi bağlantıları (yeni sekmede). */
+.haritalink{font-size:var(--fs-xs);color:var(--accent);text-decoration:underline;
+  text-underline-offset:2px;white-space:nowrap;margin-left:var(--sp-1)}
+.haritalink:hover{text-decoration-thickness:2px}
 /* ★ FAZ 175 — 12 yeni özellik stilleri (tasarım sistemi v2 jetonları). */
 .kgliste{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
 .kgsatir{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
@@ -2838,14 +2842,32 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .dialan>b{display:block;font-size:var(--fs-xs);color:var(--ink-3);text-transform:uppercase;letter-spacing:var(--ls-caps)}
 .dikaynak{font-size:var(--fs-xs);color:var(--ink-3);margin-top:var(--sp-2)}
 .calismakonucip.katalog{border-style:dashed;color:var(--ink-3)}
+/* Faz 209 — konuya göre ders arama. */
+.konuliste{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:grid;gap:var(--sp-2)}
+.konuliste>li{padding:var(--sp-2) 0;border-bottom:var(--line-hair) solid var(--border)}
+.konubas{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-2)}
+.konuhafta{list-style:none;margin:var(--sp-1) 0 var(--sp-2);padding:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.konuhafta .mono{color:var(--ink-3)}
+.konubas .chip.acik{background:var(--ok-soft);color:var(--ink)}
 /* Faz 194 — yenilikler. */
 .note.yenilikler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);padding-block:var(--sp-2)}
 .ynilk{flex:1 1 16rem;min-width:0;font-size:var(--fs-sm);color:var(--ink-2)}
 .ynbtn{display:flex;gap:var(--sp-2)}
+/* Faz 211 — kayıt günü listesinde doluş geçmişi. */
+.kggecmis{margin:var(--sp-1) 0 0 var(--sp-6);font-size:var(--fs-xs)}
 .ynpencere{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-2)}
 .ynpencere li{display:flex;gap:var(--sp-3);justify-content:space-between;align-items:flex-start;
   padding:var(--sp-2) 0;border-bottom:var(--line-hair) solid var(--border)}
 .ynpencere li.yeni b{color:var(--seal)}
+/* Faz 210 — vize/final hazırlık kartında sınav konuları. */
+.sinavkapsam{margin-bottom:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r)}
+.sinavkapsambas{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);align-items:baseline;margin-bottom:var(--sp-1)}
+.sinavkapsamliste{list-style:none;margin:0 0 var(--sp-2);padding:0;display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}
+.sinavkapsamliste li{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);align-items:baseline}
+.sinavkapsamliste li .mono{color:var(--ink-3);min-width:5.5em}
+.sinavkapsamliste li .obs{color:var(--ink-2)}
+.sinavkapsamliste li .calismadurum{margin-left:auto}
+.sinavkapsam>.meta{font-size:var(--fs-xs)}
 /* Faz 193 — geri bildirim. */
 .geribildirim{margin-top:var(--sp-3)}
 .gbonizleme{margin-top:var(--sp-3);font-size:var(--fs-sm)}
@@ -3076,3 +3098,12 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .ilgilibaslik{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:var(--ls-eyebrow);
   text-transform:uppercase;color:var(--ink-3);margin-right:var(--sp-2)}
 .ilgiliarac .ilgilitum{color:var(--seal)}
+/* Faz 208 — yedek hatırlatıcı (yenilikler şeridinin biçimi). Telefonda
+   programda "Program hazır" görünürken bekler; tek satır. */
+@media (max-width:700px){
+  :root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yedekHatir{display:none}
+  #yedekHatir.note{flex-wrap:nowrap;padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-6)}
+  #yedekHatir .ynilk{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #yedekHatir #yhBaslik{flex:1 1 auto;min-width:0}
+  #yedekHatir .ynbtn{flex:0 0 auto}
+}
