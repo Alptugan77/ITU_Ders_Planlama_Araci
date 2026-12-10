@@ -348,6 +348,9 @@ const ARACLAR = [
   {grup: "veri", ad: "Yenilikler", ac: () => yeniliklerDialog(),
    aciklama: "Son eklenen araçlar ve değişiklikler.",
    anahtar: "yenilikler yeni özellik değişiklik neler yeni what's new changelog features"},
+  {grup: "veri", ad: "Bildirimler", ac: () => bildirimDialog(), kosul: () => bildirimDestekli(),
+   aciklama: "Dersten 10 dakika önce ve programınızdaki bir şubede yer açılınca; site açıkken.",
+   anahtar: "bildirim uyarı hatırlatma alarm ders yaklaşıyor kontenjan yer açıldı notification alert reminder seat"},
   {grup: "veri", ad: "Ana ekrana ekle", ac: () => anaEkranDialog(), kosul: () => siteMi(),
    aciklama: "Siteyi telefonda uygulama gibi açar; simgeye basılı tutunca Bugün, Ara ve Kayıt günü.",
    anahtar: "ana ekran uygulama yükle kur kısayol telefon install home screen app shortcut pwa"},
@@ -605,6 +608,153 @@ function kisayolAc(){
   history.replaceState(null, "", u.pathname + u.search + u.hash);
   KISAYOL_EYLEM[ac]();
   return true;
+}
+
+/* ★ FAZ 219 — SAYFA AÇIKKEN BİLDİRİM. Sunucu ve push yok: site bir sekmede
+   açık kaldıkça dakikada bir bakılıyor. (1) Programdaki bir ders 10 dakika
+   içinde başlıyorsa (tatil/sınav haftasında değil). (2) Yalnız statik sitede:
+   5 dakikada bir itu-helper kontenjanı alınıyor; programınızdaki ya da
+   izlediğiniz bir dersin şubesinde yer açıldıysa. Ayar ve gönderilenler
+   yalnız bu tarayıcıda (localStorage). */
+const BILDIRIM_ANAHTAR = "itucap.bildirim";
+const BILDIRIM_GIDEN = "itucap.bildirimGiden";
+const BILDIRIM_ONCE_DK = 10;
+const BILDIRIM_KONTENJAN_MS = 5 * 60 * 1000;
+function bildirimAyar(){
+  try{ return JSON.parse(localStorage.getItem(BILDIRIM_ANAHTAR) || "null") || {}; }catch(e){ return {}; }
+}
+function bildirimAyarYaz(a){
+  try{ localStorage.setItem(BILDIRIM_ANAHTAR, JSON.stringify(a)); }catch(e){ /* gizli sekme */ }
+}
+function bildirimDestekli(){ return typeof Notification !== "undefined"; }
+function bildirimIzinli(){ return bildirimDestekli() && Notification.permission === "granted"; }
+/** Bugünün tarihiyle anahtarlar: aynı ders/şube için günde bir bildirim,
+    sayfa yenilense de. */
+function bildirimGittiMi(anahtar, gun){
+  let k = null;
+  try{ k = JSON.parse(localStorage.getItem(BILDIRIM_GIDEN) || "null"); }catch(e){ k = null; }
+  if(!k || k.gun !== gun) k = {gun, anahtar: []};
+  if(k.anahtar.includes(anahtar)) return true;
+  k.anahtar.push(anahtar);
+  try{ localStorage.setItem(BILDIRIM_GIDEN, JSON.stringify(k)); }catch(e){ /* önemli değil */ }
+  return false;
+}
+async function bildirimGonder(baslik, govde, etiket){
+  if(!bildirimIzinli()) return false;
+  const secenek = {body: govde, tag: etiket || baslik, icon: "icon-192.png", lang: DIL === "en" ? "en" : "tr"};
+  try{
+    /* Android Chrome sayfadan `new Notification` kabul etmiyor: servis işçisi. */
+    const kayit = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if(kayit){ await kayit.showNotification(baslik, secenek); return true; }
+    const n = new Notification(baslik, secenek);
+    n.onclick = () => { window.focus(); n.close(); };
+    return true;
+  }catch(e){ return false; }
+}
+/** `dersler`: [{p, m}] (m.day 1–7, m.start dakika). `an`: {gun, dk}.
+    Başlamasına 0 < fark ≤ `once` dakika kalan dersler. */
+function dersHatirlatmalari(dersler, an, once){
+  return dersler.filter(x => x.m.day === an.gun && x.m.start - an.dk > 0 && x.m.start - an.dk <= once)
+    .map(x => ({...x, fark: x.m.start - an.dk, anahtar: `ders:${x.p.cand.course}:${x.m.start}`}));
+}
+/** Kontenjanı izlenen CRN → ders: programdaki şubeler + izleme listesindeki
+    derslerin bütün şubeleri. */
+function bildirimKontenjanHedefleri(){
+  const h = new Map(picks().map(p => [String(p.sec.crn), p.cand.course]));
+  const tum = TUM_CAND();
+  (DATA.watch || []).forEach(k => {
+    const c = tum[k];
+    if(c) (c.sections || []).forEach(s => { if(s.crn && !h.has(String(s.crn))) h.set(String(s.crn), c.course); });
+  });
+  return h;
+}
+function bugunKodu(t){
+  const d = t || new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function bildirimDersTuru(an){
+  const durum = takvimDurumu(an.tarih);
+  if(durum && durum.tur !== "ders") return 0;
+  const gun = bugunKodu(an.tarih);
+  const liste = dersHatirlatmalari(picks().flatMap(p => p.sec.meetings.map(m => ({p, m}))), an, BILDIRIM_ONCE_DK);
+  let n = 0;
+  liste.forEach(x => {
+    if(bildirimGittiMi(x.anahtar, gun)) return;
+    const yer = x.p.sec.online ? dilde("çevrimiçi") : yerYazi(x.m);
+    bildirimGonder(dilde("Ders yaklaşıyor"), `${x.p.cand.course} · ${hhmm(x.m.start)} · ${yer}`, x.anahtar);
+    n++;
+  });
+  return n;
+}
+let BILDIRIM_KONTENJAN_SON = 0;
+async function bildirimKontenjanTuru(simdi){
+  if(!siteMi() || !DATA.liveSeatsSource || simdi - BILDIRIM_KONTENJAN_SON < BILDIRIM_KONTENJAN_MS) return 0;
+  BILDIRIM_KONTENJAN_SON = simdi;
+  const hedef = bildirimKontenjanHedefleri();
+  if(!hedef.size) return 0;
+  let k;
+  try{ k = await canliKontenjanCek(); }catch(e){ return 0; }
+  if(!k || k.durum !== "tamam") return 0;
+  const gun = bugunKodu();
+  let n = 0;
+  (k.acilan || []).map(String).filter(c => hedef.has(c)).forEach(crn => {
+    if(bildirimGittiMi(`yer:${crn}:${k.zaman || ""}`, gun)) return;
+    bildirimGonder(dilde("Şubede yer açıldı"), `${hedef.get(crn)} · CRN ${crn}`, `yer:${crn}`);
+    n++;
+  });
+  return n;
+}
+function bildirimTuru(){
+  if(!bildirimIzinli()) return;
+  const a = bildirimAyar();
+  try{ if(a.ders) bildirimDersTuru(SIMDI()); }catch(e){ /* önemli değil */ }
+  if(a.kontenjan) bildirimKontenjanTuru(Date.now()).catch(() => 0);
+}
+setInterval(bildirimTuru, 60000);
+function bildirimDialog(){
+  const a = bildirimAyar();
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !uygulamaOlarakAcik();
+  const izin = bildirimDestekli() ? Notification.permission : "yok";
+  const durum = izin === "yok"
+    ? (ios ? "iPhone'da bildirim yalnız ana ekrana eklenmiş siteden gösterilir. Önce siteyi ana ekrana ekleyin, sonra oradan açın."
+       : "Bu tarayıcı bildirim göstermiyor.")
+    : izin === "denied" ? "Bildirim izni bu site için tarayıcı ayarlarında kapalı. Açmak için adres çubuğundaki site ayarlarından izin verin."
+    : izin === "granted" ? "Bildirim izni verildi." : "Seçip kaydedince tarayıcı bir kez izin soracak.";
+  openDialog(`
+    <div class="eyebrow">Araçlar</div>
+    <h2>Bildirimler</h2>
+    <p>${esc(durum)}</p>
+    <label class="tickbox"><input type="checkbox" id="bdlDers"${a.ders ? " checked" : ""}>
+      <span>Dersten 10 dakika önce (yer ve saatle)</span></label>
+    ${siteMi() ? `<label class="tickbox"><input type="checkbox" id="bdlKont"${a.kontenjan ? " checked" : ""}>
+      <span>Programımdaki ya da izlediğim bir derste yer açılınca</span></label>
+    <p class="hint">Kontenjan 5 dakikada bir itu-helper'dan alınır; yalnız bu dosya indirilir.</p>` : ""}
+    <p class="hint">Bildirimler yalnız site bir sekmede açıkken gelir; site kapalıyken bildirim gelmez. Hiçbir sunucuya kayıt yapılmaz.</p>
+    ${izin === "yok" && ios ? `<button type="button" class="ghost" id="bdlAnaEkran">Ana ekrana ekle</button>` : ""}
+    ${izin !== "yok" && izin !== "denied" ? `<button type="button" id="bdlKaydet">Kaydet</button>` : ""}
+    <p class="meta" id="bdlSonuc" aria-live="polite"></p>`);
+  const ae = document.getElementById("bdlAnaEkran");
+  if(ae) ae.addEventListener("click", () => anaEkranDialog());
+  const kb = document.getElementById("bdlKaydet");
+  if(kb) kb.addEventListener("click", async () => {
+    const yeni = {ders: !!document.getElementById("bdlDers")?.checked,
+                  kontenjan: !!document.getElementById("bdlKont")?.checked};
+    let izinS = Notification.permission;
+    if((yeni.ders || yeni.kontenjan) && izinS === "default"){
+      try{ izinS = await Notification.requestPermission(); }catch(e){ izinS = "denied"; }
+    }
+    const sonuc = document.getElementById("bdlSonuc");
+    if((yeni.ders || yeni.kontenjan) && izinS !== "granted"){
+      bildirimAyarYaz({});
+      if(sonuc) sonuc.textContent = dilde("İzin verilmedi; bildirimler kapalı.");
+      return;
+    }
+    bildirimAyarYaz(yeni);
+    if(yeni.ders || yeni.kontenjan){
+      bildirimGonder(dilde("Bildirimler açık"), dilde("Site açık kaldıkça haber vereceğiz."), "bildirim-deneme");
+      if(sonuc) sonuc.textContent = dilde("Kaydedildi. Deneme bildirimi gönderildi.");
+    }else if(sonuc) sonuc.textContent = dilde("Bildirimler kapalı.");
+  });
 }
 
 /* (Cümlelerde <b> yok: çevirici metin düğümünü bütün olarak çeviriyor.)
