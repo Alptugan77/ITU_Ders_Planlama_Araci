@@ -1277,6 +1277,11 @@ function finalSatirlari(){
   return picks().flatMap(p => (p.sec.finals || []).map(f => ({p, f})))
     .sort((a, b) => a.f.date.localeCompare(b.f.date) || a.f.start - b.f.start);
 }
+/* ★ Faz 204 — telefonda final listesi KATLI başlıyor (7 sınav ≈ 710px;
+   programın altında, özetten sonra bir ekran daha). Başlık satırı (kaç sınav,
+   hangi tarihler, ilki kaç gün sonra) kapalıyken de görünüyor. Kullanıcı
+   açtıysa yeniden çizimde (şube değişimi) açık kalıyor. */
+let FINAL_ACIK = null;
 function renderFinaller(){
   const el = $("#finalBody");
   if(!el) return;
@@ -1296,15 +1301,17 @@ function renderFinaller(){
     : "";
   let onceki = "";
   el.hidden = false;
-  el.innerHTML = `
-    <div class="finalust">
+  const acik = FINAL_ACIK !== null ? FINAL_ACIK
+    : !(window.matchMedia && matchMedia("(max-width:700px)").matches);
+  el.innerHTML = `<details class="finalkatla"${acik ? " open" : ""}>
+    <summary class="finalust">
       <h3 id="finalBaslik">Final sınavları</h3>
       <span class="finalmeta">${satir.length
         ? `<span class="mono">${satir.length}</span> sınav · ${esc(aralik)}${
             kalan !== null ? ` · ilki <b>${kalan === 0 ? "bugün" : kalan === 1 ? "yarın"
               : `<span class="mono">${kalan}</span> gün sonra`}</b>` : ""}`
         : "programdaki şubelerin sınavı takvimde bulunmamaktadır"}</span>
-    </div>
+    </summary>
     ${satir.length ? `<ol class="finalliste">${satir.map(({p, f}) => {
       const g = finalGunu(f.date), yeniGun = f.date !== onceki;
       onceki = f.date;
@@ -1329,7 +1336,9 @@ function renderFinaller(){
     <div class="finalkaynak">Kaynak: İTÜ OBS final sınav takvimi${oz.fetched
       ? ` · <span class="mono">${esc(oz.fetched.slice(0, 10).split("-").reverse().join("."))}</span>
         tarihinde alındı` : ""}. Yer ve saat değişebilir; sınav öncesinde OBS'den doğrulayınız.
-      “Takvime aktar” sınavları da ekler.</div>`;
+      “Takvime aktar” sınavları da ekler.</div></details>`;
+  const d = el.querySelector(".finalkatla");
+  if(d) d.addEventListener("toggle", () => { FINAL_ACIK = d.open; });
 }
 
 /* ★ FAZ 162 — Haftalık efor ve ders dışı zaman bütçesi (ders + AKTS tahmini bireysel çalışma + meşgul). */

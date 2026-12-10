@@ -2222,6 +2222,12 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .finaleksik,.finalkaynak{margin-top:var(--sp-6);color:var(--ink-3);font-size:var(--fs-sm);
   line-height:var(--lh-snug)}
 .finaleksik{color:var(--ink-2)}
+/* Faz 204 — başlık satırı katlanır özet: kendi oku, dokunma hedefi 44px. */
+.finalkatla>summary{list-style:none;cursor:pointer;min-height:var(--hit-touch);align-items:center}
+.finalkatla>summary::-webkit-details-marker{display:none}
+.finalkatla>summary::before{content:"▸";color:var(--ink-3);font-size:var(--fs-md);margin-right:calc(var(--sp-6) * -1 + var(--sp-3))}
+.finalkatla[open]>summary::before{content:"▾"}
+.finalkatla:not([open])>summary{margin-bottom:0}
 /* ★★ FAZ 170 — DEVAM TAKİBİ. Ders başına bir kart: büyük oran, hak ölçeği,
    oturum çipleri. Durum rengi TEK işaret değil; yanında sözcük yazıyor
    ("sınırda", "sınır aşıldı"). Yalnız jeton. */
