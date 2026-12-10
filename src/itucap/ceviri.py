@@ -780,6 +780,40 @@ TAM.update({
         "Make registration and application decisions together with your advisor.",
     "Veriyi tazele": "Refresh data",
 })
+# ★ Faz 189 — boş derslik bulucu.
+TAM.update({
+    "Boş derslik": "Empty rooms",
+    "Boş derslik bul": "Find an empty classroom",
+    "Boş derslik açıklaması": "Empty classroom info",
+    "Kampüs": "Campus",
+    "Liste dönemin ders programından çıkarılır: seçtiğiniz saatte programlı dersi olmayan derslikler. "
+    "Sınavlar, etkinlikler, telafi dersleri ve kapısı kilitli derslikler bilinmez; liste bir tahmindir.":
+        "The list comes from this term's timetable: classrooms with no scheduled lesson at the time you pick. "
+        "Exams, events, make-up lessons and locked doors are not known; the list is an estimate.",
+    "Bina": "Building",
+    "Tüm binalar": "All buildings",
+    "Gün": "Day",
+    "Saat": "Time",
+    "En az": "At least",
+    "fark etmez": "any",
+    "Hesaplanıyor…": "Working it out…",
+    "gün sonuna kadar": "until the end of the day",
+    "haftada az kullanılıyor, kilitli olabilir": "rarely used, may be locked",
+    "Bu binada derslik bilgisi olan ders bulunmamaktadır.": "No lessons with a known classroom in this building.",
+})
+KALIPLAR[:0] = [
+    (r"^(\d+) derslikten (\d+) tanesinde bu saatte programlı ders yok\.$",
+     "$2 of $1 classrooms have no scheduled lesson at this time."),
+    (r"^(\d\d:\d\d)'a kadar$", "until $1"),
+    (r"^(\d+) sa (\d+) dk$", "$1 h $2 min"),
+    (r"^(\d+) sa$", "$1 h"),
+    (r"^sonra (.+)$", "then $1"),
+    (r"^Bu saatte boş derslik görünmüyor \((\d+) derslikte ders var\)\.$",
+     "No empty classroom at this time ($1 classrooms have a lesson)."),
+    (r"^Bu binada şu an dersliği ilan edilmemiş (\d+) ders sürüyor \((.+)\); boş görünen bir derslik bunlardan biri olabilir\.$",
+     "$1 lessons with no announced classroom are running in this building now ($2); a room that looks empty may be one of them."),
+    (r"^Derslik bilgisi okunamadı: (.+)$", "Could not read classroom data: $1"),
+]
 TAM.update({
     # ---- kılavuz (Faz 96)
     "__AD_KISA__, __AD_KURUM__ öğrencileri için bir ders programı ve mezuniyet planlama aracıdır. Anadal, çift anadal (ÇAP) ve yandal programlarını birlikte ele alır. Kayıt yapmaz; ders kaydı Kepler'de sizin tarafınızdan yapılır.":
@@ -1316,6 +1350,26 @@ for _is, _is_en in [
             _Z_EN + _is_en + f"${_k + 1} students.{_az_en}"))
 
 
+# ★ Faz 191 — başvuru penceresinde "bu dönem uyan" sütunu.
+TAM.update({
+    "Bu dönem uyan": "Fits this term",
+    "Bu dönem uyana göre sırala": "Sort by fits this term",
+    "Sayılan derse göre sırala": "Sort by counted courses",
+    "Bitişe göre sırala": "Sort by finish",
+    "bu dönem açılan ders yok": "no courses offered this term",
+    "“Bu dönem uyan”: planın henüz başarılmamış derslerinden bu dönem açılan, önşartı sağlanan ve şubelerinden "
+    "en az biri şimdiki haftalık programınızla (meşgul saatler dahil) çakışmayanların sayısı. Havuz (seçmeli) "
+    "dersleri ve kontenjan hesaba katılmamıştır.":
+        "“Fits this term”: how many of the plan's courses you haven't passed are offered this term, have their "
+        "prerequisites met, and have at least one section that doesn't clash with your current timetable (busy "
+        "times included). Pool (elective) courses and seat limits are not counted.",
+})
+KALIPLAR[:0] = [
+    (r"^/ (\d+) açık$", "/ $1 offered"),
+    (r"^(\d+) dersin önşartı eksik$", "$1 courses missing a prerequisite"),
+    (r"^(\d+) dersin önşartı bilinmiyor$", "$1 courses with unknown prerequisites"),
+    (r"^(\d+) dersin saati belli değil$", "$1 courses without a set time"),
+]
 TAM.update({
     "çok kolay": "very easy", "kolay": "easy", "orta": "medium", "zor": "hard", "çok zor": "very hard",
     "; araç bu durumda yalnızca anadal için çalışır.": "; in that case the tool works for the major only.",
@@ -1384,6 +1438,29 @@ KALIPLAR[:0] = [
 
 # ---- Faz 162: geçici yükleniyor/kaydediliyor metinleri. Yavaş makinede
 # (CI) ölçüm bunları ekranda yakalayabiliyor; o anda da İngilizce olmalı.
+# ★ Faz 193 — hata bildir / öneri gönder.
+TAM.update({
+    "Geri bildirim": "Feedback",
+    "Hata bildir / öneri gönder": "Report a bug / send a suggestion",
+    "Geri bildirim açıklaması": "Feedback info",
+    "Bildirim, aracın GitHub sayfasında herkese açık bir kayıt (issue) olarak açılır; göndermek için bir GitHub "
+    "hesabı gerekir. Hesabınız yoksa metni kopyalayıp geliştiriciye başka bir yoldan iletebilirsiniz.":
+        "The report opens as a public issue on the tool's GitHub page; sending it needs a GitHub account. "
+        "If you don't have one, copy the text and send it to the developer another way.",
+    "Bildirim türü": "Report type",
+    "Hata": "Bug",
+    "Öneri": "Suggestion",
+    "Ne oldu? Ne bekliyordunuz?": "What happened? What did you expect?",
+    "Örn. Yol haritasında BLG 223E iki kez görünüyor.": "E.g. BLG 223E shows up twice in the roadmap.",
+    "Lütfen notlarınızı, öğrenci numaranızı veya adınızı yazmayınız; bildirim herkese açıktır.":
+        "Please don't include your grades, student number or name; the report is public.",
+    "Gönderilecek metin": "Text that will be sent",
+    "GitHub'da bildir": "Report on GitHub",
+    "Metni kopyala": "Copy text",
+    "Metin panoya kopyalandı.": "Text copied to the clipboard.",
+    "Kopyalanamadı; metni “Gönderilecek metin” bölümünden seçebilirsiniz.":
+        "Couldn't copy; you can select the text under “Text that will be sent”.",
+})
 TAM.update({
     "hesaplanıyor…": "calculating…",
     "hesaplanıyor… (her ders için yol haritası yeniden kurulmaktadır)":
