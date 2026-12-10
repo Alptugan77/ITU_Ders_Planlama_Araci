@@ -2697,6 +2697,13 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .tkekalan[open]>summary{margin-bottom:var(--sp-2)}
 .prgyan .ozetpuan{display:flex;align-items:center;gap:var(--sp-2)}
 .prgyan .ozetdolu{padding-top:var(--sp-2);margin-top:var(--sp-1)}
+/* ★★ FAZ 201 — ERTELEME SINIRI. Yayınlanan sitede bu satırdan sonraki kurallar
+   <head>'de değil, yükleyicinin hemen arkasında ayrı bir <style>'da (bkz.
+   `tools/site_kur.py` `kabuk`). Yükleyiciden önceki bayt bütçesi (Faz 52,
+   150 KB) bu dosyanın büyümesiyle doluyordu. Buradan sonrası yalnız açılışta
+   görünmeyen pencere ve araç stilleri olmalı; sıra değişmediği için öncelik
+   aynı. Yeni özellik stilleri bu sınırın ALTINA eklenir. */
+#cssErteleSiniri{--ertele:1}
 /* ★ FAZ 175 — 12 yeni özellik stilleri (tasarım sistemi v2 jetonları). */
 .kgliste{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
 .kgsatir{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
@@ -2719,6 +2726,16 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .gbonizleme pre{white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;
   padding:var(--sp-2);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface-2)}
 #gbAciklama{width:100%}
+/* Faz 189 — boş derslik bulucu. */
+.bdform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.bdform select,.bdform input{width:100%}
+.bdozet{margin:var(--sp-2) 0}
+.bdbina{margin-top:var(--sp-4)}
+.bdbina h3{font-size:var(--fs-sm);margin:0 0 var(--sp-1)}
+.bdliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-1)}
+.bdliste li{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:baseline;font-size:var(--fs-sm);
+  padding:var(--sp-1) 0;border-bottom:var(--line-hair) solid var(--border)}
+.bdilansiz{margin:var(--sp-1) 0}
 .cekilmeozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
 .cekilmekart{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}

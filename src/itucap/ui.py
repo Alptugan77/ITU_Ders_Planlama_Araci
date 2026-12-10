@@ -3175,6 +3175,8 @@ __STIL_CSS__</style>
       <button class="ghost" id="pngBtn">Resim (PNG)</button>
       <button class="ghost" id="danismanBtn">Danışman özeti</button>
       <button class="ghost" id="shareBtn">Bağlantı</button>
+      <!-- ★ Faz 189 — o saatte programlı dersi olmayan derslikler. -->
+      <button class="ghost" id="bosDerslikBtn">Boş derslik</button>
       <span id="savedMark" class="chip" style="color:var(--ok)" hidden></span>
     </div>
     <!-- C3: arz uyarısı — kayıt gününden ÖNCE bilinmesi gereken şey. -->
