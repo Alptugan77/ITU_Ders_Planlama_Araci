@@ -834,3 +834,82 @@ function temaRenginiUygula(){
 }
 temaRenginiUygula();
 
+
+/* ★ Faz 230 — hoşgörülü arama. Aday listesi ve Ctrl+K paleti aynı kuralı
+   kullanıyor:
+   1. **Katlama:** küçük harf, Türkçe İ/ı, aksan yok, noktalama boşluk.
+      "ogrenme" → "Öğrenme", "isletme" → "İşletme".
+   2. **Tam eşleşme:** sorgunun her kelimesi metinde geçiyor ya da boşluksuz
+      sorgu boşluksuz metinde geçiyor ("blg223" → "BLG 223E").
+   3. **Yakın eşleşme** (yalnız tam eşleşme HİÇ yoksa): 4+ harfli her kelime
+      metindeki bir kelimenin başına en çok 1 (8+ harfte 2) düzeltme
+      uzaklığında ("termodnamik" → "Termodinamik"). 4 harften kısa kelime
+      yine tam geçmeli: "ab" gibi kısa sorgular her şeyle eşleşmesin. */
+function hosgorKatla(s){
+  return String(s || "").replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase()
+    .replace(/ı/g, "i").normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9+#]+/g, " ").trim();
+}
+/** Optimal string alignment (bitişik yer değiştirme 1 sayılır); `sinir`i
+    aşınca erken çıkar ve sinir+1 döner. */
+function duzeltmeMesafesi(a, b, sinir){
+  if(Math.abs(a.length - b.length) > sinir) return sinir + 1;
+  let iki = null, onceki = Array.from({length: b.length + 1}, (_, j) => j);
+  for(let i = 1; i <= a.length; i++){
+    const simdi = [i];
+    let enAz = i;
+    for(let j = 1; j <= b.length; j++){
+      const m = a[i - 1] === b[j - 1] ? 0 : 1;
+      let d = Math.min(onceki[j] + 1, simdi[j - 1] + 1, onceki[j - 1] + m);
+      if(iki && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, iki[j - 2] + 1);
+      simdi.push(d);
+      if(d < enAz) enAz = d;
+    }
+    if(enAz > sinir) return sinir + 1;
+    iki = onceki; onceki = simdi;
+  }
+  return onceki[b.length];
+}
+function hosgorHazirla(q){
+  const katli = hosgorKatla(q);
+  return {kelimeler: katli ? katli.split(" ") : [], sikisik: katli.replace(/ /g, "")};
+}
+/** Kelimenin metindeki bir kelimenin BAŞINA (önek: yazmayı bitirmemiş
+    olabilir) yakın olup olmadığı. */
+function hosgorYakinKelime(w, metinKelimeleri){
+  if(w.length < 4) return false;
+  const sinir = w.length >= 8 ? 2 : 1;
+  return metinKelimeleri.some(t => {
+    if(t.length + sinir < w.length) return false;
+    for(let n = Math.max(1, w.length - sinir); n <= Math.min(t.length, w.length + sinir); n++){
+      if(duzeltmeMesafesi(w, t.slice(0, n), sinir) <= sinir) return true;
+    }
+    return false;
+  });
+}
+/** "tam" | "yakin" | "". `katli` metnin `hosgorKatla`dan geçmiş hâli. */
+function hosgorEslesme(hazir, katli){
+  const {kelimeler, sikisik} = hazir;
+  if(!kelimeler.length) return "tam";
+  if(kelimeler.every(w => katli.includes(w))) return "tam";
+  if(sikisik.length >= 3 && katli.replace(/ /g, "").includes(sikisik)) return "tam";
+  const metinKelimeleri = katli.split(" ");
+  return kelimeler.every(w => katli.includes(w) || hosgorYakinKelime(w, metinKelimeleri)) ? "yakin" : "";
+}
+/** Listeyi süzer: tam eşleşme varsa yalnız onlar, yoksa yakın eşleşmeler.
+    Dönen: {liste, yakin}. `metinOf(oge)` katlanmamış arama metni. */
+function hosgorSuz(ogeler, q, metinOf, onbellek){
+  const hazir = hosgorHazirla(q);
+  if(!hazir.kelimeler.length) return {liste: ogeler, yakin: false};
+  const katliOf = (o) => {
+    if(!onbellek) return hosgorKatla(metinOf(o));
+    let k = onbellek.get(o);
+    if(k === undefined){ k = hosgorKatla(metinOf(o)); onbellek.set(o, k); }
+    return k;
+  };
+  const sonuc = ogeler.map(o => [o, hosgorEslesme(hazir, katliOf(o))]);
+  const tam = sonuc.filter(([, e]) => e === "tam").map(([o]) => o);
+  if(tam.length) return {liste: tam, yakin: false};
+  const yakin = sonuc.filter(([, e]) => e === "yakin").map(([o]) => o);
+  return {liste: yakin, yakin: yakin.length > 0};
+}

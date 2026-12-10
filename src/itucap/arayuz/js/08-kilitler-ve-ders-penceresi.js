@@ -1551,10 +1551,13 @@ function siralanmis(l){
     .sort(([a, i], [b, j]) => bosYer(b) - bosYer(a) || i - j).map(([c]) => c);
   return l;
 }
+/* ★ Faz 230 — son aramada yakın eşleşmeye mi düşüldü (sayaçta söylenir). */
+let ARAMA_YAKIN = false;
+const ADAY_ARAMA_KATLI = new WeakMap();
 function filteredCandidates(){
-  const q = FILT.q.trim().toLocaleLowerCase("tr");
+  const q = FILT.q.trim();
   const kalan = kalanYuk();
-  return M().candidates.filter(c => {
+  const suzulmus = M().candidates.filter(c => {
     if(FILT.role && c.role !== FILT.role) return false;
     if(FILT.pool === "__SECMELI__" && !c.pool) return false;
     if(FILT.pool && FILT.pool !== "__SECMELI__" && c.pool !== FILT.pool) return false;
@@ -1567,16 +1570,19 @@ function filteredCandidates(){
     if(FILT.istek && !secmeliIstekMi(c.course)) return false;
     if(FILT.free && !c.sections.some(s => s.free > 0)) return false;
     if(FILT.fit && !sigdigiSube(c, kalan)) return false;
-    if(!q) return true;
-    /* ★ `altName` = aynı dersin ÖBÜR DİLDEKİ adı (MAT 271E ↔ MAT 271).
-       İngilizce programın öğrencisi listede "Probability" görüyor ama
-       "olasılık" arıyor.
-       ★ Hoca adı da aranıyor (Faz 25/B5): öğrencinin gerçekte kullandığı
-       ölçütlerden biri "şu hocayı istiyorum". 2530 şubede gerçek ad var. */
-    const metin = c.course + " " + c.name + " " + (c.altName || "") + " " +
-      (c.pool || "") + " " + c.sections.map(s => s.instructor || "").join(" ");
-    return metin.toLocaleLowerCase("tr").includes(q);
+    return true;
   });
+  /* ★ `altName` = aynı dersin ÖBÜR DİLDEKİ adı (MAT 271E ↔ MAT 271).
+     İngilizce programın öğrencisi listede "Probability" görüyor ama
+     "olasılık" arıyor.
+     ★ Hoca adı da aranıyor (Faz 25/B5): öğrencinin gerçekte kullandığı
+     ölçütlerden biri "şu hocayı istiyorum". 2530 şubede gerçek ad var.
+     ★ Faz 230: aksansız ve yazım hatasına hoşgörülü (`hosgorSuz`). */
+  const {liste, yakin} = hosgorSuz(suzulmus, q, c => c.course + " " + c.name + " " +
+    (c.altName || "") + " " + (c.pool || "") + " " +
+    c.sections.map(s => s.instructor || "").join(" "), ADAY_ARAMA_KATLI);
+  ARAMA_YAKIN = yakin;
+  return liste;
 }
 
 function renderCandFilters(){
@@ -1768,6 +1774,13 @@ function renderCandidates(){
         ? `${M().candidates.length} aday · ilk ${list.length} listeleniyor`
         : `${hepsi.length} aday`)
     : `${M().candidates.length} adaydan ${hepsi.length} tanesi`;
+  if(cnt && ARAMA_YAKIN && hepsi.length){
+    /* Ayrı öğe: çeviri tam metinle eşleşsin (Faz 230). */
+    const yk = document.createElement("span");
+    yk.className = "candyakin";
+    yk.textContent = "Tam eşleşme yok; yazım hatasına yakın dersler gösteriliyor";
+    cnt.append(" · ", yk);
+  }
   if(cnt && FILT.sort === "ort") cnt.textContent += " · geçmiş not ortalamasına göre"
     + " sıralı (öneri puanına dahil değildir; verisi olmayanlar sonda)";
   if(cnt && FILT.sort === "zor") cnt.textContent += " · tahmini zorluğa göre sıralı, kolaydan"
@@ -2335,6 +2348,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-10", faz: 230, baslik: "Yazım hatasına hoşgörülü arama",
+   metin: "Aday listesinde ve Ctrl+K aramasında “termodnamik” yazınca da Termodinamik bulunur; Türkçe harfsiz yazmak (isletme, ogrenme) ve “blg223” gibi boşluksuz kodlar da çalışır.",
+   ac: "hizliAraDialog"},
   {tarih: "2026-12-10", faz: 229, baslik: "Telefonda günler arası kaydırma",
    metin: "Haftalık programın gün listesinde sola kaydırınca sonraki güne, sağa kaydırınca önceki güne geçilir.",
    ac: "schedSection"},
