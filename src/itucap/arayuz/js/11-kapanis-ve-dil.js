@@ -223,7 +223,11 @@ function dilUygula(){
   if(b){
     b.textContent = DIL === "en" ? "TR" : "EN";
     b.setAttribute("lang", DIL === "en" ? "tr" : "en");
+    /* Faz 216 (axe, WCAG 2.5.3): ad görünen "EN"/"TR" ile başlıyor ve
+       düğmenin `lang`ı olan HEDEF dilde; uzun açıklama `title`da. */
     b.setAttribute("aria-label", DIL === "en"
+      ? "TR: arayüzü Türkçeye çevir" : "EN: switch the interface to English");
+    b.setAttribute("title", DIL === "en"
       ? "Interface language: English. Türkçeye geçmek için tıklayınız"
       : "Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız");
   }
