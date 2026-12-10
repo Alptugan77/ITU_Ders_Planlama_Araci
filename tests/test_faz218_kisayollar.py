@@ -41,7 +41,7 @@ def test_kisayol_eylemleri_ve_baglanti():
         assert re.search(r"\b" + ac + r"\s*:", K), ac
     assert "history.replaceState" in K
     # Paylaşılan bağlantı (#p=…) önceliklidir; kısayol yalnızca onsuz açılır.
-    assert "!baglantidanYukle() && typeof kisayolAc" in K
+    assert "(sync|crn)=/.test(location.hash" in K and "typeof kisayolAc" in K
     # Araçlar sayfasında ve Yenilikler'de görünür.
     assert '"Ana ekrana ekle"' in K and 'ac: "anaEkranDialog"' in K
 

@@ -582,9 +582,10 @@ document.addEventListener("keydown", (e) => {
 const KISAYOL_EYLEM = {
   bugun: () => {
     gorunumAc("schedSection", true);
+    /* Telefonda gün şeridindeki bugünün düğmesi (Faz 157; scrollIntoView değil, Faz 48). */
     requestAnimationFrame(() => {
-      const g = document.getElementById(`gun${SIMDI().gun}`);
-      if(g && matchMedia("(max-width: 700px)").matches) g.scrollIntoView({block: "start"});
+      const b = document.querySelector(`#daylist .gunatla [data-gun="${SIMDI().gun}"]`);
+      if(b && matchMedia("(max-width: 700px)").matches) /** @type {HTMLElement} */ (b).click();
     });
   },
   ara: () => hizliAraDialog(),
