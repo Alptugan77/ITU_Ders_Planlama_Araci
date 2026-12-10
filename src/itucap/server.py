@@ -89,7 +89,8 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/yoletki",
                              "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
                              "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
-                             "/api/bosderslik", "/api/yazdenetle", "/api/intibak"})
+                             "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
+                             "/api/yataytahmin"})
 
 
 class State:
@@ -308,6 +309,9 @@ class State:
         if path == "/api/intibak":
             # ★ Faz 199 — yatay geçiş / DGS intibak önerisi (Muafiyet ve İntibak Yönergesi).
             return {"intibak": self.intibak(b)}
+        if path == "/api/yataytahmin":
+            # ★ Faz 207 — kurum içi yatay geçiş: geçmiş taban puanlarına göre tahmin.
+            return {"yatayTahmin": self.yatay_tahmin(b)}
         if path == "/api/yazdenetle":
             # ★ Faz 197 — yaz okulu planı, İTÜ Yaz Öğretimi Yönetmeliği'ne göre.
             from . import yaz_okulu as YO
@@ -1229,6 +1233,36 @@ class State:
         r["planSecenek"] = [{"code": p["code"], "name": (p.get("names") or [""])[-1],
                              "credits": p.get("credits"), "term": p.get("term")} for p in plan]
         return r
+
+    def yatay_tahmin(self, b: dict) -> dict:
+        """★ Faz 207 — öğrencinin AGNO'su ve kredisi transkriptten; ÖSYS puanı
+        ve sınav yılı istekten. Hesap `yatay_tahmin.tahmin`de."""
+        from . import yatay_tahmin as YT
+        from .plans import program_adlari
+
+        def sayi(v):
+            try:
+                f = float(str(v).replace(",", "."))
+            except (TypeError, ValueError):
+                return None
+            return f if 100.0 <= f <= 600.0 else None
+
+        graded = S.graded(self.ucon, self.student_id)
+        g = POL.gpa(self.con, graded, S.uncertain_grades(self.ucon, self.student_id))
+        kod = (self.settings().anadal_program or "").upper()
+        try:
+            sinav_yili = int(b.get("sinavYili") or 0)
+        except (TypeError, ValueError):
+            sinav_yili = 0
+        yy = b.get("yariyil")
+        return YT.tahmin(
+            gno=g.value if (graded and g.counted) else None,
+            kredi=POL.earned_credits(self.con, graded),
+            osys={t: sayi((b.get("osys") or {}).get(t)) for t in ("SAY", "EA")},
+            sinav_yili=sinav_yili,
+            anadal_ad=program_adlari(self.con, "LS").get(kod, ""), anadal_kod=kod,
+            basarisiz=[c for c, n in graded.items() if n and not R.passed(n)],
+            yariyil=int(yy) if str(yy) in ("3", "5") else None)
 
     def course_sections(self, course: str) -> dict:
         """Bir dersin şubeleri — plan dışı ders eklerken şube seçtirmek için.

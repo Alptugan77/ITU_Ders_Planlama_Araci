@@ -185,6 +185,10 @@ that take you to the relevant view.
   M2 Metro / Marmaray / Teleferik transit thresholds across Ayazağa, Maçka,
   Taşkışla, Gümüşsuyu and Tuzla, and simulate intra-university transfer credit
   transferability and required term GPA across İTÜ undergraduate curricula.
+* **Internal transfer chances.** Enter your university entrance (YKS) score and
+  the tool computes your evaluation score for every İTÜ program with the
+  directive's formula (0.40 × score / target's cut-off in your exam year + 0.60
+  × GPA on the 100-point scale) and compares it with past years' cut-offs.
 * **FYK petition draft generator & zero-knowledge encrypted QR sync.** Generate
   printable Turkish FYK petitions citing regulation articles (with memory-only
   name/ID fields), and transfer transcripts, timetables and browser state

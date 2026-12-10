@@ -963,6 +963,112 @@ function intibakDialog(){
   intibakHesapla();
 }
 
+/* ★★ FAZ 207 — KURUM İÇİ YATAY GEÇİŞ TAHMİNİ. Öğrenci ÖSYS (YKS) puanını
+   ve sınav yılını girer; araç her İTÜ programı için Yönerge md. 30/6-c'deki
+   değerlendirme puanını hesaplar (0.40 × ÖSYS / hedef programın o yılki
+   tabanı + 0.60 × yüzlük AGNO / 100) ve geçmiş yılların taban değerlendirme
+   puanlarıyla karşılaştırır. Hesap `yatay_tahmin.tahmin`de (Python,
+   `/api/yataytahmin`); AGNO ve kredi transkriptten gelir. Girdi yalnız bu
+   cihazda (`itucap.yatayTahmin`). */
+function yatayTahminOku(){
+  try{ return JSON.parse(localStorage_get("yatayTahmin") || "null") || {}; }catch(_){ return {}; }
+}
+function yatayTahminYaz(v){ localStorage_set("yatayTahmin", JSON.stringify(v)); }
+const YT_DURUM = {
+  guclu: ["güçlü", "ok", "Geçmiş yılların hepsinde bu puan yeterdi."],
+  olasi: ["olası", "", "Bazı yıllarda yeterdi, bazılarında yetmezdi."],
+  yerlesen_yok: ["boş kaldı", "", "Kontenjan açıldı ama kimse yerleşmedi; şartları sağlayan başvuru yeterli olabilir."],
+  zayif: ["zor", "dusuk", "Geçmiş yılların hiçbirinde bu puan yetmezdi."],
+  veri_yok: ["veri yok", "", "Geçmiş yıllarda bu yarıyıl için kontenjan açılmadı ya da sonuç bulunamadı."],
+  hesaplanamaz: ["hesaplanamaz", "", "Bu programın puan türünde puanınız ya da sınav yılınızın taban puanı yok."],
+  yapamaz: ["başvurulamaz", "dusuk", ""],
+};
+let ytSuzgec = "hepsi";
+function ytPuan(n){ return n == null ? "—" : Number(n).toFixed(5); }
+function ytGecmis(g){
+  return g.map(y => `<span class="ytyil"><span class="mono">${esc(y.yil)}</span> ${
+    y.yerlesen && y.taban != null
+      ? `taban <b class="mono">${ytPuan(y.taban)}</b> <span class="meta">${y.yerlesen}${y.kontenjan != null ? "/" + y.kontenjan : ""} kişi</span>`
+      : `<span class="meta">${y.kontenjan ? `${y.kontenjan} kontenjan, yerleşen yok` : "kontenjan yok"}</span>`}</span>`).join("")
+    || `<span class="meta">Geçmiş sonuç yok</span>`;
+}
+async function yatayTahminHesapla(){
+  const v = yatayTahminOku(), kutu = $("#ytSonuc");
+  if(!kutu) return;
+  if(!v.say && !v.ea){ kutu.innerHTML = `<div class="meta">Puanınızı girip “Hesapla”ya basın.</div>`; return; }
+  kutu.innerHTML = `<div class="meta">Hesaplanıyor…</div>`;
+  let r;
+  try{
+    r = (await api("/api/yataytahmin", {osys: {SAY: v.say || null, EA: v.ea || null},
+      sinavYili: v.yil || null, yariyil: v.yy || null})).yatayTahmin;
+  }catch(err){ kutu.innerHTML = ""; hataBildir(null, err); return; }
+  if(!r){ kutu.innerHTML = `<div class="empty">Hesaplanamadı.</div>`; return; }
+  const sayac = {};
+  r.programlar.forEach(p => { sayac[p.durum] = (sayac[p.durum] || 0) + 1; });
+  const sart = s => `<li class="ibb ${s.ok === false ? "hata" : s.ok === null ? "uyari" : ""}"><span class="chip">${
+    s.ok === false ? "sağlanmıyor" : s.ok === null ? "kontrol edin" : "sağlanıyor"}</span> <span class="mono ibmadde">md. ${esc(s.madde)}</span> ${esc(s.metin)}</li>`;
+  const filtre = ["hepsi", "guclu", "olasi", "yerlesen_yok", "zayif"].filter(k => k === "hepsi" || sayac[k]);
+  const liste = r.programlar.filter(p => ytSuzgec === "hepsi" || p.durum === ytSuzgec);
+  kutu.innerHTML = `
+    <div class="ytozet">
+      <span>AGNO <b class="mono">${r.gno == null ? "—" : Number(r.gno).toFixed(2)}</b></span>
+      <span>Başarılan kredi <b class="mono">${r.kredi}</b></span>
+      <span>Başvuru <b>${r.yariyil ? r.yariyil + ". yarıyıl" : "—"}</b></span>
+      ${r.kendi ? `<span class="meta">Kendi programınız listede yok: <b>${esc(r.kendi)}</b></span>` : ""}
+    </div>
+    ${r.uygun ? "" : `<div class="note ytuyari">Başvuru şartlarından en az biri şu an sağlanmıyor. Aşağıdaki şans, şartlar başvuruya kadar sağlanırsa geçerli.</div>`}
+    <ul class="ibbulgu">${r.sartlar.map(sart).join("")}</ul>
+    ${r.eksikTur.length ? `<div class="meta">${esc(r.eksikTur.join(", "))} puanı girilmediği için o puan türündeki programlar hesaplanamadı.</div>` : ""}
+    <div class="radios ytsuzgec" role="group" aria-label="Duruma göre süz">${filtre.map(k =>
+      `<button type="button" data-yt-suz="${k}" aria-pressed="${ytSuzgec === k}">${
+        k === "hepsi" ? "Hepsi" : YT_DURUM[k][0]} <span class="mono">${k === "hepsi" ? r.programlar.length : sayac[k]}</span></button>`).join("")}</div>
+    <ul class="ytliste">${liste.map(p => {
+      const d = YT_DURUM[p.durum] || [p.durum, "", ""];
+      return `<li class="yt-${esc(p.durum)}">
+        <div class="ytust"><b>${esc(p.ad)}</b> <span class="chip">%${p.ing} EN</span>
+          <span class="chip ytdurum ${d[1]}" title="${esc(p.engel || d[2])}">${esc(d[0])}</span></div>
+        ${p.engel ? `<div class="meta">${esc(p.engel)}</div>` : `<div class="ytsayi">
+          <span>Puanınız <b class="mono">${ytPuan(p.puan)}</b>${p.fark != null ? ` <span class="mono ${p.fark >= 0 ? "ytarti" : "yteksi"}">${p.fark >= 0 ? "+" : ""}${Number(p.fark).toFixed(5)}</span>` : ""}</span>
+          <span>Gereken AGNO <b class="mono">${p.gerekenGno != null ? Number(p.gerekenGno).toFixed(2) : p.gerekenUlasilmaz ? "4.00+" : "—"}</b></span>
+          <span class="meta">${esc(p.tur)} tabanı ${r.sinavYili || "?"}: <span class="mono">${p.tabanYks == null ? "—" : Number(p.tabanYks).toFixed(p.resmiTaban ? 5 : 3)}</span></span>
+        </div>`}
+        <div class="ytgecmis">${ytGecmis(p.gecmis)}</div>
+      </li>`;
+    }).join("")}</ul>
+    <div class="ibkaynak">Değerlendirme puanı = 0.40 × (ÖSYS puanınız / hedef programın sınav yılınızdaki taban puanı) + 0.60 × (AGNO'nuzun YÖK tablosuna göre yüzlük karşılığı / 100), md. 30/4 ve 30/6-c.
+      “Gereken AGNO” son yılın tabanına ulaşmak için; taban, o yıl asil yerleşen son kişinin puanı. Geçmiş taban her yıl başvuranlara göre değişir; bu bir tahmindir.
+      Kaynak: ${esc(r.kaynak)}; sonuçlar ${esc(r.yillar.join(", "))} (ÖİDB). Kontenjanlar her yıl ÖİDB duyurusunda ilan edilir.</div>`;
+  kutu.querySelectorAll("[data-yt-suz]").forEach(b => b.addEventListener("click", () => {
+    ytSuzgec = b.dataset.ytSuz; yatayTahminHesapla();
+  }));
+}
+function yatayTahminDialog(){
+  const v = yatayTahminOku();
+  const yil = new Date().getFullYear();
+  const yillar = [yil, yil - 1, yil - 2, yil - 3].filter(y => y >= 2023);
+  const yilSec = v.yil || (yil - 1);
+  openDialog(`
+    <div class="eyebrow">Kurum içi yatay geçiş</div>
+    <h2>Yatay geçiş şansı</h2>
+    <p class="meta">Üniversiteye yerleştiğiniz yılın ÖSYS (YKS) puanını girin. Her İTÜ programı için yönergedeki değerlendirme puanınız hesaplanır ve geçmiş yıllarda o programa asil yerleşen son kişinin puanıyla karşılaştırılır. AGNO ve kredi transkriptinizden alınır. Girdiğiniz puan yalnız bu cihazda saklanır.</p>
+    <div class="ibayar ytayar">
+      <label>SAY puanı <input type="number" id="ytSay" class="mono" min="100" max="600" step="0.00001" inputmode="decimal" value="${esc(v.say || "")}" placeholder="ör. 498.12345"></label>
+      <label>EA puanı <input type="number" id="ytEa" class="mono" min="100" max="600" step="0.00001" inputmode="decimal" value="${esc(v.ea || "")}" placeholder="isteğe bağlı"></label>
+      <label>Sınav yılı <select id="ytYil">${yillar.map(y => `<option value="${y}"${Number(yilSec) === y ? " selected" : ""}>${y}</option>`).join("")}</select></label>
+      <label>Yarıyıl <select id="ytYy">
+        <option value=""${!v.yy ? " selected" : ""}>Krediden</option>
+        <option value="3"${v.yy === "3" ? " selected" : ""}>3. yarıyıl</option>
+        <option value="5"${v.yy === "5" ? " selected" : ""}>5. yarıyıl</option></select></label>
+      <button type="button" class="ghost primary" id="ytHesapla">Hesapla</button>
+    </div>
+    <div id="ytSonuc" aria-live="polite"></div>`);
+  $("#ytHesapla").addEventListener("click", () => {
+    yatayTahminYaz({say: $("#ytSay").value, ea: $("#ytEa").value, yil: $("#ytYil").value, yy: $("#ytYy").value});
+    yatayTahminHesapla();
+  });
+  yatayTahminHesapla();
+}
+
 /* ★★ FAZ 197 — YAZ OKULU PLANLAYICI. Yol haritasındaki kalan derslerden bir
    yaz planı kurulur ve İTÜ Yaz Öğretimi Yönetmeliği'ne (RG 14.06.2025/32926)
    göre denetlenir: 12 kredi (7/3), başka üniversiteden öğrenim boyunca 9
@@ -1683,7 +1789,8 @@ function renderYatayBody(y){
 
   const varsDk = Number(y.currentTermCredits || (DATA.load && DATA.load.max) || 18);
   $("#basvuruBody").innerHTML = `
-    <div class="note" style="margin:12px 0">${verdict}</div>
+    <div class="note" style="margin:12px 0">${verdict}
+      <button type="button" class="ghost mini" id="yatayTahminAc">Puanıma göre şansım (geçmiş tabanlar)</button></div>
     <div class="blocklist" style="margin-bottom:8px">${checks}</div>
     <div class="yatayhedefkutu">
       <div class="yatayhedefust">
@@ -1704,6 +1811,8 @@ function renderYatayBody(y){
     <div id="yatayTablo">${tabloCiz(yatayArama)}</div>`;
 
   hedefGnoCiz(varsDk);
+  const ytAc = $("#yatayTahminAc");                      /* Faz 207 */
+  if(ytAc) ytAc.addEventListener("click", () => { $("#basvuruDlg").close(); yatayTahminDialog(); });
   const kg = $("#yatayKrediGirdi");
   if(kg) kg.addEventListener("input", () => hedefGnoCiz(kg.value));
   const ara = $("#yatayAra");

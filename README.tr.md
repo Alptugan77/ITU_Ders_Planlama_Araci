@@ -181,6 +181,10 @@ götüren düğmelerle birlikte anlatır.
   Teleferik süre eşikleri denetlenir; yatay geçiş sekmesinde hedef GNO için
   gereken dönem sonu not ortalaması ve sayılan dersler program bazında
   simüle edilir.
+* **Yatay geçiş şansı.** ÖSYS (YKS) puanınızı girin; araç her İTÜ programı için
+  yönergedeki değerlendirme puanınızı (0.40 × puan / hedef programın sınav
+  yılınızdaki tabanı + 0.60 × yüzlük AGNO) hesaplar ve geçmiş yılların
+  tabanlarıyla karşılaştırır.
 * **FYK dilekçe taslağı üretici ve sıfır-bilgi şifreli QR cihaz aktarımı.**
   Danışman özeti penceresinde ad ve öğrenci numarasını yalnızca bellekte tutarak
   mevzuat maddeli dilekçe taslakları (denklik, taban muafiyeti, kredi artırımı,

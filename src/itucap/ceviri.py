@@ -1644,6 +1644,87 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 207: kurum içi yatay geçiş şansı (geçmiş taban puanlar)
+TAM.update({
+    "Kurum içi yatay geçiş": "Internal transfer",
+    "Yatay geçiş şansı": "Internal transfer chances",
+    "Yatay geçiş şansı (geçmiş taban puanlar)": "Internal transfer chances (past cut-off scores)",
+    "ÖSYS puanınız ve AGNO'nuzla hangi İTÜ programlarına geçebileceğiniz.":
+        "Which ITU programs your university entrance score and GPA could get you into.",
+    "Puanıma göre şansım (geçmiş tabanlar)": "My chances by score (past cut-offs)",
+    "Üniversiteye yerleştiğiniz yılın ÖSYS (YKS) puanını girin. Her İTÜ programı için yönergedeki değerlendirme puanınız hesaplanır ve geçmiş yıllarda o programa asil yerleşen son kişinin puanıyla karşılaştırılır. AGNO ve kredi transkriptinizden alınır. Girdiğiniz puan yalnız bu cihazda saklanır.":
+        "Enter your university entrance (YKS) score from the year you were placed. For each ITU program, your evaluation score is calculated as the directive defines it and compared with the score of the last student admitted in past years. GPA and credits come from your transcript. The score you enter stays on this device only.",
+    "SAY puanı": "SAY score",
+    "EA puanı": "EA score",
+    "Sınav yılı": "Exam year",
+    "Yarıyıl": "Semester",
+    "Krediden": "From credits",
+    "Hesapla": "Calculate",
+    "ör. 498.12345": "e.g. 498.12345",
+    "isteğe bağlı": "optional",
+    "Puanınızı girip “Hesapla”ya basın.": "Enter your score and press “Calculate”.",
+    "Başarılan kredi": "Credits earned",
+    "AGNO": "GPA",
+    "ÖSYS puanınızı girin; her İTÜ programı için yönergedeki değerlendirme puanınızı geçmiş yılların tabanıyla karşılaştırır.":
+        "Enter your entrance score; for each ITU program it compares your evaluation score with past years' cut-offs.",
+    "Kendi programınız listede yok:": "Your own program isn't listed:",
+    "Başvuru şartlarından en az biri şu an sağlanmıyor. Aşağıdaki şans, şartlar başvuruya kadar sağlanırsa geçerli.":
+        "At least one application requirement isn't met right now. The chances below hold if you meet them by the application date.",
+    "Başvuru": "Application",
+    "sağlanıyor": "met",
+    "sağlanmıyor": "not met",
+    "Duruma göre süz": "Filter by status",
+    "Hepsi": "All",
+    "güçlü": "strong",
+    "olası": "possible",
+    "boş kaldı": "unfilled",
+    "Puanınız": "Your score",
+    "taban": "cut-off",
+    "Geçmiş sonuç yok": "No past results",
+    "zor": "unlikely",
+    "veri yok": "no data",
+    "hesaplanamaz": "can't calculate",
+    "başvurulamaz": "not allowed",
+    "Geçmiş yılların hepsinde bu puan yeterdi.": "This score would have been enough in every past year.",
+    "Bazı yıllarda yeterdi, bazılarında yetmezdi.": "It would have been enough in some years but not others.",
+    "Kontenjan açıldı ama kimse yerleşmedi; şartları sağlayan başvuru yeterli olabilir.":
+        "Places were offered but nobody was admitted; an eligible application may be enough.",
+    "Geçmiş yılların hiçbirinde bu puan yetmezdi.": "This score would not have been enough in any past year.",
+    "Geçmiş yıllarda bu yarıyıl için kontenjan açılmadı ya da sonuç bulunamadı.":
+        "No places were offered for this semester in past years, or no result was found.",
+    "Bu programın puan türünde puanınız ya da sınav yılınızın taban puanı yok.":
+        "Your score in this program's score type, or its cut-off for your exam year, is missing.",
+    "Geçmiş taban (asil son kişi)": "Past cut-off (last admitted)",
+    "Gereken AGNO": "GPA needed",
+    "4.00 de yetmez": "even 4.00 isn't enough",
+    "kontenjan yok": "no places",
+    "Anadalda alınan bütün dersler başarılmış olmalı.": "Every course taken in your major must be passed.",
+    "1. ve 2. yarıyıl planındaki bütün dersler alınmış ve başarılmış olmalı.":
+        "Every course in the 1st and 2nd semester plan must be taken and passed.",
+    "ÖSYS puanınız, hedef programın yurt içi eşdeğerlerinin en düşük taban puanından az olmamalı (ÖİDB başvuru duyurusundaki liste).":
+        "Your entrance score must not be below the lowest cut-off of equivalent programs at other universities in the country (list in the registrar's announcement).",
+    "%30 İngilizce programdan %100 İngilizce programa 5. yarıyılda geçilemez (8/1-l).":
+        "A 30% English program student can't move to a 100% English program in semester 5 (8/1-l).",
+})
+KALIPLAR[:0] = [
+    (r"^Başarılan kredi ([\d.]+): başvuru 30–59\.99 \(3\. yarıyıl\) ya da 60–94\.99 \(5\. yarıyıl\) aralığında olmalı\.$",
+     "Credits earned $1: an application needs 30–59.99 (semester 3) or 60–94.99 (semester 5)."),
+    (r"^Başarılan kredi ([\d.]+) → (\d)\. yarıyıla başvuru \(([\d.]+)–([\d.]+)\)\.$",
+     "Credits earned $1 → application for semester $2 ($3–$4)."),
+    (r"^md\. (\d+/\d+-[a-zçğışöü]+)$", "art. $1"),
+    (r"^AGNO bilinmiyor; en az ([\d.]+) gerekir\.$", "GPA unknown; at least $1 is needed."),
+    (r"^AGNO ([\d.]+) / en az ([\d.]+)\.$", "GPA $1 / at least $2."),
+    (r"^Anadalda alınan bütün dersler başarılmış olmalı; başarısız: (.+)$",
+     "Every course taken in your major must be passed; failed: $1"),
+    (r"^(.+) puanı girilmediği için o puan türündeki programlar hesaplanamadı\.$",
+     "No $1 score entered, so programs with that score type weren't calculated."),
+    (r"^(SAY|EA) tabanı (\d{4}|\?):$", "$1 cut-off $2:"),
+    (r"^(\d+(?:/\d+)?) kişi$", "$1 admitted"),
+    (r"^(\d+) kontenjan, yerleşen yok$", "$1 places, nobody admitted"),
+    (r"^Değerlendirme puanı = 0\.40 × \(ÖSYS puanınız / hedef programın sınav yılınızdaki taban puanı\) \+ 0\.60 × \(AGNO'nuzun YÖK tablosuna göre yüzlük karşılığı / 100\), md\. 30/4 ve 30/6-c\. “Gereken AGNO” son yılın tabanına ulaşmak için; taban, o yıl asil yerleşen son kişinin puanı\. Geçmiş taban her yıl başvuranlara göre değişir; bu bir tahmindir\. Kaynak: (.+); sonuçlar (.+) \(ÖİDB\)\. Kontenjanlar her yıl ÖİDB duyurusunda ilan edilir\.$",
+     "Evaluation score = 0.40 × (your entrance score / the target program's cut-off in your exam year) + 0.60 × (your GPA on the national 100-point table / 100), art. 30/4 and 30/6-c. “GPA needed” reaches the latest year's cut-off; the cut-off is the score of the last student admitted that year. Cut-offs change every year with the applicants; this is an estimate. Source: ITU directive on undergraduate transfers, double major and minor (Senate 07.08.2025/888, amended 09.07.2026/916); results $2 (registrar). Places are announced by the registrar every year."),
+]
+
 # ---- Faz 165: takvim dosyasında akademik takvim günleri
 TAM.update({
     "İTÜ akademik takviminden. Değişiklikler için akademik takvim esastır.":
