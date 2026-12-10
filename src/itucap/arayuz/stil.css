@@ -2745,6 +2745,40 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .yzders{margin-top:var(--sp-2)}
 .yzdilekce textarea{width:100%;font-family:var(--font-mono);font-size:var(--fs-xs)}
 .yzkaynak{margin-top:var(--sp-3);font-size:var(--fs-xs);color:var(--ink-3)}
+/* Faz 196 — OBS ders katalog formu (ders penceresi + haftalık çalışma). */
+.dersicerikkutu{margin-top:var(--sp-3)}
+.dersicerik>summary{cursor:pointer;font-weight:600;font-size:var(--fs-md)}
+.dersicerik>summary .meta{font-weight:400;margin-left:var(--sp-2)}
+.ditanim{margin:var(--sp-2) 0;font-size:var(--fs-sm);color:var(--ink-2)}
+.dihafta{margin:var(--sp-2) 0;padding-left:var(--sp-6);font-size:var(--fs-sm);display:grid;gap:var(--sp-1)}
+.dialan{margin:var(--sp-2) 0;font-size:var(--fs-sm)}
+.dialan>b{display:block;font-size:var(--fs-xs);color:var(--ink-3);text-transform:uppercase;letter-spacing:var(--ls-caps)}
+.dikaynak{font-size:var(--fs-xs);color:var(--ink-3);margin-top:var(--sp-2)}
+.calismakonucip.katalog{border-style:dashed;color:var(--ink-3)}
+/* Faz 194 — yenilikler. */
+.note.yenilikler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);padding-block:var(--sp-2)}
+.ynilk{flex:1 1 16rem;min-width:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.ynbtn{display:flex;gap:var(--sp-2)}
+.ynpencere{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-2)}
+.ynpencere li{display:flex;gap:var(--sp-3);justify-content:space-between;align-items:flex-start;
+  padding:var(--sp-2) 0;border-bottom:var(--line-hair) solid var(--border)}
+.ynpencere li.yeni b{color:var(--seal)}
+/* Faz 193 — geri bildirim. */
+.geribildirim{margin-top:var(--sp-3)}
+.gbonizleme{margin-top:var(--sp-3);font-size:var(--fs-sm)}
+.gbonizleme pre{white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;
+  padding:var(--sp-2);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface-2)}
+#gbAciklama{width:100%}
+/* Faz 189 — boş derslik bulucu. */
+.bdform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.bdform select,.bdform input{width:100%}
+.bdozet{margin:var(--sp-2) 0}
+.bdbina{margin-top:var(--sp-4)}
+.bdbina h3{font-size:var(--fs-sm);margin:0 0 var(--sp-1)}
+.bdliste{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-1)}
+.bdliste li{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:baseline;font-size:var(--fs-sm);
+  padding:var(--sp-1) 0;border-bottom:var(--line-hair) solid var(--border)}
+.bdilansiz{margin:var(--sp-1) 0}
 .cekilmeozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
 .cekilmekart{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-1);font-size:var(--fs-sm)}

@@ -2834,6 +2834,8 @@ __STIL_CSS__</style>
 <section class="note yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
 <!-- ★ Faz 163 — kaydedilen programda veri tazelenince değişen dersler. -->
 <section class="note kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
+<!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. -->
+<section class="note yenilikler" id="yenilikler" aria-labelledby="ynBaslik" hidden></section>
 
 <!-- ★★ FAZ 46 — KABUK (kullanıcı isteği 18.09.2026: "bütün düzeltmeleri ve
      yeni tasarımı uygular mısın").
@@ -3175,6 +3177,8 @@ __STIL_CSS__</style>
       <button class="ghost" id="pngBtn">Resim (PNG)</button>
       <button class="ghost" id="danismanBtn">Danışman özeti</button>
       <button class="ghost" id="shareBtn">Bağlantı</button>
+      <!-- ★ Faz 189 — o saatte programlı dersi olmayan derslikler. -->
+      <button class="ghost" id="bosDerslikBtn">Boş derslik</button>
       <span id="savedMark" class="chip" style="color:var(--ok)" hidden></span>
     </div>
     <!-- C3: arz uyarısı — kayıt gününden ÖNCE bilinmesi gereken şey. -->
@@ -3416,6 +3420,8 @@ __STIL_CSS__</style>
        sanıyor. Uyarı her yerde tekrarlanınca da okunmaz oluyor. -->
   <span id="gizlilik"></span>
   <div id="kaynaklar" class="kaynaklar"></div>
+  <!-- ★ Faz 193 — hata bildir / öneri gönder (GitHub issue, güvenli teşhisle). -->
+  <div class="geribildirim"><button type="button" class="ghost mini" id="geriBildirimBtn">Hata bildir / öneri gönder</button></div>
 </footer>
 </div>
 

@@ -1,0 +1,94 @@
+name: kontenjan-arsivi
+
+# ★★ Faz 198 — kayıt penceresinde 30 dakikada bir kontenjan görüntüsü.
+#
+# Kaynak itu-helper `lessons.psv` (OBS'den 5 dakikada bir tazeleniyor).
+# Görüntüler `kontenjan-arsivi` dalına yazılır (ana dal ve sürümler
+# kirlenmez): dönem başına dizin, gün başına CSV (günün ilk koşusu tam
+# görüntü, sonrası yalnız değişen şubeler), `son.json`, `ozet.json`.
+#
+# Zamanlama geniş tutuldu (UTC); asıl pencere `kontenjan_arsivi.PENCERELER`
+# (İTÜ saatiyle). Pencere dışındaki koşu hiçbir şey yazmadan biter. Yeni bir
+# kayıt dönemi ilan edilince PENCERELER'e ve aşağıdaki cron'a eklenir.
+#
+# Elle çalıştırma (`deneme: true`, varsayılan) gerçek bir görüntüyü 999920
+# deneme dönemine yazar ve İTMEZ: akışın çalıştığını görmek için.
+
+on:
+  schedule:
+    - cron: "*/30 * 25-31 1 *"      # 2027-01-26 kayıt başı (TR = UTC+3)
+    - cron: "*/30 * 1-12 2 *"       # ekle-bırak sonu 2027-02-12
+  workflow_dispatch:
+    inputs:
+      deneme:
+        description: "Deneme: 999920 dönemine yaz, dala itme"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write                 # kontenjan-arsivi dalına yazmak için
+
+concurrency:
+  group: kontenjan-arsivi
+  cancel-in-progress: false
+
+jobs:
+  arsivle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Kur
+        run: pip install -q -e .
+
+      - name: Arşiv dalını aç
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin kontenjan-arsivi >/dev/null; then
+            git fetch -q --depth 1 origin kontenjan-arsivi
+            git worktree add arsiv FETCH_HEAD
+            git -C arsiv checkout -q -B kontenjan-arsivi
+          else
+            git worktree add --orphan -b kontenjan-arsivi arsiv
+            printf '%s\n' "# Kontenjan arşivi (Faz 198)" "" \
+              "Kayıt penceresinde 30 dakikada bir itu-helper lessons.psv görüntüsü." \
+              "Biçim: src/itucap/kontenjan_arsivi.py (ana dal)." > arsiv/README.md
+          fi
+
+      - name: Görüntü al
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.deneme }}" = "true" ]; then
+            python -m itucap.pipeline kontenjan-arsivle --kok arsiv --donem 999920 | tee sonuc.txt
+          else
+            python -m itucap.pipeline kontenjan-arsivle --kok arsiv | tee sonuc.txt
+          fi
+          python -m itucap.pipeline kontenjan-arsivle --kok arsiv --ozet | tee -a sonuc.txt
+
+      - name: Dala yaz
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.deneme) }}
+        run: |
+          cd arsiv
+          git add -A
+          if git diff --cached --quiet; then
+            echo "değişiklik yok"
+          else
+            git commit -q -m "kontenjan: $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push -q origin kontenjan-arsivi
+          fi
+
+      - name: Özet
+        if: always()
+        run: |
+          {
+            echo "### Kontenjan arşivi"
+            echo ""
+            sed 's/^/- /' sonuc.txt 2>/dev/null || echo "- çalışmadı"
+          } >> "$GITHUB_STEP_SUMMARY"
