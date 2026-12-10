@@ -163,7 +163,7 @@ js:
 	$(BIN)/python tools/js_denetimi.py
 
 test:
-	$(BIN)/python -m pytest -q
+	$(BIN)/python -m pytest -q -n auto
 	$(BIN)/python tools/gizlilik_denetimi.py
 
 clean:
