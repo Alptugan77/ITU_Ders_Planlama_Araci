@@ -77,7 +77,7 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "ders_katalog", "finaller", "intibak", "istek", "kayit_denetimi", "normalize",
+          "discover", "ders_katalog", "finaller", "gecmis_hoca", "intibak", "istek", "kayit_denetimi", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
           "simge_sekli", "student", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]
@@ -485,6 +485,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
     tmp = SITE / "_katalog.sqlite3"
     stats = prune(ref, tmp)
     stats["ders_icerik"] = ders_icerigini_ayir(tmp, SITE / DERS_ICERIK_DIZIN)
+    stats["gecmis_hoca"] = gecmis_hocalari_ayir(tmp, SITE / "gecmis-hoca")
     raw = tmp.stat().st_size
     (SITE / "katalog.sqlite3.gz").write_bytes(
         gzip.compress(tmp.read_bytes(), 9))
@@ -539,6 +540,8 @@ def build(pyodide_dir: Path | None = None) -> Path:
           f"(`make notdagilimi` ile artar; katalog boyutunu büyütür)")
     print(f"   ders içeriği {stats.get('ders_icerik', 0)} ders "
           f"(`pipeline ders-icerik`; {DERS_ICERIK_DIZIN}/BRANŞ.json, istenince iner)")
+    print(f"   geçmiş hocalar {stats.get('gecmis_hoca', 0)} ders "
+          f"(`pipeline gecmis-hocalar`; gecmis-hoca/BRANŞ.json, istenince iner)")
     print(f"   final takvimi {stats.get('final', 0)} şube "
           f"(`make finaller`; yoksa programda final bölümü görünmez)")
     print(f"   dene: python -m http.server -d {SITE} 8000")
@@ -571,6 +574,28 @@ def ders_icerigini_ayir(katalog: Path, hedef: Path) -> int:
             json.dumps(dersler, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         n += len(dersler)
     return n
+
+
+def gecmis_hocalari_ayir(katalog: Path, hedef: Path) -> int:
+    """★ Faz 222 — `gecmis_hoca` tablosunu katalogdan çıkarıp branş başına
+    JSON'a yazar (`gecmis-hoca/BLG.json`, ~630 KB toplam); katalog her
+    açılışta iniyor. Dönen: yazılan ders sayısı."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap import gecmis_hoca
+    con = sqlite3.connect(katalog)
+    try:
+        dosyalar = gecmis_hoca.brans_dosyalari(con)
+        con.execute("DROP TABLE IF EXISTS gecmis_hoca")
+        con.commit()
+        con.execute("VACUUM")
+    finally:
+        con.close()
+    if dosyalar:
+        hedef.mkdir(parents=True, exist_ok=True)
+    for brans, dersler in sorted(dosyalar.items()):
+        (hedef / f"{brans}.json").write_text(
+            json.dumps(dersler, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return sum(len(d) for d in dosyalar.values())
 
 
 def cevrimdisi_katman(site: Path) -> Path:

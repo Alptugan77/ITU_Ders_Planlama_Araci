@@ -2746,6 +2746,14 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
    görünmeyen pencere ve araç stilleri olmalı; sıra değişmediği için öncelik
    aynı. Yeni özellik stilleri bu sınırın ALTINA eklenir. */
 #cssErteleSiniri{--ertele:1}
+.gecmishocakutu{margin-top:var(--sp-3)}
+.gecmishoca>summary{cursor:pointer;font-weight:600;font-size:var(--fs-md)}
+.gecmishoca>summary .meta{font-weight:400;margin-left:var(--sp-2)}
+.ghbugun{margin:var(--sp-2) 0;padding-left:var(--sp-4)}
+.ghtablo{border-collapse:collapse;font-size:var(--fs-sm);margin-top:var(--sp-2)}
+.ghtablo th{text-align:left;font-weight:500;color:var(--ink-3);padding:2px var(--sp-3) 2px 0;white-space:nowrap;vertical-align:top}
+.ghtablo td{padding:2px 0}
+.ghhoca{display:inline-block;margin-right:var(--sp-2)}
 /* ★ FAZ 175 — 12 yeni özellik stilleri (tasarım sistemi v2 jetonları). */
 .kgliste{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
 .kgsatir{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
