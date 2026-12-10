@@ -780,6 +780,40 @@ TAM.update({
         "Make registration and application decisions together with your advisor.",
     "Veriyi tazele": "Refresh data",
 })
+# ★ Faz 189 — boş derslik bulucu.
+TAM.update({
+    "Boş derslik": "Empty rooms",
+    "Boş derslik bul": "Find an empty classroom",
+    "Boş derslik açıklaması": "Empty classroom info",
+    "Kampüs": "Campus",
+    "Liste dönemin ders programından çıkarılır: seçtiğiniz saatte programlı dersi olmayan derslikler. "
+    "Sınavlar, etkinlikler, telafi dersleri ve kapısı kilitli derslikler bilinmez; liste bir tahmindir.":
+        "The list comes from this term's timetable: classrooms with no scheduled lesson at the time you pick. "
+        "Exams, events, make-up lessons and locked doors are not known; the list is an estimate.",
+    "Bina": "Building",
+    "Tüm binalar": "All buildings",
+    "Gün": "Day",
+    "Saat": "Time",
+    "En az": "At least",
+    "fark etmez": "any",
+    "Hesaplanıyor…": "Working it out…",
+    "gün sonuna kadar": "until the end of the day",
+    "haftada az kullanılıyor, kilitli olabilir": "rarely used, may be locked",
+    "Bu binada derslik bilgisi olan ders bulunmamaktadır.": "No lessons with a known classroom in this building.",
+})
+KALIPLAR[:0] = [
+    (r"^(\d+) derslikten (\d+) tanesinde bu saatte programlı ders yok\.$",
+     "$2 of $1 classrooms have no scheduled lesson at this time."),
+    (r"^(\d\d:\d\d)'a kadar$", "until $1"),
+    (r"^(\d+) sa (\d+) dk$", "$1 h $2 min"),
+    (r"^(\d+) sa$", "$1 h"),
+    (r"^sonra (.+)$", "then $1"),
+    (r"^Bu saatte boş derslik görünmüyor \((\d+) derslikte ders var\)\.$",
+     "No empty classroom at this time ($1 classrooms have a lesson)."),
+    (r"^Bu binada şu an dersliği ilan edilmemiş (\d+) ders sürüyor \((.+)\); boş görünen bir derslik bunlardan biri olabilir\.$",
+     "$1 lessons with no announced classroom are running in this building now ($2); a room that looks empty may be one of them."),
+    (r"^Derslik bilgisi okunamadı: (.+)$", "Could not read classroom data: $1"),
+]
 TAM.update({
     # ---- kılavuz (Faz 96)
     "__AD_KISA__, __AD_KURUM__ öğrencileri için bir ders programı ve mezuniyet planlama aracıdır. Anadal, çift anadal (ÇAP) ve yandal programlarını birlikte ele alır. Kayıt yapmaz; ders kaydı Kepler'de sizin tarafınızdan yapılır.":
