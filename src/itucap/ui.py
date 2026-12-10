@@ -2728,6 +2728,28 @@ def write(data: dict, dest: Path | None = None) -> Path:
 # (`__STIL_CSS__`, `__UYGULAMA_JS__`) kalıyor ve modül yüklenirken
 # dolduruluyor. Üretilen HTML BAYTI BAYTINA eskisiyle aynı.
 ARAYUZ_DIZINI = Path(__file__).with_name("arayuz")
+# ★ Faz 200 — JS de 16 bin satırlık tek dosyaydı: `arayuz/js/NN-konu.js`
+# parçalarına bölündü (`tools/js_bol.py`). Sayfada yine TEK `<script>`:
+# parçalar adlarının sırasıyla birleşiyor, işlevler genel kapsamda kalıyor.
+JS_DIZINI = ARAYUZ_DIZINI / "js"
+
+
+def js_parcalari() -> list[Path]:
+    return sorted(JS_DIZINI.glob("*.js"))
+
+
+def uygulama_js() -> str:
+    """Sayfanın bütün JS'i (parçalar sırayla). Bölünmemiş eski bir dalda
+    `arayuz/uygulama.js` de okunur (birleştirmeden sonra `js_bol.py` dağıtır)."""
+    metin = "".join(p.read_text(encoding="utf-8") for p in js_parcalari())
+    tek = ARAYUZ_DIZINI / "uygulama.js"
+    return metin + (tek.read_text(encoding="utf-8") if tek.is_file() else "")
+
+
+def _arayuz_metni(ad: str) -> str:
+    return uygulama_js() if ad == "uygulama.js" else (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8")
+
+
 _ARAYUZ_YERLERI = (("__STIL_CSS__", "stil.css"), ("__UYGULAMA_JS__", "uygulama.js"))
 
 
@@ -2742,7 +2764,7 @@ def kaynak() -> str:
     bas = metin.index('\n_TEMPLATE = r"' + '""')     # yer tutucular şablonda
     govde = metin[bas:]
     for yer, ad in _ARAYUZ_YERLERI:
-        govde = govde.replace(yer, (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8"), 1)
+        govde = govde.replace(yer, _arayuz_metni(ad), 1)
     return metin[:bas] + govde
 
 
@@ -3439,5 +3461,4 @@ __UYGULAMA_JS__</script>
 # yoksa dokunma (tarayıcıdaki Python `render()`ı hiç çağırmıyor).
 if "__UYGULAMA_JS__" in _TEMPLATE and ARAYUZ_DIZINI.is_dir():
     for _yer, _ad in _ARAYUZ_YERLERI:
-        _TEMPLATE = _TEMPLATE.replace(
-            _yer, (ARAYUZ_DIZINI / _ad).read_text(encoding="utf-8"), 1)
+        _TEMPLATE = _TEMPLATE.replace(_yer, _arayuz_metni(_ad), 1)

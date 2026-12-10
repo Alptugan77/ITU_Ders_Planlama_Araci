@@ -27,7 +27,10 @@ const hatalar = {
 
 export default [
   {
-    files: ["src/itucap/arayuz/uygulama.js"],
+    // Faz 200 — arayüz JS'i parçalarda (`arayuz/js/`); ESLint dosya dosya
+    // baktığı için parçalar arası çağrılar `no-undef` olurdu: `js_denetimi.py`
+    // parçaların birleşimini bu dosyaya yazıp onu denetliyor.
+    files: ["tools/js/.birlesik/uygulama.js"],
     languageOptions: {
       ecmaVersion: 2022, sourceType: "script",
       globals: {

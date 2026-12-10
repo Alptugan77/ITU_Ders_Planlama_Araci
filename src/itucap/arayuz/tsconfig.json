@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "files": ["uygulama.js", "tipler/genel.d.ts"]
+  "include": ["js/*.js", "tipler/genel.d.ts"]
 }
