@@ -14771,6 +14771,8 @@ function intibakDialog(){
     intibakYaz(o); intibakDialog();
   }));
   intibakHesapla();
+}
+
 /* ★★ FAZ 197 — YAZ OKULU PLANLAYICI. Yol haritasındaki kalan derslerden bir
    yaz planı kurulur ve İTÜ Yaz Öğretimi Yönetmeliği'ne (RG 14.06.2025/32926)
    göre denetlenir: 12 kredi (7/3), başka üniversiteden öğrenim boyunca 9
