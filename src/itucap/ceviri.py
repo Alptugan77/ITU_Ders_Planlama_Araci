@@ -1972,6 +1972,20 @@ KALIPLAR[:0] = [
 ]
 
 
+# ---- Faz 213: harita ve yol tarifi bağlantıları
+TAM.update({
+    "Haritada aç": "Open map",
+    "Yol tarifi": "Directions",
+    "Gerçek süre harita servisinden, yeni sekmede": "Actual time from the map service, in a new tab",
+    "Derslik haritada, yol tarifiyle": "Classrooms on the map, with directions",
+    "Ders penceresinde ve sıradaki ders satırında Haritada aç bağlantısı var. Sıkışık bina ve yerleşke geçişlerinde Yol tarifi gerçek süreyi gösteriyor.":
+        "The course window and the next-class line have an Open map link. Tight building and campus transfers have Directions with the actual travel time.",
+})
+KALIPLAR[:0] = [
+    (r"^(.+) haritada \(yeni sekmede\)$", "$1 on the map (new tab)"),
+]
+
+
 # ---- Faz 162 / 171: ek arayüz ve takvim dizgeleri (Playwright İngilizce kapsamı)
 TAM.update({
     "Geçmişte alınan bir dersi tekrar simülasyonuna ekle":
