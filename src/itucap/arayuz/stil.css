@@ -2840,6 +2840,8 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .note.yenilikler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);padding-block:var(--sp-2)}
 .ynilk{flex:1 1 16rem;min-width:0;font-size:var(--fs-sm);color:var(--ink-2)}
 .ynbtn{display:flex;gap:var(--sp-2)}
+/* Faz 211 — kayıt günü listesinde doluş geçmişi. */
+.kggecmis{margin:var(--sp-1) 0 0 var(--sp-6);font-size:var(--fs-xs)}
 .ynpencere{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-2)}
 .ynpencere li{display:flex;gap:var(--sp-3);justify-content:space-between;align-items:flex-start;
   padding:var(--sp-2) 0;border-bottom:var(--line-hair) solid var(--border)}

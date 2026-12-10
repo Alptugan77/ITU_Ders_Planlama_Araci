@@ -1510,6 +1510,24 @@ KALIPLAR[:0] = [
     (r"^saati değişen: (.+)$", "time changed: $1"),
 ]
 
+# ★ Faz 211 — kayıt günü listesinde doluş geçmişi. Süre ayrı bir parça
+# olarak çevrilemiyor (kalıbın içinde), o yüzden her birim için tam cümle.
+TAM.update({
+    "Bu dönem kayıt açılırken zaten doluydu": "This term it was already full when registration opened",
+    "Bu dönem kayıt açıldıktan sonra ilk 30 dakikada doldu":
+        "This term it filled within the first 30 minutes of registration",
+})
+_F211_BIRIM = (("dakikada", "minutes"), ("saatte", "hours"), ("günde", "days"))
+KALIPLAR[:0] = [
+    (r"^Geçen yıl (\d+) şubenin hiçbiri dolmadı$", "Last year none of its $1 sections filled"),
+    (r"^Geçen yıl (\d+) şubenin (\d+) tanesi doldu$", "Last year $2 of its $1 sections filled"),
+    (r"^Geçen yıl (\d+) şubenin (\d+) tanesi doldu, en hızlısı ilk 30 dakikada$",
+     "Last year $2 of its $1 sections filled, the fastest within 30 minutes"),
+    *[(rf"^Bu dönem kayıt açıldıktan sonra (\d+) {tr} doldu$",
+       f"This term it filled $1 {en} after registration opened") for tr, en in _F211_BIRIM],
+    *[(rf"^Geçen yıl (\d+) şubenin (\d+) tanesi doldu, en hızlısı (\d+) {tr}$",
+       f"Last year $2 of its $1 sections filled, the fastest in $3 {en}") for tr, en in _F211_BIRIM],
+]
 # ---- Faz 164: notlar gelince
 # ★ Faz 194 — yenilikler şeridi ve penceresi.
 TAM.update({
