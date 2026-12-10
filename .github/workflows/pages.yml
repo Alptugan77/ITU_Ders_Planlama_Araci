@@ -108,6 +108,13 @@ jobs:
           pip install -q -e ".[icons]"
           python -m itucap.pipeline onceki-donem
 
+      - name: Kontenjan doluş geçmişi
+        # ★ Faz 211 — kayıt haftası arşivi (Faz 198) `kontenjan-arsivi`
+        # dalında; site "geçen yıl bu ders ne kadar sürede doldu"yu oradan
+        # yazıyor. Dal yoksa ya da adım düşerse site YİNE yayınlanıyor.
+        continue-on-error: true
+        run: python tools/kontenjan_gecmis_ac.py
+
       - name: Akademik takvim kapsamı
         # ★ Faz 184 — takvimde olmayan dönem için uyarı (yayını durdurmaz).
         continue-on-error: true

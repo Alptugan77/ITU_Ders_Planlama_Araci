@@ -67,14 +67,15 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
              if ":" in s and s.split(":", 1)[0].isupper())
     assert c["HATA"].startswith("0"), c["HATA"]
     # Pazartesi 07:30 → ilk ders 08:30, bir saat sonra; bina + derslik.
-    assert c["ACILIS"] == "Sıradaki: 08:30 GEO 315E · INB D01 (1 sa sonra)", c["ACILIS"]
+    # Faz 213: yüz yüze derste satırın sonunda harita bağlantısı.
+    assert c["ACILIS"] == "Sıradaki: 08:30 GEO 315E · INB D01 (1 sa sonra) Haritada aç", c["ACILIS"]
     assert c["BUGUN"].startswith("Pzt bugün|Sal|"), c["BUGUN"]
     # Sayfa açık kalınca satır tazeleniyor (09:00: ders sürüyor).
-    assert c["TAZE"] == "Şimdi: GEO 315E · INB D01 · bitiş 11:29", c["TAZE"]
+    assert c["TAZE"] == "Şimdi: GEO 315E · INB D01 · bitiş 11:29 Haritada aç", c["TAZE"]
     d = json.loads(c["DURUM"])
-    assert d[0] == "Şimdi: BLG 223E · EEB D01 · bitiş 13:29"
+    assert d[0] == "Şimdi: BLG 223E · EEB D01 · bitiş 13:29 Haritada aç"
     assert d[1] == "Sıradaki: 15:30 BLG 222E · çevrimiçi (10 dk sonra)"
-    assert d[2] == "Bugün başka ders yok. Salı ilk ders: 13:30 GEO 351E · INB D05"
-    assert d[3] == d[4] == "Bugün başka ders yok. Pazartesi ilk ders: 08:30 GEO 315E · INB D01"
+    assert d[2] == "Bugün başka ders yok. Salı ilk ders: 13:30 GEO 351E · INB D05 Haritada aç"
+    assert d[3] == d[4] == "Bugün başka ders yok. Pazartesi ilk ders: 08:30 GEO 315E · INB D01 Haritada aç"
     assert "akademik takvim" in c["IPUCU"]
     assert json.loads(c["BOS"]) == ""                   # programda ders yoksa satır yok
