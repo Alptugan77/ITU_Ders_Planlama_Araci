@@ -116,12 +116,14 @@ def hayalet_db(tmp_path, monkeypatch):
         ("KARMA 301E", "Bir gerçek bir hayalet",
          "KAP 101 MIN DD veya ACK 101E MIN DD"),
     ]
-    for kod, ad, ons in dersler:
+    for i, (kod, ad, ons) in enumerate(dersler):
         con.execute("INSERT INTO course(code,name,credits,ects,prereq_raw)"
                     " VALUES (?,?,3,4,?)", (kod, ad, ons))
         con.execute("INSERT INTO plan_slot(plan_id,slot_kind,course_code,position)"
                     " VALUES (1,'REQUIRED',?,0)", (kod,))
-        crn = "9" + str(abs(hash(kod)) % 1000)
+        # Sabit CRN: `hash()` süreç başına rastgele tohumlu; %1000 ile iki ders
+        # aynı CRN'e düşebiliyordu (CI'da UNIQUE constraint failed: lesson.crn).
+        crn = f"9{i:03d}"
         con.execute("INSERT INTO lesson(crn,course_code,capacity,enrolled)"
                     " VALUES (?,?,30,0)", (crn, kod))
         con.execute("INSERT INTO lesson_allowed_program(crn,program_code)"

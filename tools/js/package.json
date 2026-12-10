@@ -1,0 +1,10 @@
+{
+  "name": "itucap-js-denetimi",
+  "private": true,
+  "description": "Faz 190 — arayüz JavaScript'i için ESLint ve tsc --checkJs (yalnız CI/yerel denetim).",
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
+    "typescript": "5.9.3"
+  }
+}
