@@ -87,7 +87,7 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
-                             "/api/kalmariski", "/api/olasiprogram",
+                             "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
                              "/api/materyal/oku", "/api/materyal/liste",
                              "/api/basvuruuyum", "/api/bosderslik"})
 
@@ -305,6 +305,10 @@ class State:
             return {"capBitis": UI.cap_bitisleri(
                 self.con, self.ucon, self.student_id, self.settings(),
                 b.get("plans") or [], b.get("bu") or [], b.get("maxLoad") or 0)}
+        if path == "/api/dersicerik":
+            # ★ Faz 196 — OBS ders katalog formu (haftalık konular, tanım).
+            from . import ders_katalog as DK
+            return {"icerik": DK.getir(self.con, str(b.get("course") or ""))}
         if path == "/api/basvuruuyum":
             # Faz 191 — başvuru penceresi: programın bu dönem haftaya uyan dersleri.
             from . import basvuru as BV

@@ -1239,6 +1239,70 @@ def cmd_notdagilimi(args) -> int:
     return 0
 
 
+def cmd_ders_icerik(args) -> int:
+    """★ FAZ 196 — OBS Ders Katalog Formu: haftalık konular, tanım, kaynaklar.
+
+    Varsayılan kapsam: bu dönem açık şubesi olan dersler (~2100 form, istek
+    arası beklemeyle ~45 dk). TR ve E şube aynı formu paylaştığı için anahtar
+    E'siz koddur; aynı form iki kez sorulmaz. Son `--gun` gün içinde çekilen
+    (ya da "formu yok" diye kaydedilen) dersler atlanır.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from . import ders_katalog
+    from .sources import obs_ders_katalog
+
+    con = db.reference_db()
+    settings = config.Settings.load()
+    if args.ders:
+        kodlar = [k.strip().upper() for k in args.ders if k.strip()]
+    elif args.hepsi:
+        kodlar = [r[0] for r in con.execute("SELECT code FROM course ORDER BY code")]
+    else:
+        kodlar = [r[0] for r in con.execute(
+            "SELECT DISTINCT course_code FROM lesson WHERE course_code IS NOT NULL "
+            "ORDER BY course_code")]
+    anahtarlar = sorted({a for a in map(ders_katalog.anahtar, kodlar) if a})
+    if not args.ders and not args.yenile:
+        sinir = (datetime.now(timezone.utc) - timedelta(days=args.gun)).isoformat()
+        taze = ders_katalog.cekilenler(con, sinir)
+        anahtarlar = [a for a in anahtarlar if a not in taze]
+    if args.en_cok:
+        anahtarlar = anahtarlar[:args.en_cok]
+    print(f"▶  {len(anahtarlar)} ders formu (istek arası {settings.request_delay_s:g} sn)")
+    if args.kuru:
+        print("   (kuru koşu: istek atılmadı)")
+        return 0
+    client = ObsClient(settings, archive=False)
+    ok = bos = yok = hata = 0
+    try:
+        for i, a in enumerate(anahtarlar, 1):
+            try:
+                v = obs_ders_katalog.fetch(client, a)
+            except ders_katalog.Bulunamadi:
+                ders_katalog.yok_kaydet(con, a)
+                yok += 1
+            except Exception as exc:            # noqa: BLE001
+                hata += 1
+                print(f"   ⚠️  {a}: {type(exc).__name__}: {exc}")
+            else:
+                ders_katalog.kaydet(con, v)
+                ok += 1
+                bos += 0 if v["dolu"] else 1
+            if args.verbose or i % 50 == 0:
+                print(f"   {i}/{len(anahtarlar)} · ✔{ok} (iskelet {bos}) · formu yok {yok} · hata {hata}")
+    except KeyboardInterrupt:
+        print("\n⏹  durduruldu — o ana kadar çekilenler KAYITLI.")
+    finally:
+        client.close()
+    db.adim_kaydet(con, "obs.ders_icerik", "fail" if hata and not ok else "ok", ok,
+                   f"{ok} form ({bos} iskelet), {yok} formu yok, {hata} hata")
+    k = ders_katalog.kapsam(con)
+    print(f"✅ {ok} form ({ok - bos} içerikli, {bos} iskelet) · {yok} formu yok · {hata} hata"
+          f" · katalogda toplam {k['ok']} form")
+    return 0
+
+
 def cmd_kontenjan_arsivle(args) -> int:
     """★ FAZ 198 — kayıt penceresinde itu-helper `lessons.psv`'den bir
     kontenjan görüntüsü arşive (dizin: `--kok`). Pencere dışında hiçbir şey
@@ -1560,6 +1624,17 @@ def main(argv=None) -> int:
     nd.add_argument("--verbose", action="store_true")
     nd.set_defaults(func=cmd_notdagilimi)
 
+    di_ = sub.add_parser("ders-icerik",
+                         help="OBS ders katalog formları: haftalık konular, tanım (Faz 196)")
+    di_.add_argument("--ders", action="append", help="yalnız bu ders (tekrarlanabilir)")
+    di_.add_argument("--hepsi", action="store_true", help="bütün katalog (~5400 form)")
+    di_.add_argument("--gun", type=int, default=120,
+                     help="bu kadar gün içinde çekilenleri atla (varsayılan 120)")
+    di_.add_argument("--yenile", action="store_true", help="tazeleri de yeniden çek")
+    di_.add_argument("--en-cok", type=int, default=0, help="en çok bu kadar ders")
+    di_.add_argument("--kuru", action="store_true", help="yalnız say, istek atma")
+    di_.add_argument("--verbose", action="store_true")
+    di_.set_defaults(func=cmd_ders_icerik)
     ka = sub.add_parser("kontenjan-arsivle",
                         help="kayıt penceresinde kontenjan görüntüsünü arşive ekle (Faz 198)")
     ka.add_argument("--kok", default="kontenjan-arsivi", help="arşiv dizini (dal kökü)")

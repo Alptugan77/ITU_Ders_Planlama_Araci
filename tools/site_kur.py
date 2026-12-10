@@ -77,7 +77,7 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "finaller", "istek", "kayit_denetimi", "normalize",
+          "discover", "ders_katalog", "finaller", "istek", "kayit_denetimi", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
           "simge_sekli", "student", "tasarim", "ui", "yolharitasi"]
@@ -484,6 +484,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
 
     tmp = SITE / "_katalog.sqlite3"
     stats = prune(ref, tmp)
+    stats["ders_icerik"] = ders_icerigini_ayir(tmp, SITE / DERS_ICERIK_DIZIN)
     raw = tmp.stat().st_size
     (SITE / "katalog.sqlite3.gz").write_bytes(
         gzip.compress(tmp.read_bytes(), 9))
@@ -536,10 +537,40 @@ def build(pyodide_dir: Path | None = None) -> Path:
     print(f"   plan {stats['plan']} (yürürlükteki iterasyon + otomatik seçimin gerektirdikleri)")
     print(f"   not dağılımı {stats.get('notdagilimi', 0)} ders "
           f"(`make notdagilimi` ile artar; katalog boyutunu büyütür)")
+    print(f"   ders içeriği {stats.get('ders_icerik', 0)} ders "
+          f"(`pipeline ders-icerik`; {DERS_ICERIK_DIZIN}/BRANŞ.json, istenince iner)")
     print(f"   final takvimi {stats.get('final', 0)} şube "
           f"(`make finaller`; yoksa programda final bölümü görünmez)")
     print(f"   dene: python -m http.server -d {SITE} 8000")
     return SITE
+
+
+DERS_ICERIK_DIZIN = "ders-icerik"
+
+
+def ders_icerigini_ayir(katalog: Path, hedef: Path) -> int:
+    """★ Faz 196 — OBS ders katalog formlarını katalogdan çıkarıp branş başına
+    JSON'a yazar (`ders-icerik/BLG.json`). Katalog dosyası her açılışta
+    indiriliyor; ~2000 formun (~9 MB) oraya girmesi Faz 185'in telefon
+    kazancını geri alırdı. Dönen: yazılan ders sayısı."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap import ders_katalog
+    con = sqlite3.connect(katalog)
+    try:
+        dosyalar = ders_katalog.brans_dosyalari(con)
+        con.execute("DROP TABLE IF EXISTS ders_icerik")
+        con.commit()
+        con.execute("VACUUM")
+    finally:
+        con.close()
+    n = 0
+    if dosyalar:
+        hedef.mkdir(parents=True, exist_ok=True)
+    for brans, dersler in sorted(dosyalar.items()):
+        (hedef / f"{brans}.json").write_text(
+            json.dumps(dersler, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        n += len(dersler)
+    return n
 
 
 def cevrimdisi_katman(site: Path) -> Path:
@@ -557,7 +588,10 @@ def cevrimdisi_katman(site: Path) -> Path:
         goreli = yol.relative_to(site).as_posix()
         if goreli in ("sw.js", ".nojekyll"):
             continue
-        dosyalar.append(goreli)
+        # ★ Faz 196 — ders içerikleri (branş başına JSON) ilk kurulumda
+        # indirilmez: telefon yalnız açtığı dersin branşını ister.
+        if not goreli.startswith(DERS_ICERIK_DIZIN + "/"):
+            dosyalar.append(goreli)
         if not goreli.startswith("pyodide/"):
             ozet.update(goreli.encode() + b"\0" + yol.read_bytes())
     metin = (ROOT / "web" / "sw.js").read_text(encoding="utf-8")
