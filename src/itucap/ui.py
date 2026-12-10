@@ -2858,6 +2858,8 @@ __STIL_CSS__</style>
 <section class="note kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
 <!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. -->
 <section class="note yenilikler" id="yenilikler" aria-labelledby="ynBaslik" hidden></section>
+<!-- ★ Faz 208 — sitede yedek hatırlatıcı (yedek yoksa / eskiyse). -->
+<section class="note yenilikler yedekhatir" id="yedekHatir" aria-labelledby="yhBaslik" hidden></section>
 
 <!-- ★★ FAZ 46 — KABUK (kullanıcı isteği 18.09.2026: "bütün düzeltmeleri ve
      yeni tasarımı uygular mısın").

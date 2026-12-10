@@ -589,6 +589,7 @@ function boot(onceki){
   renderYenilikler();       // Faz 194
   renderNotSonrasi();       // Faz 164
   renderYeniDonem();        // Faz 140
+  renderYedekHatir();       // Faz 208 (öbür şeritlerden SONRA: tek bildirim)
   renderBasvuru();
   renderTiers();
   YH_SENARYO = null; YH_AYAR = null;   // Faz 61 — yeni durumda eski senaryo yok

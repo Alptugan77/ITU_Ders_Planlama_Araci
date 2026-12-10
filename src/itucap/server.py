@@ -90,7 +90,7 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
                              "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
                              "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
-                             "/api/yataytahmin"})
+                             "/api/yataytahmin", "/api/konudizin", "/api/konubilgi"})
 
 
 class State:
@@ -323,6 +323,14 @@ class State:
             # ★ Faz 196 — OBS ders katalog formu (haftalık konular, tanım).
             from . import ders_katalog as DK
             return {"icerik": DK.getir(self.con, str(b.get("course") or ""))}
+        if path == "/api/konudizin":
+            # ★ Faz 209 — konuya göre arama dizini (yerel; sitede dosya).
+            from . import konu_arama as KA
+            return {"dizin": KA.dizin(self.con)}
+        if path == "/api/konubilgi":
+            # ★ Faz 209 — arama sonucundaki derslerin şubesi ve plandaki rolü.
+            from . import konu_arama as KA
+            return {"bilgi": KA.ders_bilgisi(self.con, b.get("kodlar") or [], self.plan_rolleri())}
         if path == "/api/basvuruuyum":
             # Faz 191 — başvuru penceresi: programın bu dönem haftaya uyan dersleri.
             from . import basvuru as BV
@@ -1277,6 +1285,21 @@ class State:
             "SELECT crn, teaching_method FROM lesson WHERE upper(course_code)=?", (course,))
                 if not REC.sinav_turu(r[1])]
         return self.resolve_crns(crns)
+
+    def plan_rolleri(self) -> dict[str, str]:
+        """Kod → ANADAL / CAP / YANDAL (havuz seçenekleri dahil; ilk plan kazanır)."""
+        from .plans import anadal_plan as _anadal_plan
+        from .plans import resolve_seconds as _resolve_seconds
+
+        settings = self.settings()
+        rol_of: dict[str, str] = {}
+        for plan_id, rol in ((_anadal_plan(self.con, settings), "ANADAL"),
+                             *((s["planId"], s["role"])
+                               for s in _resolve_seconds(self.con, settings))):
+            if plan_id:
+                for kod in self._plan_codes(plan_id):
+                    rol_of.setdefault(kod, rol)
+        return rol_of
 
     def _plan_codes(self, plan_id: int) -> set[str]:
         from . import rules as R
