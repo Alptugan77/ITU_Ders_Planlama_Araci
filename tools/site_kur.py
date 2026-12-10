@@ -80,7 +80,7 @@ ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "ch
           "discover", "ders_katalog", "finaller", "istek", "kayit_denetimi", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
-          "simge_sekli", "student", "tasarim", "ui", "yolharitasi"]
+          "simge_sekli", "student", "tasarim", "ui", "yaz_okulu", "yolharitasi"]
 SCHEMA = ["schema.sql", "schema_user.sql"]
 # Herkese ait yapılandırma. `settings.toml` ve `denklikler.toml` KİŞİSEL —
 # siteye girmiyor; ziyaretçininki tarayıcısında oluşuyor.
