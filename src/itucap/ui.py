@@ -3016,6 +3016,19 @@ __STIL_CSS__</style>
       <button type="button" class="ghost mini" data-git="calismaSection">Haftalık çalışma</button>
       <button type="button" class="ghost mini" data-git="takvimSection">Vize ve teslim takvimi</button>
     </div>
+    <!-- ★ Faz 206 — kılavuz Araçlar sayfasını ve ilgili araç satırını anlatıyor
+         (Faz 202, 205); tek tek araç saymak yerine yerini gösteriyor. -->
+    <div class="yardimkart">
+      <h4>Daha fazla araç</h4>
+      <ul>
+        <li><b>Araçlar</b>: yaz okulu planlayıcı, yatay geçiş ve DGS intibakı, dersten
+          çekilme (W) simülatörü, boş derslik, dilekçe taslağı, şifreli cihaz aktarımı
+          ve diğerleri; ne zaman işe yaradıklarına göre gruplanmış.</li>
+        <li>Her görünümün sonunda o konudaki ilgili araçlar listelenir; hepsi üstteki
+          Ara (⌘K) ile adından da bulunur.</li>
+      </ul>
+      <button type="button" class="ghost mini" data-git="araclarSection">Bütün araçlar</button>
+    </div>
   </div>
 
   <h3>İşaretler</h3>

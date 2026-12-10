@@ -2600,6 +2600,26 @@ TAM.update({
     "Araçlar": "Tools",
     "Bütün araçlar": "All tools",
     "İlgili araçlar": "Related tools",
+    # Faz 206 — kılavuz kartı ve yenilik girişleri.
+    "Daha fazla araç": "More tools",
+    ": yaz okulu planlayıcı, yatay geçiş ve DGS intibakı, dersten çekilme (W) simülatörü, boş derslik, dilekçe taslağı, şifreli cihaz aktarımı ve diğerleri; ne zaman işe yaradıklarına göre gruplanmış.":
+        ": summer school planner, lateral transfer and DGS course matching, course withdrawal (W) simulator, empty classrooms, petition drafts, encrypted device transfer and more, grouped by when they help.",
+    "Her görünümün sonunda o konudaki ilgili araçlar listelenir; hepsi üstteki Ara (⌘K) ile adından da bulunur.":
+        "The end of each view lists the related tools; you can also find any of them by name with Search (⌘K) at the top.",
+    "Bütün araçlar tek sayfada": "All tools on one page",
+    "Yaz okulu, intibak, W simülatörü, boş derslik ve 20'den fazla araç, ne zaman işe yaradıklarına göre gruplanmış. Her görünümün sonunda da o konudaki araçlar var.":
+        "Summer school, transfer matching, the W simulator, empty classrooms and 20+ more tools, grouped by when they help. The end of each view also lists its related tools.",
+    "Yatay geçiş ve DGS intibakı": "Lateral transfer and DGS course matching",
+    "Önceki üniversitedeki derslerinizi girin; İTÜ'de neyin yerine sayılabileceğini yönergeye göre denetler.":
+        "Enter your courses from your previous university; it checks against the directive which ITU courses they can count for.",
+    "Yaz okulunda alacağınız dersleri kredi sınırı ve denklik kurallarına göre denetler.":
+        "Checks your summer school courses against the credit limit and equivalence rules.",
+    "ÇAP ve yandal: bu dönem haftanıza uyan dersler": "Double major and minor: courses that fit your week this term",
+    "Başvuru bölümünde her programın bu dönem programınıza çakışmadan sığan ders sayısı.":
+        "In Applications, how many of each program's courses fit into your timetable this term without clashes.",
+    "Seçtiğiniz saatte programlı dersi olmayan derslikler, bina bina ve ne zamana kadar boş oldukları.":
+        "Classrooms with no scheduled class at the time you pick, building by building, and until when they stay free.",
+    "Bir sorunu ya da fikri birkaç tıkla GitHub'da bildirin.": "Report a problem or an idea on GitHub in a few clicks.",
     "Görünümlerin içindeki araçların hepsi burada, ne zaman işe yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.":
         "Every tool from inside the views, grouped by when it helps. You can also find each one with Search (⌘K) at the top.",
     "Programı Kepler'e taşımak ve seçenekleri tartmak için.": "For moving your timetable into Kepler and weighing the options.",
