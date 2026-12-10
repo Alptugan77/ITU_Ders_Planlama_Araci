@@ -974,6 +974,82 @@ async function calismaArsivYukle(dosya){
   if(el) el.textContent = `Arşiv içe aktarıldı (${yuklenen} dosya).`;
 }
 
+/* ★★ FAZ 210 — SINAV KONULARI (liste 10.12.2026, madde 7).
+   "Vize hazırlık" kartı boş bir kutuydu. Vize tarihi zaten Vize ve teslim
+   takviminde (Faz 171), haftalar akademik takvimden, konular OBS formundan
+   (Faz 196) ya da öğrencinin kendi yazdığından biliniyor. Birleşince: bu
+   vizeye hangi haftalar giriyor, hangisi çalışıldı, hangisi kaldı.
+   · Vize: sıradaki vize (yoksa son vize). Kapsam: bir önceki vizenin
+     haftasından SONRAKİ haftadan sınav haftasından ÖNCEKİ haftaya kadar.
+     Sınav haftasının konusu kapsamda sayılmıyor (o hafta işleniyor).
+   · Final: 1–14. haftalar; son vizeden sonraki haftalar işaretli.
+   Kapsam bir TAHMİN: hoca aksini söyleyebilir; kart bunu yazıyor. */
+/** Saf: {tur, tarih, sinavHaftasi, haftalar: [{no, konu, kaynak, durum, vizedenSonra}]} ya da
+    {tur, eksik: "tarih"|"takvim"}.
+    @param {{tur:string, tarihler:string[], araliklar:Object<string,{bas:string,son:string}>,
+             bugun:string, obs:Object<string,string>, kendi:Object<string,{konu?:string,durum?:string}>}} o */
+function sinavKapsami(o){
+  const nolar = Object.keys(o.araliklar || {}).map(Number).filter(n => n >= 1 && n <= 14).sort((a, b) => a - b);
+  if(!nolar.length) return {tur: o.tur, eksik: "takvim"};
+  /** Tarihin düştüğü hafta: o haftanın pazartesisinden bir sonrakinin pazartesisine. */
+  const haftasi = (iso) => {
+    let bulunan = 0;
+    for(const n of nolar) if(o.araliklar[n].bas <= iso) bulunan = n;
+    return bulunan;
+  };
+  const tarihler = [...(o.tarihler || [])].filter(Boolean).sort();
+  const satir = (no, sonra) => {
+    const k = (o.kendi || {})[no] || {};
+    const kendiKonu = (k.konu || "").trim();
+    const obs = (o.obs || {})[no] || "";
+    return {no, konu: kendiKonu || obs, kaynak: kendiKonu ? "kendi" : obs ? "obs" : "",
+            durum: k.durum || "yok", vizedenSonra: !!sonra};
+  };
+  if(o.tur === "final"){
+    const son = tarihler.length ? haftasi(tarihler[tarihler.length - 1]) : 0;
+    return {tur: "final", tarih: "", sinavHaftasi: 0,
+            haftalar: nolar.map(n => satir(n, son && n >= son))};
+  }
+  if(!tarihler.length) return {tur: "vize", eksik: "tarih"};
+  let i = tarihler.findIndex(t => t >= o.bugun);
+  if(i < 0) i = tarihler.length - 1;
+  const sinavHaftasi = haftasi(tarihler[i]);
+  const onceki = i > 0 ? haftasi(tarihler[i - 1]) : 0;
+  if(!sinavHaftasi) return {tur: "vize", eksik: "takvim"};
+  return {tur: "vize", tarih: tarihler[i], sinavHaftasi,
+          haftalar: nolar.filter(n => n > onceki && n < sinavHaftasi).map(n => satir(n, false))};
+}
+function sinavKapsamHTML(ders, no, araliklar, obsKonu){
+  const tur = no === 15 ? "vize" : "final";
+  const tarihler = (typeof kisiselTarihler === "function" ? kisiselTarihler() : [])
+    .filter(x => x.course === ders && x.kind === "vize").map(x => x.date);
+  /** @type {Object<string, {konu?: string, durum?: string}>} */
+  const kendi = {};
+  for(let n = 1; n <= 14; n++) kendi[n] = calismaHaftaKaydi(ders, n, false);
+  const k = sinavKapsami({tur, tarihler, araliklar, bugun: devamBugunIso(), obs: obsKonu, kendi});
+  if(k.eksik === "takvim")
+    return `<div class="sinavkapsam meta">Bu dönemin akademik takvimi bilinmediği için sınav haftaları hesaplanamıyor.</div>`;
+  if(k.eksik === "tarih")
+    return `<div class="sinavkapsam meta">Vize tarihini ekleyince bu vizeye giren haftalar ve konuları burada listelenir.
+      <button type="button" class="ghost mini" data-sinav-takvim="1">Vize tarihi ekle</button></div>`;
+  const cal = k.haftalar.filter(h => h.durum === "calisildi").length;
+  const baslik = tur === "vize"
+    ? `${isoToDmy(k.tarih)} vizesi: ${k.haftalar.length} hafta`
+    : `Final: ${k.haftalar.length} hafta`;
+  return `<div class="sinavkapsam">
+    <div class="sinavkapsambas"><b>${esc(baslik)}</b>
+      <span class="meta">${esc(`${cal} / ${k.haftalar.length} çalışıldı`)}</span></div>
+    ${k.haftalar.length ? `<ul class="sinavkapsamliste">${k.haftalar.map(h => `<li class="${esc(h.durum)}">
+      <span class="mono">${esc(`${h.no}. hafta`)}</span>
+      <span${h.kaynak === "obs" ? ' class="obs" data-cevirme title="OBS ders planındaki konu"' : ""}>${
+        h.konu ? esc(h.konu) : `<span class="meta">konu girilmemiş</span>`}</span>
+      ${h.vizedenSonra ? `<span class="chip">vizeden sonra</span>` : ""}
+      <span class="calismadurum ${esc(h.durum)}">${esc(CALISMA_DURUMLAR[h.durum] || CALISMA_DURUMLAR.yok)}</span>
+    </li>`).join("")}</ul>` : `<div class="meta">Sınav haftasından önce bu vizeye kalan hafta yok.</div>`}
+    <div class="meta">Kapsam haftalara göre tahmindir; dersin hocası başka bir kapsam duyurabilir.</div>
+  </div>`;
+}
+
 function renderCalisma(){
   const sec = $("#calismaSection");
   if(!sec) return;
@@ -1097,6 +1173,7 @@ function renderCalisma(){
         </span>
       </summary>
       <div class="calismahaftaic">
+        ${h.no >= 15 ? sinavKapsamHTML(aktifDers, h.no, araliklar, katalogKonu) : ""}
         <div class="calismahaftaust">
           <div class="calismadurumgrup" role="group" aria-label="${esc(h.ad)} çalışma durumu">
             ${durumBtn("yok", "Başlanmadı")}
@@ -1163,6 +1240,8 @@ function renderCalisma(){
 document.addEventListener("click", async ev => {
   const inCalisma = ev.target.closest && ev.target.closest("#calismaSection");
   if(!inCalisma) return;
+  /* Faz 210 — vize tarihi yoksa takvim penceresi. */
+  if(ev.target.closest("[data-sinav-takvim]")){ takvimDialog(); return; }
   const secDers = ev.target.closest("[data-calisma-sec-ders]");
   if(secDers){
     CALISMA_AKTIF_DERS = secDers.dataset.calismaSecDers;
