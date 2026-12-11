@@ -522,6 +522,7 @@ function paletVerisi(){
 
 function hizliAraDialog(){
   const tum = paletVerisi();
+  const katliOnbellek = new WeakMap();
   let secIdx = 0, gorunen = [];
   openDialog(`
     <div class="eyebrow">Hızlı arama (Ctrl+K)</div>
@@ -533,20 +534,18 @@ function hizliAraDialog(){
   const inp = $("#paletAra"), kutu = $("#paletSonuc");
   const ciz = () => {
     const qRaw = (inp.value || "").trim();
-    const parcalarTr = qRaw ? qRaw.toLocaleLowerCase("tr").split(/\s+/).filter(Boolean) : [];
-    const parcalarEn = qRaw ? qRaw.toLowerCase().split(/\s+/).filter(Boolean) : [];
-    const eslesen = parcalarTr.length
-      ? tum.filter(o => parcalarTr.every(p => o.ara.includes(p))
-                      || parcalarEn.every(p => o.ara.includes(p))).slice(0, 24)
-      : tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler").slice(0, 16);
-    gorunen = eslesen;
+    /* ★ Faz 230 — aksansız, yazım hatasına hoşgörülü (`hosgorSuz`). */
+    const {liste, yakin} = qRaw ? hosgorSuz(tum, qRaw, o => o.ara, katliOnbellek)
+      : {liste: tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler"), yakin: false};
+    gorunen = liste.slice(0, qRaw ? 24 : 16);
     if(secIdx >= gorunen.length) secIdx = 0;
     if(!gorunen.length){
       kutu.innerHTML = `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>`;
       return;
     }
     let sonGrup = "";
-    kutu.innerHTML = gorunen.map((o, idx) => {
+    kutu.innerHTML = (yakin ? `<div class="meta paletyakin">Tam eşleşme yok; yazım hatasına yakın sonuçlar</div>` : "")
+      + gorunen.map((o, idx) => {
       const bas = o.grup !== sonGrup ? `<div class="paletgrup">${esc(o.grup)}</div>` : "";
       sonGrup = o.grup;
       return bas + `<button type="button" class="paletoge${idx === secIdx ? " etkin" : ""}"
