@@ -4,9 +4,9 @@
   "description": "Faz 190 — arayüz JavaScript'i için ESLint ve tsc --checkJs (yalnız CI/yerel denetim).",
   "devDependencies": {
     "axe-core": "4.14.1",
-    "eslint": "9.39.5",
+    "eslint": "10.16.0",
     "globals": "17.15.0",
     "jsdom": "31.1.0",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
