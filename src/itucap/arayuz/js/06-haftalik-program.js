@@ -1163,7 +1163,7 @@ setInterval(() => {
    kaydırdıkça bulunduğun gün seçili. Masaüstünde ızgara var, şerit yok. */
 function gunAtlaHTML(byDay){
   const bugun = SIMDI().gun;
-  return `<nav class="gunatla" aria-label="Güne git">${DAYS.map((g, i) => {
+  return `<nav class="gunatla" aria-label="Güne git" title="Günler arasında kaydırın">${DAYS.map((g, i) => {
     const n = (byDay[i + 1] || []).filter(x => !x.busy).length;
     /* Faz 216 (axe, WCAG 2.5.3): `aria-label` görünen "Pzt 2"yle
        başlamıyordu. Kısaltma ve sayı ekran okuyucudan gizli, tam cümle
@@ -1188,6 +1188,7 @@ function gunAtlaBagla(box){
     scrollTo({top: hedef.getBoundingClientRect().top + scrollY - serit.offsetHeight,
               behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
   }));
+  gunKaydirmaBagla(box);
   /* Kaydırdıkça: şeridin hemen altındaki gün seçili. */
   if(gunGozcu) gunGozcu.disconnect();
   if(!("IntersectionObserver" in window)) return;
@@ -1201,6 +1202,57 @@ function gunAtlaBagla(box){
     if(ust) sec(+ust.id.slice(3));
   }, {rootMargin: "-80px 0px -60% 0px"});
   box.querySelectorAll("section[id^='gun']").forEach(s => gunGozcu.observe(s));
+}
+
+/* ★ Faz 229 — TELEFONDA GÜNLER ARASI KAYDIRMA. Gün listesinde sola
+   kaydırınca sonraki, sağa kaydırınca önceki güne atlıyor (şeritteki gün
+   düğmesine basmakla aynı: aynı kaydırma, aynı `aria-current`). Yalnız
+   belirgin YATAY bir hareket sayılıyor; dikey kaydırma bozulmasın. */
+const KAYDIRMA_EN_AZ_PX = 60, KAYDIRMA_EN_COK_MS = 700;
+/** -1 (önceki gün), +1 (sonraki gün) ya da 0 (kaydırma değil). */
+function kaydirmaYonu(dx, dy, ms){
+  if(!(ms <= KAYDIRMA_EN_COK_MS) || Math.abs(dx) < KAYDIRMA_EN_AZ_PX) return 0;
+  if(Math.abs(dx) < 2 * Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+/** Gün 1–5 içinde kalarak bir sonraki/önceki gün; sınırdaysa 0. */
+function kaydirmaHedefGun(gun, yon){
+  const h = (gun || 1) + yon;
+  return yon && h >= 1 && h <= 5 ? h : 0;
+}
+/** Hareket yatay kayan bir öğede başladıysa (ör. sıradaki ders şeridi)
+    o öğenin kendi kaydırması; gün değişmez. */
+function yatayKayanIcinde(el, kok){
+  for(let e = el; e && e !== kok; e = e.parentElement){
+    if(e.scrollWidth > e.clientWidth + 1){
+      const ox = getComputedStyle(e).overflowX;
+      if(ox === "auto" || ox === "scroll") return true;
+    }
+  }
+  return false;
+}
+function gunKaydirmaBagla(box){
+  if(box.dataset.kaydirma) return;          // #daylist her çizimde aynı öğe
+  box.dataset.kaydirma = "1";
+  let bas = null;
+  box.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    bas = e.touches.length === 1 && !yatayKayanIcinde(e.target, box)
+      ? {x: t.clientX, y: t.clientY, an: Date.now()} : null;
+  }, {passive: true});
+  box.addEventListener("touchend", (e) => {
+    if(!bas) return;
+    const t = e.changedTouches[0];
+    const yon = kaydirmaYonu(t.clientX - bas.x, t.clientY - bas.y, Date.now() - bas.an);
+    bas = null;
+    const serit = box.querySelector(".gunatla");
+    if(!yon || !serit) return;
+    const simdiki = serit.querySelector("[aria-current]") || serit.querySelector("[data-bugun]");
+    const hedef = kaydirmaHedefGun(simdiki ? +simdiki.dataset.gun : 1, yon);
+    const dugme = hedef && serit.querySelector(`[data-gun="${hedef}"]`);
+    if(dugme) dugme.click();
+  }, {passive: true});
+  box.addEventListener("touchcancel", () => { bas = null; }, {passive: true});
 }
 
 /* ★★ Faz 214 — TELEFONDA İLK KARE. Sitede Pyodide + katalog açılana kadar
