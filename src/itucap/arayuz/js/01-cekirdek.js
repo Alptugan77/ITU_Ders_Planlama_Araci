@@ -813,6 +813,27 @@ function renderAyarHatasi(){
       <span class="mono">[student]</span> başlığının altına taşıyınız veya siliniz.</div>`;
 }
 
+/* ★★ FAZ 238 — TELEFONDA ÜST ÇUBUK (sadeleştirme listesi, madde 6). Dört
+   yazılı düğme (Ara, Kılavuz, EN, Tema) ad sütununu daraltıyor, dönem satırı
+   iki satıra sarıyordu. Telefonda Ara ve Kılavuz simge; Tema ve dil "⋯"
+   düğmesinin arkasında (açılınca aynı satırda beliriyor). Masaüstü aynı. */
+document.addEventListener("click", ev => {
+  const t = /** @type {any} */ (ev.target);
+  const b = t && t.closest ? t.closest("#ustMenuBtn") : null;
+  const h = document.querySelector("header");
+  if(!h) return;
+  if(!b){
+    /* Menüden seçince ya da dışarı tıklayınca kapanıyor. */
+    if(h.hasAttribute("data-ustmenu")){
+      h.removeAttribute("data-ustmenu");
+      const m = $("#ustMenuBtn"); if(m) m.setAttribute("aria-expanded", "false");
+    }
+    return;
+  }
+  const acik = !h.hasAttribute("data-ustmenu");
+  h.toggleAttribute("data-ustmenu", acik);
+  b.setAttribute("aria-expanded", acik ? "true" : "false");
+});
 $("#theme").addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme");
   const dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;

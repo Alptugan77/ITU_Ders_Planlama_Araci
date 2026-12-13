@@ -104,6 +104,9 @@ def olc() -> dict[str, list[str]]:
             tel.goto(adres, wait_until="networkidle")
             tel.wait_for_timeout(800)
             if tel.evaluate("DIL") != "en":
+                # Faz 238: telefonda dil düğmesi "⋯" menüsünde.
+                if not tel.is_visible("#dilBtn"):
+                    tel.click("#ustMenuBtn")
                 tel.click("#dilBtn")
                 tel.wait_for_timeout(500)
             for g in tel.evaluate("acikGorunumler().map(x => x[0])"):

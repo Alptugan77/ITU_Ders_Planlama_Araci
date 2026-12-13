@@ -88,6 +88,7 @@ with sync_playwright() as p:
     print("YENI:" + json.dumps(pg.evaluate(OKU)))
     pg.locator("#devamBody [data-devam-esik]").first.select_option("80")
     print("ESIK:" + json.dumps(pg.evaluate(OKU)))
+    pg.click("#ustMenuBtn")                     # Faz 238: telefonda dil "⋯" menüsünde
     pg.click("#dilBtn"); pg.wait_for_timeout(300)
     print("EN:" + json.dumps(pg.evaluate(OKU)))
     print("ENBASLIK:" + json.dumps(pg.evaluate("document.querySelector('#devamSection h2').textContent")))

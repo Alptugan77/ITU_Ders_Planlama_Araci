@@ -46,7 +46,8 @@ def test_duzeltmeler_yerinde():
     # aria-allowed-attr: aria-pressed bir bağlantıda değil, düğme rolünde.
     assert 'class="raysade" data-sade data-alt="1"\n      role="button" aria-pressed=' in K
     # label-content-name-mismatch: ad görünen yazıyla başlıyor.
-    assert 'title="Hızlı arama (Ctrl+K)">Ara <kbd' in K
+    # Faz 238: simge önde (aria-hidden), ad yine görünen "Ara" yazısıyla başlıyor.
+    assert '<span class="ustyazi">Ara</span> <kbd' in K
     assert 'aria-label="EN: switch the interface to English"' in K
     assert '<small aria-hidden="true">${n || "–"}</small><b class="sr-only"' in K
 
