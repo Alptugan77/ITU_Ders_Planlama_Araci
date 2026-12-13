@@ -12,9 +12,11 @@ kartı 263 px'ten başlıyordu.
 
 1. **Tek bildirim kuralı** (masaüstü ve telefon): şerit olan beş bildirim
    (`#sonraki`, `#notSonrasi`, `#yeniDonem`, `#kayitDenetim`, `#yedekHatir`)
-   `bildirimserit` sınıfında; yalnız ilk görünür olanı gösteriliyor. DOM
-   sırası öncelik sırası. Biri kapatılınca sıradaki çıkıyor. "Program hazır"
-   yalnız programda göründüğü için öbür görünümlerde sırayı tutmuyor.
+   `bildirimserit` sınıfında. İş isteyen üçü (`isli`: notlar işlendi, yeni
+   dönem, kayıt denetimi) her zaman görünür; bunlardan biri açıkken
+   "Program hazır" ve yedek hatırlatıcı çekiliyor. Yedek hatırlatıcı
+   "Program hazır" açıkken de bekliyor. Böylece günlük kullanımda üstte en
+   çok bir şerit oluyor ve iş isteyen hiçbir bildirim gizlenmiyor.
 2. **Yenilikler şerit değil, düğme.** Üst çubukta noktalı "Yenilikler 26"
    düğmesi (`#yenilikBtn`); yalnız görülmemiş giriş varken. Tıklayınca
    pencere açılıyor ve düğme kayboluyor ("Tamam, gördüm" adımı yok).

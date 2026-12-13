@@ -20,8 +20,8 @@ def test_seritler_programin_altinda():
 
 
 def test_telefonda_tek_bildirim():
-    # Faz 233: genel kural (masaüstü dahil) — yalnız ilk şerit görünür.
-    assert ':root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ .bildirimserit{display:none}' in CSS
+    # Faz 233: genel kural (masaüstü dahil) — program hazırken yedek hatırlatıcı bekler.
+    assert ':root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yedekHatir{display:none}' in CSS
     assert "#kilavuzBtn{display:none}" not in CSS          # Faz 96: kılavuz üst çubukta kalır
 
 

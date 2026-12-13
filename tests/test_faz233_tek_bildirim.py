@@ -31,7 +31,10 @@ def test_yenilik_serit_degil_dugme():
 
 
 def test_tek_bildirim_kurali():
-    assert ".bildirimserit:not(#sonraki):not([hidden]) ~ .bildirimserit," in CSS
+    assert ":has(> .bildirimserit.isli:not([hidden])) > :is(#sonraki,#yedekHatir)," in CSS
+    assert ':root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yedekHatir{display:none}' in CSS
+    for x in ("notSonrasi", "yeniDonem", "kayitDenetim"):
+        assert 'class="note bildirimserit isli ' in K.split(f'id="{x}"')[0][-80:]
 
 
 def test_ingilizce():
@@ -89,7 +92,7 @@ def test_CANLI_tek_bildirim():
     assert r["hata"] == []
     for ad in ("masa", "tel"):
         assert r[ad + "Gorunen"] == ["sonraki"], r
-        assert r[ad + "Iki"] == ["sonraki"], r            # kayıt denetimi sırada bekliyor
+        assert r[ad + "Iki"] == ["kayitDenetim"], r       # iş isteyen şerit öne geçer
         assert r[ad + "Obur"] == ["kayitDenetim"], r      # programda değilken sıradaki
         assert r[ad + "Dugme"] is True and int(r[ad + "Sayi"]) > 0, r
         assert r[ad + "Pencere"] is True and r[ad + "Gizlendi"] is True, r

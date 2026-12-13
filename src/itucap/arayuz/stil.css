@@ -3119,13 +3119,12 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 /* ★★ FAZ 233 — ÜSTTE TEK BİLDİRİM (kullanıcı 13.12.2026: "implement all",
    sadeleştirme listesi madde 1). Masaüstünde "Program hazır" ile
    "Yenilikler (26)" üst üste duruyor, programı ~110px aşağı itiyordu.
-   Kural: şeritlerden yalnız İLKİ görünür; DOM sırası öncelik sırası
-   (program hazır → notlar işlendi → yeni dönem → kayıt denetimi → yedek).
-   Biri kapatılınca sıradaki çıkıyor. "Program hazır" yalnız programda
-   görünüyor; öbür görünümlerde sırayı tutmasın diye ayrı kural.
+   Kural: iş isteyen şeritler (notlar işlendi, yeni dönem, kayıt denetimi)
+   her zaman görünür; "Program hazır" ve yedek hatırlatıcı onlardan biri
+   açıkken çekilir, yedek hatırlatıcı "Program hazır" açıkken de bekler.
    Yenilikler artık şerit değil: üst çubukta noktalı düğme (#yenilikBtn). */
-.bildirimserit:not(#sonraki):not([hidden]) ~ .bildirimserit,
-:root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ .bildirimserit{display:none}
+:has(> .bildirimserit.isli:not([hidden])) > :is(#sonraki,#yedekHatir),
+:root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yedekHatir{display:none}
 .yenilikbtn{position:relative;display:inline-flex;align-items:center;gap:var(--sp-2)}
 .yenilikbtn[hidden]{display:none}
 .yenilikbtn .ynnokta{width:var(--sp-3);height:var(--sp-3);border-radius:var(--r-lg);background:var(--seal);flex:0 0 auto}

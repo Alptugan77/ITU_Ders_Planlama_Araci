@@ -2895,10 +2895,10 @@ __STIL_CSS__</style>
 <!-- Faz 26: kurulum bitince "şimdi ne yapabilirsin". Bir kerelik. -->
 <section class="note bildirimserit sonraki" id="sonraki" aria-label="Sıradaki adımlar" hidden></section>
 <!-- ★ Faz 140 — yeni dönem: geçen dönemin notları ve bulunulan dönem. -->
-<section class="note bildirimserit notsonrasi" id="notSonrasi" aria-labelledby="nsBaslik" hidden></section>
-<section class="note bildirimserit yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
+<section class="note bildirimserit isli notsonrasi" id="notSonrasi" aria-labelledby="nsBaslik" hidden></section>
+<section class="note bildirimserit isli yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
 <!-- ★ Faz 163 — kaydedilen programda veri tazelenince değişen dersler. -->
-<section class="note bildirimserit kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
+<section class="note bildirimserit isli kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
 <!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. Faz 233: şerit
      değil, üst çubukta noktalı "Yenilikler" düğmesi (#yenilikBtn). -->
 <!-- ★ Faz 208 — sitede yedek hatırlatıcı (yedek yoksa / eskiyse). -->
