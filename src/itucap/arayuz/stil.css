@@ -2023,29 +2023,6 @@ body:not(.kurulum) header .veriyasi .ghost.mini:hover{background:var(--seal-soft
 @media (max-width:700px){
   .prgyan .toolbar .ghost:not(.primary){min-height:var(--hit-touch)}
 }
-/* ★ Faz 236 — "Diğer işlemler" menüsü ve tek uyarı kutusu. */
-.prgyan .aracmenu{position:relative;min-width:0}
-.aracmenubas{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  gap:var(--sp-2);min-height:100%;padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border-control);
-  border-radius:var(--r);font-size:var(--fs-sm);line-height:var(--lh-snug);color:var(--ink);background:var(--surface)}
-.aracmenubas::-webkit-details-marker{display:none}
-.aracmenubas::after{content:"▾";font-size:var(--fs-xs);color:var(--ink-3)}
-.aracmenu[open]>.aracmenubas::after{content:"▴"}
-.aracmenubas:hover{background:var(--seal-soft)}
-.aracmenuliste{position:absolute;right:0;top:calc(100% + var(--sp-2));z-index:var(--z-lift);
-  display:grid;gap:var(--sp-2);min-width:100%;width:max-content;padding:var(--sp-3);
-  background:var(--surface);border:var(--line-hair) solid var(--border);border-radius:var(--r-lg);
-  box-shadow:var(--shadow-card)}
-.prgyan .aracmenuliste .ghost{width:100%;justify-content:flex-start;text-align:left}
-.ozetuyari{border:var(--line-hair) solid var(--warn);border-radius:var(--r);background:var(--warn-soft);
-  font-size:var(--fs-sm)}
-.ozetuyari>summary{cursor:pointer;padding:var(--sp-2) var(--sp-4);display:flex;flex-wrap:wrap;
-  gap:var(--sp-1) var(--sp-3);align-items:baseline;min-height:var(--hit-min)}
-.ozetuyarisayi{font-weight:700;color:var(--warn-ink)}
-.ozetuyariad{color:var(--ink-2);font-family:var(--font-mono);font-size:var(--fs-xs)}
-.ozetuyarigovde{padding:0 var(--sp-4) var(--sp-3);display:grid;gap:var(--sp-3)}
-.ozetuyarigovde .ozettekrar{border-top:0;padding-top:0}
-.prgyan .ozetuyari .ozetdolu{padding-top:0;margin-top:0}
 @media (prefers-reduced-motion:no-preference){
   .icerik>section.card:not([hidden]){animation:gorunumGir var(--dur-base) var(--ease)}
 }
@@ -3221,4 +3198,27 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 @media (max-width:700px){
   .pomodorobar,.kartbar,.mezkontrol,.essartsatir,.fckontrol,.gkkontrol{flex-direction:column;align-items:stretch}
 }
-
+/* ★ Faz 236 — "Diğer işlemler" menüsü ve tek uyarı kutusu. Yan panel
+   yükleme bitince çiziliyor; ertelenen katmanda durabilir (yükleyici bütçesi). */
+.prgyan .aracmenu{position:relative;min-width:0}
+.aracmenubas{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  gap:var(--sp-2);min-height:100%;padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border-control);
+  border-radius:var(--r);font-size:var(--fs-sm);line-height:var(--lh-snug);color:var(--ink);background:var(--surface)}
+.aracmenubas::-webkit-details-marker{display:none}
+.aracmenubas::after{content:"▾";font-size:var(--fs-xs);color:var(--ink-3)}
+.aracmenu[open]>.aracmenubas::after{content:"▴"}
+.aracmenubas:hover{background:var(--seal-soft)}
+.aracmenuliste{position:absolute;right:0;top:calc(100% + var(--sp-2));z-index:var(--z-lift);
+  display:grid;gap:var(--sp-2);min-width:100%;width:max-content;padding:var(--sp-3);
+  background:var(--surface);border:var(--line-hair) solid var(--border);border-radius:var(--r-lg);
+  box-shadow:var(--shadow-card)}
+.prgyan .aracmenuliste .ghost{width:100%;justify-content:flex-start;text-align:left}
+.ozetuyari{border:var(--line-hair) solid var(--warn);border-radius:var(--r);background:var(--warn-soft);
+  font-size:var(--fs-sm)}
+.ozetuyari>summary{cursor:pointer;padding:var(--sp-2) var(--sp-4);display:flex;flex-wrap:wrap;
+  gap:var(--sp-1) var(--sp-3);align-items:baseline;min-height:var(--hit-min)}
+.ozetuyarisayi{font-weight:700;color:var(--warn-ink)}
+.ozetuyariad{color:var(--ink-2);font-family:var(--font-mono);font-size:var(--fs-xs)}
+.ozetuyarigovde{padding:0 var(--sp-4) var(--sp-3);display:grid;gap:var(--sp-3)}
+.ozetuyarigovde .ozettekrar{border-top:0;padding-top:0}
+.prgyan .ozetuyari .ozetdolu{padding-top:0;margin-top:0}
