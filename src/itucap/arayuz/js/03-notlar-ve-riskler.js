@@ -1380,7 +1380,7 @@ function renderKayitDenetim(){
   const dersler = [...new Set(sorunlar.map(x => x.course))];
   el.innerHTML = `<div class="kdust"><h2 class="kdbaslik" id="kdBaslik">Kaydedilen programda ${dersler.length === 1
       ? "1 ders" : dersler.length + " ders"} değişti</h2>
-      <button type="button" class="ghost mini" id="kdKapat" aria-label="Uyarıyı kapat">Kapat</button></div>
+      <button type="button" class="kapatx" id="kdKapat" aria-label="Uyarıyı kapat" title="Kapat"><span aria-hidden="true">×</span></button></div>
     <p class="kdmetin">Veri kaydettiğiniz tarihten bu yana tazelendi. Kayıttan önce bu dersleri gözden geçiriniz.</p>
     <ul class="kdliste">${dersler.map(course => {
       const ilk = sorunlar.find(x => x.course === course);

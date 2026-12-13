@@ -2211,12 +2211,14 @@ function renderNotSonrasi(){
   if(f.stillTaking.length) satirlar.push(`<li><span class="nsetiket">Sonucu girilmeyen (${f.stillTaking.length})</span>
     ${f.stillTaking.map(k => `<b class="mono">${esc(k)}</b>`).join(" · ")}</li>`);
   const d = DATA.yeniDonem && DATA.yeniDonem.donem;
-  el.innerHTML = `<h2 class="nsbaslik" id="nsBaslik">Notlar işlendi</h2>
+  /* Faz 242 — kapatma bir eylem değil: köşede küçük ×. */
+  el.innerHTML = `<button type="button" class="kapatx kosede" id="nsKapat" aria-label="Kapat" title="Kapat"><span aria-hidden="true">×</span></button>
+    <h2 class="nsbaslik" id="nsBaslik">Notlar işlendi</h2>
     <ul class="nsliste">${satirlar.join("")}</ul>
     <div class="nseylem">
       ${d ? `<button class="ghost primary" id="nsDonem">${d.oneri}. döneme geç</button>` : ""}
       ${acikGorunumler().some(([x]) => x === "roadmapSection") ? `<button class="ghost" id="nsHarita">Yol haritasını aç</button>` : ""}
-      <button class="ghost" id="nsKapat">Kapat</button>
+
     </div>`;
   const db = el.querySelector("#nsDonem");
   if(db) db.addEventListener("click", async () => {
@@ -2612,7 +2614,7 @@ function renderSonraki(){
 Hiçbir dersi elemez; yalnızca sıralamayı değiştirir."
         >Program tercihleri</button>` : ""}
       <button class="ghost" data-go="crn">Kayıt günü listesi</button>
-      <button class="ghost kapat" data-kapat="1">Kapat</button>
+      <button type="button" class="kapat kapatx" data-kapat="1" aria-label="Kapat" title="Kapat"><span aria-hidden="true">×</span></button>
     </div>`;
   el.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
     if(b.dataset.go === "crn"){ crnDialog(); return; }
