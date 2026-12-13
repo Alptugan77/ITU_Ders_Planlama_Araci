@@ -442,38 +442,6 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--focus);outline-o
 /* Klavye ipucu — dar ekranda gizli (orada klavye yok). */
 .kisayol{font-size:var(--fs-xs);color:var(--ink-3);white-space:nowrap}
 @media (max-width:700px){.kisayol{display:none}}
-/* ★ Faz 238 — üst çubuk simgeleri yalnız telefonda; "⋯" yalnız telefonda. */
-.ustsimge{display:none;width:var(--sp-9);height:var(--sp-9);fill:currentColor;flex:0 0 auto}
-#ustMenuBtn{display:none}
-@media (max-width:700px){
-  body:not(.kurulum) header .basdugme .ustsimge{display:block}
-  body:not(.kurulum) header .basdugme .ustyazi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  body:not(.kurulum) header .basdugme #hizliAraBtn,
-  body:not(.kurulum) header .basdugme #kilavuzBtn,
-  body:not(.kurulum) header .basdugme #ustMenuBtn{display:inline-flex;align-items:center;justify-content:center;
-    min-width:var(--hit-touch);padding:0}
-  body:not(.kurulum) header:not([data-ustmenu]) #theme,
-  body:not(.kurulum) header:not([data-ustmenu]) #dilBtn{display:none}
-  body:not(.kurulum) header .basdugme{flex-wrap:wrap;justify-content:flex-end}
-  body:not(.kurulum) header #ustMenuBtn{order:3}
-  /* Açılınca Tema ve dil "⋯"nin altında küçük bir menü: ad sütunu daralmasın. */
-  body:not(.kurulum) header[data-ustmenu] .basdugme{position:relative}
-  body:not(.kurulum) header[data-ustmenu] #theme,
-  body:not(.kurulum) header[data-ustmenu] #dilBtn{position:absolute;right:0;z-index:var(--z-lift);
-    min-width:calc(var(--hit-touch) * 2.5);background:var(--surface);box-shadow:var(--shadow-card)}
-  body:not(.kurulum) header[data-ustmenu] #dilBtn{top:calc(100% + var(--sp-2))}
-  body:not(.kurulum) header[data-ustmenu] #theme{top:calc(100% + var(--sp-2) * 2 + var(--hit-touch))}
-  /* Faz 233'ün "Yenilikler" düğmesi de menüde; varken "⋯" üstünde nokta. */
-  body:not(.kurulum) header:not([data-ustmenu]) #yenilikBtn{display:none}
-  body:not(.kurulum) header #ustMenuBtn{position:relative}
-  body:not(.kurulum) header:not([data-ustmenu]) .basdugme:has(#yenilikBtn:not([hidden])) #ustMenuBtn::after{content:"";
-    position:absolute;top:var(--sp-2);right:var(--sp-2);width:var(--sp-3);height:var(--sp-3);
-    border-radius:var(--r-lg);background:var(--seal)}
-  body:not(.kurulum) header[data-ustmenu] #yenilikBtn:not([hidden]){position:absolute;right:0;z-index:var(--z-lift);
-    top:calc(100% + var(--sp-2) * 3 + var(--hit-touch) * 2);min-width:calc(var(--hit-touch) * 2.5);
-    min-height:var(--hit-touch);background:var(--surface);box-shadow:var(--shadow-card)}
-  body:not(.kurulum) header[data-ustmenu] #yenilikBtn .ynad{position:static;width:auto;height:auto;clip-path:none}
-}
 /* ★ Satıra tıklayınca ekleme penceresi açılıyor ama tıklanabilir olduğu belli
    değildi (01.09.2026) — imleç + hafif vurgu ekledik. Klavye odağı (.odak)
    daha güçlü (seal-soft + çerçeve) kalıyor ki ikisi ayrışsın. */
@@ -833,6 +801,38 @@ td .zorluk,.yhdonem li>.zorluk{margin-left:6px}
   #cands .why{margin-top:2px}
   /* Kart düzeninde tablo kaydırma kutusu boş yere kaymasın. */
   #candWrap{overflow-x:visible}
+}
+/* ★ Faz 238 — üst çubuk simgeleri yalnız telefonda; "⋯" yalnız telefonda. */
+.ustsimge{display:none;width:var(--sp-9);height:var(--sp-9);fill:currentColor;flex:0 0 auto}
+#ustMenuBtn{display:none}
+@media (max-width:700px){
+  body:not(.kurulum) header .basdugme .ustsimge{display:block}
+  body:not(.kurulum) header .basdugme .ustyazi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body:not(.kurulum) header .basdugme #hizliAraBtn,
+  body:not(.kurulum) header .basdugme #kilavuzBtn,
+  body:not(.kurulum) header .basdugme #ustMenuBtn{display:inline-flex;align-items:center;justify-content:center;
+    min-width:var(--hit-touch);padding:0}
+  body:not(.kurulum) header:not([data-ustmenu]) #theme,
+  body:not(.kurulum) header:not([data-ustmenu]) #dilBtn{display:none}
+  body:not(.kurulum) header .basdugme{flex-wrap:wrap;justify-content:flex-end}
+  body:not(.kurulum) header #ustMenuBtn{order:3}
+  /* Açılınca Tema ve dil "⋯"nin altında küçük bir menü: ad sütunu daralmasın. */
+  body:not(.kurulum) header[data-ustmenu] .basdugme{position:relative}
+  body:not(.kurulum) header[data-ustmenu] #theme,
+  body:not(.kurulum) header[data-ustmenu] #dilBtn{position:absolute;right:0;z-index:var(--z-lift);
+    min-width:calc(var(--hit-touch) * 2.5);background:var(--surface);box-shadow:var(--shadow-card)}
+  body:not(.kurulum) header[data-ustmenu] #dilBtn{top:calc(100% + var(--sp-2))}
+  body:not(.kurulum) header[data-ustmenu] #theme{top:calc(100% + var(--sp-2) * 2 + var(--hit-touch))}
+  /* Faz 233'ün "Yenilikler" düğmesi de menüde; varken "⋯" üstünde nokta. */
+  body:not(.kurulum) header:not([data-ustmenu]) #yenilikBtn{display:none}
+  body:not(.kurulum) header #ustMenuBtn{position:relative}
+  body:not(.kurulum) header:not([data-ustmenu]) .basdugme:has(#yenilikBtn:not([hidden])) #ustMenuBtn::after{content:"";
+    position:absolute;top:var(--sp-2);right:var(--sp-2);width:var(--sp-3);height:var(--sp-3);
+    border-radius:var(--r-lg);background:var(--seal)}
+  body:not(.kurulum) header[data-ustmenu] #yenilikBtn:not([hidden]){position:absolute;right:0;z-index:var(--z-lift);
+    top:calc(100% + var(--sp-2) * 3 + var(--hit-touch) * 2);min-width:calc(var(--hit-touch) * 2.5);
+    min-height:var(--hit-touch);background:var(--surface);box-shadow:var(--shadow-card)}
+  body:not(.kurulum) header[data-ustmenu] #yenilikBtn .ynad{position:static;width:auto;height:auto;clip-path:none}
 }
 table.grid{border-collapse:collapse;width:100%;min-width:660px;table-layout:fixed}
 /* Izgara kırpma düğmesi (Faz 39) — ızgaranın hemen altında, sessiz. */
