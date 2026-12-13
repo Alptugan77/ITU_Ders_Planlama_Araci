@@ -48,11 +48,11 @@ function useMode(i, secenek){
   if(i === 0 && !(secenek && secenek.kayitli === false)) startFromSaved();
 }
 /* ★★ FAZ 237 — KİP ANAHTARI KENDİNİ AÇIKLIYOR (sadeleştirme listesi, madde 5).
-   "5. dönem + alttan / DEPAR" iki kısa ad olarak Öneri 1/2/3 sekmelerinin
+   "5. dönem + alttan" ve kısa ad düğmesi iki kısa ad olarak Öneri 1/2/3 sekmelerinin
    yanında duruyordu; ne seçtiğini söyleyen tek yer altındaki uzun not
    satırıydı. Her düğmenin altında artık düz sözle ne kapsadığı yazıyor ve
-   grubun bir adı var ("Hangi dersler"). Kip adları aynı ("DEPAR" kullanıcı
-   isteği, 27.08.2026). */
+   grubun bir adı var ("Hangi dersler"). Kip adları aynı (kullanıcı isteği,
+   27.08.2026). */
 const KIP_ALT = {term: "bu yarıyıl ve geride kalanlar", all: "üst yarıyıllar dahil"};
 function renderModes(){
   const kutu = $("#modes");
