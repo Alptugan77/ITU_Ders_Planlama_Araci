@@ -2468,23 +2468,24 @@ function yenilikleriGorulduYap(){
   if(YENILIKLER.length) localStorage_set("yenilikGoruldu", YENILIKLER[0].tarih);
   renderYenilikler();
 }
+/* ★ Faz 233 — yenilikler ŞERİT DEĞİL: üst çubukta noktalı düğme. Şerit
+   "Program hazır"la üst üste binip programı aşağı itiyordu; "Tamam, gördüm"
+   ayrı bir iş istiyordu. Düğme yalnız görülmemiş giriş varken duruyor;
+   pencereyi açmak "gördüm" demek (aşağıda). Liste her zaman Araçlar'da ve
+   ⌘K'da ("Yenilikler"). */
 function renderYenilikler(){
-  const el = $("#yenilikler");
-  if(!el) return;
+  const b = $("#yenilikBtn");
+  if(!b) return;
   const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
   const yeni = yeniGirisler();
-  if(heroDuruyor || !yeni.length || DATA.yeniDonem){ el.hidden = true; return; }
-  el.hidden = false;
-  /* Tek satır: araç sayfasını aşağı itmesin (Faz 137 "plan yukarıda"). */
-  el.innerHTML = `<b id="ynBaslik">${esc(`Yenilikler (${yeni.length})`)}</b>
-    <span class="ynilk">${esc(yeni[0].baslik)}${yeni.length > 1 ? ` · <span>${esc(`ve ${yeni.length - 1} yenilik daha`)}</span>` : ""}</span>
-    <span class="ynbtn">
-      <button type="button" class="ghost mini" data-yn="hepsi">Göz at</button>
-      <button type="button" class="ghost mini kapat" data-yn="tamam">Tamam, gördüm</button>
-    </span>`;
-  el.querySelector('[data-yn="hepsi"]').addEventListener("click", yeniliklerDialog);
-  el.querySelector('[data-yn="tamam"]').addEventListener("click", yenilikleriGorulduYap);
+  if(heroDuruyor || !yeni.length || DATA.yeniDonem){ b.hidden = true; return; }
+  b.hidden = false;
+  const sayi = b.querySelector(".ynsayi");
+  if(sayi) sayi.textContent = String(yeni.length);
 }
+document.addEventListener("click", ev => {
+  if(ev.target.closest && ev.target.closest("#yenilikBtn")) yeniliklerDialog();
+});
 function yeniliklerDialog(){
   const gorulen = yenilikGorulen();
   openDialog(`
@@ -2542,7 +2543,7 @@ function renderYedekHatir(){
   if(!el) return;
   const Y = window.__ITUCAP_YEDEK__;
   const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
-  const baskasi = ["#yenilikler", "#yeniDonem", "#notSonrasi", "#kayitDenetim"].some(s => {
+  const baskasi = ["#yeniDonem", "#notSonrasi", "#kayitDenetim"].some(s => {
     const e = $(s); return !!(e && !e.hidden);
   });
   const sd = localStorage_get("sonYedekDers");

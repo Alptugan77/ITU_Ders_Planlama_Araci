@@ -1586,12 +1586,7 @@ table.cmp .meta.arti{color:var(--ok)}
   body:not(.kurulum) header .basdugme{gap:var(--sp-2)}
   body:not(.kurulum) header .basdugme button{padding:0 var(--sp-4)}
   body:not(.kurulum) header h1{white-space:nowrap}
-  :root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yenilikler{display:none}
-  #yenilikler.note{flex-wrap:nowrap;padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-6)}
-  #yenilikler .ynilk{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  #yenilikler #ynBaslik{flex:1 1 auto;min-width:0}
-  #yenilikler .ynbtn{flex:0 0 auto}
-  #sonraki>b{font-size:var(--fs-sm);min-height:0;padding-top:var(--sp-2)}
+    #sonraki>b{font-size:var(--fs-sm);min-height:0;padding-top:var(--sp-2)}
   #sonraki .sonrakiliste{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:var(--sp-4)}
   #sonraki .sonrakiliste .ghost:not(.kapat){flex:0 0 auto;white-space:nowrap}
 }
@@ -3120,6 +3115,23 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   #yedekHatir .ynilk{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #yedekHatir #yhBaslik{flex:1 1 auto;min-width:0}
   #yedekHatir .ynbtn{flex:0 0 auto}
+}
+/* ★★ FAZ 233 — ÜSTTE TEK BİLDİRİM (kullanıcı 13.12.2026: "implement all",
+   sadeleştirme listesi madde 1). Masaüstünde "Program hazır" ile
+   "Yenilikler (26)" üst üste duruyor, programı ~110px aşağı itiyordu.
+   Kural: iş isteyen şeritler (notlar işlendi, yeni dönem, kayıt denetimi)
+   her zaman görünür; "Program hazır" ve yedek hatırlatıcı onlardan biri
+   açıkken çekilir, yedek hatırlatıcı "Program hazır" açıkken de bekler.
+   Yenilikler artık şerit değil: üst çubukta noktalı düğme (#yenilikBtn). */
+:has(> .bildirimserit.isli:not([hidden])) > :is(#sonraki,#yedekHatir),
+:root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yedekHatir{display:none}
+.yenilikbtn{position:relative;display:inline-flex;align-items:center;gap:var(--sp-2)}
+.yenilikbtn[hidden]{display:none}
+.yenilikbtn .ynnokta{width:var(--sp-3);height:var(--sp-3);border-radius:var(--r-lg);background:var(--seal);flex:0 0 auto}
+.yenilikbtn .ynsayi{font-size:var(--fs-xs);color:var(--ink-3)}
+@media (max-width:700px){
+  /* Telefonda yalnız nokta ve sayı: üst çubuğa beşinci geniş düğme sığmıyor. */
+  .yenilikbtn .ynad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 /* ★ FAZ 232 — Eşzamanlı ders, final çalışma planı, GNO kurtarma, mezuniyet denetimi,
    önşart senaryosu, grup şube önerisi, çalışma kartları, Pomodoro ve ders paketi. */

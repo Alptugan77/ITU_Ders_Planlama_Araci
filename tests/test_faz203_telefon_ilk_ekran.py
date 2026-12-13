@@ -20,7 +20,8 @@ def test_seritler_programin_altinda():
 
 
 def test_telefonda_tek_bildirim():
-    assert ':root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yenilikler{display:none}' in CSS
+    # Faz 233: genel kural (masaüstü dahil) — program hazırken yedek hatırlatıcı bekler.
+    assert ':root[data-gorunum="schedSection"] #sonraki:not([hidden]) ~ #yedekHatir{display:none}' in CSS
     assert "#kilavuzBtn{display:none}" not in CSS          # Faz 96: kılavuz üst çubukta kalır
 
 
@@ -39,13 +40,11 @@ with sync_playwright() as p:
     r["ilkDers"] = t.evaluate("Math.round(document.querySelector('#daylist .dlblok, #daylist [data-course], #daylist li').getBoundingClientRect().top + scrollY)")
     r["seritUstte"] = t.evaluate('''(() => { const s = document.querySelector('#devamRiskSerit'), d = document.querySelector('#daylist');
         return !s.hidden && s.getBoundingClientRect().top < d.getBoundingClientRect().top; })()''')
-    r["yenilikProgramda"] = t.evaluate("getComputedStyle(document.querySelector('#yenilikler')).display")
     r["adTekSatir"] = t.evaluate("document.querySelector('header h1').getClientRects().length === 1 && document.querySelector('header h1').offsetHeight < 40")
     r["genislik"] = t.evaluate("document.documentElement.scrollWidth")
     r["kilavuz"] = t.evaluate("document.querySelector('#kilavuzBtn').offsetParent !== null")
     t.evaluate("gorunumAc('panels')"); t.wait_for_timeout(200)
-    r["yenilikOburde"] = t.evaluate("getComputedStyle(document.querySelector('#yenilikler')).display")
-    r["yenilikYuk"] = t.evaluate("document.querySelector('#yenilikler').offsetHeight")
+    r["ustBoy"] = t.evaluate("Math.round(document.querySelector('header').getBoundingClientRect().height)")
     r["hata"] = hata
     b.close()
 h.shutdown()
@@ -68,8 +67,7 @@ def test_CANLI_telefon_ilk_ekran():
     assert r["hata"] == []
     assert r["ilkDers"] < 844, r          # ilk ders ilk ekranda (önce 1081px)
     assert r["seritUstte"] is False
-    assert r["yenilikProgramda"] == "none" and r["yenilikOburde"] != "none"
-    assert r["yenilikYuk"] <= 70, r        # tek satır (önce 95px)
+    assert r["ustBoy"] < 260, r            # Faz 233: yenilik düğmesi üst çubuğu taşırmıyor
     assert r["adTekSatir"] is True
     assert r["genislik"] <= 390
     assert r["kilavuz"] is True

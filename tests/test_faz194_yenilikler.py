@@ -37,7 +37,7 @@ def test_yeni_kullaniciya_gosterilmiyor_ve_kayit():
     assert "DATA.onboarding" in f and 'localStorage_set("yenilikGoruldu"' in f
     assert "YENILIK_PENCERE_GUN" in f
     assert "renderYenilikler();       // Faz 194" in K
-    assert 'id="yenilikler"' in K
+    assert 'id="yenilikBtn"' in K          # Faz 233: şerit yerine düğme
 
 
 def test_ingilizce_karsiliklar():
@@ -45,5 +45,5 @@ def test_ingilizce_karsiliklar():
     for _, _, baslik, metin, _ in _girisler():
         assert baslik in tam, baslik
         assert " ".join(metin.split()) in tam, metin
-    for t in ("Yenilikler", "Göz at", "Tamam, gördüm"):
+    for t in ("Yenilikler",):
         assert t in tam

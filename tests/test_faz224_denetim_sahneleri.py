@@ -34,7 +34,7 @@ def test_ekran_pencere_sahneleri():
 
 def test_region_duzeltmesi_ve_ceviriler():
     # axe `region` (moderate): "sıradaki adımlar" kutusu bir bölge.
-    assert '<section class="note sonraki" id="sonraki" aria-label="Sıradaki adımlar" hidden></section>' in K
+    assert '<section class="note bildirimserit sonraki" id="sonraki" aria-label="Sıradaki adımlar" hidden></section>' in K
     tam = ceviri.paket()["tam"]
     # Yeni İngilizce sahnelerde Türkçe kalanlar.
     for tr, en in (("Sıradaki adımlar", "Next steps"), ("Sabah olsun", "Prefer morning"),
