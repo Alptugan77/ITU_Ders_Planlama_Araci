@@ -21,8 +21,9 @@ K = UI.kaynak()
 
 
 def _blok():
-    i = K.index("const AKADEMIK_TAKVIM = {")
-    return K[i:K.index("/* ---------- takvime aktar", i)]
+    R = UI.render({})
+    i = R.index("const AKADEMIK_TAKVIM = {")
+    return R[i:R.index("/* ---------- takvime aktar", i)]
 
 
 def _node(govde):

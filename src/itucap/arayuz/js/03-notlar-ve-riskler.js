@@ -34,7 +34,7 @@ function gnoHedefleri(){
   if((g.secondGpa || []).length)
     (g.thresholds || []).filter(t => t.basis === "ikinci anadal" && t.min > 0)
       .forEach(t => ekle(t.min, t.label, "ikinci"));
-  return out.sort((a, b) => (a.taban === "ikinci") - (b.taban === "ikinci") || a.min - b.min);
+  return out.sort((a, b) => (a.taban === "ikinci" ? 1 : 0) - (b.taban === "ikinci" ? 1 : 0) || a.min - b.min);
 }
 /* Bir ortalamanın bu dönemki hesabı: C', P' tekrar alınan dersin eski notu
    düşülmüş kredi ve puan; T bu ortalamaya giren programdaki kredi. */
@@ -79,9 +79,9 @@ function kalanSatiri(h, g, ik){
       ortalama en fazla <b class="mono">${enIyi.toFixed(2)}</b> olur; danışmanınızla
       görüşmeniz önerilir.`;
   else {
-    const harf = HARF_PUAN.find(([, v]) => v + 1e-9 >= x);
+    const harf = HARF_PUAN.find(([, v]) => Number(v) + 1e-9 >= x);
     metin = `ortalama en az <b class="mono">${(Math.ceil(x * 100 - 1e-6) / 100).toFixed(2)}</b>
-      (her dersten en az <b class="mono">${harf[0]}</b>).`;
+      (her dersten en az <b class="mono">${harf ? harf[0] : "AA"}</b>).`;
   }
   return `<span class="gnokalan">${bas} ${metin}</span>`;
 }
@@ -136,9 +136,9 @@ function renderGnoHedef(){
         alt = once + `tüm dersler AA olsa bile ortalama en fazla <b class="mono">${enIyi.toFixed(2)}</b>
           olur; eşiğe birden fazla dönemde ulaşılabilir.`;
       } else {
-        const harf = HARF_PUAN.find(([, v]) => v + 1e-9 >= x);
+        const harf = HARF_PUAN.find(([, v]) => Number(v) + 1e-9 >= x);
         sag = `<b class="mono">≥ ${(Math.ceil(x * 100 - 1e-6) / 100).toFixed(2)}</b>`;
-        alt = once + `her dersten en az <b class="mono">${harf[0]}</b> alınması yeterlidir.`;
+        alt = once + `her dersten en az <b class="mono">${harf ? harf[0] : "AA"}</b> alınması yeterlidir.`;
       }
       alt = alt.charAt(0).toUpperCase() + alt.slice(1);
     }
@@ -154,7 +154,92 @@ function renderGnoHedef(){
       Tekrar alınan derste eski not yerine yeni not sayılmıştır (İTÜ'de son not
       geçerlidir); derslerin harf notlu olduğu varsayılmıştır.${kalanNotu(g)}</div>`)}
     ${satirlar}
+    <div class="gnokurtarmabar">
+      <button type="button" class="ghost mini" id="gnoKurtarmaAcBtn">GNO kurtarma planı</button>
+    </div>
   </div>`;
+  const kBtn = $("#gnoKurtarmaAcBtn");
+  if(kBtn) kBtn.addEventListener("click", () => gnoKurtarmaDialog());
+}
+
+async function gnoKurtarmaDialog(){
+  const gnoMevcut = DATA.gpa && typeof DATA.gpa.value === "number" ? DATA.gpa.value : 0;
+  const varsayilanHedef = Math.min(4, Math.max(2, Number((gnoMevcut + 0.3).toFixed(2)))).toFixed(2);
+  openDialog(`
+    <div class="eyebrow">Tekrar stratejisi</div>
+    <h2>GNO kurtarma planı</h2>
+    <p class="modenote">Kredi ağırlığı ve not farkına göre hangi derslerin tekrarının ortalamanızı en çok artıracağını hesaplar.</p>
+    <div class="gkkontrol">
+      <label><span>Hedef GNO</span>
+        <input type="number" id="gkHedefGno" min="0" max="4" step="0.05" value="${esc(varsayilanHedef)}"></label>
+      <label><span>Beklenen tekrar notu</span>
+        <select id="gkHedefNot">
+          <option value="AA">AA (4.00)</option>
+          <option value="BA+" >BA+ (3.75)</option>
+          <option value="BA" selected>BA (3.50)</option>
+          <option value="BB+">BB+ (3.25)</option>
+          <option value="BB">BB (3.00)</option>
+          <option value="CB">CB (2.50)</option>
+          <option value="CC">CC (2.00)</option>
+        </select></label>
+      <button type="button" class="ghost" id="gkHesaplaBtn">Hesapla</button>
+    </div>
+    <div id="gkSonuc"></div>`);
+
+  const sonucEl = $("#gkSonuc");
+  const gnoInp = /** @type {HTMLInputElement | null} */ ($("#gkHedefGno"));
+  const notSel = /** @type {HTMLSelectElement | null} */ ($("#gkHedefNot"));
+  const btn = /** @type {HTMLButtonElement | null} */ ($("#gkHesaplaBtn"));
+
+  const hesapla = async () => {
+    if(!sonucEl) return;
+    if(!LIVE && !window.__ITUCAP_API__){
+      sonucEl.innerHTML = `<div class="modenote">GNO kurtarma hesabı yerel sunucu (<span class="mono">make app</span>) üzerinden tam transkript verisiyle çalışır.</div>`;
+      return;
+    }
+    const hedefGno = Math.min(4, Math.max(0, Number(gnoInp && gnoInp.value) || 2.5));
+    const hedefNot = (notSel && notSel.value) || "BA";
+    sonucEl.innerHTML = `<div class="meta">Hesaplanıyor…</div>`;
+    try{
+      const r = await api("/api/gno-kurtarma", {hedefGno, hedefNot});
+      const d = r && r.kurtarma;
+      if(!d){
+        sonucEl.innerHTML = `<div class="empty">Veri alınamadı.</div>`;
+        return;
+      }
+      const satirlar = (d.onerilenPlan && d.onerilenPlan.length ? d.onerilenPlan : d.adaylar || []).slice(0, 12);
+      sonucEl.innerHTML = `
+        <div class="gkozetsatir">
+          <span class="chip">Mevcut GNO: <b class="mono">${Number(d.mevcutGno || 0).toFixed(2)}</b> (${Number(d.mevcutKredi || 0)} kr)</span>
+          <span class="chip">Tekrarla tavan GNO: <b class="mono">${Number(d.ulasabilecegiEnYuksekGno || 0).toFixed(2)}</b></span>
+          ${d.hedefeUlasildi
+            ? `<span class="chip ok">Hedef (${Number(d.hedefGno || hedefGno).toFixed(2)}) tekrarlarla ulaşılabilir</span>`
+            : `<span class="chip bad">Yalnız tekrarla ulaşılamıyor${d.ekYeniDersKredisi != null ? ` · +${d.ekYeniDersKredisi} kr yeni ders (${esc(d.hedefNot)}) gerekebilir` : ""}</span>`}
+        </div>
+        ${satirlar.length ? `<div class="gkliste">
+          ${satirlar.map(a => `<div class="gksatir">
+            <div class="gkkod">
+              <b class="mono">${esc(a.course)}</b>
+              ${a.name ? `<span class="meta">${esc(a.name)}</span>` : ""}
+              <span class="chip">${Number(a.credits)} kr</span>
+              <span class="chip mono">${esc(a.currentGrade)} → ${esc(a.targetGrade)}</span>
+              ${a.failed ? `<span class="chip bad">kaldı</span>` : (a.conditional ? `<span class="chip unknown">şartlı</span>` : "")}
+              ${a.offered ? `<span class="chip ok">bu dönem açılıyor</span>` : `<span class="chip">bu dönem kapalı</span>`}
+            </div>
+            <div class="gketki">
+              <b class="mono">+${Number(a.delta || 0).toFixed(3)}</b> GNO
+              ${a.cumGpa != null ? `<span class="meta">· Kümülatif <span class="mono">${Number(a.cumGpa).toFixed(2)}</span></span>` : ""}
+            </div>
+          </div>`).join("")}
+        </div>` : `<div class="empty">${esc(hedefNot)} notunun altında tekrarlanabilecek ders bulunmamaktadır.</div>`}`;
+    }catch(err){
+      const msg = err && typeof err === "object" && "message" in err ? String(err.message) : "Hesaplanamadı";
+      sonucEl.innerHTML = `<div class="empty">${esc(msg)}</div>`;
+    }
+  };
+  if(btn) btn.addEventListener("click", () => { void hesapla(); });
+  if(notSel) notSel.addEventListener("change", () => { void hesapla(); });
+  await hesapla();
 }
 
 /* ★★ FAZ 71 — DÖNEM SONU NOT SENARYOSU ("bu notları alırsam ne olur").
@@ -289,8 +374,11 @@ function renderNotSenaryo(odak){
     [2.00, "Mezuniyet tabanı"],
     [3.00, "Onur"],
     [3.50, "Yüksek onur"],
-  ].map(([min, ad]) => `<span class="cat ${ok(r.gno, min) ? "ok" : "no"}">${
-    esc(ad)} ≥ ${min.toFixed(2)} ${ok(r.gno, min) ? "✓" : "✗"}</span>`).join("");
+  ].map(([min, ad]) => {
+    const m = Number(min);
+    return `<span class="cat ${ok(r.gno, m) ? "ok" : "no"}">${
+      esc(String(ad))} ≥ ${m.toFixed(2)} ${ok(r.gno, m) ? "✓" : "✗"}</span>`;
+  }).join("");
   const L = DATA.load || {};
   const simdiSinir = L.max || null;
   const sonraSinir = r.gno !== null && DATA.unit === "kredi" ? bantSiniri(yuvarla2(r.gno)) : null;
@@ -480,7 +568,9 @@ function donemPuanDersKaydi(ders, olustur){
 function donemPuanHesapla(kayit){
   const list = (kayit && kayit.bilesenler) || [];
   let toplamAgirlik = 0, notluAgirlik = 0, kalanAgirlik = 0, kazanilan = 0;
-  let finalVar = false, finalNotlu = false, finalPuan = null;
+  let finalVar = false, finalNotlu = false;
+  /** @type {number | null} */
+  let finalPuan = null;
   list.forEach(b => {
     const w = Math.max(0, Number(b.agirlik) || 0);
     toplamAgirlik += w;
@@ -498,7 +588,7 @@ function donemPuanHesapla(kayit){
   });
   const baraj = Math.max(0, Math.min(100, Number(kayit && kayit.baraj) || 0));
   const mevcutOrtalama = notluAgirlik > 0 ? (kazanilan * 100 / notluAgirlik) : null;
-  const barajAlti = finalVar && finalNotlu && baraj > 0 && finalPuan < baraj;
+  const barajAlti = finalVar && finalNotlu && baraj > 0 && finalPuan !== null && finalPuan < baraj;
   const gereken = (hedefToplam) => {
     const H = Number(hedefToplam) || 0;
     if(barajAlti) return {durum: "imkansiz", deger: null, neden: "baraj"};
@@ -521,7 +611,7 @@ function donemPuanHesapla(kayit){
     if(barajAlti) tahminiHarf = "FF";
     else {
       tahminiHarf = "FF";
-      DP_ESIKLER.forEach(([h, min]) => { if(kazanilan + 1e-9 >= min) tahminiHarf = h; });
+      DP_ESIKLER.forEach(([h, min]) => { if(kazanilan + 1e-9 >= Number(min)) tahminiHarf = String(h); });
     }
   }
   return {toplamAgirlik, notluAgirlik, kalanAgirlik, kazanilan, mevcutOrtalama,
@@ -570,7 +660,7 @@ function donemPuanSonucHTML(ders, kayit){
   const hedefHarf = (() => {
     if(h.tahminiHarf) return h.tahminiHarf;
     let out = "DD";
-    DP_ESIKLER.forEach(([harf, min]) => { if(hedefPuan + 1e-9 >= min) out = harf; });
+    DP_ESIKLER.forEach(([harf, min]) => { if(hedefPuan + 1e-9 >= Number(min)) out = String(harf); });
     return out;
   })();
   return `

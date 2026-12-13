@@ -521,9 +521,9 @@ async function calismaBlobKaydet(kayit){
       try{
         const tx = db.transaction(CALISMA_IDB_DEPO, "readwrite");
         tx.objectStore(CALISMA_IDB_DEPO).put(depo);
-        tx.oncomplete = () => ok();
+        tx.oncomplete = () => ok(undefined);
         tx.onerror = () => hata(tx.error);
-      }catch(e){ ok(); }
+      }catch(e){ ok(undefined); }
     }).catch(() => {});
   }
   if(_calismaSunucuMu()){
@@ -591,9 +591,9 @@ async function calismaBlobSil(id){
       try{
         const tx = db.transaction(CALISMA_IDB_DEPO, "readwrite");
         tx.objectStore(CALISMA_IDB_DEPO).delete(id);
-        tx.oncomplete = () => ok();
-        tx.onerror = () => ok();
-      }catch(e){ ok(); }
+        tx.oncomplete = () => ok(undefined);
+        tx.onerror = () => ok(undefined);
+      }catch(e){ ok(undefined); }
     });
   }
   if(_calismaSunucuMu()){
@@ -974,6 +974,558 @@ async function calismaArsivYukle(dosya){
   if(el) el.textContent = `Arşiv içe aktarıldı (${yuklenen} dosya).`;
 }
 
+/* ★★ FAZ 232 — Aralıklı tekrar kartları (SM-2), Sıfır PII Ders Paketi ve Pomodoro/Süre Takibi */
+/**
+ * SM-2 aralıklı tekrar hesabı.
+ * @param {{ef?: number, reps?: number, interval?: number, due?: string, lastReview?: string}} kart
+ * @param {number} kalite
+ * @param {string=} bugunIso
+ */
+function kartSonrakiTekrar(kart, kalite, bugunIso){
+  const q = Math.max(0, Math.min(5, Number(kalite) || 0));
+  const bugun = /^\d{4}-\d{2}-\d{2}$/.test(String(bugunIso || ""))
+    ? String(bugunIso)
+    : (typeof devamBugunIso === "function" ? devamBugunIso() : new Date().toISOString().slice(0, 10));
+  let ef = Number(kart && kart.ef) || 2.5;
+  let reps = Number(kart && kart.reps) || 0;
+  let interval = Number(kart && kart.interval) || 0;
+  if(q < 3){
+    reps = 0;
+    interval = 1;
+  }else{
+    reps += 1;
+    if(reps === 1) interval = 1;
+    else if(reps === 2) interval = 6;
+    else interval = Math.max(1, Math.round(interval * ef));
+  }
+  ef = Math.max(1.3, +(ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))).toFixed(2));
+  const [y, m, d] = bugun.split("-").map(Number);
+  const nextMs = Date.UTC(y, m - 1, d) + interval * 864e5;
+  const due = new Date(nextMs).toISOString().slice(0, 10);
+  return Object.assign({}, kart, {ef, reps, interval, due, lastReview: bugun});
+}
+
+/**
+ * Vadesi gelen tekrar kartlarını döndürür.
+ * @param {Array<{due?: string}>} kartlar
+ * @param {string=} bugunIso
+ */
+function kartVadesiGelen(kartlar, bugunIso){
+  const bugun = /^\d{4}-\d{2}-\d{2}$/.test(String(bugunIso || ""))
+    ? String(bugunIso)
+    : (typeof devamBugunIso === "function" ? devamBugunIso() : new Date().toISOString().slice(0, 10));
+  return (kartlar || []).filter(k => k && (!k.due || String(k.due) <= bugun));
+}
+
+/** @returns {Object<string, Array<any>>} */
+function calismaKartlarOku(){
+  try{
+    const ham = localStorage_get("calismaKartlar");
+    const v = ham ? JSON.parse(ham) : {};
+    return v && typeof v === "object" ? v : {};
+  }catch(e){ return {}; }
+}
+
+/** @param {Object<string, Array<any>>} veri */
+function calismaKartlarYaz(veri){
+  try{ localStorage_set("calismaKartlar", JSON.stringify(veri || {})); }catch(e){}
+}
+
+function calismaDersKartlari(ders){
+  const tum = calismaKartlarOku();
+  return Array.isArray(tum[ders]) ? tum[ders] : [];
+}
+
+function calismaDersGorselleri(ders){
+  const term = calismaDonemAnahtari();
+  const dk = (calismaMetaOku()[term] || {})[ders];
+  /** @type {Array<{id: string, week: number, name: string, mime: string}>} */
+  const out = [];
+  if(!dk || !dk.weeks) return out;
+  Object.entries(dk.weeks).forEach(([hk, w]) => {
+    (w && w.dosyalar || []).filter(d => d && d.kind === "gorsel").forEach(d => {
+      out.push({id: d.id, week: Number(hk), name: d.name, mime: d.mime});
+    });
+  });
+  return out;
+}
+
+/**
+ * Kişisel veri (transkript/not/öğrenci kimliği/çalışma durumu) içermeyen ders çalışma paketi oluşturur.
+ * @param {string} ders
+ * @param {{weeks?: Object<string, any>}} meta
+ * @param {Array<any>} dosyalar
+ * @param {Array<any>} kartlar
+ */
+function calismaDersPaketiOlustur(ders, meta, dosyalar, kartlar){
+  const temizDers = String(ders || "").trim();
+  /** @type {Object<string, {durum: string, konu: string, not: string, dosyalar: Array<any>}>} */
+  const weeks = {};
+  const hamWeeks = (meta && meta.weeks) || {};
+  Object.entries(hamWeeks).forEach(([hk, w]) => {
+    if(!w || typeof w !== "object") return;
+    const wDosyalar = Array.isArray(w.dosyalar) ? w.dosyalar.filter(d => d && d.id).map(d => ({
+      id: String(d.id),
+      name: String(d.name || "dosya").slice(0, 160),
+      mime: String(d.mime || "application/octet-stream").slice(0, 120),
+      kind: String(d.kind || dosyaTuruBelirle(d.name, d.mime)),
+      size: Number(d.size) || 0,
+      tag: CALISMA_ETIKETLER[d.tag] ? d.tag : "not",
+      aciklama: String(d.aciklama || "").slice(0, 120),
+    })) : [];
+    const konu = String(w.konu || "").slice(0, 120);
+    const not = String(w.not || "").slice(0, 2000);
+    if(konu || not || wDosyalar.length){
+      weeks[String(hk)] = {durum: "yok", konu, not, dosyalar: wDosyalar};
+    }
+  });
+  const paketDosyalar = (dosyalar || []).filter(d => d && d.id && d.dataB64 && (!d.course || d.course === temizDers)).map(d => ({
+    id: String(d.id),
+    week: Number(d.week) || 0,
+    name: String(d.name || "dosya").slice(0, 160),
+    mime: String(d.mime || "application/octet-stream").slice(0, 120),
+    size: Number(d.size) || 0,
+    dataB64: String(d.dataB64),
+  }));
+  const paketKartlar = (kartlar || []).filter(k => k && (k.on || k.arka)).map(k => ({
+    id: String(k.id || ("pk-" + Math.random().toString(36).slice(2, 10))),
+    week: Number(k.week) || 1,
+    on: String(k.on || "").slice(0, 500),
+    arka: String(k.arka || "").slice(0, 1000),
+    gorselId: k.gorselId ? String(k.gorselId) : "",
+    ortu: !!k.ortu,
+  }));
+  return {
+    tur: "itucap-ders-paketi",
+    surum: 1,
+    course: temizDers,
+    tarih: new Date().toISOString().slice(0, 10),
+    weeks,
+    dosyalar: paketDosyalar,
+    kartlar: paketKartlar,
+  };
+}
+
+/**
+ * Ders çalışma paketini mevcut hafta/kart verilerine zarar vermeden birleştirir.
+ * @param {any} paket
+ * @param {Object<string, any>=} hedefHaftalar
+ * @param {Array<any>=} hedefKartlar
+ */
+function calismaDersPaketiUygula(paket, hedefHaftalar, hedefKartlar){
+  if(!paket || paket.tur !== "itucap-ders-paketi" || paket.surum !== 1
+     || typeof paket.course !== "string" || !paket.course.trim()){
+    throw new Error("Geçersiz ders çalışma paketi.");
+  }
+  const course = paket.course.trim();
+  /** @type {Object<string, any>} */
+  const weeks = {};
+  Object.entries(hedefHaftalar || {}).forEach(([hk, w]) => {
+    if(w && typeof w === "object"){
+      weeks[hk] = {
+        durum: w.durum || "yok",
+        konu: w.konu || "",
+        not: w.not || "",
+        dosyalar: Array.isArray(w.dosyalar) ? w.dosyalar.map(x => Object.assign({}, x)) : [],
+      };
+    }
+  });
+  let eklenenHafta = 0, eklenenDosya = 0, eklenenKart = 0;
+  Object.entries(paket.weeks || {}).forEach(([hk, w]) => {
+    if(!w || typeof w !== "object") return;
+    if(!weeks[hk]){
+      weeks[hk] = {durum: "yok", konu: "", not: "", dosyalar: []};
+      eklenenHafta++;
+    }
+    const hw = weeks[hk];
+    if(w.konu && !hw.konu) hw.konu = String(w.konu).slice(0, 120);
+    if(w.not && !hw.not) hw.not = String(w.not).slice(0, 2000);
+    const gor = new Set((hw.dosyalar || []).map(x => x.id));
+    (w.dosyalar || []).forEach(d => {
+      if(d && d.id && !gor.has(d.id)){
+        gor.add(d.id);
+        hw.dosyalar.push({
+          id: String(d.id),
+          name: String(d.name || "dosya").slice(0, 160),
+          mime: String(d.mime || "application/octet-stream").slice(0, 120),
+          kind: String(d.kind || dosyaTuruBelirle(d.name, d.mime)),
+          size: Number(d.size) || 0,
+          tag: CALISMA_ETIKETLER[d.tag] ? d.tag : "not",
+          aciklama: String(d.aciklama || "").slice(0, 120),
+          ts: String(d.ts || ""),
+        });
+        eklenenDosya++;
+      }
+    });
+  });
+
+  const kartlar = Array.isArray(hedefKartlar) ? hedefKartlar.map(k => Object.assign({}, k)) : [];
+  const kartId = new Set(kartlar.map(k => k.id));
+  const kartMetin = new Set(kartlar.map(k => `${k.on || ""}\n${k.arka || ""}`));
+  (paket.kartlar || []).forEach(k => {
+    if(!k || (!k.on && !k.arka)) return;
+    const id = String(k.id || ("pk-" + Math.random().toString(36).slice(2, 10)));
+    const sig = `${k.on || ""}\n${k.arka || ""}`;
+    if(kartId.has(id) || kartMetin.has(sig)) return;
+    kartId.add(id);
+    kartMetin.add(sig);
+    kartlar.push({
+      id,
+      week: Number(k.week) || 1,
+      on: String(k.on || "").slice(0, 500),
+      arka: String(k.arka || "").slice(0, 1000),
+      gorselId: k.gorselId ? String(k.gorselId) : "",
+      ortu: !!k.ortu,
+      ef: 2.5,
+      reps: 0,
+      interval: 0,
+      due: "",
+    });
+    eklenenKart++;
+  });
+  return {course, weeks, kartlar, eklenenHafta, eklenenDosya, eklenenKart};
+}
+
+async function calismaDersPaketiIndir(ders){
+  const term = calismaDonemAnahtari();
+  const dk = (calismaMetaOku()[term] || {})[ders] || {weeks: {}};
+  const dosyalar = [];
+  for(const [hk, w] of Object.entries(dk.weeks || {})){
+    for(const d of (w.dosyalar || [])){
+      const blob = await calismaBlobOku(d.id, d.mime);
+      if(!blob) continue;
+      const u8 = new Uint8Array(await blob.arrayBuffer());
+      dosyalar.push({
+        id: d.id, course: ders, week: Number(hk),
+        name: d.name, mime: d.mime, size: u8.byteLength, dataB64: _u8ToB64(u8),
+      });
+    }
+  }
+  const paket = calismaDersPaketiOlustur(ders, dk, dosyalar, calismaDersKartlari(ders));
+  const blob = new Blob([JSON.stringify(paket)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `itucap-paket-${ders.replace(/[^a-zA-Z0-9_-]+/g, "-")}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const el = $("#calismaIslemDurum");
+  if(el) el.textContent = `${ders} çalışma paketi indirildi (${dosyalar.length} dosya, ${paket.kartlar.length} kart).`;
+}
+
+async function calismaDersPaketiYukle(dosya){
+  const el = $("#calismaIslemDurum");
+  let paket;
+  try{ paket = JSON.parse(await dosya.text()); }
+  catch(e){ if(el) el.textContent = "Ders paketi okunamadı (geçersiz JSON)."; return; }
+  let res;
+  try{
+    const term = calismaDonemAnahtari();
+    const tumMeta = calismaMetaOku();
+    const donem = tumMeta[term] || (tumMeta[term] = {});
+    const mevcutDers = (donem[paket.course] && donem[paket.course].weeks) || {};
+    const tumKart = calismaKartlarOku();
+    res = calismaDersPaketiUygula(paket, mevcutDers, tumKart[paket.course] || []);
+    donem[res.course] = {weeks: res.weeks};
+    calismaMetaKaydet();
+    tumKart[res.course] = res.kartlar;
+    calismaKartlarYaz(tumKart);
+  }catch(err){
+    if(el) el.textContent = err && err.message ? err.message : "Geçersiz ders paketi.";
+    return;
+  }
+  let yuklenen = 0;
+  for(const f of (paket.dosyalar || [])){
+    if(!f || !f.id || !f.dataB64) continue;
+    try{
+      const bytes = _b64ToU8(f.dataB64);
+      if(bytes.byteLength <= CALISMA_TEK_SINIR){
+        await calismaBlobKaydet({
+          id: String(f.id), term: calismaDonemAnahtari(), course: res.course,
+          week: Number(f.week) || 0, name: String(f.name || "dosya"),
+          mime: String(f.mime || "application/octet-stream"), bytes,
+        });
+        yuklenen++;
+      }
+    }catch(e){}
+  }
+  CALISMA_AKTIF_DERS = res.course;
+  renderCalisma(); renderSaved(); raySayilari();
+  if(el) el.textContent = `${res.course} paketi yüklendi (${yuklenen} dosya, ${res.eklenenKart} kart).`;
+}
+
+function calismaKartEkleDialog(ders){
+  const gorseller = calismaDersGorselleri(ders);
+  openDialog(`
+    <div class="eyebrow">${esc(ders)}</div>
+    <h2>Yeni çalışma kartı</h2>
+    <p class="modenote">Kartlar cihazınızda saklanır ve SM-2 aralıklı tekrar algoritmasıyla planlanır.</p>
+    <div class="kartekleform">
+      <label><span>Hafta</span>
+        <select id="kartHaftaSel">${CALISMA_BOLUMLERI.map(h =>
+          `<option value="${h.no}">${esc(h.ad)}</option>`).join("")}</select></label>
+      <label><span>Ön yüz (soru / kavram)</span>
+        <textarea id="kartOnYuz" rows="2" maxlength="500" placeholder="Örn. Laplace dönüşümünün tanımı nedir?"></textarea></label>
+      <label><span>Arka yüz (cevap / formül)</span>
+        <textarea id="kartArkaYuz" rows="3" maxlength="1000" placeholder="Örn. F(s) = ∫ f(t)e^(-st) dt"></textarea></label>
+      ${gorseller.length ? `<label><span>Kayıtlı görsel (isteğe bağlı)</span>
+        <select id="kartGorselSel">
+          <option value="">Görsel yok</option>
+          ${gorseller.map(g => `<option value="${esc(g.id)}">${esc(g.week + ". hafta: " + g.name)}</option>`).join("")}
+        </select></label>
+        <label class="mezsec"><input type="checkbox" id="kartOrtu"><span>Görsel örtüsü (cevaba kadar gizle)</span></label>` : ""}
+      <div class="kartdugmeler">
+        <button type="button" class="ghost primary" id="kartKaydetBtn">Kartı kaydet</button>
+        <button type="button" class="ghost" data-close>İptal</button>
+      </div>
+    </div>`);
+  const btn = $("#kartKaydetBtn");
+  if(btn) btn.addEventListener("click", () => {
+    const hSel = /** @type {HTMLSelectElement | null} */ ($("#kartHaftaSel"));
+    const onEl = /** @type {HTMLTextAreaElement | null} */ ($("#kartOnYuz"));
+    const arkaEl = /** @type {HTMLTextAreaElement | null} */ ($("#kartArkaYuz"));
+    const gSel = /** @type {HTMLSelectElement | null} */ ($("#kartGorselSel"));
+    const ortuEl = /** @type {HTMLInputElement | null} */ ($("#kartOrtu"));
+    const on = (onEl && onEl.value || "").trim();
+    const arka = (arkaEl && arkaEl.value || "").trim();
+    if(!on && !arka){ say2("Ön veya arka yüz metni giriniz"); return; }
+    const tum = calismaKartlarOku();
+    const liste = Array.isArray(tum[ders]) ? tum[ders] : [];
+    liste.push({
+      id: "k-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+      week: Number(hSel && hSel.value) || 1,
+      on,
+      arka,
+      gorselId: (gSel && gSel.value) || "",
+      ortu: !!(ortuEl && ortuEl.checked),
+      ef: 2.5,
+      reps: 0,
+      interval: 0,
+      due: "",
+    });
+    tum[ders] = liste;
+    calismaKartlarYaz(tum);
+    $("#detail").close();
+    renderCalisma();
+    say2("Çalışma kartı eklendi");
+  });
+}
+
+function calismaKartCalisDialog(ders){
+  const bugun = typeof devamBugunIso === "function" ? devamBugunIso() : new Date().toISOString().slice(0, 10);
+  let hepsiMod = false;
+  let acik = false;
+  let idx = 0;
+
+  const ciz = async () => {
+    const tumListe = calismaDersKartlari(ders);
+    const vadeListe = kartVadesiGelen(tumListe, bugun);
+    const kuyruk = hepsiMod ? tumListe : vadeListe;
+    const mevcut = kuyruk[idx];
+    let gorselHtml = "";
+    if(mevcut && mevcut.gorselId){
+      const gs = calismaDersGorselleri(ders).find(x => x.id === mevcut.gorselId);
+      const url = await calismaBlobUrlAl(mevcut.gorselId, gs && gs.mime);
+      if(url){
+        gorselHtml = mevcut.ortu && !acik
+          ? `<div class="kartkapali">Görsel cevaba kadar gizlendi</div>`
+          : `<div class="kartgorselwrap"><img src="${esc(url)}" alt="${esc(mevcut.on || ders)}"></div>`;
+      }
+    }
+    const listeHtml = tumListe.length ? `<details class="fcbolum"><summary class="meta">Tüm kartlar (<span class="mono">${tumListe.length}</span>)</summary>
+      <ul class="kartliste">${tumListe.map(k => `<li>
+        <span><b class="mono">${k.week}. hf</b> ${esc((k.on || "").slice(0, 70))}${
+          k.due ? ` <span class="meta">(${esc(k.due)})</span>` : ""}</span>
+        <button type="button" class="ghost mini" data-kart-sil="${esc(k.id)}">Sil</button>
+      </li>`).join("")}</ul></details>` : "";
+
+    openDialog(`
+      <div class="eyebrow">${esc(ders)} · Aralıklı tekrar</div>
+      <h2>Çalışma kartları</h2>
+      <div class="kartdialog">
+        ${mevcut ? `
+          <div class="meta">Kart <b class="mono">${idx + 1}</b> / <b class="mono">${kuyruk.length}</b> · ${mevcut.week}. hafta</div>
+          <div class="kartsoru"><b>Soru:</b><div>${esc(mevcut.on || "—")}</div>${gorselHtml}</div>
+          ${acik
+            ? `<div class="kartcevap"><b>Cevap:</b><div>${esc(mevcut.arka || "—")}</div></div>
+               <div class="kartkalite">
+                 <button type="button" class="ghost mini" data-kart-kalite="0">Tekrar (1 gün)</button>
+                 <button type="button" class="ghost mini" data-kart-kalite="3">Zor</button>
+                 <button type="button" class="ghost primary mini" data-kart-kalite="4">İyi</button>
+                 <button type="button" class="ghost mini" data-kart-kalite="5">Kolay</button>
+               </div>`
+            : `<div class="kartdugmeler">
+                 <button type="button" class="ghost primary" id="kartCevapGoster">Cevabı göster</button>
+               </div>`}
+        ` : `<div class="empty">${tumListe.length
+            ? `Bugün tekrar bekleyen kart kalmadı. ${vadeListe.length === 0 ? `<button type="button" class="ghost mini" id="kartTumunuCalis">Yine de tümünü çalış (${tumListe.length})</button>` : ""}`
+            : `Bu ders için henüz kart eklenmemiş. <button type="button" class="ghost mini" id="kartDialogEkle">+ Kart ekle</button>`}</div>`}
+        ${listeHtml}
+      </div>`);
+
+    const gBtn = $("#kartCevapGoster");
+    if(gBtn) gBtn.addEventListener("click", () => { acik = true; void ciz(); });
+    const tBtn = $("#kartTumunuCalis");
+    if(tBtn) tBtn.addEventListener("click", () => { hepsiMod = true; acik = false; idx = 0; void ciz(); });
+    const eBtn = $("#kartDialogEkle");
+    if(eBtn) eBtn.addEventListener("click", () => calismaKartEkleDialog(ders));
+    document.querySelectorAll("#detail [data-kart-kalite]").forEach(b =>
+      b.addEventListener("click", () => {
+        if(!mevcut) return;
+        const kal = Number(b.getAttribute("data-kart-kalite")) || 0;
+        const tum = calismaKartlarOku();
+        const lst = Array.isArray(tum[ders]) ? tum[ders] : [];
+        const pIdx = lst.findIndex(x => x.id === mevcut.id);
+        if(pIdx >= 0){
+          lst[pIdx] = kartSonrakiTekrar(lst[pIdx], kal, bugun);
+          tum[ders] = lst;
+          calismaKartlarYaz(tum);
+        }
+        acik = false;
+        if(hepsiMod) idx = idx + 1;
+        else idx = 0;
+        renderCalisma();
+        void ciz();
+      }));
+    document.querySelectorAll("#detail [data-kart-sil]").forEach(b =>
+      b.addEventListener("click", () => {
+        const kid = b.getAttribute("data-kart-sil");
+        const tum = calismaKartlarOku();
+        tum[ders] = (Array.isArray(tum[ders]) ? tum[ders] : []).filter(x => x.id !== kid);
+        calismaKartlarYaz(tum);
+        acik = false;
+        idx = 0;
+        renderCalisma();
+        void ciz();
+      }));
+  };
+  void ciz();
+}
+
+function calismaHedefSaat(ders){
+  const m = typeof M === "function" ? M() : {};
+  const ps = typeof picks === "function" ? picks() : [];
+  const p = ps.find(x => x && x.cand && x.cand.course === ders);
+  const cand = (p && p.cand) || ((m.candidates || []).find(c => c.course === ders));
+  const ects = Number((cand && cand.ects) || (cand && cand.credits ? cand.credits * 1.75 : 5)) || 5;
+  const dersDk = p && p.sec && p.sec.meetings
+    ? p.sec.meetings.reduce((s, mt) => s + Math.max(0, (mt.end || 0) - (mt.start || 0)), 0)
+    : 0;
+  return Math.max(1, Math.round((ects * 1.8 - dersDk / 60) * 10) / 10);
+}
+
+/** @param {string=} isoDate */
+function calismaHaftaAnahtari(isoDate){
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ""))
+    ? String(isoDate)
+    : (typeof devamBugunIso === "function" ? devamBugunIso() : new Date().toISOString().slice(0, 10));
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const gunNo = dt.getUTCDay() || 7;
+  dt.setUTCDate(dt.getUTCDate() + 4 - gunNo);
+  const yilBas = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+  const haftaNo = Math.ceil((((dt.getTime() - yilBas.getTime()) / 864e5) + 1) / 7);
+  return `${dt.getUTCFullYear()}-W${String(haftaNo).padStart(2, "0")}`;
+}
+
+/** @returns {Object<string, Object<string, number>>} */
+function calismaSureOku(){
+  try{
+    const ham = localStorage_get("calismaSure");
+    const v = ham ? JSON.parse(ham) : {};
+    return v && typeof v === "object" ? v : {};
+  }catch(e){ return {}; }
+}
+
+/** @param {Object<string, Object<string, number>>} veri */
+function calismaSureYaz(veri){
+  try{ localStorage_set("calismaSure", JSON.stringify(veri || {})); }catch(e){}
+}
+
+/**
+ * Haftalık çalışma süresine yeni dakika ekler (saf).
+ * @param {Object<string, Object<string, number>>} veri
+ * @param {string} ders
+ * @param {string} haftaKey
+ * @param {number} dakika
+ */
+function calismaSureEkle(veri, ders, haftaKey, dakika){
+  const ek = Math.max(0, Number(dakika) || 0);
+  /** @type {Object<string, Object<string, number>>} */
+  const yeni = {};
+  Object.entries(veri || {}).forEach(([h, m]) => {
+    if(m && typeof m === "object") yeni[h] = Object.assign({}, m);
+  });
+  const hk = String(haftaKey || calismaHaftaAnahtari());
+  if(!yeni[hk]) yeni[hk] = {};
+  yeni[hk][ders] = (Number(yeni[hk][ders]) || 0) + ek;
+  return yeni;
+}
+
+/** @param {string=} haftaKey */
+function calismaHaftalikSure(haftaKey){
+  const hk = haftaKey || calismaHaftaAnahtari();
+  const dersler = calismaSureOku()[hk] || {};
+  const toplamDakika = Object.values(dersler).reduce((s, n) => s + (Number(n) || 0), 0);
+  return {hafta: hk, toplamDakika, dersler};
+}
+
+function calismaSureKaydet(ders, dakika){
+  const guncel = calismaSureEkle(calismaSureOku(), ders, calismaHaftaAnahtari(), dakika);
+  calismaSureYaz(guncel);
+  if(typeof render === "function") render();
+  renderCalisma();
+}
+
+let _POMO_MOD_DK = 25;
+let _POMO_KALAN_SN = 25 * 60;
+let _POMO_CALISIYOR = false;
+let _POMO_TIMER = 0;
+
+function pomoSaatMetni(sn){
+  const s = Math.max(0, Math.floor(sn));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function pomoDurdur(){
+  _POMO_CALISIYOR = false;
+  if(_POMO_TIMER){ clearInterval(_POMO_TIMER); _POMO_TIMER = 0; }
+}
+
+function pomoArayuzGuncelle(){
+  const sEl = $("#pomoSure");
+  if(sEl) sEl.textContent = pomoSaatMetni(_POMO_KALAN_SN);
+  const bEl = $("#pomoBaslat");
+  if(bEl) bEl.textContent = _POMO_CALISIYOR ? "Duraklat" : "Başlat";
+  const m25 = $("#pomoMod25");
+  if(m25) m25.setAttribute("aria-pressed", _POMO_MOD_DK === 25 ? "true" : "false");
+  const m50 = $("#pomoMod50");
+  if(m50) m50.setAttribute("aria-pressed", _POMO_MOD_DK === 50 ? "true" : "false");
+}
+
+function pomoBaslatDuraklat(){
+  if(_POMO_CALISIYOR){
+    pomoDurdur();
+    pomoArayuzGuncelle();
+    return;
+  }
+  if(_POMO_KALAN_SN <= 0) _POMO_KALAN_SN = _POMO_MOD_DK * 60;
+  _POMO_CALISIYOR = true;
+  pomoArayuzGuncelle();
+  _POMO_TIMER = window.setInterval(() => {
+    _POMO_KALAN_SN -= 1;
+    if(_POMO_KALAN_SN <= 0){
+      const ders = CALISMA_AKTIF_DERS;
+      const tamamDk = _POMO_MOD_DK;
+      pomoDurdur();
+      _POMO_KALAN_SN = _POMO_MOD_DK * 60;
+      if(ders) calismaSureKaydet(ders, tamamDk);
+      say2(`${ders || "Çalışma"} için ${tamamDk} dk tamamlandı ve kaydedildi.`);
+      return;
+    }
+    pomoArayuzGuncelle();
+  }, 1000);
+}
+
 /* ★★ FAZ 210 — SINAV KONULARI (liste 10.12.2026, madde 7).
    "Vize hazırlık" kartı boş bir kutuydu. Vize tarihi zaten Vize ve teslim
    takviminde (Faz 171), haftalar akademik takvimden, konular OBS formundan
@@ -1099,6 +1651,13 @@ function renderCalisma(){
 
   const dersOz = calismaDersOzet(aktifDers);
   const yuzde = Math.round(100 * dersOz.calisilanHafta / 14);
+  const bugunIso = typeof devamBugunIso === "function" ? devamBugunIso() : new Date().toISOString().slice(0, 10);
+  const dersKart = calismaDersKartlari(aktifDers);
+  const vadeKart = kartVadesiGelen(dersKart, bugunIso);
+  const haftaSure = calismaHaftalikSure();
+  const dersDk = Number((haftaSure.dersler || {})[aktifDers]) || 0;
+  const dersSa = +(dersDk / 60).toFixed(1);
+  const hedefSa = calismaHedefSaat(aktifDers);
   const filtreBtn = (k, ad) => `<button type="button" data-calisma-filtre="${k}"
     aria-pressed="${CALISMA_FILTRE === k}">${ad}</button>`;
   $("#calismaArac").innerHTML = `
@@ -1135,6 +1694,30 @@ function renderCalisma(){
           title="Boş konu alanlarına OBS ders katalog formundaki haftalık konular yazılır">Konuları OBS'den doldur</button>` : ""}
         <button type="button" class="ghost mini" id="calismaArsivIndir">Arşiv indir</button>
         <button type="button" class="ghost mini" id="calismaArsivYukle">Arşiv yükle…</button>
+        <button type="button" class="ghost mini" id="calismaPaketIndir">Ders paketini paylaş</button>
+        <button type="button" class="ghost mini" id="calismaPaketYukle">Paket içe aktar…</button>
+      </div>
+    </div>
+    <div class="kartbar">
+      <div class="meta"><b class="mono">${vadeKart.length}</b> kart tekrara hazır · <span class="mono">${dersKart.length}</span> toplam kart</div>
+      <div class="kartdugmeler">
+        <button type="button" class="ghost mini" id="calismaKartCalis">Kart çalış</button>
+        <button type="button" class="ghost mini" id="calismaKartEkle">+ Kart ekle</button>
+      </div>
+    </div>
+    <div class="pomodorobar">
+      <div>
+        <span class="pomodorosure mono" id="pomoSure">${esc(pomoSaatMetni(_POMO_KALAN_SN))}</span>
+        <span class="meta"> · Bu hafta: <b class="mono">${dersSa}</b> sa / ≈ <b class="mono">${hedefSa}</b> sa hedef</span>
+      </div>
+      <div class="pomodorodugme">
+        <div class="radios" role="group" aria-label="Pomodoro süresi">
+          <button type="button" id="pomoMod25" aria-pressed="${_POMO_MOD_DK === 25 ? "true" : "false"}">25 dk</button>
+          <button type="button" id="pomoMod50" aria-pressed="${_POMO_MOD_DK === 50 ? "true" : "false"}">50 dk</button>
+        </div>
+        <button type="button" class="ghost mini" id="pomoBaslat">${_POMO_CALISIYOR ? "Duraklat" : "Başlat"}</button>
+        <button type="button" class="ghost mini" id="pomoSifirla">Sıfırla</button>
+        <button type="button" class="ghost mini" id="pomoHizliEkle">+25 dk</button>
       </div>
     </div>
     <div class="meta" id="calismaIslemDurum" role="status" aria-live="polite"></div>`;
@@ -1289,6 +1872,59 @@ document.addEventListener("click", async ev => {
       if(f) await calismaArsivYukle(f);
     });
     inp.click();
+    return;
+  }
+  if(ev.target.closest("#calismaPaketIndir")){
+    await calismaDersPaketiIndir(CALISMA_AKTIF_DERS);
+    return;
+  }
+  if(ev.target.closest("#calismaPaketYukle")){
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "application/json,.json"; inp.hidden = true;
+    document.body.appendChild(inp);
+    inp.addEventListener("change", async () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if(f) await calismaDersPaketiYukle(f);
+    });
+    inp.click();
+    return;
+  }
+  if(ev.target.closest("#calismaKartCalis")){
+    calismaKartCalisDialog(CALISMA_AKTIF_DERS);
+    return;
+  }
+  if(ev.target.closest("#calismaKartEkle")){
+    calismaKartEkleDialog(CALISMA_AKTIF_DERS);
+    return;
+  }
+  if(ev.target.closest("#pomoMod25")){
+    _POMO_MOD_DK = 25;
+    if(!_POMO_CALISIYOR) _POMO_KALAN_SN = 25 * 60;
+    pomoArayuzGuncelle();
+    return;
+  }
+  if(ev.target.closest("#pomoMod50")){
+    _POMO_MOD_DK = 50;
+    if(!_POMO_CALISIYOR) _POMO_KALAN_SN = 50 * 60;
+    pomoArayuzGuncelle();
+    return;
+  }
+  if(ev.target.closest("#pomoBaslat")){
+    pomoBaslatDuraklat();
+    return;
+  }
+  if(ev.target.closest("#pomoSifirla")){
+    pomoDurdur();
+    _POMO_KALAN_SN = _POMO_MOD_DK * 60;
+    pomoArayuzGuncelle();
+    return;
+  }
+  if(ev.target.closest("#pomoHizliEkle")){
+    if(CALISMA_AKTIF_DERS){
+      calismaSureKaydet(CALISMA_AKTIF_DERS, 25);
+      say2(`${CALISMA_AKTIF_DERS} için 25 dk çalışma kaydedildi.`);
+    }
     return;
   }
   const kart = ev.target.closest("[data-calisma-hafta]");
@@ -1693,13 +2329,32 @@ function render(){
         CRN ${esc(p.sec.crn)} · ${p.sec.sinav ? esc(p.sec.sinav.toLowerCase()) + " · " : ""}${
         p.cand.credits} kredi</div>`).join("")}</div>` : "";
   const sinavli = timeless.filter(p => p.sec.sinav);
+  const essart = typeof essartEksikleri === "function"
+    ? essartEksikleri(picks(), M().candidates || []) : [];
+  const adayHarita = new Map((M().candidates || []).map(c => [c.course, c]));
+  const essartHtml = essart.length ? `<div class="essartuyari" role="status">${essart.map(e => {
+    const dugmeler = e.missing.map(mk => {
+      const mc = adayHarita.get(mk);
+      const sec = (typeof bosSube === "function" ? bosSube(mk) : null) || (mc && mc.sections && mc.sections[0]);
+      return sec
+        ? `<button type="button" class="ghost mini" data-essart-ekle="${esc(mk)}" data-crn="${esc(sec.crn)}">Eşzamanlı dersi ekle: ${esc(mk)}</button>`
+        : `<span class="meta">(${esc(mk)} açık şube bulunamadı)</span>`;
+    }).join(" ");
+    return `<div class="essartsatir"><span><b class="mono">${esc(e.course)}</b> için eşzamanlı ders seçili değil: <b class="mono">${e.missing.map(esc).join(", ")}</b></span> ${dugmeler}</div>`;
+  }).join("")}</div>` : "";
   $("#notime").innerHTML =
     notimeGrup(timeless.filter(p => !p.sec.sinav), "Saati ilan edilmemiş", "")
     + notimeGrup(sinavli, "Ek sınav",
         `Ders saati yoktur; ek sınav hakkı azami öğrenim süresini dolduran
-         öğrencilere tanınır (2547 sayılı Kanun m. 44/c).`);
+         öğrencilere tanınır (2547 sayılı Kanun m. 44/c).`)
+    + essartHtml;
   $("#notime").querySelectorAll("[data-course]").forEach(el =>
     bind(el, () => courseDialog(el.dataset.course)));
+  $("#notime").querySelectorAll("[data-essart-ekle]").forEach(el =>
+    bind(el, () => {
+      const k = el.getAttribute("data-essart-ekle"), c = el.getAttribute("data-crn");
+      if(k && c) choose(k, c);
+    }));
 
   renderCandFilters();
   renderCandidates();

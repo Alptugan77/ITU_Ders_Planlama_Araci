@@ -171,6 +171,8 @@ class Candidate:
     # ders (şubesi öğrencinin programına açık → dilekçesiz). Boşsa planın
     # kendi dersi.
     denk_of: str = ""
+    coreq_requires: list[str] = field(default_factory=list)
+    section_finals: dict[str, list[dict]] = field(default_factory=dict)
 
     @property
     def load(self) -> float:
@@ -532,8 +534,25 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                 or (bool(onceki.denk_of) == bool(cand.denk_of) and cand.role != "ANADAL")):
             unique[cand.course] = cand
     # ★ Faz 81 — ama uyduğu BÜTÜN slotlar tutuluyor; birincil ilk sırada.
+    from . import finaller as FIN
+    _finaller = FIN.by_crn(con)
+    _tum_dersler = list(con.execute("SELECT code, prereq_raw FROM course"))
+    _cmap = P.coreq_map(
+        unique.keys(),
+        (r[0] for r in _tum_dersler),
+        {r[0]: r[1] for r in _tum_dersler if r[1]},
+    )
     for kod, cand in unique.items():
         cand.slot_ids = tuple(dict.fromkeys([cand.slot_id, *yuvalari[kod]]))
+        reqs = _cmap.get(kod)
+        if reqs:
+            cand.coreq_requires = [
+                rq for rq in reqs if not R.passed(expanded.get(rq))
+            ]
+        if _finaller:
+            sf = {s.crn: _finaller[s.crn] for s in cand.sections if s.crn in _finaller}
+            if sf:
+                cand.section_finals = sf
     return score_all(list(unique.values()), oncelik)
 
 
@@ -655,12 +674,14 @@ class Preferences:
     # İstenen / istenmeyen öğretim üyeleri (küçük harfe indirilmiş parçalar).
     istenen_hocalar: tuple[str, ...] = ()
     istenmeyen_hocalar: tuple[str, ...] = ()
+    final_araligi: bool = False
 
     @property
     def var_mi(self) -> bool:
         return bool(self.en_erken or self.bos_gunler
                     or self.kampus_degisimi_istemiyorum or self.cevrimici_tercih
-                    or self.istenen_hocalar or self.istenmeyen_hocalar)
+                    or self.istenen_hocalar or self.istenmeyen_hocalar
+                    or self.final_araligi)
 
 
 # Tercih ağırlıkları — WEIGHTS'in en küçüğünün (scarcity 15) altında kalıyor:
@@ -742,8 +763,69 @@ def _tercih_sayaclari(picks: Iterable["Pick"],
     return say
 
 
+_FINAL_AYNI_GUN_CEZA = 3.0
+_FINAL_ARDISIK_CEZA = 1.0
+_FINAL_ARALIKLI_ODUL = 1.0
+
+
+def _final_araligi_puani(picks: list["Pick"],
+                         tercih: Preferences | None) -> tuple[float, list[str]]:
+    if not (tercih and getattr(tercih, "final_araligi", False)):
+        return 0.0, []
+    from datetime import date
+
+    tarihler: list[tuple[date, str]] = []
+    gorulen: set[tuple[str, str]] = set()
+    for p in picks:
+        finals = p.candidate.section_finals.get(p.section.crn) or getattr(p.section, "finals", ())
+        for f in finals:
+            raw_d = f.get("date") if isinstance(f, dict) else f
+            if not raw_d:
+                continue
+            iso = str(raw_d).strip()[:10]
+            try:
+                d_obj = date.fromisoformat(iso)
+            except ValueError:
+                continue
+            key = (p.candidate.course, iso)
+            if key not in gorulen:
+                gorulen.add(key)
+                tarihler.append((d_obj, p.candidate.course))
+    if len(tarihler) < 2:
+        return 0.0, []
+    tarihler.sort(key=lambda x: x[0])
+    ayni_gun = 0
+    ardisik = 0
+    for i in range(len(tarihler) - 1):
+        fark = (tarihler[i + 1][0] - tarihler[i][0]).days
+        if fark == 0:
+            ayni_gun += 1
+        elif fark == 1:
+            ardisik += 1
+    puan = 0.0
+    sebepler: list[str] = []
+    if ayni_gun:
+        puan -= round(_FINAL_AYNI_GUN_CEZA * ayni_gun, 2)
+        sebepler.append(f"{ayni_gun} final aynı güne denk geliyor")
+    if ardisik:
+        puan -= round(_FINAL_ARDISIK_CEZA * ardisik, 2)
+        sebepler.append(f"{ardisik} final ardışık günde")
+    if not ayni_gun and not ardisik:
+        puan += _FINAL_ARALIKLI_ODUL
+        sebepler.append("finaller günlere dengeli yayılmış")
+    return puan, sebepler
+
+
 def tercih_puani(picks: Iterable["Pick"], tercih: Preferences | None,
                  kampus_degisimi: int = 0) -> tuple[float, list[str]]:
+    picks_list = list(picks)
+    puan, sebepler = _tercih_puani_temel(picks_list, tercih, kampus_degisimi)
+    fp, fsebepler = _final_araligi_puani(picks_list, tercih)
+    return round(puan + fp, 2), [*sebepler, *fsebepler]
+
+
+def _tercih_puani_temel(picks: Iterable["Pick"], tercih: Preferences | None,
+                        kampus_degisimi: int = 0) -> tuple[float, list[str]]:
     """Bir programın tercihlere göre puan farkı ve gerekçeleri.
 
     Ayrı bir fonksiyon: hem `Schedule.score` hem arayüz aynı sayıyı
@@ -894,6 +976,21 @@ class Schedule:
     # ★ Tercihler programa BAĞLI taşınıyor: `score` iki yerden okunuyor
     # (sıralama ve arayüz) ve ikisinin aynı sayıyı vermesi gerekiyor.
     prefs: "Preferences | None" = None
+    coreq_warnings: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not self.coreq_warnings:
+            secili = {p.candidate.course for p in self.picks}
+            uyarilar: list[str] = []
+            for p in self.picks:
+                eksik = [r for r in getattr(p.candidate, "coreq_requires", ())
+                         if r not in secili]
+                if eksik:
+                    uyarilar.append(
+                        f"{p.candidate.course} ile eşzamanlı "
+                        f"{', '.join(eksik)} programda yok"
+                    )
+            self.coreq_warnings = uyarilar
 
     @property
     def ects(self) -> float:
@@ -1175,6 +1272,48 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
     # birebir aynı (testte tutuluyor).
     if pinned:
         cands = sorted(cands, key=lambda c: c.course not in pinned)   # kararlı
+    _pinned_set = set(pinned or ())
+    if any(getattr(c, "coreq_requires", None) for c in cands):
+        def _topo_tier(liste):
+            if len(liste) < 2:
+                return liste
+            import heapq
+            idx_of: dict[str, list[int]] = {}
+            for i, c in enumerate(liste):
+                idx_of.setdefault(c.course, []).append(i)
+            n = len(liste)
+            indeg = [0] * n
+            deps: list[list[int]] = [[] for _ in range(n)]
+            has_edge = False
+            for i, c in enumerate(liste):
+                for rq in getattr(c, "coreq_requires", ()) or ():
+                    for j in idx_of.get(rq, ()):
+                        if j != i:
+                            deps[j].append(i)
+                            indeg[i] += 1
+                            has_edge = True
+            if not has_edge:
+                return liste
+            q = [i for i in range(n) if indeg[i] == 0]
+            heapq.heapify(q)
+            out, seen = [], [False] * n
+            while q:
+                i = heapq.heappop(q)
+                seen[i] = True
+                out.append(liste[i])
+                for nxt in deps[i]:
+                    indeg[nxt] -= 1
+                    if indeg[nxt] == 0:
+                        heapq.heappush(q, nxt)
+            for i in range(n):
+                if not seen[i]:
+                    out.append(liste[i])
+            return out
+
+        cands = (
+            _topo_tier([c for c in cands if c.course in _pinned_set])
+            + _topo_tier([c for c in cands if c.course not in _pinned_set])
+        )
     fixed = list(fixed)
     results: list[Schedule] = []
     # ders kümesi → [results indeksi, sıkışık geçiş sayısı]
@@ -1246,6 +1385,13 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
         if len(results) >= ust[-1] or budget[0] <= taban[-1]:
             return
         budget[0] -= 1
+        if index < len(cands):
+            _cand = cands[index]
+            if _cand.course not in _pinned_set and getattr(_cand, "coreq_requires", None):
+                _chosen_codes = {p.candidate.course for p in chosen}
+                if any(req not in _chosen_codes for req in _cand.coreq_requires):
+                    search(index + 1, chosen, load)
+                    return
         if index >= len(cands):
             if chosen:
                 key = tuple(sorted(p.candidate.course for p in chosen))

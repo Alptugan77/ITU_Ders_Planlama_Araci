@@ -36,6 +36,7 @@ from . import recommend as REC
 from . import rules as R
 from . import sequence as SEQ
 from . import student as S
+from . import takvim_kapsami as TAKVIM
 from . import tasarim as TASARIM
 from . import yolharitasi as YH
 # ★★ Faz 38 — not dağılımı yalnız OKUNUYOR. İlk yazımda bu satır
@@ -901,6 +902,21 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             alts = REC.alternatives(sched, pool)
             _yuva = dict(zip((p.candidate.course for p in sched.picks),
                              _yuvalar_ata([p.candidate for p in sched.picks]), strict=False))
+            _pick_courses = {p.candidate.course for p in sched.picks}
+            _coreq_pairs = [
+                [p.candidate.course, r]
+                for p in sorted(sched.picks, key=lambda x: -x.candidate.score)
+                for r in getattr(p.candidate, "coreq_requires", ())
+                if r in _pick_courses
+            ]
+            _final_crunch = FIN.final_yogunluk_analizi([
+                {
+                    "course": p.candidate.course,
+                    "ects": p.candidate.ects,
+                    "finals": _finaller.get(p.section.crn, []),
+                }
+                for p in sched.picks
+            ])
             out.append({
                 "ects": sched.ects, "credits": sched.credits, "load": sched.load,
                 "score": sched.score,
@@ -925,6 +941,9 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                               for rol, eksik in sched.floor_gaps(floors).items()],
                 "creditsByRole": [{"role": rol, "credits": kr}
                                   for rol, kr in sched.credits_by_role().items()],
+                "coreqPairs": _coreq_pairs,
+                "coreqWarnings": list(getattr(sched, "coreq_warnings", ())),
+                "finalCrunch": _final_crunch,
                 "picks": [{
                     "course": p.candidate.course,
                     "name": names.get(p.candidate.course, ""),
@@ -1060,6 +1079,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             "required": c.required, "reasons": c.reasons,
             # ★ Faz 117 — plandaki bu dersin yerine resmî denklikle (dilekçesiz).
             "denkOf": c.denk_of,
+            "coreqRequires": list(getattr(c, "coreq_requires", ())),
             # ★ Faz 38 — geçmiş dönemlerin not dağılımı (OBS yayınlıyor).
             # ⚠️ PUANA GİRMİYOR. Dağılımı puanlamaya sokmak aracı "kolay ders
             # bulucu"ya çevirirdi; hangi dersi almanın değdiği öğrencinin
@@ -2643,7 +2663,10 @@ def render(data: dict, *, deferred: bool = False,
     # öbürü kalırdı; `acilim_html` de vurguyu kısaltmadan türetiyor.
     # ★ Faz 162 — sözlük ÖNCE gömülüyor: içindeki `__AD_*__` yer tutucuları
     # (kılavuz cümlesi, danışman özeti) da adla değişsin.
-    html = html.replace("__CEVIRI__", _gomulu_json(CEVIRI.paket()))
+    ak_takvim, kayit_takvimi = TAKVIM.yukle()
+    html = (html.replace("__CEVIRI__", _gomulu_json(CEVIRI.paket()))
+                .replace("__AKADEMIK_TAKVIM__", _gomulu_json(ak_takvim))
+                .replace("__KAYIT_TAKVIMI__", _gomulu_json(kayit_takvimi)))
     for anahtar, deger in (("__AD_TAM__", AD_TAM), ("__AD_KURUM__", AD_KURUM),
                            ("__AD_KISA__", AD_KISA),
                            ("__AD_ACILIM_DUZ__", AD_ACILIM),

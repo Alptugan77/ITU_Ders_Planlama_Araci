@@ -1377,6 +1377,227 @@ function finalSatirlari(){
   return picks().flatMap(p => (p.sec.finals || []).map(f => ({p, f})))
     .sort((a, b) => a.f.date.localeCompare(b.f.date) || a.f.start - b.f.start);
 }
+/**
+ * Seçili dersler arasında eşzamanlı dersi eksik olanları döndürür.
+ * @param {Array<{cand?: any, course?: string}>} secili
+ * @param {Array<{course: string, coreqRequires?: string[]}>} adaylar
+ * @returns {Array<{course: string, missing: string[]}>}
+ */
+function essartEksikleri(secili, adaylar){
+  const adayMap = new Map((adaylar || []).map(c => [c.course, c]));
+  const kodlar = new Set((secili || []).map(p => (p.cand ? p.cand.course : p.course)).filter(Boolean));
+  /** @type {Array<{course: string, missing: string[]}>} */
+  const out = [];
+  kodlar.forEach(kod => {
+    const c = adayMap.get(kod);
+    const reqs = (c && Array.isArray(c.coreqRequires)) ? c.coreqRequires : [];
+    const missing = reqs.filter(r => !kodlar.has(r));
+    if(missing.length) out.push({course: kod, missing});
+  });
+  return out;
+}
+
+/**
+ * Final takviminde aynı güne düşen, saatleri çakışan ve ardışık sınavları hesaplar.
+ * @param {Array<any>} satirlar
+ */
+function finalYogunlukHesapla(satirlar){
+  /** @type {Array<{course: string, date: string, start: number | null, end: number | null, ects: number}>} */
+  const ogeler = [];
+  const gorulen = new Set();
+  (satirlar || []).forEach(it => {
+    const f = (it && it.f) ? it.f : it;
+    const p = it && it.p;
+    if(!f || !f.date) return;
+    const date = String(f.date).trim().slice(0, 10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const course = String((p && p.cand && p.cand.course) || f.course || "").trim();
+    const start = f.start != null ? Number(f.start) : null;
+    const end = f.end != null ? Number(f.end) : null;
+    const ects = Number((p && p.cand && p.cand.ects) || f.ects || 5);
+    const key = `${course}|${date}|${start}|${end}`;
+    if(gorulen.has(key)) return;
+    gorulen.add(key);
+    ogeler.push({course, date, start, end, ects});
+  });
+  /** @type {Map<string, typeof ogeler>} */
+  const gunluk = new Map();
+  ogeler.forEach(x => {
+    if(!gunluk.has(x.date)) gunluk.set(x.date, []);
+    gunluk.get(x.date).push(x);
+  });
+  /** @type {Array<any>} */
+  const cakisan = [];
+  /** @type {Array<any>} */
+  const ayniGun = [];
+  const gunler = [...gunluk.keys()].sort();
+  gunler.forEach(date => {
+    const rows = gunluk.get(date) || [];
+    for(let i = 0; i < rows.length; i++){
+      for(let j = i + 1; j < rows.length; j++){
+        const a = rows[i], b = rows[j];
+        if(a.course && a.course === b.course) continue;
+        if(a.start != null && a.end != null && b.start != null && b.end != null && a.start < b.end && b.start < a.end)
+          cakisan.push({date, courses: [a.course, b.course]});
+      }
+    }
+    const dersler = [...new Set(rows.map(r => r.course).filter(Boolean))];
+    if(rows.length >= 2 && (dersler.length >= 2 || !rows.every(r => r.course)))
+      ayniGun.push({date, courses: dersler, count: rows.length});
+  });
+  /** @type {Array<any>} */
+  const sikisik = [];
+  for(let k = 0; k < gunler.length - 1; k++){
+    const d1 = new Date(gunler[k] + "T12:00:00").getTime();
+    const d2 = new Date(gunler[k + 1] + "T12:00:00").getTime();
+    if(Math.round((d2 - d1) / 864e5) === 1){
+      const c1 = (gunluk.get(gunler[k]) || []).map(r => r.course).filter(Boolean);
+      const c2 = (gunluk.get(gunler[k + 1]) || []).map(r => r.course).filter(Boolean);
+      sikisik.push({dates: [gunler[k], gunler[k + 1]], courses: [...new Set([...c1, ...c2])]});
+    }
+  }
+  const puan = Math.min(100, cakisan.length * 40 + ayniGun.reduce((s, x) => s + Math.max(1, x.count - 1) * 25, 0) + sikisik.length * 10);
+  return {cakisan, ayniGun, sikisik, yogunlukPuani: puan, toplam: ogeler.length};
+}
+
+/**
+ * Final takvimine göre günlük geri sayımlı çalışma dağıtımı üretir.
+ * @param {Array<any>} satirlar
+ * @param {string} bugunIso
+ * @param {number} [gunlukSaat]
+ */
+function finalCalismaPlaniHesapla(satirlar, bugunIso, gunlukSaat = 6){
+  const cap = Math.max(0.5, Number(gunlukSaat) || 6);
+  const bugun = String(bugunIso || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+  const bugunMs = new Date(bugun + "T12:00:00").getTime();
+  /** @type {Map<string, {course: string, date: string, ms: number, target: number, remaining: number, allocated: number}>} */
+  const dersMap = new Map();
+  (satirlar || []).forEach(it => {
+    const f = (it && it.f) ? it.f : it;
+    const p = it && it.p;
+    if(!f || !f.date) return;
+    const date = String(f.date).trim().slice(0, 10);
+    const course = String((p && p.cand && p.cand.course) || f.course || "").trim();
+    if(!course || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < bugun) return;
+    const ms = new Date(date + "T12:00:00").getTime();
+    const ects = Number((p && p.cand && p.cand.ects) || f.ects || 5);
+    const target = Math.round(Math.max(4, ects * 1.5) * 2) / 2;
+    const once = dersMap.get(course);
+    if(!once || date < once.date)
+      dersMap.set(course, {course, date, ms, target, remaining: target, allocated: 0});
+  });
+  if(!dersMap.size) return {gunler: [], dersOzet: [], gunlukSaat: cap, toplamSaat: 0};
+  const maxMs = Math.max(...[...dersMap.values()].map(x => x.ms));
+  const toplamGun = Math.max(1, Math.round((maxMs - bugunMs) / 864e5) + 1);
+  /** @type {Array<any>} */
+  const gunler = [];
+  for(let off = 0; off < toplamGun; off++){
+    const dObj = new Date(bugunMs + off * 864e5);
+    const iso = dObj.toISOString().slice(0, 10);
+    const aktif = [...dersMap.values()].filter(x => x.remaining > 1e-6 && (x.date > iso || (x.date === iso && iso === bugun)));
+    if(!aktif.length) continue;
+    const wSum = aktif.reduce((s, x) => s + x.remaining / Math.max(1, Math.round((x.ms - dObj.getTime()) / 864e5)), 0);
+    const butce = Math.min(cap, aktif.reduce((s, x) => s + x.remaining, 0));
+    if(wSum <= 0 || butce <= 0) continue;
+    aktif.sort((a, b) => a.date.localeCompare(b.date) || b.remaining - a.remaining);
+    let kalan = butce;
+    /** @type {Array<any>} */
+    const gorevler = [];
+    aktif.forEach((x, idx) => {
+      const daysLeft = Math.max(1, Math.round((x.ms - dObj.getTime()) / 864e5));
+      const w = x.remaining / daysLeft;
+      let pay = idx === aktif.length - 1 ? Math.min(x.remaining, kalan)
+        : Math.min(x.remaining, kalan, Math.round((butce * (w / wSum)) * 4) / 4);
+      pay = Math.round(Math.max(0, pay) * 100) / 100;
+      if(pay <= 0) return;
+      x.remaining = Math.round(Math.max(0, x.remaining - pay) * 100) / 100;
+      x.allocated = Math.round((x.allocated + pay) * 100) / 100;
+      kalan = Math.round(Math.max(0, kalan - pay) * 100) / 100;
+      gorevler.push({course: x.course, hours: pay, daysLeft});
+    });
+    if(gorevler.length) gunler.push({date: iso, hours: Math.round(gorevler.reduce((s, t) => s + t.hours, 0) * 100) / 100, tasks: gorevler});
+  }
+  const dersOzet = [...dersMap.values()].sort((a, b) => a.date.localeCompare(b.date) || a.course.localeCompare(b.course))
+    .map(x => ({
+      course: x.course, date: x.date, plannedHours: x.allocated, targetHours: x.target,
+      coverage: x.target ? Math.round(Math.min(1, x.allocated / x.target) * 100) / 100 : 1,
+    }));
+  return {gunler, dersOzet, gunlukSaat: cap, toplamSaat: Math.round(gunler.reduce((s, g) => s + g.hours, 0) * 100) / 100};
+}
+
+function finalCalismaIcsIndir(plan){
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//itucap//__AD_ASCII__//TR"];
+  (plan.gunler || []).forEach((g, idx) => {
+    const dt = String(g.date || "").replace(/-/g, "");
+    const oz = (g.tasks || []).map(t => `${t.course} ${t.hours}s`).join(", ");
+    lines.push("BEGIN:VEVENT", `UID:fc-${dt}-${idx}@itucap`, `DTSTART;VALUE=DATE:${dt}`,
+      `SUMMARY:Final çalışması (${g.hours} sa): ${oz}`, "END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  const blob = new Blob([lines.join("\r\n") + "\r\n"], {type: "text/calendar;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "final-calisma-plani.ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function finalCalismaDialog(){
+  const bugun = typeof devamBugunIso === "function" ? devamBugunIso() : new Date().toISOString().slice(0, 10);
+  const satir = finalSatirlari();
+  const ciz = (saat) => {
+    const plan = finalCalismaPlaniHesapla(satir, bugun, saat);
+    const yog = finalYogunlukHesapla(satir);
+    const wrap = $("#fcSonuc");
+    if(!wrap) return;
+    if(!satir.length){
+      wrap.innerHTML = `<div class="empty">Programdaki dersler için ilan edilmiş final sınavı bulunmamaktadır.</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div class="fcyogunozet">
+        ${yog.cakisan.length ? `<span class="chip bad">⚠ ${yog.cakisan.length} çakışan final</span>` : ""}
+        ${yog.ayniGun.length ? `<span class="chip unknown">${yog.ayniGun.length} gün aynı günde birden fazla sınav</span>` : ""}
+        ${yog.sikisik.length ? `<span class="chip unknown">${yog.sikisik.length} ardışık sınav günü</span>` : ""}
+        ${!yog.yogunlukPuani ? `<span class="chip ok">Sınav takvimi dengeli</span>` : ""}
+      </div>
+      <div class="fcbolum">
+        <h4>Ders başına çalışma hedefi</h4>
+        <div class="fcgrid">${plan.dersOzet.map(d => `<div class="fckart">
+          <b class="mono">${esc(d.course)}</b>
+          <span class="meta">${esc(d.date.split("-").reverse().join("."))}</span>
+          <span class="mono">${d.plannedHours} / ${d.targetHours} sa</span>
+        </div>`).join("")}</div>
+      </div>
+      <div class="fcbolum">
+        <h4>Günlük plan (toplam ${plan.toplamSaat} saat)</h4>
+        ${plan.gunler.length ? `<ul class="fclist">${plan.gunler.map(g => `<li>
+          <b class="mono">${esc(g.date.split("-").reverse().join("."))}</b>
+          <span class="meta mono">(${g.hours} sa)</span>
+          <span>${g.tasks.map(t => `<span class="chip"><b class="mono">${esc(t.course)}</b> ${t.hours} sa</span>`).join(" ")}</span>
+        </li>`).join("")}</ul>` : `<div class="meta">Planlanacak ileri tarihli final bulunamadı.</div>`}
+      </div>`;
+    const icsBtn = $("#fcIcsIndir");
+    if(icsBtn){
+      icsBtn.hidden = !plan.gunler.length;
+      icsBtn.onclick = () => finalCalismaIcsIndir(plan);
+    }
+  };
+  openDialog(`
+    <div class="eyebrow">Final hazırlık</div>
+    <h2>Final çalışma planı</h2>
+    <p class="modenote">Kalan gün sayısı ve AKTS ağırlığına göre günlük çalışma saatlerini sınavlara paylaştırır.</p>
+    <div class="fckontrol">
+      <label><span>Günlük hedef çalışma saati</span>
+        <input type="number" id="fcGunlukSaat" min="1" max="14" step="0.5" value="6"></label>
+      <button type="button" class="ghost" id="fcIcsIndir" hidden>Planı takvime aktar (.ics)</button>
+    </div>
+    <div id="fcSonuc"></div>`);
+  ciz(6);
+  const inp = $("#fcGunlukSaat");
+  if(inp) inp.addEventListener("input", () => ciz(Number(inp.value) || 6));
+}
+
 /* ★ Faz 204 — telefonda final listesi KATLI başlıyor (7 sınav ≈ 710px;
    programın altında, özetten sonra bir ekran daha). Başlık satırı (kaç sınav,
    hangi tarihler, ilki kaç gün sonra) kapalıyken de görünüyor. Kullanıcı
@@ -1389,12 +1610,13 @@ function renderFinaller(){
   const ps = picks();
   if(!oz || !ps.length){ el.hidden = true; el.innerHTML = ""; return; }
   const satir = finalSatirlari();
+  const yog = finalYogunlukHesapla(satir);
   const eksik = ps.filter(p => !(p.sec.finals || []).length);
   const gunSay = {};
   satir.forEach(x => gunSay[x.f.date] = (gunSay[x.f.date] || 0) + 1);
   const bugun = new Date(); bugun.setHours(12, 0, 0, 0);
   const ilk = satir.find(x => FINAL_TARIH(x.f.date) >= bugun);
-  const kalan = ilk ? Math.round((FINAL_TARIH(ilk.f.date) - bugun) / 864e5) : null;
+  const kalan = ilk ? Math.round((FINAL_TARIH(ilk.f.date).getTime() - bugun.getTime()) / 864e5) : null;
   const aralik = satir.length
     ? (() => { const a = finalGunu(satir[0].f.date), b = finalGunu(satir[satir.length - 1].f.date);
         return a.gun === b.gun && a.ay === b.ay ? `${a.gun} ${a.ay}` : `${a.gun} ${a.ay} – ${b.gun} ${b.ay}`; })()
@@ -1412,6 +1634,13 @@ function renderFinaller(){
               : `<span class="mono">${kalan}</span> gün sonra`}</b>` : ""}`
         : "programdaki şubelerin sınavı takvimde bulunmamaktadır"}</span>
     </summary>
+    ${satir.length ? `<div class="finalyogunbar">
+      <span class="fcyogunkisim">${yog.cakisan.length ? `<span class="chip bad">⚠ ${yog.cakisan.length} çakışan final</span>`
+        : yog.ayniGun.length ? `<span class="chip unknown">${yog.ayniGun.length} gün aynı günde birden fazla sınav</span>`
+        : yog.sikisik.length ? `<span class="chip unknown">${yog.sikisik.length} ardışık sınav günü</span>`
+        : `<span class="chip ok">Sınav takvimi dengeli</span>`}</span>
+      <button type="button" class="ghost mini" id="finalCalismaPlanBtn">Çalışma planı oluştur</button>
+    </div>` : ""}
     ${satir.length ? `<ol class="finalliste">${satir.map(({p, f}) => {
       const g = finalGunu(f.date), yeniGun = f.date !== onceki;
       onceki = f.date;
@@ -1439,6 +1668,8 @@ function renderFinaller(){
       “Takvime aktar” sınavları da ekler.</div></details>`;
   const d = el.querySelector(".finalkatla");
   if(d) d.addEventListener("toggle", () => { FINAL_ACIK = d.open; });
+  const fp = $("#finalCalismaPlanBtn");
+  if(fp) fp.addEventListener("click", () => finalCalismaDialog());
 }
 
 /* ★ FAZ 162 — Haftalık efor ve ders dışı zaman bütçesi (ders + AKTS tahmini bireysel çalışma + meşgul). */
@@ -1454,6 +1685,8 @@ function eforButcesi(){
   const mesgulDk = (DATA.busy || []).filter(b => b.ok)
     .reduce((a, b) => a + Math.max(0, (b.end || 0) - (b.start || 0)), 0);
   const mesgulSa = +(mesgulDk / 60).toFixed(1);
+  const calisma = typeof calismaHaftalikSure === "function" ? calismaHaftalikSure() : {toplamDakika: 0};
+  const calisSa = calisma && calisma.toplamDakika ? +(calisma.toplamDakika / 60).toFixed(1) : 0;
   const toplamSa = +(dersSa + bireyselSa + mesgulSa).toFixed(1);
   const tavan = Math.max(56, toplamSa);
   const yuzde = (x) => ((x / tavan) * 100).toFixed(1);
@@ -1467,6 +1700,7 @@ function eforButcesi(){
     <div class="eforlej">
       <span><span>Ders saati (programdan)</span><b class="mono">${dersSa} sa</b></span>
       <span><span title="Bologna 1 AKTS ≈ 25 saat / 14 hafta hesabından tahmindir">Bireysel çalışma (≈ AKTS)</span><b class="mono">≈ ${bireyselSa} sa</b></span>
+      ${calisSa ? `<span><span>Bu hafta çalışılan süre</span><b class="mono">${calisSa} sa</b></span>` : ""}
       ${mesgulSa ? `<span><span>Meşgul saatler (iş / staj)</span><b class="mono">${mesgulSa} sa</b></span>` : ""}
     </div>
     ${toplamSa > 55 ? `<div class="eforuyari">Haftalık toplam yük 55 saati aşmaktadır; dönem yoğun geçebilir.</div>` : ""}

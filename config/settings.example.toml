@@ -83,6 +83,12 @@ request_delay_s = 1.0        # OBS'yi yorma: istekler arası en az 1 sn
 # ⚠️ SADECE ASCII — HTTP başlıklarında Türkçe karakter olamaz.
 user_agent = "itucap/0.1 (kisisel ders planlama araci)"
 
+# ★ İsteğe bağlı mobil bildirim webhook'u (Faz 232):
+#   make watch / make watch --kayit çalıştığında yer açılırsa bildirir.
+#   Yalnız senin girdiğin HTTPS uç noktasına açık ders özeti yollar (PII yok).
+# [watch]
+# webhook = "https://ntfy.sh/benim-gizli-itucap-kanalim"
+
 # ---------------------------------------------------------------------------
 # Doğrulanacaklar (mevzuattan, bkz. yol haritası §8) — kod bunlara BAĞLI DEĞİL
 [regulation]

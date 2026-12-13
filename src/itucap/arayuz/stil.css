@@ -3121,3 +3121,81 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   #yedekHatir #yhBaslik{flex:1 1 auto;min-width:0}
   #yedekHatir .ynbtn{flex:0 0 auto}
 }
+/* ★ FAZ 232 — Eşzamanlı ders, final çalışma planı, GNO kurtarma, mezuniyet denetimi,
+   önşart senaryosu, grup şube önerisi, çalışma kartları, Pomodoro ve ders paketi. */
+.chip.coreq{background:var(--seal-soft);color:var(--ink);border:var(--line-hair) solid var(--seal)}
+.coreqnote{margin-top:var(--sp-2);border-left:var(--line-accent) solid var(--seal)}
+.essartuyari{margin-top:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-radius:var(--r);
+  background:var(--warn-soft);border:var(--line-hair) solid var(--danger);color:var(--ink);
+  display:grid;gap:var(--sp-2)}
+.essartsatir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);justify-content:space-between}
+.finalyogunbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-2) var(--sp-3);margin:var(--sp-3) 0}
+.fcyogunozet{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.fckontrol,.gkkontrol{display:flex;flex-wrap:wrap;align-items:end;gap:var(--sp-3);margin:var(--sp-4) 0}
+.fckontrol label,.gkkontrol label{display:grid;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--ink-2)}
+.fckontrol input,.gkkontrol input,.gkkontrol select{min-height:var(--hit-min);padding:var(--sp-2) var(--sp-3);
+  border:var(--line-hair) solid var(--border-control);border-radius:var(--r);
+  background:var(--surface);color:var(--ink);font:inherit}
+.fcbolum{margin-top:var(--sp-4)}
+.fcbolum h4{margin:0 0 var(--sp-2);font-size:var(--fs-sm);color:var(--ink-2)}
+.fcgrid{display:grid;gap:var(--sp-2);grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr))}
+.fckart{display:grid;gap:var(--sp-1);padding:var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r);background:var(--surface-2)}
+.fclist{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+.fclist li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);
+  border:var(--line-hair) solid var(--border);border-radius:var(--r);background:var(--surface)}
+.gnokurtarmabar,.mezuniyetbar{margin-top:var(--sp-3);display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.gkozetsatir{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0}
+.gkliste,.mezliste{display:grid;gap:var(--sp-2);margin-top:var(--sp-3)}
+.gksatir,.mezsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-2) var(--sp-3);padding:var(--sp-3);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r);background:var(--surface)}
+.gkkod{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.gketki{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
+.mezkontrol{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3);margin:var(--sp-3) 0}
+.mezsec{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);cursor:pointer}
+.mezhero{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-3) var(--sp-4);
+  border-radius:var(--r);border:var(--line-hair) solid var(--border);color:var(--ink)}
+.mezhero.hazir{background:var(--ok-soft);border-color:var(--ok)}
+.mezhero.eksik{background:var(--warn-soft);border-color:var(--danger)}
+.mezsatir{justify-content:flex-start}
+.mezgovde{display:grid;gap:var(--sp-1);min-width:0;flex:1 1 auto}
+.mezad{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.mezacik{margin-top:var(--sp-4);display:grid;gap:var(--sp-2)}
+.mezacik h4{margin:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.mezprog{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r);background:var(--surface-2)}
+.arkgrup{margin-top:var(--sp-4)}
+.arkgrup h4{margin:0 0 var(--sp-2)}
+.tiersenaryobar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);margin:var(--sp-2) 0 var(--sp-3)}
+.tiersimozet{font-size:var(--fs-sm)}
+.tier li[data-sim="pass"]{background:var(--ok-soft);border-color:var(--ok);color:var(--ink)}
+.tier li[data-sim="fail"]{background:var(--warn-soft);border-color:var(--danger);color:var(--ink)}
+.tier li[data-sim="unlock"]{background:var(--seal-soft);border-color:var(--seal);color:var(--ink)}
+.tier li[data-sim="delay"]{background:var(--warn-soft);border-color:var(--warn);color:var(--ink)}
+.pomodorobar,.kartbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-2) var(--sp-3);margin-top:var(--sp-3);padding:var(--sp-3) var(--sp-4);
+  border:var(--line-hair) solid var(--border);border-radius:var(--r);background:var(--surface)}
+.pomodorosure{font-size:var(--fs-lg);font-weight:700;font-variant-numeric:tabular-nums}
+.pomodorodugme,.kartdugmeler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.kartdialog{display:grid;gap:var(--sp-3);margin-top:var(--sp-3)}
+.kartsoru,.kartcevap{padding:var(--sp-4);border:var(--line-hair) solid var(--border);
+  border-radius:var(--r);background:var(--surface-2);color:var(--ink)}
+.kartcevap{background:var(--surface)}
+.kartkapali{padding:var(--sp-4);border:var(--line-rule) dashed var(--border-control);
+  border-radius:var(--r);background:var(--surface-2);color:var(--ink-2);text-align:center}
+.kartgorselwrap img{max-width:100%;max-height:15rem;border-radius:var(--r);display:block;margin-top:var(--sp-2)}
+.kartkalite{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.kartliste{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-2)}
+.kartliste li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);
+  padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r);background:var(--surface)}
+.kartekleform{display:grid;gap:var(--sp-3);margin-top:var(--sp-3)}
+.kartekleform label{display:grid;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--ink-2)}
+.kartekleform input,.kartekleform select,.kartekleform textarea{padding:var(--sp-2) var(--sp-3);
+  border:var(--line-hair) solid var(--border-control);border-radius:var(--r);
+  background:var(--surface);color:var(--ink);font:inherit}
+.depoekbilgi{margin-top:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-3)}
+@media (max-width:700px){
+  .pomodorobar,.kartbar,.mezkontrol,.essartsatir,.fckontrol,.gkkontrol{flex-direction:column;align-items:stretch}
+}
+

@@ -1050,16 +1050,16 @@ def cmd_ui(args) -> int:
 
 
 def cmd_watch(args) -> int:
-    """FAZ 11 — kontenjan nöbeti."""
+    """FAZ 11 / Faz 232 — kontenjan nöbeti."""
     from . import watch
 
     return watch.run(every=args.every, once=args.once,
                      only_good=args.only_good, skip_obs=args.skip_obs,
-                     kayit=args.kayit)
+                     kayit=args.kayit, webhook=args.webhook)
 
 
 def cmd_nobet(args) -> int:
-    """FAZ 53 — nöbeti arka planda (macOS launchd) kur / kaldır / durum."""
+    """FAZ 53 / Faz 232 — nöbeti arka planda (launchd / systemd / schtasks) kur / kaldır / durum."""
     from . import nobet_servisi as NS
 
     if args.eylem == "kur":
@@ -1684,11 +1684,13 @@ def main(argv=None) -> int:
     # gereksiz yormak olurdu.
     w.add_argument("--kayit", action="store_true",
                    help="kayıt günü kipi: 1 dk aralık, 2 saat sonra durur")
+    w.add_argument("--webhook", default=None,
+                   help="isteğe bağlı bildirim webhook adresi (ntfy.sh, Discord, Telegram)")
     w.set_defaults(func=cmd_watch)
 
     # ★ Faz 53 — arka plan nöbeti (yapılacaklar 4.2). `--kayit` BİLEREK yok:
     # 1 dk'lık kip arka planda unutulup günlerce dönmemeli.
-    nb = sub.add_parser("nobet", help="nöbeti arka planda çalıştır (macOS launchd)")
+    nb = sub.add_parser("nobet", help="nöbeti arka planda çalıştır (macOS / Linux / Windows)")
     nb.add_argument("eylem", choices=["kur", "kaldir", "durum"])
     nb.add_argument("--every", type=int, default=600, help="saniye (en az 300)")
     nb.add_argument("--only-good", action="store_true",

@@ -162,6 +162,88 @@ $("#blockSection").hidden = !DATA.blockers.length;
    çizgiyle göstermek "bu ÇAP dersi şu ÇAP dersine bağlı" izlenimi verirdi. */
 let tierFocus = null;   /* tıkla-kilit */
 let tierHover = null;   /* üstüne-gel önizleme; kilit yoksa geçerli */
+let tierSenaryoKip = false;
+/** @type {Set<string>} */
+const tierSimGec = new Set();
+/** @type {Set<string>} */
+const tierSimKal = new Set();
+
+/**
+ * Önşart grafında "bu dersi geçsem / kalsam ne olur?" senaryo etkisini hesaplar.
+ * @param {Array<{tier?: number, courses: Array<{course: string, status?: string, needs?: string[], opens?: string[]}>}>} tiers
+ * @param {Iterable<string>} gecilenler
+ * @param {Iterable<string>} kalanlar
+ * @returns {{durum: Object<string, string>, acilanlar: string[], gecikenler: string[]}}
+ */
+function tierSenaryoHesapla(tiers, gecilenler, kalanlar){
+  /** @type {Map<string, {course: string, status: string, needs: string[], opens: string[]}>} */
+  const dersMap = new Map();
+  /** @type {Map<string, Set<string>>} */
+  const opensMap = new Map();
+  (tiers || []).forEach(t => (t.courses || []).forEach(c => {
+    const needs = Array.isArray(c.needs) ? [...c.needs] : [];
+    const opens = Array.isArray(c.opens) ? [...c.opens] : [];
+    dersMap.set(c.course, {course: c.course, status: c.status || "BLOCKED", needs, opens});
+    if(!opensMap.has(c.course)) opensMap.set(c.course, new Set());
+    opens.forEach(o => opensMap.get(c.course).add(o));
+  }));
+  dersMap.forEach(c => {
+    c.needs.forEach(n => {
+      if(!opensMap.has(n)) opensMap.set(n, new Set());
+      opensMap.get(n).add(c.course);
+    });
+  });
+
+  const kalSet = new Set(kalanlar || []);
+  const gecSet = new Set([...(gecilenler || [])].filter(k => !kalSet.has(k)));
+  const gecmis = new Set();
+  dersMap.forEach(c => {
+    if((c.status === "DONE" || gecSet.has(c.course)) && !kalSet.has(c.course))
+      gecmis.add(c.course);
+  });
+
+  /** @type {Set<string>} */
+  const geciken = new Set();
+  const kuyruk = [...kalSet];
+  while(kuyruk.length){
+    const cur = kuyruk.shift();
+    if(!cur) continue;
+    const komsu = opensMap.get(cur);
+    if(!komsu) continue;
+    komsu.forEach(nxt => {
+      if(!kalSet.has(nxt) && !geciken.has(nxt)){
+        geciken.add(nxt);
+        kuyruk.push(nxt);
+      }
+    });
+  }
+
+  /** @type {Object<string, string>} */
+  const durum = {};
+  /** @type {string[]} */
+  const acilanlar = [];
+  /** @type {string[]} */
+  const gecikenler = [];
+
+  dersMap.forEach(c => {
+    if(kalSet.has(c.course)){
+      durum[c.course] = "SIM_FAIL";
+    }else if(gecSet.has(c.course)){
+      durum[c.course] = "SIM_PASS";
+    }else if(geciken.has(c.course)){
+      durum[c.course] = "SIM_DELAY";
+      gecikenler.push(c.course);
+    }else if(c.status !== "DONE" && c.status !== "READY" && c.needs.length && c.needs.every(n => gecmis.has(n))){
+      durum[c.course] = "SIM_UNLOCK";
+      acilanlar.push(c.course);
+    }else{
+      durum[c.course] = c.status;
+    }
+  });
+  acilanlar.sort((a, b) => a.localeCompare(b, "tr"));
+  gecikenler.sort((a, b) => a.localeCompare(b, "tr"));
+  return {durum, acilanlar, gecikenler};
+}
 
 function tierGraph(tiers){
   const needs = {}, opens = {};
@@ -233,10 +315,105 @@ function tierFocusSec(code, kaydir = false){
   }
 }
 
+function tierSenaryoUygula(){
+  const wrap = $("#tierGroups");
+  if(!wrap) return;
+  const inceleBtn = $("#tierKipIncele");
+  const senaryoBtn = $("#tierKipSenaryo");
+  const sifirBtn = $("#tierSimSifirla");
+  const ozetEl = $("#tierSimOzet");
+  if(inceleBtn) inceleBtn.setAttribute("aria-pressed", tierSenaryoKip ? "false" : "true");
+  if(senaryoBtn) senaryoBtn.setAttribute("aria-pressed", tierSenaryoKip ? "true" : "false");
+  const degisiklikVar = tierSimGec.size > 0 || tierSimKal.size > 0;
+  if(sifirBtn) sifirBtn.hidden = !(tierSenaryoKip && degisiklikVar);
+
+  const gruplar = (DATA.tierGroups || []).filter(g => (g.tiers || []).length);
+  /** @type {Object<string, string>} */
+  const tumDurum = {};
+  /** @type {string[]} */
+  const acilanHepsi = [];
+  /** @type {string[]} */
+  const gecikenHepsi = [];
+  if(tierSenaryoKip && degisiklikVar){
+    gruplar.forEach(g => {
+      const r = tierSenaryoHesapla(g.tiers || [], tierSimGec, tierSimKal);
+      Object.assign(tumDurum, r.durum);
+      r.acilanlar.forEach(k => { if(!acilanHepsi.includes(k)) acilanHepsi.push(k); });
+      r.gecikenler.forEach(k => { if(!gecikenHepsi.includes(k)) gecikenHepsi.push(k); });
+    });
+  }
+  const esle = {SIM_PASS: "pass", SIM_FAIL: "fail", SIM_UNLOCK: "unlock", SIM_DELAY: "delay"};
+  wrap.querySelectorAll(".tier li[data-c]").forEach(li => {
+    const code = li.getAttribute("data-c") || "";
+    const sim = esle[tumDurum[code] || ""] || "";
+    if(tierSenaryoKip && sim) li.setAttribute("data-sim", sim);
+    else li.removeAttribute("data-sim");
+  });
+  if(ozetEl){
+    if(!tierSenaryoKip){
+      ozetEl.textContent = "";
+    }else if(!degisiklikVar){
+      ozetEl.textContent = "Senaryo kipi: Bir derse tıklayarak geçti (yeşil) veya kaldı (kırmızı) sayın.";
+    }else{
+      const parca = [];
+      if(acilanHepsi.length) parca.push(`${acilanHepsi.length} yeni ders açılıyor (${acilanHepsi.slice(0, 4).join(", ")}${acilanHepsi.length > 4 ? "…" : ""})`);
+      if(gecikenHepsi.length) parca.push(`${gecikenHepsi.length} ders gecikiyor (${gecikenHepsi.slice(0, 4).join(", ")}${gecikenHepsi.length > 4 ? "…" : ""})`);
+      ozetEl.textContent = parca.length ? parca.join(" · ") : "Senaryo uygulanıyor; etkilenen başka ders yok.";
+    }
+  }
+}
+
+function tierSenaryoBagla(){
+  const wrap = $("#tierGroups");
+  if(!wrap) return;
+  const inceleBtn = $("#tierKipIncele");
+  const senaryoBtn = $("#tierKipSenaryo");
+  const sifirBtn = $("#tierSimSifirla");
+  if(inceleBtn) inceleBtn.addEventListener("click", () => {
+    tierSenaryoKip = false;
+    tierSenaryoUygula();
+  });
+  if(senaryoBtn) senaryoBtn.addEventListener("click", () => {
+    tierSenaryoKip = true;
+    tierSenaryoUygula();
+  });
+  if(sifirBtn) sifirBtn.addEventListener("click", () => {
+    tierSimGec.clear();
+    tierSimKal.clear();
+    tierSenaryoUygula();
+  });
+  if(!wrap.getAttribute("data-senaryo-bagli")){
+    wrap.setAttribute("data-senaryo-bagli", "1");
+    wrap.addEventListener("click", ev => {
+      if(!tierSenaryoKip) return;
+      const target = ev.target instanceof Element ? ev.target : null;
+      if(!target || target.closest(".dispre")) return;
+      const li = target.closest(".tier li[data-c]");
+      if(!li) return;
+      ev.stopPropagation();
+      const code = li.getAttribute("data-c");
+      if(!code) return;
+      if(tierSimGec.has(code)){
+        tierSimGec.delete(code);
+        tierSimKal.add(code);
+      }else if(tierSimKal.has(code)){
+        tierSimKal.delete(code);
+      }else{
+        tierSimGec.add(code);
+      }
+      tierSenaryoUygula();
+    }, true);
+  }
+  tierSenaryoUygula();
+}
+
 function renderTiers(){
   const wrap = $("#tierGroups");
   if (!wrap) return;
   tierFocus = null;                     /* veri değiştiyse eski seçim geçersiz */
+  tierSenaryoKip = false;
+  tierSimGec.clear();
+  tierSimKal.clear();
   const gruplar = (DATA.tierGroups || []).filter(g => (g.tiers || []).length);
   /* ★ İkinci program yoksa bu bölümün gösterecek bir şeyi yok. Boş kart
      bırakmak, aracı "ÇAP aracı" gibi gösteriyordu — oysa normal ders
@@ -245,6 +422,7 @@ function renderTiers(){
   if (sec) sec.hidden = !gruplar.length;
   if (!gruplar.length){ wrap.innerHTML = ""; return; }
   /* ★ Faz 161 — Tüm kademe derslerini arama kutusu için tek listede topla. */
+  /** @type {Array<{course: string, name: string}>} */
   const tumDersler = [];
   const gorulduKod = new Set();
   gruplar.forEach(g => (g.tiers || []).forEach(t => (t.courses || []).forEach(c => {
@@ -262,6 +440,14 @@ function renderTiers(){
         `<option value="${esc(d.course)}">${esc(d.name)}</option>`).join("")}</datalist>
       <button type="button" class="ghost mini" id="tierTemizle" hidden>Seçimi temizle</button>
     </div>
+    <div class="tiersenaryobar">
+      <div class="radios" role="group" aria-label="Önşart inceleme kipi">
+        <button type="button" id="tierKipIncele" aria-pressed="true">İncele</button>
+        <button type="button" id="tierKipSenaryo" aria-pressed="false">Senaryo</button>
+      </div>
+      <button type="button" class="ghost mini" id="tierSimSifirla" hidden>Sıfırla</button>
+      <span class="meta tiersimozet" id="tierSimOzet" role="status" aria-live="polite"></span>
+    </div>
     <div id="tierDetay" class="tierdetay" hidden aria-live="polite"></div>`;
   /* ★ Her programın KENDİ sahnesi. Tek sahnede birleştirseydik iki ayrı
      programın zincirleri birbirine bağlıymış gibi görünürdü. */
@@ -274,8 +460,10 @@ function renderTiers(){
       </div></div>
       <div class="tierfoot" id="tierFoot${i}"></div>
     </section>`).join("");
-  const araInp = $("#tierAra"), temBtn = $("#tierTemizle");
+  const araInp = /** @type {HTMLInputElement | null} */ ($("#tierAra"));
+  const temBtn = $("#tierTemizle");
   const araUygula = (kaydir) => {
+    if(!araInp) return;
     const q = (araInp.value || "").trim().toLocaleLowerCase("tr");
     if (!q){ tierFocusSec(null); return; }
     const tam = tumDersler.find(d => d.course.toLocaleLowerCase("tr") === q);
@@ -302,6 +490,7 @@ function renderTiers(){
     tierFocusSec(null);
   });
   gruplar.forEach((g, i) => renderTierGroup(g, i));
+  tierSenaryoBagla();
   requestAnimationFrame(drawTierLinks);
 }
 

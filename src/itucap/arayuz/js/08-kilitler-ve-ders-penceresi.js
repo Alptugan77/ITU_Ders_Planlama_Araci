@@ -1115,7 +1115,8 @@ function courseDialog(course){
     <div style="color:var(--ink-2);font-size:var(--fs-md);margin:2px 0 6px">${esc(cand.name)}</div>
     <div class="meta" style="color:var(--ink-3);font-size:var(--fs-sm)">
       ${cand.credits} kredi · ${cand.ects} AKTS
-      ${cand.reasons.length ? "<br>" + cand.reasons.map(esc).join("; ") : ""}</div>
+      ${cand.reasons.length ? "<br>" + cand.reasons.map(esc).join("; ") : ""}
+      ${cand.coreqRequires && cand.coreqRequires.length ? `<br><span class="chip coreq" title="Bu dersle eşzamanlı alınması gereken / önerilen ders">Eşzamanlı: ${cand.coreqRequires.map(esc).join(", ")}</span>` : ""}</div>
     ${disKip ? `<div class="why" style="margin-top:8px">Bu ders
       <b>${esc(M().label || "bu kip")}</b> kipinin aday havuzunda bulunmamaktadır.
       Ders programda yer almakta olup şubesi buradan değiştirilebilir; ancak bu kip
@@ -1267,6 +1268,7 @@ function wireWatch(){
 }
 
 function swapOptions(cand){
+  /** @type {Array<[number, string]>} */
   const rows = [];
   for(const other of M().candidates){
     if(other.course === cand.course) continue;
@@ -1277,7 +1279,7 @@ function swapOptions(cand){
     rows.push([other.score - (pool ? 10000 : 0),
       optionRow(other, ok, pool ? `çıkarılır: ${pool.cand.course} (aynı havuz)` : "")]);
   }
-  rows.sort((a,b) => b[0]-a[0]);
+  rows.sort((a,b) => Number(b[0]) - Number(a[0]));
   return rows.slice(0, 12).map(r => r[1]);
 }
 
@@ -1304,6 +1306,7 @@ function slotDialog(day, min){
   const aktif = new Set(M().candidates.map(c => c.course));
   const disinda = (kod) => !aktif.has(kod);
   const collect = (near) => {
+    /** @type {Array<[number, string, string, number]>} */
     const rows = [];
     for(const cand of (DATA.candidates || [])){
       if(sel.some(x => x.course === cand.course)) continue;
@@ -1333,7 +1336,7 @@ function slotDialog(day, min){
         optionRow(cand, pick, notlar.join(" · ")),
         cand.course, drop.length]);   // [3] = kaç ders düşer (Faz 44)
     }
-    rows.sort((a,b) => b[0]-a[0]);
+    rows.sort((a,b) => Number(b[0]) - Number(a[0]));
     return rows;
   };
   const near = collect(true);
@@ -1691,6 +1694,7 @@ const YERLESKE_ESIK_DK = 60;
 const kisaYerleske = (k) => (k || "").split(" ")[0];
 function yerleskeGecisi(p, m){
   if(!p || p.sec.online || !m || !m.campus) return null;
+  /** @type {{p: any, m: any} | null} */
   let onceki = null;
   picks().forEach(q => {
     if(q.sec.online) return;
@@ -1811,6 +1815,8 @@ function renderCandidates(){
         hocaIste ? `<span class="chip hocaiste">tercih edilen hoca</span>` : (hocaKacin ? `<span class="chip hocakacin">kaçınılan hoca</span>` : "")}${
         c.denkOf ? `<span class="chip prereq"
           title="Plandaki ${esc(c.denkOf)} dersinin resmî denkliği; şubesi programınıza açık olduğundan dilekçe gerekmez. Bu ders geçilince ${esc(c.denkOf)} yuvası dolar.">${esc(c.denkOf)} yerine</span>` : ""}${
+        c.coreqRequires && c.coreqRequires.length ? `<span class="chip coreq"
+          title="Bu dersle eşzamanlı alınması gereken / önerilen ders: ${esc(c.coreqRequires.join(", "))}">Eşzamanlı: ${esc(c.coreqRequires.join(", "))}</span>` : ""}${
         c.prereqUnknown ? `<span class="chip unknown"
           title="Önşart metni bulunmakla birlikte okunamamıştır; danışmanınıza danışınız">önşart okunamadı</span>`
           : (c.prereqMissing ? `<span class="chip unknown"
@@ -1986,6 +1992,7 @@ function addDialog(course){
     <div class="eyebrow">Programa ekle</div>
     <h2 class="mono" tabindex="-1" autofocus>${esc(cand.course)}</h2>
     <div style="color:var(--ink-2);font-size:var(--fs-md);margin:2px 0 6px">${esc(cand.name)}</div>
+    ${cand.coreqRequires && cand.coreqRequires.length ? `<div class="note coreqnote"><b>Eşzamanlı ders:</b> ${cand.coreqRequires.map(esc).join(", ")}</div>` : ""}
     ${pool ? `<div class="note" style="margin-top:8px">Aynı havuzdan
       <b class="mono">${esc(pool.cand.course)}</b> seçilidir; bu ders eklendiğinde o ders çıkarılır.</div>` : ""}
     <div class="optlist">${rows.map(r => r[1]).join("")}</div>
@@ -2348,6 +2355,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-13", faz: 232, baslik: "Final çalışma planı, GNO kurtarma, mezuniyet ve çalışma kartları",
+   metin: "Eşzamanlı lab/ders koruması, final yoğunluk analizi, GNO kurtarma planı, mezuniyet denetim listesi, önşart senaryo kipi, grup şube önerisi, aralıklı tekrar kartları (SM-2), Pomodoro ve sıfır kişisel verili ders paketi.",
+   ac: "calismaSection"},
   {tarih: "2026-12-10", faz: 230, baslik: "Yazım hatasına hoşgörülü arama",
    metin: "Aday listesinde ve Ctrl+K aramasında “termodnamik” yazınca da Termodinamik bulunur; Türkçe harfsiz yazmak (isletme, ogrenme) ve “blg223” gibi boşluksuz kodlar da çalışır.",
    ac: "hizliAraDialog"},

@@ -8,6 +8,8 @@ declare const __DERS_AILE_VARSAYILAN__: any;
 declare const __SIMGE_BLOK__: any;
 declare const __SIMGE_RENK__: any;
 declare const __CEVIRI__: any;
+declare const __AKADEMIK_TAKVIM__: Record<string, {bas: string, son: string, final: [string, string], tatil: [string, string, string][]}>;
+declare const __KAYIT_TAKVIMI__: [string, string, string][];
 
 // Statik sitenin (web/app.js) sayfaya taktığı köprüler.
 interface Window {

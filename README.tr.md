@@ -221,8 +221,20 @@ göster** düğmesi öbür görünümleri geri getirir.
   `Genel / İzlence`, `1.–14. Hafta`, `Vize hazırlık` ve `Final hazırlık`
   kartlarına tahta fotoğrafı, ekran görüntüsü (`Ctrl+V` / sürükle-bırak), PDF,
   kod dosyası ve çalışma notları eklenebilir; tamamlanma durumu izlenip görsel
-  ve metin dosyaları uygulama içinde önizlenerek çalışma arşivi olarak
-  yedeklenebilir.
+  ve metin dosyaları uygulama içinde önizlenerek v2 birleşik çalışma ve
+  materyal yedeğiyle saklanabilir.
+* **Eşzamanlı ders (ders + laboratuvar) koruması, final çalışma planı ve grup şube önerisi.**
+  Açıkça eşzamanlı (`Eşzamanlı`) tanımlı ders-laboratuvar çiftleri program ve
+  yol haritasında birlikte değerlendirilir, biri eksik kaldığında tek tıkla
+  ekleme uyarısı verilir; final yoğunluğu tercihe ve günlük `.ics` çalışma
+  planına dönüşür; arkadaş ve grup karşılaştırmasında çakışmasız ortak şube
+  önerilir.
+* **GNO kurtarma planı, mezuniyet denetimi, önşart senaryo kipi ve aralıklı tekrar kartları.**
+  Hedef ortalamaya ulaşmak için en yüksek GNO artışı sağlayan ders tekrarları
+  sıralanır; mezuniyet koşulları (plan yuvaları, İngilizce oranı, GNO eşiği,
+  şartlı dersler ve staj) tek listede denetlenir; önşart kademelerinde
+  geçti/kaldı senaryosu denenebilir; ders içi SM-2 çalışma kartları, Pomodoro
+  süre sayacı ve kişisel veri içermeyen ders çalışma paketleri kullanılabilir.
 
 ### İlerleme ve mezuniyet planı
 

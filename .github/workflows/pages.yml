@@ -31,6 +31,7 @@ on:
       - "tools/site_kur.py"
       - "config/kurallar.toml"
       - "config/katalog-duzeltmeleri.toml"
+      - "config/akademik-takvim.toml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
   release:

@@ -1147,6 +1147,67 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     def zor_mu(ders) -> bool:
         z = zorluk_ozeti(ders) if ders else None
         return bool(z and z["level"] >= 4)
+
+    _tum_kurslar = list(con.execute("SELECT code, prereq_raw FROM course"))
+    _plan_birim_kodlari = {k for b in birimler for k in b.kodlar}
+    _es_harita = P.coreq_map(
+        (b.ders for b in birimler if b.ders),
+        (r[0] for r in _tum_kurslar),
+        {r[0]: r[1] for r in _tum_kurslar if r[1]},
+    )
+
+    def _es_hazir(b: Birim, mevcut: list[Birim]) -> bool:
+        if not b.ders:
+            return True
+        reqs = _es_harita.get(b.ders)
+        if not reqs:
+            return True
+        alindi = gorunum(varsayilan | {k for x in mevcut for k in x.kodlar})
+        for rq in reqs:
+            if rq in _plan_birim_kodlari and rq not in alindi:
+                return False
+        return True
+
+    def _es_sirala(liste: list[Birim]) -> list[Birim]:
+        if not _es_harita or len(liste) < 2:
+            return liste
+        idx_of: dict[str, list[int]] = {}
+        for i, b in enumerate(liste):
+            for k in b.kodlar:
+                idx_of.setdefault(k, []).append(i)
+        n = len(liste)
+        indeg = [0] * n
+        deps: list[list[int]] = [[] for _ in range(n)]
+        has_edge = False
+        for i, b in enumerate(liste):
+            if not b.ders:
+                continue
+            for rq in _es_harita.get(b.ders, ()):
+                for j in idx_of.get(rq, ()):
+                    if j != i:
+                        deps[j].append(i)
+                        indeg[i] += 1
+                        has_edge = True
+        if not has_edge:
+            return liste
+        import heapq
+        q = [i for i in range(n) if indeg[i] == 0]
+        heapq.heapify(q)
+        sirali: list[Birim] = []
+        seen = [False] * n
+        while q:
+            i = heapq.heappop(q)
+            seen[i] = True
+            sirali.append(liste[i])
+            for nxt in deps[i]:
+                indeg[nxt] -= 1
+                if indeg[nxt] == 0:
+                    heapq.heappush(q, nxt)
+        for i in range(n):
+            if not seen[i]:
+                sirali.append(liste[i])
+        return sirali
+
     for t in range(1, ufuk + 1):
         kod = sonraki_donem(kod)
         if not kalan:
@@ -1199,6 +1260,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         # Öncelik: en uzun zinciri başlatan önce (kritik yol), sonra planın
         # dönem sırası, zorunlu ders seçmeli havuzdan önce.
         uygun.sort(key=sira_anahtari(sira))
+        uygun = _es_sirala(uygun)
         secilen, toplam, cap_kredi = [], 0.0, 0.0
 
         def al(b: Birim, _secilen=secilen) -> None:
@@ -1287,11 +1349,13 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                         break
                     if ("CAP" in b.roller and b not in secilen
                             and (not gecis or not one_engel(b))
+                            and _es_hazir(b, secilen)
                             and toplam + b.kredi <= max_load + 1e-9
                             and zora_sigar(b) and saate_sigar(b)):
                         al(b)
         for b in uygun:
             if (b not in secilen and b.ders not in ertelenen_saat
+                    and _es_hazir(b, secilen)
                     and toplam + b.kredi <= max_load + 1e-9
                     and zora_sigar(b) and saate_sigar(b)):
                 al(b)

@@ -279,3 +279,233 @@ def ozet(con: sqlite3.Connection) -> dict | None:
     if not r or not r[0]:
         return None
     return {"crns": r[0], "first": r[1], "last": r[2], "fetched": t}
+
+
+# ------------------------------------------------- sınav yoğunluğu ve çalışma
+def _fin_date(raw: str | None):
+    from datetime import date
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(str(raw).strip()[:10])
+    except ValueError:
+        return None
+
+
+def _norm_final_items(finals_list) -> list[dict]:
+    """Düz sınav satırlarını veya {course, finals:[...]} öbeklerini düzleştirir."""
+    out: list[dict] = []
+    for item in finals_list or ():
+        if not isinstance(item, dict):
+            continue
+        course = str(item.get("course") or item.get("course_code") or "").strip()
+        ects = item.get("ects")
+        diff = item.get("difficulty")
+        nested = item.get("finals")
+        if isinstance(nested, list):
+            for s in nested:
+                if isinstance(s, dict):
+                    merged = dict(s)
+                    if course and not merged.get("course"):
+                        merged["course"] = course
+                    if ects is not None and merged.get("ects") is None:
+                        merged["ects"] = ects
+                    if diff is not None and merged.get("difficulty") is None:
+                        merged["difficulty"] = diff
+                    out.append(merged)
+            continue
+        out.append(dict(item))
+    return out
+
+
+def final_yogunluk_analizi(finals_list) -> dict:
+    """Seçilen derslerin final takvimindeki çakışma, aynı gün ve sıkışıklık analizi."""
+    items = _norm_final_items(finals_list)
+    gecerli: list[tuple[dict, object]] = []
+    gorulen: set[tuple[str, str, int | None, int | None]] = set()
+    for it in items:
+        d = _fin_date(it.get("date") or it.get("exam_date"))
+        if d is None:
+            continue
+        course = str(it.get("course") or "").strip()
+        start = it.get("start") if it.get("start") is not None else it.get("start_min")
+        end = it.get("end") if it.get("end") is not None else it.get("end_min")
+        key = (course, d.isoformat(), start, end)
+        if key in gorulen:
+            continue
+        gorulen.add(key)
+        gecerli.append(({
+            "course": course,
+            "date": d.isoformat(),
+            "start": int(start) if start is not None else None,
+            "end": int(end) if end is not None else None,
+            "kind": str(it.get("kind") or "final"),
+            "place": str(it.get("place") or ""),
+        }, d))
+
+    cakisan: list[dict] = []
+    by_day: dict[str, list[dict]] = {}
+    day_objs: dict[str, object] = {}
+    for entry, dobj in gecerli:
+        by_day.setdefault(entry["date"], []).append(entry)
+        day_objs[entry["date"]] = dobj
+
+    for date_iso, rows in sorted(by_day.items()):
+        for i in range(len(rows)):
+            for j in range(i + 1, len(rows)):
+                a, b = rows[i], rows[j]
+                if a["course"] and a["course"] == b["course"]:
+                    continue
+                sa, ea = a["start"], a["end"]
+                sb, eb = b["start"], b["end"]
+                if sa is not None and ea is not None and sb is not None and eb is not None:
+                    if sa < eb and sb < ea:
+                        cakisan.append({
+                            "date": date_iso,
+                            "courses": [a["course"], b["course"]],
+                            "a": a["course"],
+                            "b": b["course"],
+                            "start": max(sa, sb),
+                            "end": min(ea, eb),
+                        })
+
+    ayni_gun: list[dict] = []
+    for date_iso, rows in sorted(by_day.items()):
+        dersler = list(dict.fromkeys(r["course"] or "?" for r in rows))
+        if len(rows) >= 2 and (len(dersler) >= 2 or not all(r["course"] for r in rows)):
+            ayni_gun.append({
+                "date": date_iso,
+                "courses": dersler,
+                "count": len(rows),
+            })
+
+    sikisik: list[dict] = []
+    sorted_days = sorted(day_objs.keys())
+    for k in range(len(sorted_days) - 1):
+        d1_iso, d2_iso = sorted_days[k], sorted_days[k + 1]
+        gap = (day_objs[d2_iso] - day_objs[d1_iso]).days
+        if gap == 1:
+            c1 = [r["course"] for r in by_day[d1_iso] if r["course"]]
+            c2 = [r["course"] for r in by_day[d2_iso] if r["course"]]
+            sikisik.append({
+                "dates": [d1_iso, d2_iso],
+                "courses": list(dict.fromkeys([*c1, *c2])),
+                "gapDays": 1,
+            })
+
+    puan = 0
+    puan += len(cakisan) * 40
+    puan += sum(max(1, x["count"] - 1) * 25 for x in ayni_gun)
+    puan += len(sikisik) * 10
+    puan = min(100, puan)
+    seviye = (
+        "kritik" if cakisan or puan >= 50
+        else "yogun" if puan >= 25
+        else "orta" if puan >= 10
+        else "rahat"
+    )
+    return {
+        "cakisan": cakisan,
+        "ayniGun": ayni_gun,
+        "sikisik": sikisik,
+        "yogunlukPuani": puan,
+        "level": seviye,
+        "totalExams": len(gecerli),
+    }
+
+
+def final_calisma_plani(finals_list, bugun_iso: str, gunluk_saat: float = 6.0) -> dict:
+    """Sınava kalan gün ve ağırlığa göre günlük çalışma dağıtımı üretir."""
+    from datetime import date, timedelta
+
+    bugun = _fin_date(bugun_iso) or date.today()
+    kapasite = max(0.5, float(gunluk_saat or 6.0))
+    items = _norm_final_items(finals_list)
+
+    ders_bilgi: dict[str, dict] = {}
+    for it in items:
+        d = _fin_date(it.get("date") or it.get("exam_date"))
+        course = str(it.get("course") or "").strip()
+        if d is None or not course or d < bugun:
+            continue
+        ects = float(it.get("ects") or 5.0)
+        diff_raw = it.get("difficulty")
+        diff = float(diff_raw.get("level") if isinstance(diff_raw, dict) else (diff_raw or 2.5))
+        hedef = round(max(4.0, ects * 1.5 + max(0.0, diff - 2.0) * 2.0), 1)
+        onceki = ders_bilgi.get(course)
+        if onceki is None or d < onceki["date"]:
+            ders_bilgi[course] = {
+                "course": course,
+                "date": d,
+                "target": hedef,
+                "remaining": hedef,
+                "allocated": 0.0,
+            }
+
+    if not ders_bilgi:
+        return {"gunler": [], "dersOzet": [], "gunlukSaat": kapasite, "toplamSaat": 0.0}
+
+    son_sinav = max(x["date"] for x in ders_bilgi.values())
+    toplam_gun = max(1, (son_sinav - bugun).days + 1)
+    gunler: list[dict] = []
+
+    for offset in range(toplam_gun):
+        gun = bugun + timedelta(days=offset)
+        aktif = [
+            x for x in ders_bilgi.values()
+            if x["remaining"] > 1e-6 and (x["date"] > gun or (x["date"] == gun == bugun))
+        ]
+        if not aktif:
+            continue
+        agirlik = {
+            x["course"]: x["remaining"] / max(1, (x["date"] - gun).days)
+            for x in aktif
+        }
+        top_w = sum(agirlik.values())
+        butce = min(kapasite, sum(x["remaining"] for x in aktif))
+        if top_w <= 0 or butce <= 0:
+            continue
+
+        aktif_sirali = sorted(aktif, key=lambda x: (x["date"], -x["remaining"], x["course"]))
+        kalan_butce = butce
+        gorevler: list[dict] = []
+        for idx, x in enumerate(aktif_sirali):
+            if idx == len(aktif_sirali) - 1:
+                pay = min(x["remaining"], kalan_butce)
+            else:
+                pay = butce * (agirlik[x["course"]] / top_w)
+                pay = min(x["remaining"], kalan_butce, round(pay * 4.0) / 4.0)
+            pay = round(max(0.0, pay), 2)
+            if pay <= 0:
+                continue
+            x["remaining"] = round(max(0.0, x["remaining"] - pay), 2)
+            x["allocated"] = round(x["allocated"] + pay, 2)
+            kalan_butce = round(max(0.0, kalan_butce - pay), 2)
+            gorevler.append({
+                "course": x["course"],
+                "hours": pay,
+                "daysLeft": max(0, (x["date"] - gun).days),
+            })
+        if gorevler:
+            gunler.append({
+                "date": gun.isoformat(),
+                "hours": round(sum(t["hours"] for t in gorevler), 2),
+                "tasks": gorevler,
+            })
+
+    ders_ozet = [
+        {
+            "course": x["course"],
+            "date": x["date"].isoformat(),
+            "plannedHours": round(x["allocated"], 2),
+            "targetHours": round(x["target"], 2),
+            "coverage": round(min(1.0, x["allocated"] / x["target"]), 2) if x["target"] else 1.0,
+        }
+        for x in sorted(ders_bilgi.values(), key=lambda x: (x["date"], x["course"]))
+    ]
+    return {
+        "gunler": gunler,
+        "dersOzet": ders_ozet,
+        "gunlukSaat": kapasite,
+        "toplamSaat": round(sum(g["hours"] for g in gunler), 2),
+    }

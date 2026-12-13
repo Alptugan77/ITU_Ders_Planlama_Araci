@@ -30,9 +30,11 @@ için kabul edilebilir.
 * tarayıcısında hesaplanır (Pyodide sanal dosya sisteminde bir SQLite),
 * tarayıcısında saklanır (IndexedDB),
 * **hiçbir kişisel veri ya da ders tercihi dışarı gönderilmez** — kendi
-  uygulama sunucumuz yok, kullanıcı veritabanı yok. Yayınlanan statik sitede
-  yalnız çerezsiz Cloudflare Web Analytics anonim sayfa ziyaretini sayar;
-  Pyodide ve yazı tipleri ise dış CDN yerine doğrudan siteden sunulur.
+  uygulama sunucumuz yok, kullanıcı veritabanı yok. Sitede yalnız herkese
+  açık canlı kontenjan dosyası (`raw.githubusercontent.com/itu-helper/data`),
+  isteğe bağlı tarayıcı içi Pyodide ve çerezsiz Cloudflare Web Analytics
+  (`static.cloudflareinsights.com`) ağa çıkar; Pyodide paketlendiğinde dış
+  CDN isteği atılmaz ve öğrenci verisi asla tarayıcı dışına çıkmaz.
 
 Yayınlanan tek veri herkese açık ders kataloğu. Bu yüzden site tutulacak
 kişisel veri üretmiyor: sızdıracak bir veritabanı yok.
@@ -74,18 +76,18 @@ PUBLIC_URL = "https://alptugan77.github.io/ITU_Ders_Planlama_Araci/"
 PYODIDE_VERSION = "314.0.5"
 
 # Tarayıcıya giden motor modülleri. Tarama (`sources/`, `pipeline`, `http`) ve
-# masaüstüne özgü olanlar (`watch` — macOS bildirimi) DIŞARIDA: hem gereksiz
+# masaüstüne özgü olanlar (`watch` — masaüstü bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "ders_katalog", "finaller", "gecmis_hoca", "intibak", "istek", "kayit_denetimi",
-          "konu_arama", "konu_tema", "normalize",
+          "discover", "ders_katalog", "finaller", "gecmis_hoca", "gno_kurtarma", "intibak", "istek", "kayit_denetimi",
+          "konu_arama", "konu_tema", "mezuniyet", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
-          "simge_sekli", "student", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]
+          "simge_sekli", "student", "takvim_kapsami", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]
 SCHEMA = ["schema.sql", "schema_user.sql"]
 # Herkese ait yapılandırma. `settings.toml` ve `denklikler.toml` KİŞİSEL —
 # siteye girmiyor; ziyaretçininki tarayıcısında oluşuyor.
-CONFIG = ["kurallar.toml", "katalog-duzeltmeleri.toml"]
+CONFIG = ["kurallar.toml", "katalog-duzeltmeleri.toml", "akademik-takvim.toml"]
 
 
 def _gereken_planlar(con: sqlite3.Connection) -> set[int]:
@@ -486,7 +488,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
     tmp = SITE / "_katalog.sqlite3"
     stats = prune(ref, tmp)
     stats["ders_icerik"] = ders_icerigini_ayir(tmp, SITE / DERS_ICERIK_DIZIN)
-    stats["gecmis_hoca"] = gecmis_hocalari_ayir(tmp, SITE / "gecmis-hoca")
+    stats["gecmis_hoca"] = gecmis_hocalari_ayir(tmp, SITE / GECMIS_HOCA_DIZIN)
     stats["kontenjan_gecmis"] = kontenjan_gecmisi_yaz(tmp, ROOT / "data" / "kontenjan-arsivi",
                                                       SITE / KONTENJAN_GECMIS_DOSYASI)
     raw = tmp.stat().st_size
@@ -544,7 +546,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
     print(f"   ders içeriği {stats.get('ders_icerik', 0)} ders "
           f"(`pipeline ders-icerik`; {DERS_ICERIK_DIZIN}/BRANŞ.json, istenince iner)")
     print(f"   geçmiş hocalar {stats.get('gecmis_hoca', 0)} ders "
-          f"(`pipeline gecmis-hocalar`; gecmis-hoca/BRANŞ.json, istenince iner)")
+          f"(`pipeline gecmis-hocalar`; {GECMIS_HOCA_DIZIN}/BRANŞ.json, istenince iner)")
     print(f"   final takvimi {stats.get('final', 0)} şube "
           f"(`make finaller`; yoksa programda final bölümü görünmez)")
     print(f"   dene: python -m http.server -d {SITE} 8000")
@@ -552,6 +554,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
 
 
 DERS_ICERIK_DIZIN = "ders-icerik"
+GECMIS_HOCA_DIZIN = "gecmis-hoca"
 KONTENJAN_GECMIS_DOSYASI = "kontenjan-gecmis.json"
 
 
@@ -649,9 +652,12 @@ def cevrimdisi_katman(site: Path) -> Path:
         goreli = yol.relative_to(site).as_posix()
         if goreli in ("sw.js", ".nojekyll"):
             continue
-        # ★ Faz 196 — ders içerikleri (branş başına JSON) ilk kurulumda
-        # indirilmez: telefon yalnız açtığı dersin branşını ister.
-        if not goreli.startswith(DERS_ICERIK_DIZIN + "/"):
+        # ★ Faz 196 / Faz 232 — isteğe bağlı yüklenen JSON dosyaları ilk
+        # kurulumda topluca indirilmez (`ders-icerik/`, `gecmis-hoca/`,
+        # `kontenjan-gecmis.json`); telefon yalnız açtığı dersi ister.
+        if not goreli.startswith(DERS_ICERIK_DIZIN + "/") and not (
+                goreli.startswith(GECMIS_HOCA_DIZIN + "/")
+                or goreli == KONTENJAN_GECMIS_DOSYASI):
             dosyalar.append(goreli)
         if not goreli.startswith("pyodide/"):
             ozet.update(goreli.encode() + b"\0" + yol.read_bytes())
@@ -714,6 +720,22 @@ def _css_ertele(html: str) -> tuple[str, str]:
     return html[:i] + html[son:], f'<style id="ertelenmisStil">{html[i + len(CSS_ERTELE_SINIRI):son]}</style>'
 
 
+STATIC_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' "
+    "https://cdn.jsdelivr.net https://static.cloudflareinsights.com; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; "
+    "font-src 'self' data:; "
+    "connect-src 'self' blob: https://raw.githubusercontent.com "
+    "https://cdn.jsdelivr.net https://cloudflareinsights.com; "
+    "worker-src 'self' blob:; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'none'"
+)
+
+
 def kabuk(UI) -> str:
     """Statik sitenin `index.html`i: AYNI şablon, verisi sonradan yükleniyor.
 
@@ -727,6 +749,11 @@ def kabuk(UI) -> str:
     Ayrı bir işlev, çünkü test bu sırayı `build()` çalıştırmadan doğruluyor.
     """
     shell = _css_yorumsuz(UI.render({}, deferred=True, fontlar_sonda=True))
+    shell = shell.replace(
+        '<meta charset="utf-8">',
+        f'<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="{STATIC_CSP}">',
+        1,
+    )
     og_eski = (
         '<meta property="og:image" content="icon-512.png">\n'
         '<meta name="twitter:card" content="summary">'

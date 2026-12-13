@@ -1,0 +1,59 @@
+# İTÜ Akademik Takvim ve Kayıt Takvimi — TEK KAYNAK (Faz 232).
+#
+# Bu dosya hem Python (`itucap.takvim_kapsami`) hem arayüz JavaScript'i
+# (`AKADEMIK_TAKVIM` / `KAYIT_TAKVIMI`) tarafından doğrudan kullanılır.
+#
+# Kaynak: İTÜ Akademik Takvimi (lisans/önlisans tablosu). Resmî tatil olarak
+# yalnız takvimde ilan edilen aralıklar ve 2429 s. Kanun'daki sabit resmî
+# günler (29 Ekim, 23 Nisan) yazılır; ilan edilmemiş dönem tarihleri
+# uydurulmaz. Yaz okulu (`..30`) ilan edildiğinde `[donem."YYYY30"]` olarak
+# eklenebilir; eksik olduğunda yaz okulu planlayıcı yine çalışır, yalnız
+# haftalık ders tarihlerini tahmin etmez.
+
+[donem."202710"]
+bas = "2026-09-28"
+son = "2026-12-31"
+final = ["2027-01-02", "2027-01-17"]
+tatil = [
+  ["2026-10-29", "2026-10-29", "Cumhuriyet Bayramı"],
+  ["2026-11-16", "2026-11-20", "ara tatil"],
+]
+
+[donem."202720"]
+bas = "2027-02-01"
+son = "2027-04-30"
+final = ["2027-05-02", "2027-05-14"]
+tatil = [
+  ["2027-03-08", "2027-03-12", "bahar tatili"],
+  ["2027-04-23", "2027-04-23", "Ulusal Egemenlik ve Çocuk Bayramı"],
+]
+
+[[kayit]]
+bas = "2027-01-04"
+son = "2027-01-04"
+aciklama = "Bahar dönemi ders programı ilan edilir"
+
+[[kayit]]
+bas = "2027-01-26"
+son = "2027-01-26"
+aciklama = "Bahar kaydı: 4. sınıf, Double Degree ve DDP (10:00–13:00), 3. sınıf (14:00–17:00)"
+
+[[kayit]]
+bas = "2027-01-27"
+son = "2027-01-27"
+aciklama = "Bahar kaydı: 2. sınıf (10:00–13:00), 1. sınıf ve düzensiz (14:00'ten itibaren)"
+
+[[kayit]]
+bas = "2027-01-28"
+son = "2027-01-29"
+aciklama = "Bahar kaydı herkese yeniden açık"
+
+[[kayit]]
+bas = "2027-02-01"
+son = "2027-02-12"
+aciklama = "Bahar ekle-bırak"
+
+[[kayit]]
+bas = "2027-02-15"
+son = "2027-02-19"
+aciklama = "Bahar dersten çekilme (transkriptte T)"

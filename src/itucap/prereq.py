@@ -248,6 +248,7 @@ class Parsed:
     ambiguous: bool = False         # aynı derinlikte ve/veya karışmış
     note: str | None = None         # parse edilemedi -> sebep
     repairs: list[str] = field(default_factory=list)
+    coreqs: tuple[str, ...] = ()    # eşzamanlı alınması gereken ders kodları
 
     @property
     def unparsable(self) -> bool:
@@ -337,6 +338,19 @@ def parse(raw: str | None) -> Parsed:
     original = (raw or "").strip()
     if original.lower() in _NO_PREREQ:
         return Parsed(None, original)
+    cleaned, coreqs = _extract_coreqs(original)
+    if coreqs:
+        if cleaned.lower() in _NO_PREREQ:
+            return Parsed(None, original, coreqs=coreqs)
+        inner = parse(cleaned)
+        return Parsed(
+            tree=inner.tree,
+            raw=original,
+            ambiguous=inner.ambiguous,
+            note=inner.note,
+            repairs=inner.repairs,
+            coreqs=coreqs,
+        )
     text, repairs = repair(original)
     try:
         tokens = tokenize(text)
@@ -356,6 +370,113 @@ def parse(raw: str | None) -> Parsed:
         return Parsed(None, original, repairs=repairs,
                       note=f"artık token: {tok.kind}({tok.value!r}) @{tok.pos}")
     return Parsed(tree, original, ambiguous=parser.ambiguous, repairs=repairs)
+
+
+# ------------------------------------------------------- eşzamanlı / lab bağları
+_LAB_CODE_RE = re.compile(r"^([A-ZÇĞİÖŞÜ]{2,6})\s*(\d{3,4})(E?)L(E?)$")
+_COREQ_HINTS = ("birlikte", "zamanl", "aynı anda", "ayni anda", "coreq", "co-req")
+_COREQ_CODE = r"[A-Za-zÇĞİÖŞÜçğıöşü]{2,6}\s*\d{3,4}[A-Za-zÇĞİÖŞÜçğıöşü]*"
+_COREQ_CUE = (
+    r"(?:ile\s+(?:birlikte|ayn[ıiİI]\s+anda)(?:\s+al[ıiİI]n(?:mal[ıiİI]d[ıiİI]r|[ıiİI]r))?"
+    r"|e[şsŞS]\s*-?\s*zamanl[ıiİI](?:\s+al[ıiİI]n(?:mal[ıiİI]d[ıiİI]r|[ıiİI]r))?"
+    r"|co\s*-?\s*req(?:uisite)?s?"
+    r"|birlikte)"
+)
+_COREQ_POST_RE = re.compile(
+    rf"({_COREQ_CODE}(?:\s*(?:,|;|ve|&)\s*{_COREQ_CODE})*)"
+    rf"(?:\s+MIN\s+[A-Z]{{1,2}}[+\-]?)?\s+{_COREQ_CUE}\b",
+    re.IGNORECASE,
+)
+_COREQ_PRE_RE = re.compile(
+    rf"\b(?:e[şsŞS]\s*-?\s*zamanl[ıiİI](?:\s+ders(?:ler)?)?|birlikte|co\s*-?\s*req(?:uisite)?s?)"
+    rf"\s*[:\-]\s*({_COREQ_CODE}(?:\s*(?:,|;|ve|&)\s*{_COREQ_CODE})*)",
+    re.IGNORECASE,
+)
+_COREQ_TAG_RE = re.compile(
+    rf"({_COREQ_CODE})\s*\(\s*{_COREQ_CUE}\s*\)",
+    re.IGNORECASE,
+)
+_COREQ_CODE_RE = re.compile(_COREQ_CODE)
+
+
+def _norm_course_code(code: str) -> str:
+    s = " ".join(str(code or "").strip().upper().split())
+    return re.sub(r"^([A-ZÇĞİÖŞÜ]{2,6})\s*(\d)", r"\1 \2", s)
+
+
+def _extract_coreqs(raw: str) -> tuple[str, tuple[str, ...]]:
+    """Önşart metnindeki 'ile birlikte / eşzamanlı' eklerini ayıklar."""
+    if not raw or not any(h in raw.lower() for h in _COREQ_HINTS):
+        return raw, ()
+    found: list[str] = []
+    text = raw
+
+    def _take(m: re.Match[str]) -> str:
+        for c in _COREQ_CODE_RE.findall(m.group(1)):
+            nc = _norm_course_code(c)
+            if nc and nc not in found:
+                found.append(nc)
+        return " "
+
+    text = _COREQ_TAG_RE.sub(_take, text)
+    text = _COREQ_PRE_RE.sub(_take, text)
+    text = _COREQ_POST_RE.sub(_take, text)
+    if not found:
+        return raw, ()
+
+    for _ in range(3):
+        text = re.sub(r"\(\s*\)", " ", text)
+        text = re.sub(r"\(\s*(?:veya|ve|,|;|\+)\s+", "(", text, flags=re.IGNORECASE)
+        text = re.sub(r"\s+(?:veya|ve|,|;|\+)\s*\)", ")", text, flags=re.IGNORECASE)
+    text = re.sub(r"^\s*(?:veya|ve|,|;|\+)\s+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s+(?:veya|ve|,|;|\+)\s*$", "", text, flags=re.IGNORECASE)
+    cleaned = " ".join(text.split())
+    return cleaned, tuple(found)
+
+
+def lab_lecture_base(code: str) -> str | None:
+    """'FIZ 101EL' -> 'FIZ 101E', 'FIZ 101L' -> 'FIZ 101'; laboratuvar değilse None."""
+    norm = _norm_course_code(code)
+    m = _LAB_CODE_RE.match(norm)
+    if not m:
+        return None
+    prefix, num, e1, e2 = m.groups()
+    if e1 and e2:
+        return None
+    return f"{prefix} {num}{e1 or e2}"
+
+
+def coreq_map(codes, catalog_codes=None, prereq_raws=None) -> dict[str, list[str]]:
+    """Ders -> aynı anda alınması önerilen/gereken ders kodları eşlemesi.
+
+    İki kaynaktan gelir:
+      1) İsimlendirme: katalogda taban dersi bulunan laboratuvar kodları ('L'/'EL').
+      2) Önşart metnindeki açık 'ile birlikte' / 'eşzamanlı' ifadeleri.
+    """
+    norm_codes = [_norm_course_code(c) for c in (codes or ()) if c]
+    if catalog_codes is None:
+        cat_set = set(norm_codes)
+    else:
+        cat_set = {_norm_course_code(c) for c in catalog_codes if c}
+    raw_lookup = (
+        {_norm_course_code(k): v for k, v in prereq_raws.items()}
+        if prereq_raws else {}
+    )
+    out: dict[str, list[str]] = {}
+    for cn in dict.fromkeys(norm_codes):
+        reqs: list[str] = []
+        base = lab_lecture_base(cn)
+        if base and base != cn and base in cat_set:
+            reqs.append(base)
+        raw = raw_lookup.get(cn)
+        if raw:
+            for cq in parse(raw).coreqs:
+                cqn = _norm_course_code(cq)
+                if cqn and cqn != cn and cqn not in reqs:
+                    reqs.append(cqn)
+        if reqs:
+            out[cn] = reqs
+    return out
 
 
 # ------------------------------------------------------------- DB'ye yazma

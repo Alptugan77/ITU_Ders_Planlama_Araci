@@ -1,6 +1,5 @@
 """Faz 198 — kayıt penceresinde kontenjan arşivi."""
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,11 +25,10 @@ def test_pencere_tr_saatiyle():
 
 
 def test_pencere_arayuz_takvimiyle_ayni():
-    from itucap import ui as UI
-    js = UI.uygulama_js()                     # Faz 200 — JS parçalarda
-    blok = js[js.index("const KAYIT_TAKVIMI = ["):]
-    blok = blok[:blok.index("];")]
-    satir = re.findall(r'\["(\d{4}-\d\d-\d\d)", "(\d{4}-\d\d-\d\d)", "([^"]+)"\]', blok)
+    from itucap import takvim_kapsami as TK, ui as UI
+    js = UI.uygulama_js()
+    assert "const KAYIT_TAKVIMI = __KAYIT_TAKVIMI__;" in js
+    _, satir = TK.yukle()
     ilk_kayit = min(a for a, b, ad in satir if "kaydı" in ad)
     ekle_birak = max(b for a, b, ad in satir if "ekle-bırak" in ad)
     assert ("202720", ilk_kayit, ekle_birak) in KA.PENCERELER

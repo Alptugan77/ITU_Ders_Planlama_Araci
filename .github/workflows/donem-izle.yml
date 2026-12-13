@@ -35,7 +35,7 @@ permissions:
   actions: write                  # pages akışını başlatmak için
 
 concurrency:
-  group: donem-izle
+  group: katalog-yaz
   cancel-in-progress: false
 
 jobs:

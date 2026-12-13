@@ -11,9 +11,10 @@
  *   6. Her yazmadan sonra kullanıcı verisini IndexedDB'ye geri kaydet
  *
  * ★ GİZLİLİK — bu dosyanın en önemli özelliği ne YAPMADIĞI:
- *   hiçbir yere istek atmıyor. `fetch` yalnız kendi statik dosyalarını
- *   (motor, katalog) çekmek için kullanılıyor; kullanıcı verisi hiçbir
- *   isteğin gövdesine girmiyor. Sunucu yok, uç yok, telemetri yok.
+ *   kullanıcı verisi tarayıcı dışına ASLA gönderilmez. `fetch` yalnız
+ *   statik site dosyalarını (motor, katalog) ve isteğe bağlı herkese açık
+ *   canlı kontenjan dosyasını (`raw.githubusercontent.com/itu-helper/data`)
+ *   okumak için kullanılır; kişisel veri içeren hiçbir istek atılmaz.
  */
 "use strict";
 
@@ -768,6 +769,7 @@ def _cagir(path, govde):
     "devam", "kisiselTarihler", "donemPuan", "planNotlari",
     "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
     "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
+    "calismaKartlar", "calismaSure",
     "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
   ];
   const yerelTopla = () => {
@@ -811,8 +813,79 @@ def _cagir(path, govde):
     return btoa(s);
   };
   const b64ten = (t) => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const MAT_IDB_ADI = "itucap_materyal";
+  const MAT_IDB_DEPO = "dosyalar";
+  const matIdbAc = () => {
+    if(typeof indexedDB === "undefined") return Promise.resolve(null);
+    return new Promise(ok => {
+      try{
+        const r = indexedDB.open(MAT_IDB_ADI, 1);
+        r.onupgradeneeded = () => {
+          if(!r.result.objectStoreNames.contains(MAT_IDB_DEPO))
+            r.result.createObjectStore(MAT_IDB_DEPO, {keyPath: "id"});
+        };
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => ok(null);
+      }catch(e){ ok(null); }
+    });
+  };
+  const matHepsiniOku = async () => {
+    const db = await matIdbAc();
+    if(!db) return [];
+    return await new Promise(ok => {
+      try{
+        const req = db.transaction(MAT_IDB_DEPO, "readonly").objectStore(MAT_IDB_DEPO).getAll();
+        req.onsuccess = () => ok(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => ok([]);
+      }catch(e){ ok([]); }
+    });
+  };
+  const matSilToplu = async (idler) => {
+    if(!idler.length) return 0;
+    const db = await matIdbAc();
+    if(!db) return 0;
+    return await new Promise(ok => {
+      try{
+        const tx = db.transaction(MAT_IDB_DEPO, "readwrite");
+        const store = tx.objectStore(MAT_IDB_DEPO);
+        idler.forEach(id => store.delete(id));
+        tx.oncomplete = () => ok(idler.length);
+        tx.onerror = () => ok(0);
+      }catch(e){ ok(0); }
+    });
+  };
+  const matTemizleVeYaz = async (kayitlar) => {
+    const db = await matIdbAc();
+    if(!db) return 0;
+    return await new Promise(ok => {
+      try{
+        const tx = db.transaction(MAT_IDB_DEPO, "readwrite");
+        const store = tx.objectStore(MAT_IDB_DEPO);
+        store.clear();
+        let yazilan = 0;
+        kayitlar.forEach(k => {
+          const hamB64 = k && (k.bytesB64 || k.b64);
+          if(!k || typeof k.id !== "string" || typeof hamB64 !== "string") return;
+          const u8 = b64ten(hamB64);
+          store.put({
+            id: k.id,
+            term: String(k.term || ""),
+            course: String(k.course || ""),
+            week: Number(k.week || 0),
+            name: String(k.name || "dosya"),
+            mime: String(k.mime || "application/octet-stream"),
+            size: u8.byteLength,
+            bytes: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength),
+          });
+          yazilan++;
+        });
+        tx.oncomplete = () => ok(yazilan);
+        tx.onerror = () => ok(0);
+      }catch(e){ ok(0); }
+    });
+  };
   window.__ITUCAP_YEDEK__ = {
-    async indir(){
+    async indir(secenek){
       const dosyalar = {};
       for(const yol of KULLANICI_DOSYALARI){
         const v = await idbOku(yol);
@@ -820,8 +893,27 @@ def _cagir(path, govde):
         dosyalar[yol] = typeof v === "string" ? {metin: v} : {b64: b64(new Uint8Array(v))};
       }
       const yerel = yerelTopla();
-      const yedek = {tur: "itucap-yedek", surum: 1,
-                     tarih: new Date().toISOString(), dosyalar, yerel};
+      const materyalDahil = !!(secenek && secenek.materyalDahil);
+      const materyal = [];
+      if(materyalDahil){
+        const hepsi = await matHepsiniOku();
+        for(const r of hepsi){
+          if(!r || typeof r.id !== "string" || !r.bytes) continue;
+          materyal.push({
+            id: r.id,
+            term: String(r.term || ""),
+            course: String(r.course || ""),
+            week: Number(r.week || 0),
+            name: String(r.name || ""),
+            mime: String(r.mime || ""),
+            size: Number(r.size || 0),
+            bytesB64: b64(new Uint8Array(r.bytes)),
+          });
+        }
+      }
+      const yedek = materyalDahil
+        ? {tur: "itucap-yedek", surum: 2, tarih: new Date().toISOString(), dosyalar, yerel, materyal}
+        : {tur: "itucap-yedek", surum: 1, tarih: new Date().toISOString(), dosyalar, yerel};
       const blob = new Blob([JSON.stringify(yedek)], {type: "application/json"});
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -837,7 +929,7 @@ def _cagir(path, govde):
       let yedek;
       try{ yedek = JSON.parse(await dosya.text()); }
       catch(e){ throw new Error("bu bir itucap yedeği değil (JSON okunamadı)"); }
-      if(!yedek || yedek.tur !== "itucap-yedek" || yedek.surum !== 1 || !yedek.dosyalar)
+      if(!yedek || yedek.tur !== "itucap-yedek" || (yedek.surum !== 1 && yedek.surum !== 2) || !yedek.dosyalar)
         throw new Error("bu bir itucap yedeği değil");
       const bilinmeyen = Object.keys(yedek.dosyalar).filter(y => !KULLANICI_DOSYALARI.includes(y));
       if(bilinmeyen.length) throw new Error("yedekte beklenmeyen dosya var: " + bilinmeyen.join(", "));
@@ -847,6 +939,17 @@ def _cagir(path, govde):
         if(bYerel.length) throw new Error("yedekte beklenmeyen alan var: " + bYerel.join(", "));
         for(const k of Object.keys(yedek.yerel)){
           if(typeof yedek.yerel[k] !== "string") throw new Error("yedekteki tarayıcı verisi bozuk");
+        }
+      }
+      let materyalSayi = 0, materyalBayt = 0;
+      if(yedek.materyal != null){
+        if(!Array.isArray(yedek.materyal)) throw new Error("yedekteki materyal verisi bozuk");
+        for(const m of yedek.materyal){
+          const hamB64 = m && (m.bytesB64 || m.b64);
+          if(!m || typeof m !== "object" || typeof m.id !== "string" || typeof hamB64 !== "string")
+            throw new Error("yedekteki materyal verisi bozuk");
+          materyalSayi++;
+          materyalBayt += Number(m.size) || Math.floor(hamB64.length * 3 / 4);
         }
       }
       const db = yedek.dosyalar["/app/data/user.sqlite3"];
@@ -859,7 +962,8 @@ def _cagir(path, govde):
       const ozet = JSON.parse(yedekOzet("/tmp/yedek-kontrol.sqlite3",
                                         (ayar && ayar.metin) || ""));
       if(ozet.hata) throw new Error(ozet.hata);
-      return {yedek, ozet: {...ozet, ...yerelOzet(yedek.yerel), tarih: yedek.tarih}};
+      return {yedek, ozet: {...ozet, ...yerelOzet(yedek.yerel),
+                             materyalSayi, materyalBayt, tarih: yedek.tarih}};
     },
     /** Doğrulanmış yedeği depoya yaz ve sayfayı yeniden aç. */
     async uygula(yedek){
@@ -878,7 +982,31 @@ def _cagir(path, govde):
           }catch(e){ /* gizli sekme */ }
         }
       }
+      if(Array.isArray(yedek.materyal)){
+        await matTemizleVeYaz(yedek.materyal);
+      }
       location.reload();
+    },
+    async depoBilgisi(aktifIdler){
+      const aktif = Array.isArray(aktifIdler) ? new Set(aktifIdler.map(String)) : null;
+      const liste = await matHepsiniOku();
+      let bytes = 0, orphanCount = 0, orphanBytes = 0;
+      liste.forEach(r => {
+        const sz = Number(r && (r.size || (r.bytes && r.bytes.byteLength))) || 0;
+        bytes += sz;
+        if(aktif && r && !aktif.has(String(r.id))){
+          orphanCount++;
+          orphanBytes += sz;
+        }
+      });
+      return {count: liste.length, bytes, orphanCount, orphanBytes};
+    },
+    async yetimTemizle(aktifIdler){
+      const aktif = new Set((aktifIdler || []).map(String));
+      const liste = await matHepsiniOku();
+      const silinecek = liste.filter(r => r && !aktif.has(String(r.id))).map(r => String(r.id));
+      const removed = await matSilToplu(silinecek);
+      return {removed, depo: await this.depoBilgisi(aktifIdler)};
     },
     async kalici(){
       return navigator.storage && navigator.storage.persisted

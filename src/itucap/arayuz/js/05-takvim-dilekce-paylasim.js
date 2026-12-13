@@ -124,7 +124,9 @@ function topluTakvimCoz(metin){
       hatali.push({satir: idx + 1, metin: ham, neden: !baslik ? "Başlık boş bırakılamaz" : "Geçersiz tarih"});
       return;
     }
-    let agirlik = "", saat = "", tur = "", yer = "";
+    /** @type {string | number} */
+    let agirlik = "";
+    let saat = "", tur = "", yer = "";
     kalan.forEach(tok => {
       if(!tok) return;
       const saatM = /^(\d{1,2}):(\d{2})$/.exec(tok);
@@ -955,7 +957,7 @@ async function resimIndir(opt = {}){
     /* Uygulama simgesi, küçük: geometri itucap/simge_sekli.py'de (üreteçle
        aynı liste). Zemin her temada simgenin kendi lacivert mürekkebi. */
     const ix = G - PAY - 32, iy = 16, k = 32 / 512;
-    const P = ([x, y]) => [ix + x * k, iy + y * k];
+    const P = ([x, y]) => /** @type {[number, number]} */ ([ix + x * k, iy + y * k]);
     c.fillStyle = "__SIMGE_ZEMIN__"; yuvarlak(ix, iy, 32, 32, 7); c.fill();
     SIMGE_BLOK.forEach((s) => {
       const renk = SIMGE_RENK[s[s.length - 1]];
@@ -1122,7 +1124,7 @@ function resimDialog(){
     const kutu = $("#resimOnizleme");
     if(!kutu) return;
     const tuval = await resimIndir({...RESIM_SECIM, onizleme: true});
-    if(!tuval) return;
+    if(!(tuval instanceof HTMLCanvasElement)) return;
     const img = new Image();
     img.src = tuval.toDataURL("image/png");
     const bicimAd = RESIM_SECIM.bicim === "duvar" ? "kilit ekranı duvar kâğıdı"
@@ -2348,11 +2350,14 @@ function renderCredits(){
     + catalogCreditHtml(info)
     + ingilizceKrediEsikHTML(info)
     + stajBitirmeHTML(info)
+    + `<div class="mezuniyetbar"><button type="button" class="ghost mini" id="mezuniyetBtn">Mezuniyet denetimi</button></div>`
     + `<div class="modenote" style="margin-top:8px">Kural
        <span class="mono">config/kurallar.toml</span> dosyasında tanımlanır; mevzuat
        değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.</div>`;
-  const hInp = $("#stajHedefGun");
-  const tInp = $("#stajTamamGun");
+  const mBtn = $("#mezuniyetBtn");
+  if(mBtn) mBtn.addEventListener("click", () => { void mezuniyetDialog(); });
+  const hInp = /** @type {HTMLInputElement | null} */ ($("#stajHedefGun"));
+  const tInp = /** @type {HTMLInputElement | null} */ ($("#stajTamamGun"));
   if(hInp && tInp){
     const guncelle = () => {
       stajKayitYaz(hInp.value, tInp.value);
@@ -2362,6 +2367,80 @@ function renderCredits(){
     hInp.addEventListener("change", guncelle);
     tInp.addEventListener("change", guncelle);
   }
+}
+
+async function mezuniyetDialog(){
+  const staj = typeof stajKayitOku === "function" ? stajKayitOku() : {hedef: 0, tamam: 0};
+  const secili = (typeof picks === "function" ? picks() : [])
+    .map(p => p && p.cand && p.cand.course)
+    .filter(Boolean);
+  openDialog(`
+    <div class="eyebrow">Mezuniyet özeti</div>
+    <h2>Mezuniyet denetimi</h2>
+    <p class="modenote">Anadal, varsa ÇAP/yandal, İngilizce kredi oranı, GNO eşikleri, şartlı geçilen dersler ve staj durumunu denetler.</p>
+    <div class="mezkontrol">
+      <label class="mezsec"><input type="checkbox" id="mezSeciliDahil"${secili.length ? " checked" : ""}>
+        <span>Bu dönem seçili dersleri dahil et (<span class="mono">${secili.length}</span> ders)</span></label>
+      <button type="button" class="ghost mini" id="mezYazdirBtn">Yazdır</button>
+    </div>
+    <div id="mezSonuc"></div>`);
+
+  const sonucEl = $("#mezSonuc");
+  const dahilChk = /** @type {HTMLInputElement | null} */ ($("#mezSeciliDahil"));
+  const yazBtn = $("#mezYazdirBtn");
+  if(yazBtn) yazBtn.addEventListener("click", () => window.print());
+
+  const yukle = async () => {
+    if(!sonucEl) return;
+    if(!LIVE && !window.__ITUCAP_API__){
+      sonucEl.innerHTML = `<div class="modenote">Mezuniyet denetim listesi yerel sunucu (<span class="mono">make app</span>) üzerinden tam transkript ve plan verisiyle çalışır.</div>`;
+      return;
+    }
+    sonucEl.innerHTML = `<div class="meta">Denetleniyor…</div>`;
+    const dahil = !!(dahilChk && dahilChk.checked);
+    try{
+      const r = await api("/api/mezuniyet", {
+        stajTamam: Number(staj.tamam) || 0,
+        stajHedef: Number(staj.hedef) || 0,
+        seciliKodlar: dahil ? secili : [],
+      });
+      const d = r && r.mezuniyet;
+      if(!d){
+        sonucEl.innerHTML = `<div class="empty">Denetim verisi alınamadı.</div>`;
+        return;
+      }
+      const ikon = (st) => st === "ok" ? "✓" : (st === "unknown" ? "?" : "✗");
+      const cls = (st) => st === "ok" ? "ok" : (st === "unknown" ? "unknown" : "bad");
+      const progs = (d.programs || []).filter(p => (p.openRequired || []).length || (p.openPools || []).length);
+      sonucEl.innerHTML = `
+        <div class="mezhero ${d.hazir ? "hazir" : "eksik"}">
+          <b>${d.hazir ? "Mezuniyet koşulları sağlanıyor" : "Eksik mezuniyet koşulları bulunuyor"}</b>
+          <span class="chip">GNO <b class="mono">${Number(d.gpa || 0).toFixed(2)}</b></span>
+          <span class="chip">Başarılan: <b class="mono">${Number(d.earnedCredits || 0)}</b> kr</span>
+          ${(d.simulatedWith || []).length ? `<span class="chip">+${d.simulatedWith.length} dönem dersi dahil</span>` : ""}
+        </div>
+        <div class="mezliste">${(d.checks || []).map(c => `<div class="mezsatir">
+          <span class="chip ${cls(c.status)}">${ikon(c.status)}</span>
+          <div class="mezgovde">
+            <div class="mezad"><b>${esc(c.label)}</b>
+              ${!c.verified ? `<span class="chip unknown">doğrulanmamış kural</span>` : ""}</div>
+            <div class="meta">${esc(c.detail || "")}${c.source ? ` · ${esc(c.source)}` : ""}</div>
+          </div>
+        </div>`).join("")}</div>
+        ${progs.length ? `<div class="mezacik"><h4>Kalan açık ders ve havuzlar</h4>
+          ${progs.map(p => `<div class="mezprog">
+            <b class="mono">${esc(p.program)} (${esc(p.role)})</b>:
+            ${(p.openRequired || []).length ? `<div class="meta">Zorunlu: <span class="mono">${p.openRequired.map(esc).join(", ")}</span></div>` : ""}
+            ${(p.openPools || []).length ? `<div class="meta">Seçmeli (${p.openPools.length}): ${p.openPools.slice(0, 8).map(h => esc(h.label)).join(", ")}${p.openPools.length > 8 ? "…" : ""}</div>` : ""}
+          </div>`).join("")}
+        </div>` : ""}`;
+    }catch(err){
+      const msg = err && typeof err === "object" && "message" in err ? String(err.message) : "Denetim yapılamadı";
+      sonucEl.innerHTML = `<div class="empty">${esc(msg)}</div>`;
+    }
+  };
+  if(dahilChk) dahilChk.addEventListener("change", () => { void yukle(); });
+  await yukle();
 }
 
 /* ---------- ilerleme panelleri ---------- */

@@ -1,17 +1,17 @@
-"""Faz 53 — kontenjan nöbeti ARKA PLANDA (yapılacaklar 4.2).
+"""Faz 53 / Faz 232 — kontenjan nöbeti ARKA PLANDA (macOS / Linux / Windows).
 
 `make watch` bir terminal penceresini işgal ediyordu; pencere kapanınca ya da
-bilgisayar yeniden başlayınca nöbet de bitiyordu. macOS'un servis yöneticisi
-(`launchd`) onu bir Kullanıcı Aracısı olarak çalıştırıyor.
+bilgisayar yeniden başlayınca nöbet de bitiyordu. Artık:
+* macOS → `launchd` (`~/Library/LaunchAgents/tr.itucap.nobet.plist`)
+* Linux → `systemd --user` (`~/.config/systemd/user/itucap-nobet.{service,timer}`)
+* Windows → `schtasks` (`ITUCAP_Nobet`)
 
-⚠️ Bu kapsayıcı Linux: `launchctl` burada YOK. Testler (a) üretilen tanımın
-kendisini `plistlib` ile, (b) verilen komutları sahte bir çalıştırıcıyla
-doğruluyor. Gerçek Mac denemesi 23.09.2026'da kullanıcı tarafından yapıldı
-(`nobet kur` → `make watch-durum` "çalışıyor" → `make watch-kaldir`); bu
-docstring o yüzden güncellendi — testler aynı.
+⚠️ Bu kapsayıcıda `launchctl` ve masaüstü systemd kullanıcı oturumu yok;
+testler üretilen birimleri/komutları ve sahte çalıştırıcıları doğrular.
 """
 import plistlib
 import subprocess
+import sys
 
 import pytest
 
@@ -28,7 +28,10 @@ class _Sahte:
 
     def __call__(self, komut, **kw):
         self.komutlar.append(komut)
-        kod, cikti = self.cevap.get(komut[1], (0, ""))
+        anahtar = komut[1] if len(komut) > 1 else komut[0]
+        if anahtar == "--user" and len(komut) > 2:
+            anahtar = komut[2]
+        kod, cikti = self.cevap.get(anahtar, (0, ""))
         return subprocess.CompletedProcess(komut, kod, stdout=cikti, stderr="hata")
 
 
@@ -42,15 +45,12 @@ def kok(tmp_path, monkeypatch):
 def test_TANIM_dogru(kok):
     t = plistlib.loads(NS.plist_uret("/v/bin/python", 600, only_good=True))
     assert t["Label"] == "tr.itucap.nobet"
-    # launchd'nin PATH'i sanal ortamı bilmiyor → MUTLAK python yolu.
     assert t["ProgramArguments"] == ["/v/bin/python", "-m", "itucap.pipeline",
                                      "watch", "--every", "600", "--only-good"]
     assert t["WorkingDirectory"] == str(kok / "depo")
     assert t["RunAtLoad"] is True
-    # Çökünce yeniden başla, NORMAL bitince başlatma; en fazla 5 dk'da bir.
     assert t["KeepAlive"] == {"SuccessfulExit": False}
     assert t["ThrottleInterval"] >= W.MIN_INTERVAL
-    # Günlük data/ altında (gitignore'da) ve çıktı tamponlanmıyor.
     assert t["StandardOutPath"] == t["StandardErrorPath"] == str(kok / "depo" / "data" / "nobet.log")
     assert t["EnvironmentVariables"]["PYTHONUNBUFFERED"] == "1"
     assert "--kayit" not in t["ProgramArguments"]
@@ -61,9 +61,7 @@ def test_KUR_yaziyor_ve_YUKLUYOR(kok, capsys):
     assert NS.kur(every=120, ev=kok, sistem="Darwin", calistir=s, python="/v/py") == 0
     yol = kok / "Library" / "LaunchAgents" / "tr.itucap.nobet.plist"
     t = plistlib.loads(yol.read_bytes())
-    # 120 sn istense de nöbetin tabanı (5 dk) uygulanıyor.
     assert t["ProgramArguments"][-1] == str(W.MIN_INTERVAL)
-    # Önce eskisini İNDİR (yoksa yeni aralık sessizce uygulanmazdı), sonra yükle.
     assert [k[1] for k in s.komutlar] == ["bootout", "bootstrap"]
     assert s.komutlar[1][2].startswith("gui/") and s.komutlar[1][3] == str(yol)
     assert "5 dakikada bir" in capsys.readouterr().out
@@ -81,13 +79,11 @@ def test_KALDIR(kok, capsys):
     assert NS.kaldir(ev=kok, sistem="Darwin", calistir=s) == 0
     assert not NS.plist_yolu(kok).exists()
     assert s.komutlar[-1][1] == "bootout"
-    # İkinci kez kaldırmak hata değil, durumu söylüyor.
     assert NS.kaldir(ev=kok, sistem="Darwin", calistir=s) == 0
     assert "Kurulu bir arka plan nöbeti yok" in capsys.readouterr().out
 
 
 def test_DURUM_uc_ayri_cumle(kok, capsys):
-    """Kurulu değil · kurulu ama yüklü değil · yüklü ama çalışmıyor · çalışıyor."""
     assert NS.durum(ev=kok, sistem="Darwin", calistir=_Sahte()) == 1
     assert "Kurulu bir arka plan nöbeti yok" in capsys.readouterr().out
     NS.kur(ev=kok, sistem="Darwin", calistir=_Sahte(), python="/v/py")
@@ -106,19 +102,50 @@ def test_DURUM_uc_ayri_cumle(kok, capsys):
     assert "pid 4242" in cikti and "her 10 dk" in cikti and "değişiklik yok" in cikti
 
 
-def test_MACOS_DEGILSE_hicbir_sey_YAZILMIYOR(kok, capsys):
+def test_LINUX_systemd_kur_durum_kaldir(kok, capsys):
+    s = _Sahte({"is-active": (0, "active\n")})
+    assert NS.kur(every=120, only_good=True, ev=kok, sistem="Linux", calistir=s, python="/v/py") == 0
+    srv = NS.systemd_service_yolu(kok)
+    tmr = NS.systemd_timer_yolu(kok)
+    assert srv.exists() and tmr.exists()
+    srv_metin = srv.read_text(encoding="utf-8")
+    tmr_metin = tmr.read_text(encoding="utf-8")
+    assert "/v/py -m itucap.pipeline watch --every 300 --once --only-good" in srv_metin
+    assert "OnUnitActiveSec=300s" in tmr_metin
+    assert "--kayit" not in srv_metin
+    assert NS.durum(ev=kok, sistem="Linux", calistir=s) == 0
+    assert "systemd --user" in capsys.readouterr().out
+    assert NS.kaldir(ev=kok, sistem="Linux", calistir=s) == 0
+    assert not srv.exists() and not tmr.exists()
+
+
+def test_WINDOWS_schtasks_kur_durum_kaldir(kok, capsys):
     s = _Sahte()
-    assert NS.kur(ev=kok, sistem="Linux", calistir=s) == 2
-    assert not (kok / "Library").exists() and s.komutlar == []
+    assert NS.kur(every=600, only_good=False, ev=kok, sistem="Windows", calistir=s, python="C:\\py.exe") == 0
+    assert s.komutlar[-1][:4] == ["schtasks", "/Create", "/F", "/TN"]
+    assert NS.WIN_GOREV in s.komutlar[-1]
+    assert NS.durum(ev=kok, sistem="Windows", calistir=s) == 0
+    assert WIN_OUTPUT_OK(capsys.readouterr().out)
+    assert NS.kaldir(ev=kok, sistem="Windows", calistir=s) == 0
+    assert s.komutlar[-1] == ["schtasks", "/Delete", "/F", "/TN", NS.WIN_GOREV]
+
+
+def WIN_OUTPUT_OK(cikti: str) -> bool:
+    return NS.WIN_GOREV in cikti
+
+
+def test_DESTEKLENMEYEN_SISTEMDE_hicbir_sey_YAZILMIYOR(kok, capsys):
+    s = _Sahte()
+    assert NS.kur(ev=kok, sistem="FreeBSD", calistir=s) == 2
+    assert not (kok / "Library").exists() and not (kok / ".config").exists() and s.komutlar == []
     assert "Hiçbir dosya yazılmadı" in capsys.readouterr().err
 
 
-def test_KOMUT_SATIRI_ve_MAKE():
-    import sys
-    # Gerçek komut satırı: bu sistem macOS değil → 2 ve açıklama, dosya yok.
+def test_KOMUT_SATIRI_ve_MAKE(tmp_path, monkeypatch):
     r = subprocess.run([sys.executable, "-m", "itucap.pipeline", "nobet", "durum"],
-                       capture_output=True, text=True, timeout=60)
-    assert r.returncode == 2 and "launchd" in r.stderr, r.stderr
+                       capture_output=True, text=True, timeout=60,
+                       env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)})
+    assert r.returncode == 1 and "Kurulu bir arka plan nöbeti yok" in r.stdout, r.stdout + r.stderr
     kaynak = (C.ROOT / "Makefile").read_text(encoding="utf-8")
     for hedef in ("watch-kur:", "watch-kaldir:", "watch-durum:"):
         assert hedef in kaynak, hedef

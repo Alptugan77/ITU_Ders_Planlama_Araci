@@ -16,6 +16,9 @@
  *   · ★ Kopyadan gelen her cevap `X-Itucap-Onbellek: 1` taşıyor. Sayfa bunu
  *     görünce "çevrimdışı açıldı, kontenjanlar şu tarihteki hâliyle" diyor:
  *     eski kontenjanı canlıymış gibi göstermek, bu aracın yapmadığı şey.
+ *   · `ders-icerik/`, `gecmis-hoca/` ve `kontenjan-gecmis.json` ilk kurulumda
+ *     topluca indirilmez (`__DOSYALAR__` dışında tutulur); istendiğinde
+ *     `agOnce` tarafından çalışma anında önbelleğe alınır.
  *
  * `__SURUM__`, `__PYODIDE__` ve `__DOSYALAR__` `tools/site_kur.py` yazıyor.
  */
