@@ -129,6 +129,7 @@ with sync_playwright() as p:
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1200)
     # --- senaryo
     pg.evaluate("() => gorunumAc('roadmapSection')"); pg.wait_for_timeout(300)
+    pg.evaluate("() => { YH_AYAR_ACIK = true; renderRoadmap(); }")  # Faz 241: senaryo katlı
     kart = "() => document.querySelector('.yhprogram[data-role=ANADAL]').innerText.replace(/\\s+/g,' ')"
     serit = "() => (document.querySelector('.yhseritsenaryo')||{innerText:''}).innerText.replace(/\\s+/g,' ')"
     pg.click('[data-bos="2"]'); pg.wait_for_timeout(600)

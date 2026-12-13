@@ -416,6 +416,20 @@ async function yhSenaryoKur(){
   }
   renderRoadmap();
 }
+/* Faz 241 — öncelik ve senaryo panosu katlı, bitiş kartlarının altında. */
+let YH_AYAR_ACIK = false;
+function yhAyarKatli(ic, senaryoAcik){
+  if(!ic.trim()) return "";
+  return `<details class="yhayarkatli"${YH_AYAR_ACIK || senaryoAcik ? " open" : ""}>
+    <summary><span class="yhayarbas">Senaryoyu değiştir</span>
+      <span class="meta">öncelik, dönem başına kredi, boş dönem, yaz okulu</span></summary>
+    ${ic}</details>`;
+}
+document.addEventListener("toggle", ev => {
+  const k = /** @type {any} */ (ev.target);
+  if(k && k.matches && k.matches("#roadmapBody .yhayarkatli")) YH_AYAR_ACIK = k.open;
+}, true);
+
 function yhSenaryoPaneli(T){
   if(!(LIVE || window.__ITUCAP_API__)) return "";
   const A = yhAyar();
@@ -1492,7 +1506,13 @@ function renderRoadmap(){
           (%30 sınırı için en az <span class="mono">${eksik}</span> kredi daha İngilizce ders seçmeniz gerekir).</div>`;
       }).join("")
     : "";
-  body.innerHTML = `${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}${serit}<div class="yhprogramlar">${programlar}</div>${
+  /* ★★ Faz 241 — SONUÇ ÖNCE (sadeleştirme listesi, madde 9). Öncelik ve
+     senaryo panosu bitiş kartlarının ÜSTÜNDEYDİ: sayfayı açan önce iki satır
+     ayar görüyordu, cevabı (ne zaman biterim) ancak altında. Artık: senaryo
+     şeridi (varsa) → bitiş kartları → katlı "Senaryoyu değiştir". Senaryo
+     açıkken ya da kullanıcı açtıysa katlı açık kalıyor (`YH_AYAR_ACIK`). */
+  const ayarlar = yhAyarKatli(`${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}`, R !== T);
+  body.innerHTML = `${serit}<div class="yhprogramlar">${programlar}</div>${ayarlar}${
     etkiNotu}${simdi}${varsayim}${stajUyari}${ingProjUyarilar}${zincir}${donemler}${kalan}${yhDegisimPaneli(T)}${yaz || kalmaHesaplanabilir()
       ? `<h3 class="yhbolum">Bitişi değiştirebilecek durumlar</h3>` : ""}${yaz}<div data-kalma="yh">${kalmaPanelIcerik()}</div>`;
   kalmaBagla(); kalmaOto();        // Faz 75
