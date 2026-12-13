@@ -31,7 +31,7 @@ GERISI = KAYNAK[:BAS] + KAYNAK[SON:]
 
 
 def test_KILAVUZ_gorunum_listesinde():
-    assert '["yardimSection", "Kullanım kılavuzu", "YARDIM", "Kılavuz", true]' in KAYNAK
+    assert '["yardimSection", "Kullanım kılavuzu", "ARAÇLAR VE AYARLAR", "Kılavuz", true]' in KAYNAK
 
 
 def test_GIT_dugmeleri_var_olan_gorunume():
@@ -124,7 +124,8 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     c = dict(s.split(":", 1) for s in r.stdout.strip().splitlines()
              if ":" in s and s.split(":", 1)[0].isupper())
     assert c["HATA"].startswith("0"), c["HATA"]
-    assert c["RAY"] == "YARDIM|Kullanım kılavuzu", c["RAY"]
+    # Faz 235: kılavuz rayda değil (üst çubukta düğmesi var); son başlık birleşik.
+    assert c["RAY"] == "ARAÇLAR VE AYARLAR|Bütün araçlar" or c["RAY"].endswith("|Bölüm, yarıyıl, notlar"), c["RAY"]
     assert c["BASLIK"] == "yardimSection|false", c["BASLIK"]
     git = json.loads(c["GIT"])
     assert len(git) >= 10

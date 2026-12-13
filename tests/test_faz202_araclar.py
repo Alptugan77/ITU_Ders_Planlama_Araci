@@ -22,7 +22,7 @@ def _kayit() -> str:
 
 
 def test_gorunum_rayda_simgeli_ve_sablonda():
-    assert '["araclarSection", "Bütün araçlar", "ARAÇLAR",' in JS
+    assert '["araclarSection", "Bütün araçlar", "ARAÇLAR VE AYARLAR",' in JS   # Faz 235
     assert re.search(r'^\s*araclarSection: "M', JS, re.M), "rayda simgesi olmalı"
     assert 'id="araclarSection"' in HTML and 'id="araclarBody"' in HTML
     # Sade görünüm araç listesini gizlemiyor: keşfin ana yeri orası.
