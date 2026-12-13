@@ -137,6 +137,7 @@ with sync_playwright() as p:
     print("DLG:" + pg.evaluate("() => (document.querySelector('dialog[open]')||{id:'yok'}).id"))
     pg.keyboard.press("Escape")
     pg.evaluate("() => gorunumAc('schedSection')")
+    pg.evaluate("document.querySelector('#paylasMenu').open = true")  # Faz 236
     pg.click("#danismanBtn"); pg.wait_for_timeout(400)
     print("SORU:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#detail .dsoru li')].map(e => e.innerText.replace(/\\s+/g,' '))"), ensure_ascii=False))
     print("BITIS:" + str(pg.evaluate("() => /Tahmini bitiş/i.test(document.querySelector('#detail').innerText)")))

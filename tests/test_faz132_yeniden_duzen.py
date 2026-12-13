@@ -39,8 +39,9 @@ def test_SAG_SUTUN_iki_grup():
     assert yan.index('id="savePicks"') < i and yan.index('id="altKaydet"') < i
     for kimlik in ("crnBtn", "crnLoad", "icsBtn", "pngBtn", "danismanBtn", "shareBtn"):
         assert yan.index(f'id="{kimlik}"') > i, kimlik
-    # Kayıt günü ile CRN'den yükle yan yana (ikisi de OBS kaydı).
-    assert yan.index('id="crnLoad"') - yan.index('id="crnBtn"') < 80
+    # Faz 236: kayıt günü görünür; CRN'den yükle ve gerisi "Diğer işlemler"de.
+    m = yan.index('id="paylasMenu"')
+    assert yan.index('id="crnBtn"') < m < yan.index('id="crnLoad"')
     assert ".prgyan .toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))" in KATMAN
     assert "grid-column:1 / -1" in KATMAN
 

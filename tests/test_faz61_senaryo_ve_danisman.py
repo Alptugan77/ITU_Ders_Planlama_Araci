@@ -143,12 +143,14 @@ with sync_playwright() as p:
     soru = "() => [...document.querySelectorAll('#detail .dsoru li')].map(e => e.innerText.replace(/\\s+/g,' '))"
     # (1) Olağan yol: çakışan ÇAP dersi düşüyor → taban eksiği sorusu.
     pg.evaluate("() => choose('GEO 341E', candOf('GEO 341E').sections[0].crn)"); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#paylasMenu').open = true")  # Faz 236
     pg.click("#danismanBtn"); pg.wait_for_timeout(400)
     print("SORU1:" + json.dumps(pg.evaluate(soru), ensure_ascii=False))
     pg.evaluate("() => { document.querySelector('#detail').close(); geriAl(); }")
     # (2) Yük sınırını aşan program (çakışma kontrolünü atlayarak) → yük sorusu.
     pg.evaluate("() => { sel.push({course: 'GEO 341E', crn: candOf('GEO 341E').sections[0].crn}); render(); }")
     pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#paylasMenu').open = true")  # Faz 236
     pg.click("#danismanBtn"); pg.wait_for_timeout(400)
     print("SORU:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#detail .dsoru li')].map(e => e.innerText.replace(/\\s+/g,' '))"), ensure_ascii=False))
     print("TABLO:" + str(pg.evaluate("() => document.querySelectorAll('#detail .dozet tbody tr').length"))
