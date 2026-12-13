@@ -2855,6 +2855,11 @@ __STIL_CSS__</style>
       <div class="acilim">__AD_ACILIM__</div>
     </div>
     <div class="basdugme">
+      <!-- ★ Faz 233 — yenilikler şerit değil, noktalı düğme; yalnız
+           görülmemiş giriş varken. -->
+      <button class="ghost yenilikbtn" id="yenilikBtn" type="button" hidden
+        title="Son ziyaretinizden bu yana eklenen araçlar"><span class="ynnokta" aria-hidden="true"></span><span class="ynad">Yenilikler</span
+        > <span class="ynsayi mono"></span></button>
       <!-- Faz 162: hızlı arama komut paleti (Ctrl+K / ⌘K). -->
       <!-- Faz 216 (axe, WCAG 2.5.3): erişilebilir ad görünen yazıyla
            başlamalı; açıklama `title`da. -->
@@ -2862,11 +2867,6 @@ __STIL_CSS__</style>
         title="Hızlı arama (Ctrl+K)">Ara <kbd class="kisayol">⌘K</kbd></button>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
-      <!-- ★ Faz 233 — yenilikler şerit değil, noktalı düğme; yalnız
-           görülmemiş giriş varken. -->
-      <button class="ghost yenilikbtn" id="yenilikBtn" type="button" hidden
-        title="Son ziyaretinizden bu yana eklenen araçlar"><span class="ynnokta" aria-hidden="true"></span><span class="ynad">Yenilikler</span
-        > <span class="ynsayi mono"></span></button>
       <button class="ghost" id="kilavuzBtn" type="button">Kılavuz</button>
       <button class="ghost" id="theme">Tema</button>
       <!-- ★ Faz 159 — arayüz dili (N4). Düğme HEDEF dili yazıyor. -->
