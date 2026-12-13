@@ -1742,6 +1742,17 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 
 .sonrakiliste{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .sonrakiliste .kapat{margin-left:auto;color:var(--ink-3)}
+/* ★ FAZ 242 — KAPATMA DÜĞMELERİ SAKİN (sadeleştirme listesi, madde 10).
+   "Kapat" şeritlerde asıl eylemlerle aynı ağırlıkta çerçeveli bir düğmeydi.
+   Artık köşede küçük ×: çerçevesiz, sönük renk, 44 px hedef; erişilebilir ad
+   "Kapat". Asıl eylem tek ve öne çıkan düğme olarak kalıyor. */
+.kapatx{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-width:var(--hit-touch);min-height:var(--hit-touch);padding:0;border:0;background:transparent;
+  border-radius:var(--r);color:var(--ink-3);font-size:var(--fs-2xl);line-height:var(--lh-none);cursor:pointer}
+.kapatx:hover{background:var(--surface-2);color:var(--ink)}
+.kapatx:focus-visible{outline:var(--line-rule) solid var(--focus);outline-offset:var(--line-hair)}
+.note:has(>.kapatx.kosede){position:relative;padding-right:calc(var(--hit-touch) + var(--sp-4))}
+.kapatx.kosede{position:absolute;top:var(--sp-2);right:var(--sp-2)}
 
 /* Kaydedilen program bölümü. */
 .savedhead{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
