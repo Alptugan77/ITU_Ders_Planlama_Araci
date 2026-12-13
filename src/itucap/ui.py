@@ -2862,6 +2862,11 @@ __STIL_CSS__</style>
         title="Hızlı arama (Ctrl+K)">Ara <kbd class="kisayol">⌘K</kbd></button>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
+      <!-- ★ Faz 233 — yenilikler şerit değil, noktalı düğme; yalnız
+           görülmemiş giriş varken. -->
+      <button class="ghost yenilikbtn" id="yenilikBtn" type="button" hidden
+        title="Son ziyaretinizden bu yana eklenen araçlar"><span class="ynnokta" aria-hidden="true"></span><span class="ynad">Yenilikler</span
+        > <span class="ynsayi mono"></span></button>
       <button class="ghost" id="kilavuzBtn" type="button">Kılavuz</button>
       <button class="ghost" id="theme">Tema</button>
       <!-- ★ Faz 159 — arayüz dili (N4). Düğme HEDEF dili yazıyor. -->
@@ -2888,16 +2893,16 @@ __STIL_CSS__</style>
 <section class="card pad hero" id="hero" hidden></section>
 
 <!-- Faz 26: kurulum bitince "şimdi ne yapabilirsin". Bir kerelik. -->
-<section class="note sonraki" id="sonraki" aria-label="Sıradaki adımlar" hidden></section>
+<section class="note bildirimserit sonraki" id="sonraki" aria-label="Sıradaki adımlar" hidden></section>
 <!-- ★ Faz 140 — yeni dönem: geçen dönemin notları ve bulunulan dönem. -->
-<section class="note notsonrasi" id="notSonrasi" aria-labelledby="nsBaslik" hidden></section>
-<section class="note yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
+<section class="note bildirimserit notsonrasi" id="notSonrasi" aria-labelledby="nsBaslik" hidden></section>
+<section class="note bildirimserit yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
 <!-- ★ Faz 163 — kaydedilen programda veri tazelenince değişen dersler. -->
-<section class="note kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
-<!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. -->
-<section class="note yenilikler" id="yenilikler" aria-labelledby="ynBaslik" hidden></section>
+<section class="note bildirimserit kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
+<!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. Faz 233: şerit
+     değil, üst çubukta noktalı "Yenilikler" düğmesi (#yenilikBtn). -->
 <!-- ★ Faz 208 — sitede yedek hatırlatıcı (yedek yoksa / eskiyse). -->
-<section class="note yenilikler yedekhatir" id="yedekHatir" aria-labelledby="yhBaslik" hidden></section>
+<section class="note bildirimserit yenilikler yedekhatir" id="yedekHatir" aria-labelledby="yhBaslik" hidden></section>
 
 <!-- ★★ FAZ 46 — KABUK (kullanıcı isteği 18.09.2026: "bütün düzeltmeleri ve
      yeni tasarımı uygular mısın").

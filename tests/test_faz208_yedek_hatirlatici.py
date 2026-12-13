@@ -66,7 +66,8 @@ def test_baglanti_yalniz_sitede_tek_bildirim():
     i = K.index("function renderYedekHatir(")
     f = K[i:K.index("\n}\n", i)]
     assert "siteMi()" in f and "heroDuruyor" in f
-    for s in ("#yenilikler", "#yeniDonem", "#notSonrasi", "#kayitDenetim"):
+    # Faz 233: yenilikler artık şerit değil (üst çubuk düğmesi).
+    for s in ("#yeniDonem", "#notSonrasi", "#kayitDenetim"):
         assert s in f
     # öbür şeritler çizildikten SONRA çağrılıyor
     a = K.index("renderYeniDonem();        // Faz 140")
