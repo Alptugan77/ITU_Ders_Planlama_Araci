@@ -2949,7 +2949,11 @@ __STIL_CSS__</style>
   <h2 id="araclarBaslik">Bütün araçlar</h2>
   <p class="aciklama">Görünümlerin içindeki araçların hepsi burada, ne zaman işe
     yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.</p>
-  <div id="araclarBody"></div>
+  <!-- ★ Faz 240 — 27 kart için süzgeç ve "son kullandıklarınız". -->
+  <input type="search" id="aracAra" class="aracara" autocomplete="off"
+    placeholder="Araç ara: yaz okulu, takvim, dilekçe…" aria-label="Araçlarda ara"
+    aria-controls="araclarBody">
+  <div id="araclarBody" aria-live="polite"></div>
 </section>
 
 <!-- ★★ Faz 96 — KULLANIM KILAVUZU (kullanıcı isteği 25.09.2026: "aracın
