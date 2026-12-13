@@ -2870,10 +2870,22 @@ __STIL_CSS__</style>
         title="Arayüz dili: Türkçe. İngilizceye geçmek için tıklayınız">EN</button>
     </div>
   </div>
+  <!-- ★ Faz 234 — iki durum satırı (açık şube, yük sınırı, dönem; veri
+       yaşı) kurulumdan sonra tek çipte: "Veri: bugün 10:59". Tıklayınca
+       satırlar açılıyor. Kurulumda kap ve panel `display:contents`: düzen
+       eskisi gibi. -->
+  <div class="veriozet" id="veriOzet">
+    <button type="button" class="ghost vericip" id="veriCip" aria-expanded="false"
+      aria-controls="veriPanel" title="Veri tarihi, açık şube sayısı ve dönem yükü sınırı"
+      ><span class="vcuyari" aria-hidden="true" hidden>⚠</span><span class="vcyazi" id="veriCipYazi"></span
+      ><span class="vcok" aria-hidden="true">▾</span></button>
+    <div class="veripanel" id="veriPanel">
   <div class="sub" id="subtitle"></div>
   <!-- D3: verinin yaşı. Kontenjan sayıları buna ait, sayfanın üretildiği
        ana değil; ikisi günlerce ayrışabiliyor. -->
   <div class="sub veriyasi" id="veriYasi"></div>
+    </div>
+  </div>
 </header>
 
 <!-- D1: bozuk ayar dosyası. Sayfa açılıyor ama ne olduğu yazıyor. -->

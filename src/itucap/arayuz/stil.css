@@ -2001,6 +2001,31 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
 body:not(.kurulum) header .veriyasi .ghost.mini{border-color:transparent;
   color:var(--seal);text-decoration:underline;text-underline-offset:3px}
 body:not(.kurulum) header .veriyasi .ghost.mini:hover{background:var(--seal-soft)}
+/* ★ Faz 234 — durum satırları tek çipte. Kurulumda kap yok sayılıyor
+   (display:contents): düzen eskisi gibi. */
+.veriozet,.veripanel{display:contents}
+.vericip{display:none}
+body:not(.kurulum) .veriozet{display:block;position:relative;min-width:0}
+body:not(.kurulum) .vericip{display:inline-flex;align-items:center;gap:var(--sp-2);
+  min-height:var(--hit-min);font-size:var(--fs-sm);color:var(--ink-2);font-weight:400}
+body:not(.kurulum) .vericip.stale{color:var(--warn-ink);border-color:var(--warn)}
+.vericip .vcok{font-size:var(--fs-xs);color:var(--ink-3)}
+header[data-veriacik] .vericip .vcok{transform:rotate(180deg)}
+body:not(.kurulum) .veripanel{display:none}
+body:not(.kurulum) header[data-veriacik] .veripanel{display:grid;gap:var(--sp-2);margin-top:var(--sp-2)}
+@media (min-width:701px){
+  body:not(.kurulum) header .veriozet{grid-area:durum;grid-row:1 / span 2;align-self:center;justify-self:start}
+  body:not(.kurulum) header[data-veriacik] .veripanel{position:absolute;top:100%;left:0;z-index:var(--z-lift);
+    width:max-content;max-width:var(--measure);padding:var(--sp-4) var(--sp-6);
+    background:var(--surface);border:var(--line-hair) solid var(--border);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-card)}
+  body:not(.kurulum) header[data-veriacik] .veripanel #subtitle,
+  body:not(.kurulum) header[data-veriacik] .veripanel #veriYasi{border-left:0;padding-left:0;grid-area:auto;grid-row:auto}
+}
+@media (max-width:700px){
+  body:not(.kurulum) header .veriozet{order:5;flex:1 1 100%}
+  :root:not([data-gorunum="schedSection"]) body:not(.kurulum) header[data-veriacik] #subtitle{display:block}
+}
 /* Sağ sütun: birincil tam genişlik, kayıt/paylaşım iki sütunlu. Faz 47'nin
    "dar sütun, alt alta" kuralı sütun genişliğinde duruyor; ızgara yalnız
    ikincil düğmeleri yan yana diziyor. */

@@ -766,6 +766,7 @@ function renderVeriYasi(){
        : LIVE ? `<button class="ghost mini" id="veriTazele">tazele</button>` : "")
     + gecmisDonemUyarisi() + kaynakUyarisi();
   el.classList.toggle("stale", !!(DATA.dataAge && DATA.dataAge.stale) || dusenKaynaklar().length > 0);
+  veriCipCiz();                                                    // Faz 234
   const kb = $("#veriCanli");                                     // Faz 186
   if(kb) kb.addEventListener("click", () => canliKontenjanAl(kb));
   const b = $("#veriTazele");
@@ -775,6 +776,60 @@ function renderVeriYasi(){
     else say2("tazeleme bu ortamda yapılamıyor");
   });
 }
+
+/* ★★ FAZ 234 — DURUM SATIRLARI TEK ÇİPTE (sadeleştirme listesi, madde 2).
+   Üst çubukta iki satır vardı: "21 açık şube · dönem yükü sınırı 25 kredi
+   (yönetmelik) · 5. dönem (beyan)" ve "şube/kontenjan verisi bugün
+   tazelendi (13.12.2026 10:59) tazele". Her ziyarette bakılan şey yalnız
+   verinin yaşı; gerisi gerektiğinde. Çip yaşı söylüyor, tıklayınca iki satır
+   açılıyor. Uyarı varsa (veri bayat, kaynak alınamadı, dönem bitmiş) çip
+   ⚠ ile ve uyarı renginde: uyarı gizlenmiyor, yalnız kısalıyor.
+   Kayıt haftasında sitede satırlar AÇIK başlıyor: "güncel kontenjanı al"
+   o hafta en çok basılan düğme. */
+function veriCipMetni(){
+  const A = DATA.dataAge;
+  if(!A || !A.raw) return "Veri tarihi bilinmiyor";
+  const saat = (String(A.raw).split(" ")[1] || "").slice(0, 5);
+  const t = A.calendarDays;
+  if(t === 0 && saat) return `Veri: bugün ${saat}`;
+  if(t === 1 && saat) return `Veri: dün ${saat}`;
+  if(typeof t === "number" && t > 1) return `Veri: ${t} gün önce`;
+  return `Veri: ${A.raw}`;
+}
+let VERI_ACIK_KAYIT = false;
+function veriPanelAc(acik){
+  const h = document.querySelector("header"), c = $("#veriCip");
+  if(!h || !c) return;
+  h.toggleAttribute("data-veriacik", !!acik);
+  c.setAttribute("aria-expanded", acik ? "true" : "false");
+}
+function veriCipCiz(){
+  const c = $("#veriCip");
+  if(!c) return;
+  const yazi = $("#veriCipYazi"), u = c.querySelector(".vcuyari");
+  if(yazi) yazi.textContent = veriCipMetni();
+  const uyari = !!(DATA.dataAge && DATA.dataAge.stale) || dusenKaynaklar().length > 0 || !!DATA.termGraded;
+  c.classList.toggle("stale", uyari);
+  if(u) u.hidden = !uyari;
+  if(!VERI_ACIK_KAYIT && siteMi() && kayitHaftasiMi()){ VERI_ACIK_KAYIT = true; veriPanelAc(true); }
+}
+document.addEventListener("click", ev => {
+  const t = /** @type {any} */ (ev.target);
+  if(!t || !t.closest) return;
+  if(t.closest("#veriCip")){
+    veriPanelAc(!document.querySelector("header[data-veriacik]"));
+    return;
+  }
+  /* Masaüstünde panel bir açılır kutu: dışına tıklayınca kapanıyor. */
+  if(!t.closest("#veriOzet") && matchMedia("(min-width:701px)").matches
+     && document.querySelector("header[data-veriacik]")) veriPanelAc(false);
+});
+document.addEventListener("keydown", ev => {
+  if(ev.key === "Escape" && document.querySelector("header[data-veriacik]")){
+    veriPanelAc(false);
+    const c = $("#veriCip"); if(c) c.focus();
+  }
+});
 
 /* ---------- bozuk ayar dosyası (Faz 25/D1) ----------
    ⚠️ Sessizce varsayılana düşmek, kullanıcıya başka bir bölümün raporunu

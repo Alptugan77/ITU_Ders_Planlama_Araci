@@ -110,6 +110,9 @@ with sync_playwright() as pw:
     print("ONCE:" + json.dumps([DURUM["n"], pg.evaluate("() => (document.querySelector('#veriCanli')||{}).textContent || ''")]))
     ilk = pg.evaluate("() => { const p = picks().find(p => p.sec.capacity > (p.sec.enrolled||0)); return p ? [String(p.sec.crn), p.cand.course] : null; }")
     DURUM["dolu"] = ilk[0]
+    # Faz 234: düğme veri çipinin panelinde (kayıt haftası dışında kapalı).
+    if pg.evaluate("() => !document.querySelector('header[data-veriacik]')"):
+        pg.click("#veriCip")
     pg.click("#veriCanli")
     pg.wait_for_function("() => /Kontenjan güncellendi/.test((document.querySelector('#bildirim')||{}).textContent || '')", timeout=60000)
     print("BILDIRIM:" + json.dumps(pg.evaluate("() => document.querySelector('#bildirim').textContent")))
