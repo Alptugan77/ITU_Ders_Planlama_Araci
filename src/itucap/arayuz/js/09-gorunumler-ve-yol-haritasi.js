@@ -37,14 +37,16 @@ const SECTIONS = [
   ["denklikSection", "Denk dersler", "MEZUNİYET", "Denklik", true],
   ["basvuruSection", "Başvuru", "MEZUNİYET", "Başvuru", true],
   ["tierSection", "Kademeler", "MEZUNİYET", "Kademe", true],
+  /* ★ Faz 235 — "Araçlar", "Ayar" ve "Yardım" tek öğelik üç başlıktı;
+     tek başlıkta toplandı (sadeleştirme listesi, madde 3). */
   /* ★ Faz 202 — bütün araçlar tek yerde (⌘K paletiyle aynı kayıt, `ARACLAR`).
      Kendi başlığı altında: görünümlerin içine dağılmış araçların girişi. */
-  ["araclarSection", "Bütün araçlar", "ARAÇLAR", "Araçlar", true],
+  ["araclarSection", "Bütün araçlar", "ARAÇLAR VE AYARLAR", "Araçlar", true],
   /* ★ Kurulum çubuğu da bir görünüm (Faz 46): her ziyarette bakılan bir
      şey değil, ama kaybolmamalı — bölüm/dönem/not düzeltmenin tek yeri. */
-  ["setupbar", "Bölüm, yarıyıl, notlar", "AYAR", "Ayar", true],
+  ["setupbar", "Bölüm, yarıyıl, notlar", "ARAÇLAR VE AYARLAR", "Ayar", true],
   /* Faz 96 — kullanım kılavuzu; her zaman açık, telefonda "Daha" altında. */
-  ["yardimSection", "Kullanım kılavuzu", "YARDIM", "Kılavuz", true],
+  ["yardimSection", "Kullanım kılavuzu", "ARAÇLAR VE AYARLAR", "Kılavuz", true],
 ];
 
 /* Kılavuzdaki "git" düğmeleri ilgili görünümü açıyor. ⚠️ Görünüm o an
@@ -215,6 +217,10 @@ document.addEventListener("keydown", ev => {
    olan bölüm rayda her zaman görünür, tek tık hepsini geri getirir. */
 const SADE_GIZLI = ["suggestSection", "denklikSection", "changeSection", "basvuruSection", "tierSection"];
 const MEVSIM_ANAHTAR = {devamSection: "devam", calismaSection: "haftalikCalisma", takvimSection: "kisiselTarihler"};
+/* ★ Faz 235 — kılavuz rayda YOK: üst çubukta her zaman "Kılavuz" düğmesi
+   var (Faz 96). Aynı hedefe iki giriş rayı uzatıyordu. Açıkken rayda
+   görünüyor (`rayGizli` açık bölümü hiç gizlemez). */
+const RAYDA_YOK = ["yardimSection"];
 function sadeMi(){
   let v = localStorage_get("sade");
   if(v !== "1" && v !== "0"){
@@ -236,6 +242,7 @@ function kaydiVar(id){
 function rayGizli(id){
   if(id === GORUNUM) return false;
   if(MEVSIM_ANAHTAR[id] && !mevsimdeMi(id) && !kaydiVar(id)) return true;
+  if(RAYDA_YOK.includes(id) && $("#kilavuzBtn")) return true;
   return sadeMi() && SADE_GIZLI.includes(id);
 }
 
@@ -244,7 +251,8 @@ function renderSecNav(){
   if(!nav) return;
   const hepsi = acikGorunumler();
   const acik = hepsi.filter(([id]) => !rayGizli(id));
-  const sakli = hepsi.length - acik.length;
+  const sakli = hepsi.filter(([id]) => !RAYDA_YOK.includes(id)).length
+    - acik.filter(([id]) => !RAYDA_YOK.includes(id)).length;
   /* Tek bölüm varsa ray gereksiz — ama o zaman o bölüm de açık kalmalı. */
   if(acik.length < 2){
     nav.innerHTML = "";
