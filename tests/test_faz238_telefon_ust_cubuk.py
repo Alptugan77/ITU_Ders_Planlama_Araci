@@ -43,6 +43,13 @@ with sync_playwright() as p:
     r["program"] = t.evaluate("Math.round(document.querySelector('#schedSection').getBoundingClientRect().top)")
     t.click("#ustMenuBtn"); t.wait_for_timeout(150)
     r["acik"] = t.evaluate("[document.querySelector('#theme').checkVisibility(), document.querySelector('#dilBtn').checkVisibility()]")
+    # Faz 233 ile birlikte: "Yenilikler" kapalı menüde gizli, "⋯" noktalı; açınca menüde.
+    r["yenilik"] = t.evaluate('''(() => { const y = document.querySelector('#yenilikBtn'); if(!y) return null;
+        y.hidden = false; document.querySelector('header').removeAttribute('data-ustmenu');
+        const kapali = y.checkVisibility(), nokta = getComputedStyle(document.querySelector('#ustMenuBtn'), '::after').content;
+        document.querySelector('header').setAttribute('data-ustmenu', '');
+        const acik = y.checkVisibility(), ad = document.querySelector('#yenilikBtn .ynad').offsetWidth > 8;
+        y.hidden = true; return [kapali, nokta, acik, ad]; })()''')
     t.click("#theme"); t.wait_for_timeout(150)
     r["temaDegisti"] = t.evaluate("document.documentElement.getAttribute('data-theme')")
     r["kapandi"] = t.evaluate("!document.querySelector('header').hasAttribute('data-ustmenu')")
@@ -51,7 +58,7 @@ with sync_playwright() as p:
     r["genislik"] = t.evaluate("document.documentElement.scrollWidth")
     m = b.new_page(viewport={"width": 1440, "height": 900})
     m.goto(adres, wait_until="networkidle"); m.wait_for_timeout(600)
-    r["masa"] = m.evaluate("[...document.querySelectorAll('header .basdugme button')].filter(b => b.checkVisibility()).map(b => b.id)")
+    r["masa"] = m.evaluate("[...document.querySelectorAll('header .basdugme button')].filter(b => b.checkVisibility() && b.id !== 'yenilikBtn').map(b => b.id)")
     r["hata"] = hata
     b.close()
 h.shutdown()
@@ -78,6 +85,8 @@ def test_CANLI_telefon_ust_cubuk():
     assert r["eyebrowSatir"] < 24, r                # dönem satırı tek satır (önce iki)
     assert r["program"] < 305, r                    # önce 312 px
     assert r["acik"] == [True, True] and r["kapandi"] is True, r
+    if r["yenilik"] is not None:
+        assert r["yenilik"] == [False, '""', True, True], r
     assert r["temaDegisti"] in ("dark", "light")
     assert r["kilavuz"] == "yardimSection" and r["genislik"] <= 390
     assert r["masa"] == ["hizliAraBtn", "kilavuzBtn", "theme", "dilBtn"], r

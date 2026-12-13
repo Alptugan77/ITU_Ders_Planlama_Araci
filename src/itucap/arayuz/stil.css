@@ -463,6 +463,16 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--focus);outline-o
     min-width:calc(var(--hit-touch) * 2.5);background:var(--surface);box-shadow:var(--shadow-card)}
   body:not(.kurulum) header[data-ustmenu] #dilBtn{top:calc(100% + var(--sp-2))}
   body:not(.kurulum) header[data-ustmenu] #theme{top:calc(100% + var(--sp-2) * 2 + var(--hit-touch))}
+  /* Faz 233'ün "Yenilikler" düğmesi de menüde; varken "⋯" üstünde nokta. */
+  body:not(.kurulum) header:not([data-ustmenu]) #yenilikBtn{display:none}
+  body:not(.kurulum) header #ustMenuBtn{position:relative}
+  body:not(.kurulum) header:not([data-ustmenu]) .basdugme:has(#yenilikBtn:not([hidden])) #ustMenuBtn::after{content:"";
+    position:absolute;top:var(--sp-2);right:var(--sp-2);width:var(--sp-3);height:var(--sp-3);
+    border-radius:var(--r-lg);background:var(--seal)}
+  body:not(.kurulum) header[data-ustmenu] #yenilikBtn:not([hidden]){position:absolute;right:0;z-index:var(--z-lift);
+    top:calc(100% + var(--sp-2) * 3 + var(--hit-touch) * 2);min-width:calc(var(--hit-touch) * 2.5);
+    min-height:var(--hit-touch);background:var(--surface);box-shadow:var(--shadow-card)}
+  body:not(.kurulum) header[data-ustmenu] #yenilikBtn .ynad{position:static;width:auto;height:auto;clip-path:none}
 }
 /* ★ Satıra tıklayınca ekleme penceresi açılıyor ama tıklanabilir olduğu belli
    değildi (01.09.2026) — imleç + hafif vurgu ekledik. Klavye odağı (.odak)
