@@ -2382,7 +2382,7 @@ h1 .kurum{color:var(--seal)}
   height:calc(var(--sp-8) + var(--sp-1));fill:currentColor;color:var(--ink-3)}
 .ray a:hover .raysimge{color:var(--ink-2)}
 .ray a[aria-current="page"] .raysimge{color:var(--seal)}
-.rayperde,.raysatirkes{display:none}
+.rayperde,.raysatirkes,.dahabaslik{display:none}
 /* Varsayılanlar; asıl değerleri `renderSecNav` satır içi yazıyor. */
 .ray{--sutun:5}
 .ray a[data-alt],.raysatirkes{--sira:2}
@@ -2414,6 +2414,10 @@ h1 .kurum{color:var(--seal)}
     min-height:calc(var(--sp-13) + var(--sp-4));border-bottom:0}
   /* Satır kırıcı: kısa satıra bir üstteki satırın ilk öğesi sızmasın. */
   .ray[data-acik] .raysatirkes{display:block;flex:0 0 100%;height:0;order:var(--sira)}
+  /* Faz 239 — "Daha" yaprağında grup başlıkları (raydakilerle aynı). */
+  .ray[data-acik] .dahabaslik{display:block;flex:0 0 100%;order:var(--sira);
+    padding:var(--sp-3) var(--sp-4) var(--sp-1);font-family:var(--font-mono);font-size:var(--fs-xs);
+    letter-spacing:var(--ls-eyebrow);text-transform:uppercase;color:var(--ink-3)}
   .rayperde{display:block;position:fixed;inset:0;z-index:var(--z-perde);
     background:var(--scrim)}
   .rayperde[hidden]{display:none}

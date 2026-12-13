@@ -285,19 +285,57 @@ function renderSecNav(){
      AŞAĞI doğal sırada. `wrap-reverse` (Faz 46: birincil satır en altta
      kalsın diye) satırları da ters diziyordu; her satıra ters `order`
      vererek görünen sıra kaynaktaki sıraya dönüyor. */
+  /* ★★ FAZ 239 — "DAHA" YAPRAĞI GRUPLU (sadeleştirme listesi, madde 7).
+     12 kutucuk düz bir ızgaradaydı: görünümler (Değişen, Harita, Başvuru)
+     ayarla (Ayar, Sade) karışıktı. Artık raydaki başlıklarla aynı gruplar:
+     her grubun başlığı kendi satırında, grubun öğeleri yeni satırdan
+     başlıyor. Satır sırası Faz 153'teki gibi ters `order` ile (yaprak
+     `wrap-reverse`); başlık satırı tam genişlik, kırıcıya gerek yok.
+     Sade anahtarı son grubun içinde. */
   const altlar = [...nav.querySelectorAll("a[data-alt]")];
   if(altlar.length){
-    const sutun = Math.min(5, Math.ceil(altlar.length / Math.ceil(altlar.length / 5)));
-    const satir = Math.ceil(altlar.length / sutun);
+    const grupAdi = (a) => {
+      const k = SECTIONS.find(([x]) => x === a.dataset.gorunum);
+      return k ? k[2] : "";
+    };
+    /** @type {Array<{ad:string, ogeler:HTMLElement[]}>} */
+    const gruplar = [];
+    for(const a of altlar){
+      const g = grupAdi(a);
+      const son = gruplar[gruplar.length - 1];
+      if(son && (!g || son.ad === g)) son.ogeler.push(a);
+      else gruplar.push({ad: g, ogeler: [a]});
+    }
+    /* Art arda gelen tek-iki öğelik gruplar (ör. "Araçlar", "Ayar",
+       "Yardım") tek satırda "Diğer" başlığıyla: her biri için ayrı başlık
+       yaprağı uzatıyordu. */
+    for(let k = 1; k < gruplar.length;){
+      const a = gruplar[k - 1], b = gruplar[k];
+      if((a.ad === "DİĞER" || a.ogeler.length <= 2) && b.ogeler.length <= 2){
+        a.ogeler.push(...b.ogeler); a.ad = "DİĞER"; gruplar.splice(k, 1);
+      }else k++;
+    }
+    const sutun = 4;
     nav.style.setProperty("--sutun", sutun);
-    altlar.forEach((a, i) => { a.style.setProperty("--sira", 2 + satir - 1 - Math.floor(i / sutun)); });
-    /* ⚠️ Her satırın SONUNA bir kırıcı: aynı `order` içinde DOM sırası
-       geçerli, kırıcı en sonda olduğu için o satırı kapatıyor. Ölçüldü:
-       7 öğede (4+3) alt satır kısa kalınca üst satırın ilk öğesi oraya
-       sızıyordu. */
-    for(let r = 0; r < satir; r++)
+    /** @type {Array<{baslik?:string, ogeler?:HTMLElement[]}>} */
+    const satirlar = [];
+    for(const g of gruplar){
+      if(g.ad) satirlar.push({baslik: g.ad});
+      for(let k = 0; k < g.ogeler.length; k += sutun) satirlar.push({ogeler: g.ogeler.slice(k, k + sutun)});
+    }
+    satirlar.forEach((st, r) => {
+      const sira = 2 + satirlar.length - 1 - r;
+      if(st.baslik){
+        nav.insertAdjacentHTML("beforeend",
+          `<div class="dahabaslik" style="--sira:${sira}">${esc(st.baslik)}</div>`);
+        return;
+      }
+      st.ogeler.forEach(a => a.style.setProperty("--sira", String(sira)));
+      /* ⚠️ Her satırın SONUNA bir kırıcı (Faz 153): kısa satıra bir üstteki
+         satırın ilk öğesi sızmasın. */
       nav.insertAdjacentHTML("beforeend",
-        `<span class="raysatirkes" aria-hidden="true" style="--sira:${2 + r}"></span>`);
+        `<span class="raysatirkes" aria-hidden="true" style="--sira:${sira}"></span>`);
+    });
   }
   nav.querySelectorAll("a[data-gorunum]").forEach(a =>
     a.addEventListener("click", ev => {
