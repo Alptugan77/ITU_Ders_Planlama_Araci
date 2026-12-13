@@ -3093,6 +3093,10 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 /* ★ FAZ 202 — Araçlar görünümü: gruplar alt alta, araçlar ızgarada; her araç
    tek bir düğme (adı + ne işe yaradığı), tıklanabilir alan bütün kart. */
 .araclar .aciklama{max-width:70ch}
+/* Faz 240 — araç süzgeci. */
+.aracara{width:100%;max-width:var(--measure);margin-top:var(--sp-6);min-height:var(--hit-touch);
+  padding:0 var(--sp-4);font-size:var(--fs-md)}
+.aracyok{margin-top:var(--sp-6)}
 .aracgrup{margin-top:var(--sp-8)}
 .aracgrup h3{margin:0;font-size:var(--fs-base);font-weight:600}
 .aracgrup > .meta{margin:var(--sp-1) 0 var(--sp-4);font-size:var(--fs-sm);color:var(--ink-2)}

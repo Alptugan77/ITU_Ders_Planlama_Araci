@@ -432,26 +432,65 @@ function ilgiliAraclar(id){
   const tum = nav.querySelector("[data-ilgili-tum]");
   if(tum) tum.addEventListener("click", () => gorunumAc("araclarSection", true));
 }
+/* ★★ FAZ 240 — ARAÇLARDA ARAMA VE SON KULLANILANLAR (sadeleştirme listesi,
+   madde 8). Sayfa 27 kartı dört grupta diziyordu; aranan araç için sayfayı
+   taramak gerekiyordu. Üstte bir süzgeç (Faz 230 hoşgörülü arama: "yaz
+   okul", "dilekce" bulur; İngilizce adlar da aranıyor) ve son açılan dört
+   araç ("Son kullandıklarınız"). Kayıt `itucap.aracSon` (araç adları);
+   yedeğe girmiyor, yalnız bu tarayıcının kolaylığı. */
+const ARAC_SON_EN_COK = 4;
+function aracSonListe(){
+  try{
+    const v = JSON.parse(localStorage_get("aracSon") || "[]");
+    return Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
+  }catch(e){ return []; }
+}
 function aracAc(a){
   detayKapat();
+  const son = [a.ad, ...aracSonListe().filter(x => x !== a.ad)].slice(0, ARAC_SON_EN_COK);
+  localStorage_set("aracSon", JSON.stringify(son));
   a.ac();
+}
+function aracKart(a){
+  return `<li><button type="button" class="aracoge"
+        data-arac="${ARACLAR.indexOf(a)}"><span class="aracad">${esc(a.ad)}</span
+        ><span class="aracaciklama">${esc(a.aciklama)}</span></button></li>`;
 }
 function renderAraclar(){
   const kutu = $("#araclarBody");
   if(!kutu) return;
   const uygun = araclarUygun();
-  kutu.innerHTML = ARAC_GRUPLARI.map(([g, ad, alt]) => {
-    const liste = uygun.filter(a => a.grup === g);
-    if(!liste.length) return "";
-    return `<section class="aracgrup" aria-labelledby="aracGrup-${g}">
+  const girdi = /** @type {HTMLInputElement|null} */ ($("#aracAra"));
+  const q = girdi ? girdi.value.trim() : "";
+  if(q){
+    const metin = (a) => [a.ad, a.aciklama, cevir(a.ad), cevir(a.aciklama)].join(" ");
+    const {liste, yakin} = hosgorSuz(uygun, q, metin);
+    kutu.innerHTML = liste.length
+      ? `<section class="aracgrup" aria-labelledby="aracGrup-sonuc">
+          <h3 id="aracGrup-sonuc">${esc(`Sonuçlar (${liste.length})`)}</h3>${
+            yakin ? `<p class="meta">Tam eşleşme yok; yakın sonuçlar.</p>` : ""}
+          <ul class="aracliste">${liste.map(aracKart).join("")}</ul></section>`
+      : `<p class="meta aracyok">Eşleşen araç yok. Ders ya da CRN arıyorsanız üstteki Ara (⌘K) kullanılabilir.</p>`;
+  }else{
+    const son = aracSonListe().map(ad => uygun.find(a => a.ad === ad)).filter(Boolean);
+    kutu.innerHTML = (son.length ? `<section class="aracgrup aracson" aria-labelledby="aracGrup-son">
+      <h3 id="aracGrup-son">Son kullandıklarınız</h3>
+      <ul class="aracliste">${son.map(aracKart).join("")}</ul></section>` : "")
+    + ARAC_GRUPLARI.map(([g, ad, alt]) => {
+      const liste = uygun.filter(a => a.grup === g);
+      if(!liste.length) return "";
+      return `<section class="aracgrup" aria-labelledby="aracGrup-${g}">
       <h3 id="aracGrup-${g}">${esc(ad)}</h3><p class="meta">${esc(alt)}</p>
-      <ul class="aracliste">${liste.map(a => `<li><button type="button" class="aracoge"
-        data-arac="${ARACLAR.indexOf(a)}"><span class="aracad">${esc(a.ad)}</span
-        ><span class="aracaciklama">${esc(a.aciklama)}</span></button></li>`).join("")}</ul></section>`;
-  }).join("");
+      <ul class="aracliste">${liste.map(aracKart).join("")}</ul></section>`;
+    }).join("");
+  }
   kutu.querySelectorAll("[data-arac]").forEach(b => b.addEventListener("click", () =>
     aracAc(ARACLAR[Number(b.dataset.arac)])));
 }
+document.addEventListener("input", ev => {
+  const t = /** @type {any} */ (ev.target);
+  if(t && t.id === "aracAra") renderAraclar();
+});
 
 /* ★ FAZ 162 — Hızlı arama komut paleti (Ctrl+K / ⌘K). Ders kodu, ad, CRN,
    hoca, bina, görünüm ve hızlı işlemler tek pencerede aranır. */
