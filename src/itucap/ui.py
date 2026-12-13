@@ -3258,6 +3258,12 @@ __STIL_CSS__</style>
            OBS kaydına dair. -->
       <span class="aracbaslik" aria-hidden="true">Kayıt ve paylaşım</span>
       <button class="ghost" id="crnBtn">Kayıt günü</button>
+      <!-- ★★ FAZ 236 — yedi eşit düğme ikiye indi: kayıt günü (en çok basılan)
+           görünür, gerisi "Diğer işlemler" menüsünde. Kimlikler aynı;
+           işleyiciler ve ⌘K paleti değişmedi. -->
+      <details class="aracmenu" id="paylasMenu">
+        <summary class="aracmenubas">Diğer işlemler</summary>
+        <div class="aracmenuliste">
       <button class="ghost" id="crnLoad">CRN'den yükle</button>
       <button class="ghost" id="icsBtn">Takvime aktar</button>
       <button class="ghost" id="pngBtn">Resim (PNG)</button>
@@ -3265,6 +3271,8 @@ __STIL_CSS__</style>
       <button class="ghost" id="shareBtn">Bağlantı</button>
       <!-- ★ Faz 189 — o saatte programlı dersi olmayan derslikler. -->
       <button class="ghost" id="bosDerslikBtn">Boş derslik</button>
+        </div>
+      </details>
       <span id="savedMark" class="chip" style="color:var(--ok)" hidden></span>
     </div>
     <!-- C3: arz uyarısı — kayıt gününden ÖNCE bilinmesi gereken şey. -->

@@ -99,6 +99,7 @@ with sync_playwright() as p:
                   farkli: CAND[p2.cand.course].sections.find(s => s.crn !== p2.sec.crn && s.meetings.length).crn,
                   diger: diger.sections.find(s => s.meetings.length).crn,
                   once: JSON.stringify(picks().map(p => p.sec.crn))}; }""")
+        pg.evaluate("document.querySelector('#paylasMenu').open = true")  # Faz 236
         pg.click("#shareBtn"); pg.wait_for_timeout(300)
         pg.fill("#arkIn", "https://x.github.io/y/#crn=%s,%s,%s,99999" % (crn["ayni"], crn["farkli"], crn["diger"]))
         pg.click("#arkGo"); pg.wait_for_timeout(600)

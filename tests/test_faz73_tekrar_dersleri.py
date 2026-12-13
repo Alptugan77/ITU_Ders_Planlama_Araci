@@ -40,7 +40,7 @@ def test_KURAL():
 
 def test_OZET_ve_DANISMAN():
     r = _js("render")
-    assert "${tekrarOzeti()}" in r
+    assert "tekrarOzeti()]" in r                                  # Faz 236: uyarı kutusunda
     assert 'querySelectorAll("[data-tekrar]")' in r
     assert "choose(b.dataset.tekrar, b.dataset.crn)" in r
     q = _js("danismanSorulari")
@@ -63,6 +63,7 @@ with sync_playwright() as p:
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1000)
     # (1) Vitrin: MAT 210E FF, şubesi ÇAP dersi BLG 252E ile çakışıyor.
     print("D1:" + json.dumps(pg.evaluate(DURUM)))
+    pg.evaluate("() => { OZET_UYARI_ACIK = true; render(); }")  # Faz 236: uyarı kutusu açık
     print("O1:" + pg.evaluate(OZET))
     print("Q1:" + json.dumps(pg.evaluate("() => danismanSorulari()"), ensure_ascii=False))
     # (2) BLG 252E çıkınca şube uyuyor → "programa ekle"; danışman sorusu yok.
@@ -70,6 +71,7 @@ with sync_playwright() as p:
     print("D2:" + json.dumps(pg.evaluate(DURUM)))
     print("O2:" + pg.evaluate(OZET))
     print("Q2:" + json.dumps(pg.evaluate("() => danismanSorulari().some(s => s.includes('Başarısız olduğum'))")))
+    pg.evaluate("document.querySelectorAll('#schedSummary .ozetuyari').forEach(d => d.open = true)")  # Faz 236
     pg.click("#schedSummary [data-tekrar]"); pg.wait_for_timeout(200)
     print("SEL:" + json.dumps(pg.evaluate("() => sel.map(x => x.course)")))
     print("O3:" + pg.evaluate(OZET))

@@ -96,6 +96,7 @@ with sync_playwright() as p:
     out["koyuBlok"] = pg.evaluate("""async () => { const t = await resimIndir({tema: 'dark', onizleme: true});
       const c = t.getContext('2d'); const d = c.getImageData(300, 600, 1, 1).data;
       return [d[0], d[1], d[2]]; }""")
+    pg.evaluate("document.querySelector('#paylasMenu').open = true")  # Faz 236
     pg.click("#pngBtn"); pg.wait_for_timeout(800)
     out["onizleme"] = pg.evaluate("() => !!document.querySelector('#resimOnizleme img')")
     out["secenek"] = pg.evaluate("() => [...document.querySelectorAll('[data-resim-tema],[data-resim-bicim]')].map(b => b.textContent.trim())")

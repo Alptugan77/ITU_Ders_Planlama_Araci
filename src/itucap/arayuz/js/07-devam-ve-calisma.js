@@ -2083,6 +2083,35 @@ document.addEventListener("paste", async ev => {
   await calismaDosyaYukle(CALISMA_AKTIF_DERS, Number(kart.dataset.calismaHafta), gorseller, "tahta");
 });
 
+/* ★★ FAZ 236 — UYARILAR TEK KUTUDA (sadeleştirme listesi, madde 4).
+   Sağ sütunda plan dışı kredi, DOLU şubeler ve tekrar alınacak dersler ayrı
+   bloklar hâlinde, kredi ve lejant arasında alt alta duruyordu. Tek
+   `<details>`: başlıkta sayı ve her uyarının kısa adı ("GEO 331E dolu ·
+   MAT 210E tekrar") — uyarı gizlenmiyor, ayrıntısı bir tık uzakta. Açık
+   kalırsa açık kalıyor (çizimler arasında `OZET_UYARI_ACIK`).
+   @param {string[]} parcalar  @param {string[]} adlar */
+let OZET_UYARI_ACIK = false;
+function ozetUyariKutusu(parcalar, adlar){
+  const govde = parcalar.filter(Boolean).join("");
+  if(!govde) return "";
+  const n = adlar.length || 1;
+  return `<details class="ozetuyari"${OZET_UYARI_ACIK ? " open" : ""}>
+    <summary><span class="ozetuyarisayi">⚠ ${n} uyarı</span>
+      <span class="ozetuyariad">${adlar.map(esc).join(" · ")}</span></summary>
+    <div class="ozetuyarigovde">${govde}</div></details>`;
+}
+document.addEventListener("toggle", ev => {
+  const k = /** @type {any} */ (ev.target);
+  if(k && k.matches && k.matches("#schedSummary .ozetuyari")) OZET_UYARI_ACIK = k.open;
+}, true);
+/* Faz 236 — "Diğer işlemler" menüsünden bir şey seçilince menü kapanıyor. */
+document.addEventListener("click", ev => {
+  const t = /** @type {any} */ (ev.target);
+  const m = t && t.closest ? t.closest("#paylasMenu") : null;
+  if(m && t.closest(".aracmenuliste button")) m.open = false;
+  else if(!m){ const a = $("#paylasMenu[open]"); if(a) a.open = false; }
+});
+
 function render(){
   /* ★ FAZ 40 — ton dağıtımı HER ŞEYDEN ÖNCE. Haftalık program ve kaydedilen
      program aynı haritayı kullanmalı, yoksa aynı ders iki yerde iki tonda
@@ -2144,9 +2173,9 @@ function render(){
     ${haftaSekli()}
     ${zorlukOzeti()}
     ${eforButcesi()}
-    ${disKredi ? `<div class="planout">bunun <b class="mono">${disKredi}</b>
-      kredisi <b>plan dışıdır</b>; yüke sayılır, şart karşılamaz</div>` : ""}
-    ${doluSube.length ? `<div class="ozetdolu">${doluSube.map(p => {
+    ${ozetUyariKutusu([disKredi ? `<div class="planout">bunun <b class="mono">${disKredi}</b>
+      kredisi <b>plan dışıdır</b>; yüke sayılır, şart karşılamaz</div>` : "",
+    doluSube.length ? `<div class="ozetdolu">${doluSube.map(p => {
       const b = bosSube(p.cand.course);
       return `<div class="ozetdolusatir"><span class="yerdurum dolu">dolu</span>
         <b class="mono">${esc(p.cand.course)}</b>${b
@@ -2155,8 +2184,11 @@ function render(){
             <span class="ozetnot">CRN <span class="mono">${esc(b.crn)}</span> ·
               <span class="mono">${yerSayisi(b)}</span> boş yer · çakışmıyor</span>`
           : ` <span class="ozetnot">uygun boş şube bulunmamaktadır; kontenjanın izlenmesi önerilir</span>`}</div>`;
-    }).join("")}</div>` : ""}
-    ${tekrarOzeti()}
+    }).join("")}</div>` : "",
+    tekrarOzeti()], [
+      ...(disKredi ? [`${disKredi} kredi plan dışı`] : []),
+      ...doluSube.map(p => `${p.cand.course} dolu`),
+      ...tekrarDurumu().map(x => `${x.course} tekrar`)])}
     <div class="ozetlejant">${lejantOgeleri()}
       <button type="button" class="ghost mini" id="renkAyarBtn" data-renkler>Renkler</button>
     </div>

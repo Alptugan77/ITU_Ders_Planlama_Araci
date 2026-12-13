@@ -264,6 +264,7 @@ with sync_playwright() as p:
           .map(e => e.querySelector('.gereken').textContent.trim())})"""), ensure_ascii=False))
     # Resim.
     pg.evaluate("() => gorunumAc('schedSection')")
+    pg.evaluate("document.querySelector('#paylasMenu').open = true")  # Faz 236
     pg.click("#pngBtn"); pg.wait_for_timeout(400)       # Faz 135: önizlemeli pencere
     with pg.expect_download() as d:
         pg.click("#resimKaydet")

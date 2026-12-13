@@ -354,9 +354,11 @@ with sync_playwright() as p:
     pg.evaluate("() => geriAl()"); pg.wait_for_timeout(200)
     # --- Dolu şube: açılışta GEO 331E dolu şubede, öbürü GEO 385E ile çakışıyor.
     ozet = "() => (document.querySelector('.ozetdolu')||{innerText:''}).innerText.replace(/\\s+/g,' ')"
+    pg.evaluate("() => { OZET_UYARI_ACIK = true; render(); }")  # Faz 236: uyarı kutusu açık
     print("DOLU1:" + pg.evaluate(ozet))
     pg.evaluate("() => removeCourse('GEO 385E')"); pg.wait_for_timeout(200)
     print("DOLU2:" + pg.evaluate(ozet))
+    pg.evaluate("document.querySelectorAll('#schedSummary .ozetuyari').forEach(d => d.open = true)")  # Faz 236
     pg.click("[data-bosa]"); pg.wait_for_timeout(200)
     print("DOLU3:" + pg.evaluate("() => sel.find(x => x.course === 'GEO 331E').crn")
           + "|" + pg.evaluate(ozet) + "|" + pg.evaluate("() => $('#undo').textContent"))
