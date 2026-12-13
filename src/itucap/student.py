@@ -634,6 +634,7 @@ YEREL_ANAHTARLAR: tuple[str, ...] = (
     "devam", "kisiselTarihler", "donemPuan", "planNotlari",
     "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
     "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
+    "calismaKartlar", "calismaSure",
     "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
 )
 _YEREL_KUME = frozenset(YEREL_ANAHTARLAR)
@@ -679,8 +680,9 @@ def save_kv(ucon: sqlite3.Connection, student_id: int, items: dict) -> dict[str,
     return load_kv(ucon, student_id)
 
 
-# ★ Faz 178 — Kaydedilen dersler için hafta bazlı görsel/dosya materyalleri.
+# ★ Faz 178 / Faz 232 — Kaydedilen dersler için hafta bazlı görsel/dosya materyalleri.
 MATERYAL_MAX_BAYT = 10 * 1024 * 1024
+MATERYAL_TOPLAM_SINIR = 150 * 1024 * 1024
 _MATERYAL_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
 
 
@@ -727,6 +729,14 @@ def save_material(ucon: sqlite3.Connection, student_id: int, *,
     if not ham or len(ham) > MATERYAL_MAX_BAYT:
         raise ValueError(
             f"dosya boyutu sınırı aşıyor (en çok {MATERYAL_MAX_BAYT // (1024 * 1024)} MB)"
+        )
+    mevcut = ucon.execute(
+        "SELECT COALESCE(SUM(byte_size), 0) FROM course_material WHERE student_id=? AND id<>?",
+        (student_id, mid),
+    ).fetchone()[0] or 0
+    if mevcut + len(ham) > MATERYAL_TOPLAM_SINIR:
+        raise ValueError(
+            f"toplam çalışma dosya sınırı aşıyor (en çok {MATERYAL_TOPLAM_SINIR // (1024 * 1024)} MB)"
         )
     now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
     ucon.execute(
@@ -798,3 +808,78 @@ def list_materials(ucon: sqlite3.Connection, student_id: int, term: str = "") ->
         }
         for r in ucon.execute(q, params).fetchall()
     ]
+
+
+def _haftalik_calisma_idleri(ucon: sqlite3.Connection, student_id: int) -> set[str] | None:
+    """`user_kv` içindeki `haftalikCalisma` kaydından etkin materyal kimliklerini çıkarır."""
+    import json
+    kv = load_kv(ucon, student_id)
+    if "haftalikCalisma" not in kv:
+        return None
+    try:
+        veri = json.loads(kv["haftalikCalisma"] or "{}")
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(veri, dict):
+        return None
+    out: set[str] = set()
+    for donem in veri.values():
+        if not isinstance(donem, dict):
+            continue
+        for ders in donem.values():
+            weeks = (ders or {}).get("weeks") if isinstance(ders, dict) else None
+            if not isinstance(weeks, dict):
+                continue
+            for w in weeks.values():
+                for d in ((w or {}).get("dosyalar") if isinstance(w, dict) else None) or []:
+                    if isinstance(d, dict) and d.get("id"):
+                        out.add(str(d["id"]))
+    return out
+
+
+def material_storage_stats(ucon: sqlite3.Connection, student_id: int,
+                           active_ids: set[str] | list[str] | tuple[str, ...] | None = None) -> dict:
+    """Çalışma dosyalarının toplam kullanımını ve varsa yetim kayıtları özetler."""
+    rows = ucon.execute(
+        "SELECT id, byte_size FROM course_material WHERE student_id=? ORDER BY id",
+        (student_id,),
+    ).fetchall()
+    toplam = sum(int(r[1] or 0) for r in rows)
+    aktif = ({str(x) for x in active_ids if x}
+             if active_ids is not None else _haftalik_calisma_idleri(ucon, student_id))
+    yetimler: list[str] = []
+    yetim_bayt = 0
+    if aktif is not None:
+        for r in rows:
+            mid, b = str(r[0]), int(r[1] or 0)
+            if mid not in aktif:
+                yetimler.append(mid)
+                yetim_bayt += b
+    return {
+        "count": len(rows),
+        "totalBytes": toplam,
+        "limitBytes": MATERYAL_TOPLAM_SINIR,
+        "orphanCount": len(yetimler),
+        "orphanBytes": yetim_bayt,
+        "orphanIds": yetimler,
+    }
+
+
+def prune_orphan_materials(ucon: sqlite3.Connection, student_id: int,
+                           active_ids: set[str] | list[str] | tuple[str, ...] | None = None) -> dict:
+    """Artık referans verilmeyen yetim çalışma dosyalarını temizler."""
+    oz = material_storage_stats(ucon, student_id, active_ids=active_ids)
+    yetimler = oz["orphanIds"]
+    if not yetimler:
+        return {"deletedCount": 0, "freedBytes": 0, "deletedIds": []}
+    marks = ",".join("?" * len(yetimler))
+    ucon.execute(
+        f"DELETE FROM course_material WHERE student_id=? AND id IN ({marks})",
+        [student_id, *yetimler],
+    )
+    ucon.commit()
+    return {
+        "deletedCount": len(yetimler),
+        "freedBytes": oz["orphanBytes"],
+        "deletedIds": yetimler,
+    }

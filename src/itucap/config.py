@@ -264,7 +264,7 @@ def _yanlis_yerdekiler(raw: dict, known: set[str], merged: dict) -> list[dict]:
     """
     out = []
     for tablo, icerik in raw.items():
-        if tablo in ("student", "scraper"):
+        if tablo in ("student", "scraper", "watch"):
             continue
         if isinstance(icerik, dict):
             anahtarlar = [k for k in icerik if k in known]
@@ -302,6 +302,7 @@ class Settings:
     # ★ Kontenjan nöbetinin izleyeceği dersler (Faz 11). Boşsa planlarının
     # açık slotlarındaki dersler izlenir — dar liste daha az gürültü demek.
     watch_courses: list[str] = field(default_factory=list)
+    watch_webhook: str = ""
     # ★★ Faz 27 — YUMUŞAK TERCİHLER (yapılacaklar §2.2).
     #
     # Bunlar SERT KISIT DEĞİL, sıralama ağırlığı: "sabah dersi istemiyorum"u
@@ -316,6 +317,7 @@ class Settings:
     tercih_cevrimici: bool = False              # True = çevrimiçi şubeyi yeğle
     tercih_istenen_hocalar: list[str] = field(default_factory=list)
     tercih_istenmeyen_hocalar: list[str] = field(default_factory=list)
+    tercih_final_araligi: bool = False          # True = sıkışık/aynı gün finalleri cezalandır
     # ★ Bulunduğun dönem (1..8). 'Dönemlik + alttan' kipi bunu kullanıyor.
     # 0 = otomatik çıkar (geçilmiş slotların en derin dönemi).
     donem: int = 0
@@ -452,8 +454,14 @@ class Settings:
         merged: dict = {}
         for section in ("student", "scraper"):
             merged.update(raw.get(section, {}))
+        watch_sec = raw.get("watch") if isinstance(raw.get("watch"), dict) else {}
+        if "webhook" in watch_sec and "watch_webhook" not in merged:
+            merged["watch_webhook"] = watch_sec["webhook"]
+        if "izleme_webhook" in merged and "watch_webhook" not in merged:
+            merged["watch_webhook"] = merged["izleme_webhook"]
         known = {f for f in cls.__dataclass_fields__} - _IC_ALANLAR
         obj = cls(**{k: v for k, v in merged.items() if k in known})
+        obj.watch_webhook = str(obj.watch_webhook or "").strip()
         obj.load_uyarilari = _yanlis_yerdekiler(raw, known, merged)
         # ★ `second_kind` dosyada YAZMIYORSA program kodlarından çıkarılıyor.
         # Varsayılanı düz "yok" bırakmak, `cap_program = "BLG"` yazmış ama
@@ -602,6 +610,7 @@ class Settings:
             istenmeyen_hocalar=tuple(
                 s for s in (str(x).strip() for x in (self.tercih_istenmeyen_hocalar or []))
                 if s),
+            final_araligi=bool(self.tercih_final_araligi),
         )
 
 
@@ -619,6 +628,7 @@ _EDITABLE = {
     "degisim_dersleri",
     "tercih_en_erken", "tercih_bos_gunler", "tercih_kampus_degisimi",
     "tercih_cevrimici", "tercih_istenen_hocalar", "tercih_istenmeyen_hocalar",
+    "tercih_final_araligi",
 }
 
 

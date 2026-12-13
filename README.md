@@ -224,7 +224,19 @@ them by name. New users start with a simple menu; **Tüm araçları göster**
   slide screenshots, PDFs, code snippets and study notes to each saved course
   (`General / Syllabus`, `Weeks 1–14`, `Midterm prep`, `Final prep`) via file
   picker, drag-and-drop or clipboard paste (`Ctrl+V`), with status tracking,
-  in-app image/code preview and offline archive backup.
+  in-app image/code preview and unified v2 offline/IDB archive backup.
+* **Corequisite (lecture + lab) enforcement, final study planner & group sync.**
+  Explicit corequisite pairs (`Eşzamanlı`) are ranked and kept together in
+  schedules and roadmaps, with a one-click add guard when one part is missing;
+  final exam crunch spacing can be ranked as a preference and exported as a
+  day-by-day study plan (`.ics`); and friend comparisons suggest clash-free
+  common sections for shared courses.
+* **GPA recovery strategy, graduation audit, prerequisite What-If & study deck.**
+  Rank course retakes by credit-weighted GPA impact toward a target average, run
+  a unified graduation readiness checklist (curricula, English credit ratio, GPA
+  thresholds, conditional grades, internship), test pass/fail what-if scenarios
+  on the prerequisite tree, study SM-2 flashcards, track weekly study hours
+  with Pomodoro timers, and share zero-PII course study packs.
 
 ### Progress and graduation plan
 

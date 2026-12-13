@@ -1135,6 +1135,88 @@ function arkadasIzgaraHTML(bos, ortakBloklar){
   }).join("")}</div>`;
 }
 
+/**
+ * Grup üyelerinin ortak dersleri için çakışmasız ve boş kontenjanlı şubeleri sıralar.
+ * @param {Array<{cand: any, sec: any}>} benimPicks
+ * @param {Array<{ad?: string, bulunan: Array<any>}>} grup
+ * @param {Array<any>} adaylar
+ */
+function grupSubeBul(benimPicks, grup, adaylar){
+  const kisiler = grup || [];
+  if(!kisiler.length) return [];
+  const adayMap = new Map((adaylar || []).map(c => [c.course, c]));
+  const cakisirSa = (a, b) => a && b && a.day && b.day && a.day === b.day
+    && a.start != null && a.end != null && b.start != null && b.end != null
+    && a.start < b.end && b.start < a.end;
+  const kisiCakisirMi = (ders, sec, digerDersler) => {
+    const ms = (sec && sec.meetings) || [];
+    if(!ms.length) return false;
+    return digerDersler.some(item => {
+      const kod = item.cand ? item.cand.course : item.course;
+      if(kod === ders) return false;
+      const ims = item.sec ? (item.sec.meetings || []) : (item.meetings || []);
+      return ms.some(m => ims.some(n => cakisirSa(m, n)));
+    });
+  };
+  /** @type {Array<any>} */
+  const sonuclar = [];
+  (benimPicks || []).forEach(p => {
+    const kod = p.cand && p.cand.course;
+    if(!kod) return;
+    const alanlar = kisiler.filter(g => (g.bulunan || []).some(x => x.course === kod));
+    if(!alanlar.length) return;
+    const cand = adayMap.get(kod) || p.cand;
+    const uygunlar = (cand.sections || []).map(s => {
+      const cap = Number(s.capacity) || 0;
+      const free = Math.max(0, cap - (Number(s.enrolled) || 0));
+      const benimCakis = kisiCakisirMi(kod, s, benimPicks);
+      const arkCakis = alanlar.some(g => kisiCakisirMi(kod, s, g.bulunan || []));
+      const kendimOnda = p.sec && p.sec.crn === s.crn;
+      const gerekliYer = (kendimOnda ? 0 : 1) + alanlar.filter(g =>
+        !(g.bulunan || []).some(x => x.course === kod && x.crn === s.crn)).length;
+      const yerYeter = !cap || free >= gerekliYer;
+      const fitsAll = !benimCakis && !arkCakis && yerYeter;
+      return {
+        crn: s.crn,
+        capacity: cap,
+        free,
+        meetings: s.meetings || [],
+        online: !!s.online,
+        fitsAll,
+        yerYeter,
+        benimCakis,
+        arkCakis,
+        gerekliYer,
+      };
+    }).filter(s => s.fitsAll).sort((a, b) => b.free - a.free);
+    sonuclar.push({
+      course: kod,
+      name: (cand && cand.name) || "",
+      friendCount: alanlar.length,
+      allMatch: alanlar.length === kisiler.length,
+      sections: uygunlar,
+    });
+  });
+  return sonuclar.sort((a, b) => (b.allMatch ? 1 : 0) - (a.allMatch ? 1 : 0) || b.friendCount - a.friendCount);
+}
+
+function _grupOneriHTML(benimPicks, grup, adaylar){
+  const oneriler = grupSubeBul(benimPicks, grup, adaylar);
+  if(!oneriler.length) return "";
+  const satirlar = oneriler.map(o => {
+    const s = o.sections[0];
+    if(!s) return `<li><b class="mono">${esc(o.course)}</b> <span class="meta">— grup için uygun boş şube bulunamadı</span></li>`;
+    const saatYazi = (s.meetings || []).filter(m => m.day && m.start != null)
+      .map(m => `${GUNAD[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ") || "saat yok";
+    const yerYazi = s.capacity ? `${s.free} boş yer` : "kontenjan bilgisi yok";
+    const aktifAyni = benimPicks.some(p => p.cand.course === o.course && p.sec.crn === s.crn);
+    return `<li><b class="mono">${esc(o.course)}</b> <span class="meta">CRN ${esc(s.crn)} · ${esc(saatYazi)} · ${esc(yerYazi)}</span> ${
+      aktifAyni ? `<span class="chip ok">programınızda</span>`
+      : `<button type="button" class="ghost mini" data-arkgec="${esc(o.course)}" data-crn="${esc(s.crn)}">Bu şubeye geç</button>`}</li>`;
+  }).join("");
+  return `<div class="arkgrup"><h4>Ortak şube önerileri</h4><ul class="arkliste">${satirlar}</ul></div>`;
+}
+
 function arkadasKarsilastir(bulunan){
   const zaman = mt => (mt || []).filter(m => m.day && m.start != null)
     .map(m => `${GUNAD[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ") || "saat yok";
@@ -1167,6 +1249,7 @@ function arkadasKarsilastir(bulunan){
         ` <span class="meta">sizde ${esc(zaman(p.sec.meetings))} · onda ${esc(zaman(x.meetings))}</span>
          <button class="ghost mini" data-arkgec="${esc(x.course)}" data-crn="${esc(x.crn)}"
            >onun şubesine geç</button>`)).join("")}</ul>` : ""}
+    ${_grupOneriHTML(ps, [{ad: "Arkadaş", bulunan}], (typeof M === "function" && M().candidates) || [])}
     ${yalnizOnun.length ? `<h4>Yalnız onun programında</h4><ul class="arkliste">${
       yalnizOnun.map(x => satir(x.course, x.name, ` <span class="meta">${esc(zaman(x.meetings))}</span>`)).join("")}</ul>` : ""}
     <h4>İkinizin de boş olduğu saatler</h4>
@@ -1198,6 +1281,7 @@ function arkadasGrupHTML(grup){
     <h4>Grup özeti (Siz + ${grup.map(g => esc(g.ad)).join(", ")})</h4>
     ${ortakDersler.length ? `<ul class="arkliste">${ortakDersler.map(o =>
       `<li><b class="mono">${esc(o.course)}</b> <span class="meta">CRN ${esc(o.crn)} · ${o.kimler.map(esc).join(", ")} ile aynı şube</span></li>`).join("")}</ul>` : ""}
+    ${_grupOneriHTML(ps, grup, (typeof M === "function" && M().candidates) || [])}
     <h4>Herkesin ortak boş olduğu saatler (${grup.length + 1} kişi)</h4>
     ${bos.length ? `<ul class="arkliste">${bos.map(g => `<li><b>${GUNAD[g.gun - 1]}</b> ${
       g.bos.map(([a, b]) => `<span class="mono">${hhmm(a)}–${hhmm(b)}</span>`).join(", ")}</li>`).join("")}</ul>
@@ -1512,23 +1596,9 @@ function alertLine(metin){
    uydurulmadı; 2027 Ramazan Bayramı zaten bahar tatiline denk geliyor.
    ⚠️ Yeni yılın takvimi ilan edilince buraya bir satır eklenmeli; takvimi
    olmayan dönemde araç eski davranışa ("tarihler tahminidir") döner. */
-const AKADEMIK_TAKVIM = {
-  "202710": {bas: "2026-09-28", son: "2026-12-31", final: ["2027-01-02", "2027-01-17"],
-    tatil: [["2026-10-29", "2026-10-29", "Cumhuriyet Bayramı"],
-            ["2026-11-16", "2026-11-20", "ara tatil"]]},
-  "202720": {bas: "2027-02-01", son: "2027-04-30", final: ["2027-05-02", "2027-05-14"],
-    tatil: [["2027-03-08", "2027-03-12", "bahar tatili"],
-            ["2027-04-23", "2027-04-23", "Ulusal Egemenlik ve Çocuk Bayramı"]]},
-};
+const AKADEMIK_TAKVIM = __AKADEMIK_TAKVIM__;
 /* Kayıt ve ilan tarihleri (bir sonraki kayıt dönemi için "Kayıt günü"nde). */
-const KAYIT_TAKVIMI = [
-  ["2027-01-04", "2027-01-04", "Bahar dönemi ders programı ilan edilir"],
-  ["2027-01-26", "2027-01-26", "Bahar kaydı: 4. sınıf, Double Degree ve DDP (10:00–13:00), 3. sınıf (14:00–17:00)"],
-  ["2027-01-27", "2027-01-27", "Bahar kaydı: 2. sınıf (10:00–13:00), 1. sınıf ve düzensiz (14:00'ten itibaren)"],
-  ["2027-01-28", "2027-01-29", "Bahar kaydı herkese yeniden açık"],
-  ["2027-02-01", "2027-02-12", "Bahar ekle-bırak"],
-  ["2027-02-15", "2027-02-19", "Bahar dersten çekilme (transkriptte T)"],
-];
+const KAYIT_TAKVIMI = __KAYIT_TAKVIMI__;
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
                "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
@@ -1913,7 +1983,7 @@ function tkDersSecenekleri(){
 
 function tkKalanGun(iso, bugun){
   const b = bugun || (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
-  const fark = Math.round((new Date(iso + "T00:00:00") - b) / 86400000);
+  const fark = Math.round((new Date(iso + "T00:00:00").getTime() - new Date(b).getTime()) / 86400000);
   if(fark < 0) return "geçti";
   if(fark === 0) return "bugün";
   if(fark === 1) return "yarın";

@@ -13,6 +13,7 @@
    başta duruyor çünkü aracın ÜRETTİĞİ şey o. */
 /* ★ Faz 205 — grup adları öğrencinin sözlüğünde (C5 ilkesi): "PLANLA /
    DURUM" yerine işin zamanı — bu dönem mi, mezuniyete kadar mı. */
+/** @type {Array<[string, string, string, string, boolean]>} */
 const SECTIONS = [
   ["schedSection", "Haftalık program", "BU DÖNEM", "Program", false],
   ["candSection", "Alınabilecek dersler", "BU DÖNEM", "Dersler", false],
@@ -131,6 +132,7 @@ function gorunumAc(id, odakla){
   /* Faz 202 — araç listesi açılışta yeniden: koşulları (ör. yol haritası)
      sayfa açıldıktan sonra değişebiliyor. */
   if(id === "araclarSection" && typeof renderAraclar === "function") renderAraclar();
+  if(id === "setupbar" && typeof yerelDepoDurumYenile === "function") void yerelDepoDurumYenile();
   if(typeof ilgiliAraclar === "function") ilgiliAraclar(id);   // Faz 205
   if(odakla){
     /* ⚠️ Görünüm değişince sayfa kaydırılmıyor — KAYDIRMAMAK bu değişikliğin
@@ -698,7 +700,7 @@ async function olasiProgramDialog(t, dugme){
         <div class="olasigunad">${GUNAD[i]}<span class="sr-only"> (${g})</span></div>
         <div class="olasialan">${bloklar.filter(b => b.day === i + 1).map(b => `
           <div class="olasiblok olasi-r${b.k % 6}${b.yerine ? " olasidenk" : ""}" style="top:${yuzde(b.start)}%;height:${
-            (yuzde(b.end) - yuzde(b.start)).toFixed(2)}%"
+            (Number(yuzde(b.end)) - Number(yuzde(b.start))).toFixed(2)}%"
             title="${esc(b.course)}${b.yerine ? ` · ${esc(b.yerine)} yerine (resmî denk)` : ""}${
               ad[b.yerine || b.course] ? " · " + esc(ad[b.yerine || b.course]) : ""} · ${GUNAD[i]} ${
               hhmm(b.start)}–${hhmm(b.end)}">
@@ -1531,7 +1533,10 @@ function renderRoadmap(){
                          : "Boş dönemler kaldırıldı");
     }catch(err){ geri(); hataBildir(bosKaydet, err); }
   });
-  [["#yhYukKaydet", () => yhAyar().maxLoad], ["#yhYukSifirla", () => 0]].forEach(([id, deger]) => {
+  /** @type {Array<[string, () => number]>} */ ([
+    ["#yhYukKaydet", () => yhAyar().maxLoad],
+    ["#yhYukSifirla", () => 0],
+  ]).forEach(([id, deger]) => {
     const b = $(id);
     if(b) b.addEventListener("click", async () => {
       const geri = dugmeMesgul(b, "kaydediliyor…");

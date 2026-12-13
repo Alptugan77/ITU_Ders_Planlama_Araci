@@ -148,6 +148,7 @@ const YEDEK_YEREL_ANAHTARLAR = [
   "devam", "kisiselTarihler", "donemPuan", "planNotlari",
   "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
   "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
+  "calismaKartlar", "calismaSure",
   "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
 ];
 function yerelVeriOzet(yerel){
@@ -233,6 +234,27 @@ async function yerelVeriUygula(yedek){
   }
   location.reload();
 }
+function calismaAktifDosyaIdleri(){
+  try{
+    const meta = JSON.parse(localStorage_get("haftalikCalisma") || "{}");
+    /** @type {string[]} */
+    const idler = [];
+    Object.values(meta || {}).forEach(haftalar => {
+      if(!haftalar || typeof haftalar !== "object") return;
+      Object.values(haftalar).forEach(w => {
+        if(!w || !Array.isArray(w.dosyalar)) return;
+        w.dosyalar.forEach(d => { if(d && d.id) idler.push(String(d.id)); });
+      });
+    });
+    return idler;
+  }catch(e){ return []; }
+}
+function _depoBoyutYaz(b){
+  const n = Math.max(0, Number(b) || 0);
+  if(n >= 1048576) return `${(n / 1048576).toFixed(1)} MB`;
+  if(n >= 1024) return `${Math.round(n / 1024)} KB`;
+  return `${n} B`;
+}
 function yerelVeriKutusu(){
   if(siteMi()) return "";
   return `<div class="verikutusu" id="yerelVeriKutusu">
@@ -244,15 +266,45 @@ function yerelVeriKutusu(){
       <button class="ghost" id="yerelYedekIndir" type="button">Tarayıcı yedeğini indir</button>
       <button class="ghost" id="yerelYedekSec" type="button">Yedekten yükle…</button>
       <button class="ghost" id="yerelSifreliBtn" type="button">Şifreli QR / bağlantı</button>
+      <button class="ghost mini" id="yerelYetimTemizle" type="button" hidden>Yetim dosyaları temizle</button>
     </div>
+    <div class="veriyedek" id="yerelDepoDurum"></div>
     <div class="veriyedek" id="yerelVeriDurum" role="status" aria-live="polite"></div>
   </div>`;
+}
+async function yerelDepoDurumYenile(){
+  const depoEl = $("#yerelDepoDurum");
+  const yetimBtn = /** @type {HTMLButtonElement | null} */ ($("#yerelYetimTemizle"));
+  if(!LIVE || !depoEl) return;
+  try{
+    const d = await api("/api/materyal/depo", {activeIds: calismaAktifDosyaIdleri()});
+    const top = Number(d && d.count) || 0;
+    const by = Number(d && d.bytes) || 0;
+    const lim = Number(d && d.limitBytes) || 0;
+    const orp = Number(d && d.orphanCount) || 0;
+    depoEl.textContent = top
+      ? `Çalışma deposu: ${top} dosya (${_depoBoyutYaz(by)}${lim ? ` / ${_depoBoyutYaz(lim)}` : ""})${
+          orp ? ` · ${orp} yetim dosya` : ""}`
+      : "";
+    if(yetimBtn) yetimBtn.hidden = !orp;
+  }catch(e){}
 }
 function wireYerelVeriKutusu(){
   if(!$("#yerelVeriKutusu")) return;
   const durum = $("#yerelVeriDurum");
+  const yetimBtn = /** @type {HTMLButtonElement | null} */ ($("#yerelYetimTemizle"));
   const yb = $("#yerelSifreliBtn");
   if(yb) yb.addEventListener("click", () => sifreliAktarimDialog());
+  if(typeof GORUNUM !== "undefined" && GORUNUM === "setupbar") void yerelDepoDurumYenile();
+  if(yetimBtn) yetimBtn.addEventListener("click", async () => {
+    yetimBtn.disabled = true;
+    try{
+      const r = await api("/api/materyal/temizle", {activeIds: calismaAktifDosyaIdleri()});
+      durum.textContent = `Yetim dosyalar temizlendi (${Number(r && r.removed) || 0} dosya silindi).`;
+      await yerelDepoDurumYenile();
+    }catch(e){ durum.textContent = e.message; }
+    yetimBtn.disabled = false;
+  });
   $("#yerelYedekIndir").addEventListener("click", () => {
     const n = yerelVeriIndir();
     durum.textContent = `Tarayıcı yedeği indirildi (${n} alan).`;
@@ -303,12 +355,15 @@ function veriKutusu(){
     bu tarayıcının deposunda tutulur; hiçbir sunucuya gönderilmez. Tarayıcı verileri
     silindiğinde, başka bir cihaza geçildiğinde veya tarayıcı yer açmak için
     temizlik yaptığında bu veriler <b>kaybolur</b>.
+    <label class="tickbox" style="margin-top:8px"><input type="checkbox" id="yedekMateryalDahil"> Çalışma dosyalarını (görsel/PDF) dahil et</label>
     <div class="veridugmeler">
       <button class="ghost" id="yedekIndir">Tam yedek indir</button>
       <button class="ghost" id="yedekSec">Yedekten yükle…</button>
       <button class="ghost" id="siteSifreliBtn" type="button">Şifreli QR / bağlantı</button>
+      <button class="ghost mini" id="veriYetimTemizle" type="button" hidden>Yetim dosyaları temizle</button>
     </div>
     <div class="verikalici" id="veriKalici"></div>
+    <div class="veriyedek" id="veriDepoBilgi"></div>
     <div class="veriyedek" id="veriYedek" role="status" aria-live="polite"></div>
   </div>`;
 }
@@ -334,9 +389,10 @@ function yedekDosyaSec(durum){
     /* ⚠️ Uygulamadan ÖNCE ne olacağı söyleniyor: yedek şimdiki verinin
        YERİNE geçiyor. Önce şimdikini indirmek tek tık. */
     const O = sonuc.ozet, simdi = SETUP ? SETUP.transcript.length : 0;
+    const matMetin = O.materyalSayi ? ` · <b>${Number(O.materyalSayi)}</b> çalışma dosyası` : "";
     durum.innerHTML = `<b>Bu yedek, mevcut verilerin yerine geçecektir.</b>
       Yedek: ${esc((O.tarih || "").slice(0, 10))} · ${esc(O.anadal || "bölüm yok")} ·
-      <b>${Number(O.ders) || 0}</b> ders${yerelOzetParcalari(O)}. Mevcut: ${esc((SETUP && SETUP.anadalProgram) || "bölüm yok")} ·
+      <b>${Number(O.ders) || 0}</b> ders${yerelOzetParcalari(O)}${matMetin}. Mevcut: ${esc((SETUP && SETUP.anadalProgram) || "bölüm yok")} ·
       <b>${simdi}</b> ders.
       <div class="veridugmeler">
         ${simdi || (SETUP && SETUP.anadalProgram)
@@ -344,7 +400,7 @@ function yedekDosyaSec(durum){
         <button class="ghost primary" data-yedek="uygula">Yedeği yükle</button>
         <button class="ghost" data-yedek="vazgec">Vazgeç</button></div>`;
     const b = (k) => durum.querySelector(`[data-yedek="${k}"]`);
-    if(b("once")) b("once").addEventListener("click", () => Y.indir());
+    if(b("once")) b("once").addEventListener("click", () => Y.indir({materyalDahil: false}));
     b("vazgec").addEventListener("click", () => { durum.textContent = ""; });
     b("uygula").addEventListener("click", async () => {
       b("uygula").disabled = true; b("uygula").textContent = "yükleniyor…";
@@ -361,13 +417,35 @@ async function wireVeriKutusu(){
   const durum = $("#veriYedek");
   $("#yedekIndir").addEventListener("click", async () => {
     try{
-      const n = await Y.indir();
-      durum.textContent = `Tam yedek indirildi (${n} dosya + tarayıcı kayıtları). Dosya notlarınızı içerdiğinden güvenli bir yerde saklayınız.`;
+      const materyalDahil = !!($("#yedekMateryalDahil") && $("#yedekMateryalDahil").checked);
+      const n = await Y.indir({materyalDahil});
+      durum.textContent = `Tam yedek indirildi (${n} dosya + tarayıcı kayıtları${materyalDahil ? " + çalışma dosyaları" : ""}). Dosya notlarınızı içerdiğinden güvenli bir yerde saklayınız.`;
     }catch(e){ hataBildir($("#yedekIndir"), e); }
   });
   $("#yedekSec").addEventListener("click", () => yedekDosyaSec(durum));
   const sb = $("#siteSifreliBtn");
   if(sb) sb.addEventListener("click", () => sifreliAktarimDialog());
+  const depoEl = $("#veriDepoBilgi"), yetimBtn = $("#veriYetimTemizle");
+  const depoYenile = async () => {
+    if(!Y.depoBilgisi || !depoEl) return;
+    try{
+      const d = await Y.depoBilgisi(calismaAktifDosyaIdleri());
+      depoEl.textContent = d.count
+        ? `Çalışma deposu: ${d.count} dosya (${_depoBoyutYaz(d.bytes)})${d.orphanCount ? ` · ${d.orphanCount} yetim dosya` : ""}`
+        : "";
+      if(yetimBtn) yetimBtn.hidden = !d.orphanCount;
+    }catch(e){}
+  };
+  depoYenile();
+  if(yetimBtn && Y.yetimTemizle) yetimBtn.addEventListener("click", async () => {
+    yetimBtn.disabled = true;
+    try{
+      const r = await Y.yetimTemizle(calismaAktifDosyaIdleri());
+      durum.textContent = `Yetim dosyalar temizlendi (${Number(r && r.removed) || 0} dosya silindi).`;
+      await depoYenile();
+    }catch(e){ durum.textContent = e.message; }
+    yetimBtn.disabled = false;
+  });
   /* Kalıcı depolama: tarayıcı SORULMADAN temizleyebilir mi? Soru tarayıcıya
      yalnız DÜĞMEYLE gidiyor — Firefox izin penceresi açıyor, habersiz
      açılması şaşırtırdı. */
@@ -395,6 +473,7 @@ function tercihSayisi(){
   const P = (SETUP && SETUP.prefs) || {};
   return (P.enErken ? 1 : 0) + ((P.bosGunler || []).length ? 1 : 0)
     + (P.kampus ? 1 : 0) + (P.cevrimici ? 1 : 0)
+    + (P.finalAraligi ? 1 : 0)
     + ((P.istenenHocalar || []).length ? 1 : 0)
     + ((P.istenmeyenHocalar || []).length ? 1 : 0);
 }
@@ -456,6 +535,10 @@ const bekleBoyansin = () => new Promise(r =>
    transkript) DURUMU değiştiriyor: varsayılan kipe dönülüyor — dönem ilk kez
    seçilince "N. dönem + alttan" kipi açılmalı (ilk kartın sözü bu). Tercih ve
    meşgul saat yalnız öneriyi değiştiriyor: kip korunuyor. */
+/**
+ * @param {() => Promise<any>} fn
+ * @param {{varsayilanKip?: boolean}} [secenek]
+ */
 async function save(fn, secenek = {varsayilanKip: true}){
   const btn = $("#setupSave");
   const geri = dugmeMesgul(btn, "Kaydediliyor…");
@@ -837,6 +920,7 @@ async function hocaTercihHizli(ad, hedef){
     bosGunler: [...(P.bosGunler || [])],
     kampus: !!P.kampus,
     cevrimici: !!P.cevrimici,
+    finalAraligi: !!P.finalAraligi,
     istenenHocalar: varL,
     istenmeyenHocalar: yokL,
   });
@@ -883,6 +967,8 @@ function tercihDialog(){
         kampusKapsami()}</label>
       <label class="tickbox"><input type="checkbox" id="fOnline"
         ${P.cevrimici ? "checked" : ""}> Çevrimiçi şubeyi yeğlerim</label>
+      <label class="tickbox"><input type="checkbox" id="fFinalAraligi"
+        ${P.finalAraligi ? "checked" : ""}> Final sınavlarının aynı güne veya ardışık günlere gelmemesini yeğlerim</label>
     </div>
 
     <details class="adv"${(P.istenenHocalar || []).length
@@ -983,6 +1069,7 @@ function tercihDialog(){
     const govde = () => {
       return {enErken: erken, bosGunler: [...gunler],
               kampus: $("#fKampus").checked, cevrimici: $("#fOnline").checked,
+              finalAraligi: !!($("#fFinalAraligi") && $("#fFinalAraligi").checked),
               istenenHocalar: ayir("#fHocaVar"), istenmeyenHocalar: ayir("#fHocaYok")};
     };
     $("#setupSave").addEventListener("click", () => {

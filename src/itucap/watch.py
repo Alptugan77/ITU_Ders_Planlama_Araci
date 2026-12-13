@@ -1,4 +1,4 @@
-"""FAZ 11 — Kontenjan nöbeti: sen sormadan haber ver.
+"""FAZ 11 / Faz 232 — Kontenjan nöbeti: sen sormadan haber ver.
 
     make watch                    # 10 dakikada bir, Ctrl+C ile dur
     make watch ARGS="--every 300 --once"
@@ -14,18 +14,18 @@ bildirim atıyor.
 ## Neyi izliyor
 
 Varsayılan: iki planının açık slotlarındaki dersler (Faz 9'daki `watch`
-süzgeci). `config/settings.toml` içindeki `izleme` listesiyle daraltılabilir:
+süzgeci). `config/settings.toml` içindeki `watch_courses` listesiyle
+daraltılabilir.
 
-    izleme = ["BLG 351E", "BLG 335E"]
+## Bildirim ve Webhook
 
-Dar liste daha iyi: 191 ders izlerken her tazelemede bir şey değişir ve
-bildirim gürültüye döner.
-
-## Bildirim
-
-macOS'ta `osascript` ile masaüstü bildirimi — **bağımlılık yok**. Başka
-işletim sisteminde ya da `osascript` yoksa sessizce terminale yazıyor.
-Bildirim gönderemiyorsa bunu bir kez söylüyor, sonra susuyor.
+* **macOS:** `osascript`
+* **Linux:** `notify-send` (`libnotify-bin`)
+* **Windows:** PowerShell toast / bilgilendirme penceresi
+* **İsteğe bağlı telefon webhook'u (Faz 232):** `settings.toml` içindeki
+  `[watch] webhook` veya `--webhook URL` ile `ntfy.sh`, Discord, Telegram
+  botu veya genel HTTPS webhook ucuna yalnız açık ders/CRN özeti (not/PII yok)
+  iletilebilir.
 
 ⚠️ Nöbetçi OBS'ye düzenli istek atıyor. Varsayılan aralık **10 dakika** ve
 altına inmesi engelli: kayıt haftasında bile bundan sık taramanın kazancı
@@ -33,9 +33,11 @@ yok, OBS'yi yormanın anlamı da.
 """
 from __future__ import annotations
 
+import platform
 import subprocess
 import sys
 import time
+from urllib.parse import urlparse
 
 from . import changes as CH
 from . import config, db
@@ -44,33 +46,95 @@ MIN_INTERVAL = 300          # 5 dk — normal nöbette bunun altına inilemez
 DEFAULT_INTERVAL = 600
 
 # ★ Faz 25/C2 — KAYIT GÜNÜ kipi (24.08.2026).
-#
-# Kayıt gününde kontenjan dakikalar içinde değişiyor; 10 dakikada bir bakan
-# nöbet o gün işe yaramıyor. Ama sınırı topluca düşürmek İTÜ sunucularını
-# gereksiz yere yormak demek — bu araç kimsenin altyapısını meşgul etmemeli.
-#
-# Uzlaşma: ayrı ve AÇIKÇA istenen bir kip, daha kısa aralık, ve KENDİ KENDİNE
-# BİTEN bir süre. Unutulup günlerce dönen bir nöbet, asıl kaçınmak istediğimiz
-# şey; sınır olmadan kısa aralık vermek onu davet ederdi.
 KAYIT_INTERVAL = 60         # 1 dk
 KAYIT_MAX_SURE = 2 * 3600   # 2 saat sonra kendiliğinden duruyor
 
 
-def notify(title: str, message: str) -> bool:
-    """Masaüstü bildirimi. Gönderilemezse False — çağıran karar verir."""
+def _ps_quote(text: str) -> str:
+    return "'" + str(text).replace("'", "''")[:220] + "'"
+
+
+def notify(title: str, message: str, *, sistem: str | None = None,
+           calistir=subprocess.run) -> bool:
+    """Çapraz platform masaüstü bildirimi. Gönderilemezse False döner."""
+    hedef = (sistem or platform.system()).lower()
+    msg = str(message)[:220]
+    tit = str(title)[:100]
     try:
-        script = (f'display notification {json_str(message)} '
-                  f'with title {json_str(title)}')
-        subprocess.run(["osascript", "-e", script], check=True,
-                       capture_output=True, timeout=10)
-        return True
+        if hedef == "darwin":
+            script = (f'display notification {json_str(msg)} '
+                      f'with title {json_str(tit)}')
+            calistir(["osascript", "-e", script], check=True,
+                     capture_output=True, timeout=10)
+            return True
+        if hedef == "linux":
+            calistir(["notify-send", tit, msg], check=True,
+                     capture_output=True, timeout=10)
+            return True
+        if hedef == "windows":
+            ps = (
+                "Add-Type -AssemblyName System.Windows.Forms;"
+                "$n = New-Object System.Windows.Forms.NotifyIcon;"
+                "$n.Icon = [System.Drawing.SystemIcons]::Information;"
+                f"$n.BalloonTipTitle = {_ps_quote(tit)};"
+                f"$n.BalloonTipText = {_ps_quote(msg)};"
+                "$n.Visible = $true;"
+                "$n.ShowBalloonTip(5000)"
+            )
+            calistir(["powershell", "-NoProfile", "-Command", ps],
+                     check=True, capture_output=True, timeout=15)
+            return True
     except Exception:                                      # noqa: BLE001
         return False
+    return False
 
 
 def json_str(text: str) -> str:
     """AppleScript dizgesi — tırnak kaçışı `shlex` ile değil elle yapılıyor."""
     return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"')[:220] + '"'
+
+
+def _gecerli_webhook_url(url: str) -> str:
+    temiz = str(url or "").strip()
+    if not temiz:
+        return ""
+    p = urlparse(temiz)
+    if p.scheme == "https" and p.netloc:
+        return temiz
+    if p.scheme == "http" and p.hostname in ("127.0.0.1", "localhost"):
+        return temiz
+    return ""
+
+
+def webhook_gonder(url: str, title: str, message: str, *, client=None) -> bool:
+    """Opt-in kullanıcı webhook ucuna yalnızca açık ders özeti yollar (PII yok)."""
+    hedef = _gecerli_webhook_url(url)
+    if not hedef:
+        return False
+    p = urlparse(hedef)
+    host = (p.hostname or "").lower()
+    path = (p.path or "").lower()
+    tit = str(title)[:100]
+    msg = str(message)[:900]
+    kw: dict = {"timeout": 10}
+    if host in ("discord.com", "discordapp.com") and "/api/webhooks/" in path:
+        kw["json"] = {"content": f"**{tit}**\n{msg}"}
+    elif host == "api.telegram.org" and "sendmessage" in path:
+        kw["json"] = {"text": f"{tit}: {msg}"}
+    elif host == "ntfy.sh" or host.endswith(".ntfy.sh"):
+        kw["content"] = msg.encode("utf-8")
+        kw["headers"] = {"Title": tit.encode("ascii", "ignore").decode("ascii") or "itucap"}
+    else:
+        kw["json"] = {"title": tit, "message": msg}
+    try:
+        if client is not None:
+            r = client.post(hedef, **kw)
+        else:
+            import httpx
+            r = httpx.post(hedef, **kw)
+        return 200 <= int(getattr(r, "status_code", 0)) < 300
+    except Exception:                                      # noqa: BLE001
+        return False
 
 
 def summarize(diff: CH.Diff) -> str:
@@ -121,9 +185,6 @@ def tick(settings, skip_obs: bool = False) -> CH.Diff:
             pipeline.step_obs_plans(con, settings)
         except Exception as exc:                           # noqa: BLE001
             print(f"   ⚠️  OBS adımı atlandı: {exc}", file=sys.stderr)
-    # ★ Faz 110 — `step_ituhelper` sentetik planları yeniden yazdı; OBS
-    # sürümü olan programlarda kopyası kalmasın (bkz. pipeline.cmd_refresh).
-    # Nöbet turunda temizlik HİÇ yoktu: her turdan sonra kopyalar birikiyordu.
     pipeline.step_dedupe_plans(con)
     CH.take(con)
     return CH.compare(con, watch=watch_codes(con, ucon, settings))
@@ -131,12 +192,13 @@ def tick(settings, skip_obs: bool = False) -> CH.Diff:
 
 def run(every: int = DEFAULT_INTERVAL, once: bool = False,
         only_good: bool = False, skip_obs: bool = False,
-        kayit: bool = False) -> int:
+        kayit: bool = False, webhook: str | None = None) -> int:
     settings = config.Settings.load()
     taban = KAYIT_INTERVAL if kayit else MIN_INTERVAL
     if kayit and every == DEFAULT_INTERVAL:
         every = KAYIT_INTERVAL          # kip seçildiyse varsayılan da değişsin
     every = max(taban, int(every))
+    hook_url = str(webhook or settings.watch_webhook or "").strip()
     con = db.reference_db()
     ucon = db.user_db()
     codes = watch_codes(con, ucon, settings)
@@ -144,6 +206,8 @@ def run(every: int = DEFAULT_INTERVAL, once: bool = False,
     print(f"👁  Nöbet başladı — {len(codes)} ders izleniyor ({source})")
     aralik = f"{every // 60} dk" if every >= 60 else f"{every} sn"
     print(f"   aralık: {aralik} · Ctrl+C ile dur")
+    if hook_url:
+        print("   📲 Webhook mobil bildirimi etkin (yalnız ders özeti yollanır)")
     if kayit:
         print(f"   ⚡ KAYIT GÜNÜ kipi — {KAYIT_MAX_SURE // 3600} saat sonra "
               "kendiliğinden duruyor.")
@@ -156,8 +220,6 @@ def run(every: int = DEFAULT_INTERVAL, once: bool = False,
     basladi = time.monotonic()
     try:
         while True:
-            # ⚠️ Süre sınırı SESSİZ değil: neden durduğunu yazıyor, yoksa
-            # kullanıcı nöbetin çöktüğünü sanar ve bir daha güvenmez.
             if kayit and time.monotonic() - basladi > KAYIT_MAX_SURE:
                 print(f"\n⏹  kayıt günü kipi {KAYIT_MAX_SURE // 3600} saat "
                       f"doldu, nöbet durdu ({rounds} tur). Devam için "
@@ -174,6 +236,8 @@ def run(every: int = DEFAULT_INTERVAL, once: bool = False,
                     can_notify = False
                     print("   (masaüstü bildirimi gönderilemedi; "
                           "yalnız terminale yazılacak)")
+                if hook_url and not webhook_gonder(hook_url, "itucap — kontenjan", text):
+                    print("   ⚠️  webhook bildirimi gönderilemedi", file=sys.stderr)
             else:
                 print(f"[{stamp}] değişiklik yok ({rounds}. tur)")
             if once:

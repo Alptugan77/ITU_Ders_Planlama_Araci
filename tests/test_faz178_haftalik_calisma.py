@@ -208,8 +208,14 @@ def test_arayuz_baglantilari_ve_ceviri():
 
 # ===================================================== Node.js birim testleri
 def test_js_haftalar_dosya_turu_ve_suzgecte():
+    from itucap import takvim_kapsami as TK
+    ak, kt = TK.yukle()
     takvim = _blok("const AKADEMIK_TAKVIM =", "\n/** Bugün")
     calisma = _blok("/* ★★ FAZ 178 — HAFTALIK ÇALIŞMA", "\nconst CALISMA_IDB_ADI")
+    onek = (
+        f"const __AKADEMIK_TAKVIM__ = {json.dumps(ak, ensure_ascii=False)};\n"
+        f"const __KAYIT_TAKVIMI__ = {json.dumps(kt, ensure_ascii=False)};\n"
+    )
     senaryo = r"""
     const DATA = {term: "202710"};
     const depo = {};
@@ -252,7 +258,7 @@ def test_js_haftalar_dosya_turu_ve_suzgecte():
 
     console.log(JSON.stringify({g10, bil, turler, boyutlar, oz, top, arama1, arama2, arama3, temizMi}));
     """
-    r = _node(takvim + "\n" + calisma + "\n" + senaryo)
+    r = _node(onek + takvim + "\n" + calisma + "\n" + senaryo)
     # 2026-11-16..2026-11-20 ara tatil haftası atlanmalı: 8. hafta 2026-11-23'ten başlar
     assert r["g10"]["8"]["bas"] == "2026-11-23"
     assert r["g10"]["1"]["bas"] == "2026-09-28"

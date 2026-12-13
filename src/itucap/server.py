@@ -88,10 +88,11 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
                              "/api/kalmariski", "/api/olasiprogram", "/api/dersicerik",
-                             "/api/materyal/oku", "/api/materyal/liste", "/api/basvuruuyum",
+                             "/api/materyal/oku", "/api/materyal/liste", "/api/materyal/depo", "/api/basvuruuyum",
                              "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
                              "/api/yataytahmin", "/api/gecmishoca",
-                             "/api/konudizin", "/api/konubilgi", "/api/konutema", "/api/kontenjangecmis"})
+                             "/api/konudizin", "/api/konubilgi", "/api/konutema", "/api/kontenjangecmis",
+                             "/api/gno-kurtarma", "/api/mezuniyet"})
 
 
 class State:
@@ -104,6 +105,7 @@ class State:
         self.max_load = max_load
         self.token = secrets.token_urlsafe(24)
         self.lock = threading.Lock()
+        self._busy_lock = threading.Lock()
         # ★ ThreadingHTTPServer her isteği ayrı iş parçacığında çalıştırıyor.
         # Bağlantıyı paylaşıyoruz ama TÜM DB işi `self.lock` altında —
         # check_same_thread=False tek başına yeterli değil, kilit şart.
@@ -430,6 +432,36 @@ class State:
             return {"items": S.list_materials(
                 self.ucon, self.student_id, str(b.get("term") or "")
             )}
+        if path == "/api/materyal/depo":
+            ids = b.get("activeIds")
+            aktif = [str(x) for x in ids] if isinstance(ids, list) else None
+            return S.material_storage_stats(self.ucon, self.student_id, active_ids=aktif)
+        if path == "/api/materyal/temizle":
+            ids = b.get("activeIds")
+            aktif = [str(x) for x in ids] if isinstance(ids, list) else None
+            res = S.prune_orphan_materials(self.ucon, self.student_id, active_ids=aktif)
+            depo = S.material_storage_stats(self.ucon, self.student_id, active_ids=aktif)
+            return {**res, "depo": depo}
+        if path == "/api/gno-kurtarma":
+            from . import gno_kurtarma as GK
+            raw_gno = b.get("hedefGno")
+            hedef_gno = float(raw_gno) if raw_gno not in (None, "") else None
+            hedef_not = str(b.get("hedefNot") or "BA")
+            acik = b.get("acikKodlar")
+            return {"kurtarma": GK.analiz(
+                self.con, self.ucon, self.student_id,
+                hedef_gno=hedef_gno, hedef_not=hedef_not,
+                acik_kodlar=acik if isinstance(acik, list) else None,
+            )}
+        if path == "/api/mezuniyet":
+            from . import mezuniyet as MZ
+            secili = b.get("seciliKodlar")
+            return {"mezuniyet": MZ.denetle(
+                self.con, self.ucon, self.student_id, self.settings(),
+                staj_tamam=int(b.get("stajTamam") or 0),
+                staj_hedef=int(b.get("stajHedef") or 0),
+                secili_kodlar=secili if isinstance(secili, list) else (),
+            )}
         return None
 
     def dispatch(self, path: str, body: dict) -> dict | None:
@@ -455,7 +487,7 @@ class State:
         # dosya boş çıkıyordu. Kip artık tarayıcıda TRUNCATE ama bu çağrı
         # kuşak farkı olan (eskiden WAL açılmış) veritabanlarını da kurtarıyor.
         db.checkpoint(self.ucon)
-        if path in ("/api/kv", "/api/materyal/kaydet", "/api/materyal/sil"):
+        if path in ("/api/kv", "/api/materyal/kaydet", "/api/materyal/sil", "/api/materyal/temizle"):
             return extra
         return {**extra, **self.snapshot()}
 
@@ -543,6 +575,7 @@ class State:
                 "cevrimici": bool(settings.tercih_cevrimici),
                 "istenenHocalar": list(settings.tercih_istenen_hocalar or []),
                 "istenmeyenHocalar": list(settings.tercih_istenmeyen_hocalar or []),
+                "finalAraligi": bool(settings.tercih_final_araligi),
             },
         }
 
@@ -910,10 +943,14 @@ class State:
     def refresh(self, skip_obs: bool = False) -> dict:
         """Veriyi tazeler ve ne değiştiğini döndürür.
 
-        Eş zamanlı iki tazeleme başlatılmasın diye `busy` bayrağı var —
-        kilit zaten seri hale getiriyor ama kullanıcı iki kez tıklarsa
-        ikincisi 30 saniye bekleyip aynı işi tekrar yapardı.
+        Ağ taramaları `self.lock` DIŞINDA bir geçici çalışma kopyası üzerinde
+        çalışır; böylece uzun tazeleme sırasında salt-okunur istekler donmaz
+        ve aynı anda ikinci bir `/api/refresh` tıklanırsa hemen reddedilir.
         """
+        import tempfile
+        from contextlib import nullcontext
+        from pathlib import Path
+
         if self.busy:
             raise ValueError("veri tazeleme işlemi devam etmektedir")
         if not can_refresh():
@@ -924,34 +961,74 @@ class State:
             raise ValueError(
                 "veri tazeleme bu ortamda yapılamaz; katalog siteyle birlikte "
                 "yayımlanır ve dönem başında güncellenir")
-        self.busy = True
+        busy_lock = getattr(self, "_busy_lock", None)
+        with (busy_lock if busy_lock is not None else nullcontext()):
+            if self.busy:
+                raise ValueError("veri tazeleme işlemi devam etmektedir")
+            self.busy = True
+        lock = getattr(self, "lock", None)
         try:
             from . import pipeline
             settings = self.settings()
-            pipeline.step_ituhelper(self.con, settings, offline=False)
-            obs_error = ""
-            if not skip_obs:
-                try:
-                    pipeline.step_obs_plans(self.con, settings)
-                except Exception as exc:                      # noqa: BLE001
-                    # OBS erişilemiyorsa ESKİ VERİ KORUNUR; sessizce başarılı
-                    # görünmek yanlış olurdu.
-                    obs_error = str(exc)
-            # ★ Faz 110 — kopya temizliği OBS'den BAĞIMSIZ (bkz.
-            # pipeline.cmd_refresh): itu-helper planları az önce yeniden
-            # yazıldı; OBS düşse de önceki OBS planlarının kopyası kalmamalı.
-            pipeline.step_dedupe_plans(self.con)
-            # ⚠️ Katalog değişti: dil eşi önbelleği düşüyor, yoksa
-            # tazelemeden sonra eski eşler gösterilirdi.
-            self._esler_onbellek = None
-            declared_n = _apply_declared(self.ucon)
-            pipeline.step_prereq(self.con)
-            CH.take(self.con)
-            diff = CH.compare(self.con, watch=self.watch_codes())
+            with (lock if lock is not None else nullcontext()):
+                db_list = (self.con.execute("PRAGMA database_list").fetchall()
+                           if self.con is not None else [])
+                db_file = next((str(r[2] or "") for r in db_list if r[1] == "main"), "")
+            dosya_yedegi = bool(db_file and db_file != ":memory:")
+            tmp_dir = None
+            hedef_con = self.con
+            if dosya_yedegi:
+                tmp_dir = Path(tempfile.mkdtemp(prefix="itucap-refresh-"))
+                tmp_yol = tmp_dir / "stage.sqlite3"
+                tmp_con = db.connect(tmp_yol, "schema.sql", same_thread=True)
+                with (lock if lock is not None else nullcontext()):
+                    self.con.backup(tmp_con)
+                hedef_con = tmp_con
+            try:
+                def _calis(c):
+                    pipeline.step_ituhelper(c, settings, offline=False)
+                    err = ""
+                    if not skip_obs:
+                        try:
+                            pipeline.step_obs_plans(c, settings)
+                        except Exception as exc:                  # noqa: BLE001
+                            err = str(exc)
+                    pipeline.step_dedupe_plans(c)
+                    pipeline.step_prereq(c)
+                    CH.take(c)
+                    return err
+
+                if dosya_yedegi:
+                    obs_error = _calis(hedef_con)
+                    with (lock if lock is not None else nullcontext()):
+                        hedef_con.backup(self.con)
+                        self._esler_onbellek = None
+                        declared_n = _apply_declared(self.ucon)
+                        diff = CH.compare(self.con, watch=self.watch_codes())
+                else:
+                    with (lock if lock is not None else nullcontext()):
+                        obs_error = _calis(self.con)
+                        self._esler_onbellek = None
+                        declared_n = _apply_declared(self.ucon)
+                        diff = CH.compare(self.con, watch=self.watch_codes())
+            finally:
+                if dosya_yedegi:
+                    try:
+                        hedef_con.close()
+                    except Exception:                           # noqa: BLE001
+                        pass
+                    if tmp_dir is not None:
+                        for f in tmp_dir.iterdir():
+                            f.unlink(missing_ok=True)
+                        tmp_dir.rmdir()
             return {"obsError": obs_error, "declared": declared_n,
                     "changes": _diff_json(diff)}
         finally:
-            self.busy = False
+            if busy_lock is not None:
+                with busy_lock:
+                    self.busy = False
+            else:
+                self.busy = False
 
     def suggestions(self) -> list[dict]:
         """Aday denklikler — ÖNERİ, uygulanmış değil."""
@@ -1389,6 +1466,7 @@ class State:
             "tercih_cevrimici": bool(body.get("cevrimici")),
             "tercih_istenen_hocalar": adlar("istenenHocalar"),
             "tercih_istenmeyen_hocalar": adlar("istenmeyenHocalar"),
+            "tercih_final_araligi": bool(body.get("finalAraligi")),
         }
         return degerler
 
@@ -1790,10 +1868,15 @@ class Handler(BaseHTTPRequestHandler):
                 (12 << 20) if url.path == "/api/transcript/pdf" else MAX_BODY
             )
             body = self._body(sinir)
-            with self.state.lock:
-                # Yönlendirme State.dispatch'te — aynı sözleşmeyi tarayıcıdaki
-                # Pyodide sürümü de kullanıyor (bkz. State._route).
-                result = self.state.dispatch(url.path, body)
+            if url.path == "/api/refresh":
+                extra = self.state.refresh(skip_obs=bool(body.get("skipObs")))
+                with self.state.lock:
+                    result = {**extra, **self.state.snapshot()}
+            else:
+                with self.state.lock:
+                    # Yönlendirme State.dispatch'te — aynı sözleşmeyi tarayıcıdaki
+                    # Pyodide sürümü de kullanıyor (bkz. State._route).
+                    result = self.state.dispatch(url.path, body)
         except ValueError as exc:
             return self._error(400, str(exc))
         except Exception as exc:                       # noqa: BLE001

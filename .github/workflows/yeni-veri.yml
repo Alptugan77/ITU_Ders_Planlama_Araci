@@ -30,7 +30,7 @@ permissions:
   issues: write                   # takvim bildirimi
 
 concurrency:
-  group: yeni-veri
+  group: katalog-yaz
   cancel-in-progress: false
 
 jobs:

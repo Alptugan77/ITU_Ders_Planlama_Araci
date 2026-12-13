@@ -1,22 +1,60 @@
-"""★ Faz 184 — akademik takvim hangi dönemleri kapsıyor?
+"""★ Faz 184 / Faz 232 — akademik takvim hangi dönemleri kapsıyor ve tek kaynak.
 
-`AKADEMIK_TAKVIM` (`arayuz/js/`, JavaScript sabiti) elle giriliyor: İTÜ takvimi yılda
-bir ilan ediyor. Eklenmeyen bir dönemde arayüz tahmine düşüyor (Faz 184 notu
-kullanıcıya bunu söylüyor). Bu modül bakımcıya söylüyor: katalogun dönemi ya
-da bir SONRAKİ dönem takvimde yoksa uyarı. Yaz (`..30`) bilerek izlenmiyor:
-yaz okulu takvimi araçta yok.
+Faz 232 ile `AKADEMIK_TAKVIM` ve `KAYIT_TAKVIMI` verisi tek kaynak olarak
+`config/akademik-takvim.toml` dosyasında tutulur; `ui.render()` ikisini JSON
+olarak sayfaya gömer, bu modül de hem Python hem bakımcı uyarıları için
+aynı TOML dosyasını okur.
+
+⚠️ `ENGINE` listesinde (tarayıcıdaki Pyodide paketine girer): `sources/`
+veya ağ bağımlılığı içermez, import anında dosya okumaz.
 """
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
-from .donem_izleyici import sonraki_donem
+from . import config
 
 UI = Path(__file__).with_name("ui.py")
-# Faz 187/200 — sayfanın JS'i `arayuz/js/*.js` parçalarında (eski dalda
-# `arayuz/uygulama.js`); hiçbiri yoksa (statik site) `ui.py`'ye düşülüyor.
 ARAYUZ = Path(__file__).with_name("arayuz")
+
+
+def _sonraki_donem(kod: str) -> str:
+    """`202710` → `202720` → `202730` → `202810`. Çözemezse boş."""
+    k = str(kod or "")
+    if len(k) != 6 or not k.isdigit():
+        return ""
+    yil, yari = int(k[:4]), k[4:]
+    return {"10": f"{yil}20", "20": f"{yil}30", "30": f"{yil + 1}10"}.get(yari, "")
+
+
+def takvim_dosyasi() -> Path:
+    aday = config.ROOT / "config" / "akademik-takvim.toml"
+    if aday.is_file():
+        return aday
+    return Path(__file__).resolve().parents[2] / "config" / "akademik-takvim.toml"
+
+
+def yukle(yol: Path | None = None) -> tuple[dict[str, dict], list[list[str]]]:
+    """`config/akademik-takvim.toml` dosyasından `(AKADEMIK_TAKVIM, KAYIT_TAKVIMI)` okur."""
+    hedef = yol or takvim_dosyasi()
+    if not hedef.is_file():
+        return {}, []
+    veri = tomllib.loads(hedef.read_text(encoding="utf-8"))
+    ak: dict[str, dict] = {}
+    for term, d in sorted((veri.get("donem") or {}).items()):
+        ak[str(term)] = {
+            "bas": str(d.get("bas") or ""),
+            "son": str(d.get("son") or ""),
+            "final": [str(x) for x in (d.get("final") or [])],
+            "tatil": [[str(x) for x in t] for t in (d.get("tatil") or [])],
+        }
+    kayit = [
+        [str(k.get("bas") or ""), str(k.get("son") or ""), str(k.get("aciklama") or "")]
+        for k in (veri.get("kayit") or [])
+    ]
+    return ak, kayit
 
 
 def _js_metni() -> str | None:
@@ -27,15 +65,21 @@ def _js_metni() -> str | None:
 
 def takvim_donemleri(kaynak: str | None = None) -> set[str]:
     if kaynak is None:
+        ak, _ = yukle()
+        if ak:
+            return set(ak.keys())
         kaynak = _js_metni() or UI.read_text(encoding="utf-8")
-    metin = kaynak
-    m = re.search(r"const AKADEMIK_TAKVIM = \{(.*?)\n\};", metin, re.S)
+    m = re.search(r"const AKADEMIK_TAKVIM = \{(.*?)\n\};", kaynak, re.S)
     return set(re.findall(r'"(\d{6})":', m.group(1))) if m else set()
 
 
-def eksik_donemler(katalog_kodu: str, takvim: set[str] | None = None) -> list[str]:
+def eksik_donemler(katalog_kodu: str, takvim: set[str] | None = None,
+                   *, yaz_dahil: bool = False) -> list[str]:
     takvim = takvim_donemleri() if takvim is None else takvim
-    adaylar = [katalog_kodu, sonraki_donem(katalog_kodu)]
+    adaylar = [katalog_kodu, _sonraki_donem(katalog_kodu)]
     if adaylar[1].endswith("30"):                     # bahardan sonra yaz → güzü de sor
-        adaylar.append(sonraki_donem(adaylar[1]))
-    return [k for k in adaylar if k and not k.endswith("30") and k not in takvim]
+        adaylar.append(_sonraki_donem(adaylar[1]))
+    return [
+        k for k in adaylar
+        if k and (yaz_dahil or not k.endswith("30")) and k not in takvim
+    ]

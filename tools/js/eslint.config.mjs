@@ -38,6 +38,7 @@ export default [
         // `ui.py` şablonunun yerine koyduğu yer tutucular.
         __DATA__: "readonly", __DERS_AILELERI__: "readonly", __DERS_AILE_VARSAYILAN__: "readonly",
         __SIMGE_BLOK__: "readonly", __SIMGE_RENK__: "readonly", __CEVIRI__: "readonly",
+        __AKADEMIK_TAKVIM__: "readonly", __KAYIT_TAKVIMI__: "readonly",
       },
     },
     rules: hatalar,
