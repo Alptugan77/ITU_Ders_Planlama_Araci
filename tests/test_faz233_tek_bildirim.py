@@ -56,7 +56,7 @@ with sync_playwright() as p:
         t = ctx.new_page(); t.on("pageerror", lambda e: hata.append(str(e)))
         t.goto(adres, wait_until="networkidle"); t.wait_for_timeout(800)
         r[ad + "Gorunen"] = t.evaluate(GORUNEN)
-        r[ad + "Dugme"] = t.evaluate("(() => { const b = document.querySelector('#yenilikBtn'); return !b.hidden && b.offsetWidth > 0 && b.offsetHeight >= 34; })()")
+        r[ad + "Dugme"] = t.evaluate("(() => { const b = document.querySelector('#yenilikBtn'); const m = document.querySelector('#ustMenuBtn'); return !b.hidden && ((b.offsetWidth > 0 && b.offsetHeight >= 34) || !!(m && m.checkVisibility())); })()")  # Faz 238: telefonda "⋯" içinde
         r[ad + "Sayi"] = t.evaluate("document.querySelector('#yenilikBtn .ynsayi').textContent")
         r[ad + "Program"] = t.evaluate("Math.round(document.querySelector('#schedSection').getBoundingClientRect().top)")
         # İki şerit birden açılırsa yalnız ilki
@@ -65,6 +65,8 @@ with sync_playwright() as p:
         t.evaluate("gorunumAc('panels')"); t.wait_for_timeout(200)
         r[ad + "Obur"] = t.evaluate(GORUNEN)
         t.evaluate("document.querySelector('#kayitDenetim').hidden = true")
+        if t.evaluate("!!document.querySelector('#ustMenuBtn') && document.querySelector('#ustMenuBtn').checkVisibility()"):
+            t.click("#ustMenuBtn"); t.wait_for_timeout(150)     # Faz 238: telefonda "⋯" menüsünde
         t.click("#yenilikBtn"); t.wait_for_timeout(300)
         r[ad + "Pencere"] = t.evaluate("document.querySelector('#detail').open && /Yenilikler/.test(document.querySelector('#detailBody').innerText)")
         r[ad + "Gizlendi"] = t.evaluate("document.querySelector('#yenilikBtn').hidden")
