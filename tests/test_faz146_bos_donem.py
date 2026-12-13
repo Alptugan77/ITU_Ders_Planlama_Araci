@@ -82,6 +82,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
     pg.get_by_text("Yol haritası").first.click(); pg.wait_for_timeout(500)
+    pg.click(".yhayarkatli > summary"); pg.wait_for_timeout(200)    # Faz 241: senaryo katlı
     bitis = "() => DATA.roadmap.programs.map(p => (p.finish || {}).index)"
     o = {"once": pg.evaluate(bitis)}
     pg.locator("[data-bos]").nth(1).click(); pg.wait_for_timeout(3000)

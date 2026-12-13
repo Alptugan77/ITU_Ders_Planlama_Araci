@@ -134,6 +134,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
     pg.evaluate("() => gorunumAc('roadmapSection')"); pg.wait_for_timeout(1200)
+    pg.evaluate("() => { YH_AYAR_ACIK = true; renderRoadmap(); }")  # Faz 241: senaryo katlı
     print("SECIM:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#yhZor option')].map(o => o.textContent)")))
     pg.select_option("#yhZor", "1"); pg.wait_for_timeout(1200)
     print("SERIT:" + pg.evaluate("() => (document.querySelector('.yhseritsenaryo')||{textContent:''}).textContent.replace(/\\s+/g,' ').trim()"))

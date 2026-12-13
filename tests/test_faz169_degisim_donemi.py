@@ -108,6 +108,7 @@ with sync_playwright() as p:
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
     pg.get_by_text("Yol haritası").first.click(); pg.wait_for_timeout(500)
     o = {"panelOnce": pg.locator(".yhdegisim").count()}
+    pg.click(".yhayarkatli > summary"); pg.wait_for_timeout(200)   # Faz 241: senaryo katlı
     pg.locator("[data-bos]").nth(1).click(); pg.wait_for_timeout(3000)
     pg.click("#yhBosKaydet"); pg.wait_for_timeout(4000)
     kod = pg.evaluate("() => DATA.roadmap.emptyTerms.saved[0]")

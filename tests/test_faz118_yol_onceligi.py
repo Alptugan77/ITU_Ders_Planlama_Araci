@@ -233,7 +233,7 @@ def test_ARAYUZ_panel_ve_uc():
     assert 'aria-pressed="${k === secili}"' in js
     assert "İki ayar bu plan için aynı bitişi vermektedir." in js
     assert 'api("/api/yolonceligi", {oncelik: b.dataset.oncelik})' in KAYNAK
-    assert "${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}" in KAYNAK
+    assert "${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}" in KAYNAK      # Faz 241: katlı kutuda
 
 
 _CANLI = r'''
@@ -252,6 +252,7 @@ with sync_playwright() as p:
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1200)
         pg.evaluate("() => gorunumAc('roadmapSection')"); pg.wait_for_timeout(300)
+        pg.evaluate("() => { YH_AYAR_ACIK = true; renderRoadmap(); }")  # Faz 241: senaryo katlı
         panel = "() => (document.querySelector('.yhoncelik')||{innerText:''}).innerText.replace(/\\s+/g,' ')"
         basili = "() => [...document.querySelectorAll('.yhoncelik [data-oncelik]')].map(x => x.dataset.oncelik + '=' + x.getAttribute('aria-pressed')).join(',')"
         print(ad + "PANEL1:" + pg.evaluate(panel))

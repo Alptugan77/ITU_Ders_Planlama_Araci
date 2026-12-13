@@ -79,6 +79,7 @@ with sync_playwright() as p:
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1200)
         pg.evaluate("() => gorunumAc('roadmapSection')"); pg.wait_for_timeout(300)
+        pg.evaluate("() => { YH_AYAR_ACIK = true; renderRoadmap(); }")  # Faz 241: senaryo katlı
         serit = "() => (document.querySelector('.yhseritsenaryo')||{innerText:''}).innerText.replace(/\\s+/g,' ')"
         durum = "() => document.querySelector('#yhSenaryoDurum').textContent"
         print(ad + "SINIR:" + str(pg.evaluate("() => DATA.roadmap.maxLoad")))
