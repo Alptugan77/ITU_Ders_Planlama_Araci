@@ -2351,6 +2351,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-22", faz: 248, baslik: "Kendi yapay zekânıza sorun",
+   metin: "Arama kutusunun cevaplayamadığı açık uçlu sorular için durumunuzun özetini hazırlar; metni kullandığınız yapay zekâ aracına siz yapıştırırsınız. Notlar siz işaretlemedikçe eklenmez.",
+   ac: "yapayZekaDialog"},
   {tarih: "2026-12-22", faz: 246, baslik: "Yemekhane menüsü ve duyurular",
    metin: "Bugün ekranında sıradaki öğle ve akşam menüsü, Öğrenci İşleri'nin son duyuruları; arama kutusuna “yarın yemekte ne var” da yazabilirsiniz.",
    ac: "bugunSection"},

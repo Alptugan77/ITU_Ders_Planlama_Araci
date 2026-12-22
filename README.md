@@ -86,6 +86,24 @@ them by name. New users start with a simple menu; **Tüm araçları göster**
 
 ## Features
 
+### Every day: Today and the search box
+
+* **Today.** Once a timetable is saved, the site opens here during the term:
+  the next class and its room, attendance buttons, things to do, exams and
+  deadlines, your registration day, the canteen menu and the latest Student
+  Affairs announcements.
+
+  ![Today view: next class, the ask box, today's classes, the canteen menu and upcoming exams](docs/ekran/bugun.png)
+
+* **Ask a question.** The search box (`Ctrl+K`) answers everyday questions
+  from your own data, in Turkish or English: "yarın ne dersim var", "can I
+  take MAT 210", "what average do I need for a 3.00 GPA". Answers come from
+  fixed rules, not an AI model; nothing you type leaves the device.
+* **Ask your own AI assistant.** For open questions the box can't answer, the
+  app prepares a summary of your situation to paste into the AI tool you
+  already use. The full text is shown first, grades are left out unless you
+  tick them, and the app itself sends nothing.
+
 ### This term's timetable
 
 * **Clash-free timetable suggestions.** Open sections, prerequisites,
@@ -561,7 +579,8 @@ whether it has been verified.
 | OBS curricula | Major, double-major and minor curricula |
 | OBS official course equivalences | Official equivalences between courses |
 | OBS grade distributions | Pass rates and estimated difficulty |
-| OBS final exam schedule | Exam date, time and room of each section |
+| OBS final exam schedule | Exam date, time and room of each section; refreshed twice a day before and during finals |
+| İTÜ Mobil menu service, Student Affairs website | Canteen menu and announcements in Today (daily) |
 | [ITU course schedule archive](https://github.com/keepdying/itu-web-archive) (MIT) | Last year's sections for the other season (roadmap time clashes) |
 | İTÜ Helper seat file (refreshed from OBS every 5 minutes) | Live seat counts on the website and the seat archive |
 | OBS course catalog forms | Course description, weekly topics, books and homework |
@@ -689,7 +708,7 @@ request, the measured problem and the change; the matching tests are in
 make test
 ```
 
-* The suite has more than 2,290 tests: engine rules are tested against
+* The suite has more than 2,490 tests: engine rules are tested against
   small hand-built catalogs, and end-to-end behaviour is tested with the
   sample student in a real browser (Playwright). Browser tests are skipped
   if Playwright is not installed.

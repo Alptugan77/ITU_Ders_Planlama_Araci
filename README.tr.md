@@ -81,6 +81,24 @@ göster** düğmesi öbür görünümleri geri getirir.
 
 ## Özellikler
 
+### Her gün: Bugün ve arama kutusu
+
+* **Bugün.** Program kaydedildiyse site dönem içinde bu ekranla açılır:
+  sıradaki ders ve yeri, yoklama düğmeleri, yapılacaklar, sınavlar ve
+  teslimler, kayıt günü, yemekhane menüsü ve Öğrenci İşleri'nin son
+  duyuruları.
+
+  ![Bugün ekranı: sıradaki ders, soru kutusu, günün dersleri, yemekhane menüsü ve yaklaşan sınavlar](docs/ekran/bugun.png)
+
+* **Soru sorma.** Arama kutusu (`Ctrl+K`) gündelik sorulara kendi
+  verinizden cevap verir: "yarın ne dersim var", "MAT 210'u alabilir
+  miyim", "GNO 3.00 için kaç ortalama gerekiyor". Cevaplar yapay zekâdan
+  değil sabit kurallardan gelir; yazdığınız hiçbir şey cihazdan çıkmaz.
+* **Kendi yapay zekânıza sorun.** Kutunun cevaplayamadığı açık uçlu sorular
+  için, zaten kullandığınız yapay zekâ aracına yapıştırılacak bir özet
+  hazırlar. Metnin tamamı önce gösterilir, notlar işaretlenmedikçe
+  eklenmez ve uygulama hiçbir şey göndermez.
+
 ### Bu dönemin programı
 
 * **Çakışmasız program önerisi.** Açık şubeler, önşartlar, kontenjan,
@@ -552,7 +570,8 @@ durumuyla birlikte tanımlanır.
 | OBS öğretim planları | Lisans, ÇAP ve yandal öğretim planları |
 | OBS resmî ders denklikleri | Dersler arası resmî denklikler |
 | OBS not dağılımları | Geçme oranı ve tahmini zorluk |
-| OBS final sınav takvimi | Şubelerin sınav günü, saati ve dersliği |
+| OBS final sınav takvimi | Şubelerin sınav günü, saati ve dersliği; finaller öncesinde ve sırasında günde iki kez tazelenir |
+| İTÜ Mobil menü servisi, Öğrenci İşleri sitesi | Bugün ekranındaki yemekhane menüsü ve duyurular (her gün) |
 | [İTÜ ders programı arşivi](https://github.com/keepdying/itu-web-archive) (MIT) | Öbür mevsimin geçen yılki şubeleri (yol haritasında saat çakışması) |
 | İTÜ Helper kontenjan dosyası (OBS'den 5 dakikada bir tazelenir) | Web sürümünde güncel kontenjan ve kontenjan arşivi |
 | OBS ders katalog formları | Ders tanımı, haftalık konular, kitaplar ve ödevler |
@@ -682,7 +701,7 @@ faz belgelerinde (`docs/fazNNN-*.md`) yer almaktadır. Her belge, isteği,
 make test
 ```
 
-* Test takımı 2.290'ı aşkın test içerir: motor kuralları küçük, elle
+* Test takımı 2.490'ı aşkın test içerir: motor kuralları küçük, elle
   kurulmuş kataloglarla; uçtan uca davranış ise örnek öğrenciyle gerçek
   tarayıcıda (Playwright) sınanır. Playwright kurulu değilse tarayıcı
   testleri atlanır.

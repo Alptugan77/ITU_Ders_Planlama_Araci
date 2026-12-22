@@ -323,6 +323,9 @@ const ARACLAR = [
   {grup: "mezuniyet", ad: "Danışman özeti", yer: ["panels", "roadmapSection"], ac: () => danismanDialog(),
    aciklama: "Danışman görüşmesine götürülecek tek sayfalık durum.",
    anahtar: "danışman özet advisor summary"},
+  {grup: "mezuniyet", ad: "Kendi yapay zekânıza sorun", ac: () => yapayZekaDialog(),
+   aciklama: "Durumunuzun özetini, kullandığınız yapay zekâ aracına yapıştırılacak metin olarak hazırlar.",
+   anahtar: "yapay zeka chatgpt claude gemini copilot asistan soru ai assistant prompt ask"},
   {grup: "mezuniyet", ad: "Dilekçe taslağı üretici", yer: ["blockSection", "denklikSection", "suggestSection"],
    ac: () => { danismanDialog(); aracKaydir("#dilekceKutu", $("#detail")); },
    aciklama: "Denklik, çakışma ve kredi aşımı dilekçesi taslağı.",
@@ -601,6 +604,9 @@ function hizliAraDialog(soru = ""){
   const inp = $("#paletAra"), kutu = $("#paletSonuc"), cevapKutu = $("#paletCevap");
   const sorCipleri = () => `<div class="sorular" data-cevirme><span class="meta">${esc(iki("Şunları da sorabilirsiniz:", "You can also ask:"))}</span>
     ${soruCipleri(SORU_ORNEKLERI.slice(0, 4), "data-sor")}</div>`;
+  /* Faz 248 — hazır cevabı olmayan soru: öğrencinin kendi yapay zekâsına. */
+  const yzHTML = () => `<div class="sorular" data-cevirme><button type="button" class="ghost mini" data-yz-ac>${
+    esc(iki("Bu soruyu kendi yapay zekânıza taşıyın", "Take this question to your own AI assistant"))}</button></div>`;
   const cevapCiz = () => {
     const q = (inp.value || "").trim();
     cevap = q ? asistanCevapla(q) : null;
@@ -619,7 +625,8 @@ function hizliAraDialog(soru = ""){
     gorunen = bulunan.yakin && cevap ? [] : bulunan.liste.slice(0, cevap ? 6 : qRaw ? 24 : 16);
     if(secIdx >= gorunen.length) secIdx = cevap ? -1 : 0;
     if(!gorunen.length){
-      kutu.innerHTML = cevap ? "" : `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>${sorCipleri()}`;
+      kutu.innerHTML = cevap ? "" : `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>${
+        /\S\s+\S/.test(qRaw) ? yzHTML() : ""}${sorCipleri()}`;
       return;
     }
     let sonGrup = "";
@@ -632,7 +639,7 @@ function hizliAraDialog(soru = ""){
         <span><b class="mono">${esc(o.baslik)}</b></span>
         <span class="meta">${esc(o.alt)}</span>
       </button>`;
-    }).join("");
+    }).join("") + (!cevap && qRaw.split(/\s+/).length > 3 ? yzHTML() : "");
     kutu.querySelectorAll("[data-pidx]").forEach(b => b.addEventListener("click", () => {
       const o = gorunen[Number(b.dataset.pidx)];
       if(o && o.eylem) o.eylem();
@@ -641,9 +648,10 @@ function hizliAraDialog(soru = ""){
   if(inp){
     inp.addEventListener("input", () => { cevapCiz(); ciz(); });
     $("#detail").querySelectorAll("#paletCevap,#paletSonuc").forEach(k => k.addEventListener("click", ev => {
-      const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git]");
+      const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git],[data-yz-ac]");
       if(!b) return;
-      if(b.dataset.sor){ inp.value = b.dataset.sor; cevapCiz(); ciz(); inp.focus(); }
+      if(b.hasAttribute("data-yz-ac")) yapayZekaDialog(inp.value);
+      else if(b.dataset.sor){ inp.value = b.dataset.sor; cevapCiz(); ciz(); inp.focus(); }
       else if(cevap && cevap.git) cevap.git.ac();
     }));
     inp.addEventListener("keydown", (e) => {
