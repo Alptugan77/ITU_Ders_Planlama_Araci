@@ -246,7 +246,7 @@ function bugunDurumHTML(){
   if(m && m.finish) kutular.push(["roadmapSection", "Tahmini mezuniyet", `<span>${esc(m.finish.label)}</span>`]);
   const acik = kutular.filter(([id]) => gorunumVar(id));
   if(!acik.length) return "";
-  return `<section class="bgbolum" aria-labelledby="bgDurumBaslik"><h3 id="bgDurumBaslik">Durumunuz</h3>
+  return `<section class="bgbolum bgsonra" aria-labelledby="bgDurumBaslik"><h3 id="bgDurumBaslik">Durumunuz</h3>
     <div class="bgdurum">${acik.map(([id, ad, v]) => `<button type="button" data-bg-git="${id}"><span>${esc(ad)}</span><b>${v}</b></button>`).join("")}</div></section>`;
 }
 
@@ -263,8 +263,8 @@ function renderBugun(){
     : `<div class="bgsimdi bos"><strong class="bgana">Programınızı kaydedin</strong>
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
         <button type="button" class="primary" data-bg-git="schedSection">Haftalık programa git</button></div>`;
-  const sol = bugunListeHTML(an, liste) + bugunIsHTML(BUGUN_ISLER);
-  const sag = bugunYaklasanHTML(an, liste) + bugunDurumHTML();
+  const sol = bugunListeHTML(an, liste) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
+  const sag = bugunYaklasanHTML(an, liste) + bugunDuyuruHTML(an) + bugunDurumHTML();
   kok.innerHTML = bas + bugunSorHTML(liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
 }
 document.addEventListener("click", ev => {
@@ -273,6 +273,7 @@ document.addEventListener("click", ev => {
   if(!b) return;
   if(b.dataset.bgGit) gorunumAc(b.dataset.bgGit, true);
   else if(b.dataset.bgSor !== undefined) hizliAraDialog(b.dataset.bgSor);
+  else if(b.dataset.bgMenu !== undefined) menuDialog();
   else if(b.dataset.bgDers) courseDialog(b.dataset.bgDers);
   else if(b.dataset.bgIs){ const x = BUGUN_ISLER[+b.dataset.bgIs]; if(x) x.ac(); }
   else if(b.dataset.bgDevam){
@@ -534,6 +535,20 @@ function kayitCevabi(q, an){
     satir: gelecek.filter(x => !k || !/\d\. sınıf/.test(x[2])).slice(0, 4).map(satir),
     git: {ad: iki("Kayıt günü listesi", "Registration checklist"), ac: () => crnDialog()}};
 }
+/** Faz 246 — "bugün yemekte ne var", "yarın akşam yemeği". */
+function menuCevabi(q, an){
+  const tarih = soruGunu(q, an) || an.tarih, iso = gunKodu(tarih), g = menuGunu(iso);
+  const tek = / (aksam|dinner)/.test(q) ? ["aksam"] : / (ogle|lunch)/.test(q) ? ["ogle"] : ["ogle", "aksam"];
+  const fark = gunFarki(iso, gunKodu(an.tarih));
+  const gun = fark === 0 ? iki("Bugün", "Today") : fark === 1 ? iki("Yarın", "Tomorrow") : gunluk(iso);
+  const l = g ? tek.filter(o => g[o]) : [];
+  if(!l.length) return {bas: GUNLUK.bilgi && GUNLUK.bilgi.menu ? iki(`${gun} için yemekhane menüsü yayımlanmamış.`, `${gun}: no canteen menu published.`)
+    : iki("Yemekhane menüsü şu an alınamadı.", "The canteen menu isn't available right now."), satir: []};
+  return {bas: iki(`${gun} yemekhanede:`, `At the canteen, ${gun.toLowerCase()}:`),
+    satir: l.map(o => { const s = ogunSaati(o, tarih);
+      return `${o === "ogle" ? iki("Öğle", "Lunch") : iki("Akşam", "Dinner")} ${hhmm(s[0])}–${hhmm(s[1])}: ${YEMEK_ADI(g[o])}`; }),
+    git: {ad: iki("Haftanın menüsü", "This week's menu"), ac: () => menuDialog()}};
+}
 function gnoCevabi(q, liste){
   const g = DATA.gpa;
   if(!g || g.value == null || !g.credits) return {bas: iki("GNO için harf notlarınız gerekiyor.", "Your GPA needs letter grades."), satir: [],
@@ -574,6 +589,10 @@ const SORU_ORNEKLERI = [["Yarın ne dersim var?", "What classes do I have tomorr
 const GENEL_SORULAR = [
   [/ (neler sor|ne sor|ne yapabilirsin|what can (i ask|you)|yardim|help)/, () => ({bas: iki("Örneğin şunları sorabilirsiniz:", "For example, you can ask:"),
     satir: SORU_ORNEKLERI.map(o => iki(o[0], o[1]))})],
+  [/ (yeme[kg]|menu|kafeterya|canteen|cafeteria|lunch|dinner|(what|something) to eat)/, (q, an) => menuCevabi(q, an)],
+  [/ (duyuru|announcement)/, (q, an) => { const l = sonDuyurular(an, 45);
+    return {bas: l.length ? iki("Son Öğrenci İşleri duyuruları:", "Latest Student Affairs announcements:") : iki("Duyurular şu an alınamadı.", "Announcements aren't available right now."),
+      satir: l.slice(0, 5).map(d => `${sozcukle(gunYazi(d.tarih))}: ${d.baslik}`), git: l.length ? gorunumeGit("bugunSection", "Bağlantılar Bugün'de", "Open links in Today") : null}; }],
   [/ (bos (sinif|derslik|oda)|empty (class)?room|calisacak yer|study room)/, () => ({bas: iki("Seçtiğiniz saatte dersi olmayan derslikler bulunabilir.", "You can find rooms with no class at a given time."), satir: [],
     git: {ad: iki("Boş derslik bul", "Find an empty classroom"), ac: () => bosDerslikDialog()}})],
   [/ (final\S* (kac|ne kadar) (al|gerek|lazim|puan)|kac al(mam|mali)|need (on|in) (the |my )?final)/, () => ({bas: iki("Vize ve ödev puanlarınızı girince finalde gereken not hesaplanır.", "Enter your midterm and homework scores to see what you need on the final."), satir: [],

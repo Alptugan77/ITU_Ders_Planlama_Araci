@@ -3399,4 +3399,22 @@ dialog:has(#paletAra){margin-top:var(--sp-12)}
 .asbas{margin:0;font-size:var(--fs-lg);font-weight:700;line-height:var(--lh-snug)}
 .asistan ul{margin:var(--sp-2) 0 0;padding:0;list-style:none;display:grid;gap:var(--sp-1);color:var(--ink-2);font-size:var(--fs-md)}
 .asistan button{margin-top:var(--sp-4);background:var(--surface)}
+/* Faz 246 — yemekhane ve duyurular */
+.bgmenu,.bgduyuru{list-style:none;margin:0;padding:0}
+.bgmenu li{display:grid;gap:var(--sp-1);line-height:var(--lh-snug)}
+.bgogun{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-3);color:var(--ink-2);font-size:var(--fs-sm)}
+.bgogun b{color:var(--ink);font-size:var(--fs-md)}
+.bgduyuru li{align-items:baseline}
+.bgduyuru li>.meta{flex:0 0 auto;min-width:var(--sp-14)}
+.menugun{border-top:var(--line-hair) solid var(--border);padding:var(--sp-4) 0}
+.menugun h3{margin:0 0 var(--sp-2);font-size:var(--fs-lg)}
+.menuogun{margin:var(--sp-2) 0 0}
+.menugun ul{margin:0;padding-left:var(--sp-6)}
+.menugun li .meta{color:var(--ink-3);font-size:var(--fs-sm)}
+/* Telefonda tek sütun: yemek ve duyurular, sınav ve teslimlerden sonra. */
+@media (max-width:700px){
+  .bgduzen>div{display:contents}
+  .bgbolum.bgsonra{order:1}
+  .bgbolum.bgensonra{order:2}
+}
 

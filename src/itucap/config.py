@@ -71,6 +71,12 @@ DIS_BAGLANTILAR = {
     "akademikTakvim": {"ad": "İTÜ Akademik Takvim",
                        "url": TAKVIM_TABLO,
                        "aciklama": "dönem, tatil, final ve kayıt tarihleri"},
+    # Faz 246 — Bugün'deki duyurular ve yemekhane menüsü.
+    "duyurular": {"ad": "İTÜ Öğrenci İşleri duyuruları",
+                  "url": "https://www.sis.itu.edu.tr/TR/duyurular/duyurular.php",
+                  "aciklama": "bütün duyurular"},
+    "yemekhane": {"ad": "İTÜ yemekhane saatleri", "url": "https://sks.itu.edu.tr/en/meal-times",
+                  "aciklama": "yerleşkelere göre yemek saatleri"},
     "yonerge": {"ad": "ÇAP/Yandal Yönergesi",
                 "url": "https://www.sis.itu.edu.tr/TR/mevzuat/yatay-cap-yandal-yonerge.php",
                 "aciklama": "ÇAP ve yandal başvuru ve devam şartları"},

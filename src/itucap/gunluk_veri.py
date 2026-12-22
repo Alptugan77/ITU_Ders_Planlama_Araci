@@ -14,6 +14,12 @@ Dosya `finaller.json`:
     {"term": "202710", "zaman": "…Z", "brans": 350,
      "finaller": {"12462": [["2027-01-08", 900, 1020, "final", "yer", 0]]}}
 
+★ Faz 246 — ikinci dosya `gunluk.json` (birkaç KB): yemekhane menüsü ve
+Öğrenci İşleri duyuruları.
+    {"menu": {"zaman": "…Z", "gun": {"2026-12-23": {
+        "ogle": {"yemek": ["Fırın Piliç", …], "alerjen": [["Süt…"], …], "kcal": 1240}, "aksam": {…}}}},
+     "duyurular": {"zaman": "…Z", "liste": [{"tarih": "2026-12-17", "baslik": "…", "url": "https://…"}]}}
+
 ⚠️ **CRN dönemler arasında yeniden kullanılıyor.** Dosya dönemini taşıyor ve
 yalnız o dönemin final aralığına düşen satırlar yazılıyor; tarayıcı da
 dönemi tutmayan dosyayı yok sayıyor. Aksi hâlde Şubat'ta bahar şubesine güz
@@ -26,10 +32,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import sqlite3
+import time
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin, urlparse
 
-from . import takvim_kapsami
+from . import config, takvim_kapsami
 
 # Finaller ilk sınavdan bu kadar gün önce çekilmeye başlanıyor; ek sınav ve
 # ertelenenler için sonrasında da biraz pay var.
@@ -97,3 +107,145 @@ def yaz(yol: Path, veri: dict) -> None:
     bakıldı, değişmemiş" ile "günlerdir bakılmadı" ayrı şeyler."""
     yol.parent.mkdir(parents=True, exist_ok=True)
     yol.write_text(json.dumps(veri, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+# ------------------------------------------------------- ★ Faz 246: menü
+# İTÜ Mobil uygulamasının herkese açık ucu (girişsiz). `MenuTemplateKeyId`
+# 0 öğle, 1 akşam. ⚠️ Belgelenmemiş bir uç: biçim değişirse parça düşer,
+# dünkü menü kalır.
+MENU_URL = "https://mobil.itu.edu.tr/v2/service/service.aspx"
+OGUNLER = (("ogle", 0), ("aksam", 1))
+MENU_GUN = 8
+DUYURU_URL = config.DIS_BAGLANTILAR["duyurular"]["url"]
+DUYURU_GUN, DUYURU_SAYI = 45, 8
+
+
+def _metin(v, boy: int = 200) -> str:
+    return re.sub(r"\s+", " ", str(v or "")).strip()[:boy]
+
+
+def menu_oku(ham: dict) -> dict | None:
+    """Tek öğünün cevabı → {"yemek", "alerjen", "kcal"}; menü yoksa None."""
+    yemek, alerjen = [], []
+    for f in ham.get("FoodList") or []:
+        ad = _metin((f or {}).get("FoodName"), 80)
+        if not ad or ad in yemek:
+            continue
+        yemek.append(ad)
+        alerjen.append([_metin(a, 80) for a in (f.get("FoodSideEffects") or []) if _metin(a)])
+    if not yemek:
+        return None
+    # "1.240,56" ya da "1240.56"; makul aralığın dışındaki sayı yazılmıyor.
+    k = str(ham.get("KaloriValue") or "0").strip()
+    try:
+        kcal = round(float(k.replace(".", "").replace(",", ".") if "," in k else k))
+    except ValueError:
+        kcal = 0
+    return {"yemek": yemek, "alerjen": alerjen, "kcal": kcal if 200 <= kcal <= 4000 else 0}
+
+
+def menu_topla(al, bugun: dt.date, eski: dict | None = None, bekle: float = 0.5) -> dict:
+    """`al(params) -> dict` ile önümüzdeki günler. Boş gelen günde daha önce
+    alınmış menü (varsa) korunuyor. Hiç menü yoksa ValueError."""
+    gunler: dict[str, dict] = {}
+    for i in range(MENU_GUN):
+        g = (bugun + dt.timedelta(days=i)).isoformat()
+        o = dict(((eski or {}).get("gun") or {}).get(g) or {})
+        for ad, no in OGUNLER:
+            m = menu_oku(al({"method": "GetDailyFoodMenuByDate", "MenuTemplateKeyId": no, "Day": g}) or {})
+            if m:
+                o[ad] = m
+            time.sleep(bekle)
+        if o:
+            gunler[g] = o
+    if not gunler:
+        raise ValueError("hiçbir gün için menü yok")
+    return {"zaman": _simdi(), "gun": gunler}
+
+
+# --------------------------------------------------- ★ Faz 246: duyurular
+_TARIH = re.compile(r"(?<!\d)(\d{2})\.(\d{2})\.(20\d\d)(?!\d)")
+
+
+class _Duyuru(HTMLParser):
+    """Sayfayı (bağlantı, metin) akışına çevirir: her tarih, kendisinden
+    önceki (ya da içinde durduğu) son anlamlı bağlantıya ait."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out: list[tuple[str, str, str]] = []
+        self._href = None
+        self._metin: list[str] = []
+        self._son: tuple[str, str] | None = None
+        self._atla = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self._atla += 1
+        elif tag == "a":
+            self._href, self._metin = dict(attrs).get("href") or "", []
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self._atla = max(0, self._atla - 1)
+        elif tag == "a" and self._href is not None:
+            self._bitir()
+
+    def _bitir(self):
+        ham = " ".join(self._metin)
+        t = _TARIH.search(ham)
+        ad = _metin(_TARIH.sub(" ", ham).strip(" -–|·"))
+        if len(ad) >= 12 and self._href and not self._href.startswith(("#", "javascript:", "mailto:")):
+            self._son = (self._href, ad)
+            if t:
+                self._yaz(t)
+        self._href = None
+
+    def _yaz(self, t):
+        if self._son:
+            self.out.append((*self._son, f"{t[3]}-{t[2]}-{t[1]}"))
+            self._son = None
+
+    def handle_data(self, data):
+        if self._atla:
+            return
+        if self._href is not None:
+            self._metin.append(data)
+        elif t := _TARIH.search(data):
+            self._yaz(t)
+
+
+def duyurular_oku(html: str, bugun: dt.date) -> list[dict]:
+    """Öğrenci İşleri duyuru sayfası → son duyurular, en yeni önce.
+
+    ⚠️ Yalnız `https` ve `itu.edu.tr` adresleri: bağlantı sitede
+    gösteriliyor. Üçten az tarihli bağlantı bulunursa sayfa yapısı değişmiş
+    demektir; boş liste yerine hata."""
+    p = _Duyuru()
+    p.feed(html)
+    if len(p.out) < 3:
+        raise ValueError(f"duyuru listesi okunamadı ({len(p.out)} satır)")
+    sinir = (bugun - dt.timedelta(days=DUYURU_GUN)).isoformat()
+    out, gorulen = [], set()
+    for href, ad, tarih in p.out:
+        url = urljoin(DUYURU_URL, href.strip())
+        ev = urlparse(url)
+        if ev.scheme != "https" or not re.search(r"(^|\.)itu\.edu\.tr$", ev.hostname or ""):
+            continue
+        if url in gorulen or not sinir <= tarih <= bugun.isoformat():
+            continue
+        gorulen.add(url)
+        out.append({"tarih": tarih, "baslik": ad, "url": url})
+    return sorted(out, key=lambda d: d["tarih"], reverse=True)[:DUYURU_SAYI]
+
+
+def oku(yol: Path) -> dict:
+    try:
+        return json.loads(yol.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def parca_yaz(yol: Path, ad: str, veri: dict) -> None:
+    """`gunluk.json`un tek parçasını yenile; öteki parça olduğu gibi kalsın."""
+    yaz(yol, {**oku(yol), ad: veri})

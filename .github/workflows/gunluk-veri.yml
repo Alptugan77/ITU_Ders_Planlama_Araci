@@ -10,6 +10,8 @@ name: gunluk-veri
 #   finaller.json  dönemin final günü, saati ve YERİ (yerler dönem sonunda
 #                  gün gün açıklanıyor). Yalnız finallerden 45 gün önce
 #                  başlar, son sınavdan iki hafta sonra durur.
+#   gunluk.json    yemekhane menüsü (8 gün) ve Öğrenci İşleri duyuruları
+#                  (Faz 246). Günde toplam ~17 küçük istek.
 #
 # Dal hep TEK commit (amend + force): günlük dosyanın geçmişi kimseye
 # gerekmiyor. Bir parça düşerse dünkü dosyası dalda kalır.

@@ -4,12 +4,14 @@
    (`gunluk_veri.py`), tarayıcı onu doğrudan okuyor: yeniden yayın yok,
    motor yeniden hesaplamıyor.
 
-   · İstek yalnız sitede ve yalnız dosya işe yararken (finallerden 45 gün
-     önce – son sınav) gidiyor; içinde öğrenciye ait hiçbir şey yok.
+   · İstek yalnız sitede; final dosyası yalnız işe yararken (finallerden 45
+     gün önce – son sınav). İstekte öğrenciye ait hiçbir şey yok.
+   · Faz 246: ikinci, birkaç KB'lık dosyada yemekhane menüsü ve Öğrenci
+     İşleri duyuruları.
    · ⚠️ CRN dönemler arasında yeniden kullanılıyor: dönemi tutmayan dosya
      yok sayılıyor.
    · Dosya alınamazsa sessiz: katalogdaki finaller olduğu gibi duruyor. */
-const GUNLUK = {finaller: /** @type {any} */ (null), alindi: 0};
+const GUNLUK = {finaller: /** @type {any} */ (null), bilgi: /** @type {any} */ (null), alindi: 0};
 const GUNLUK_SURE_MS = 6 * 3600e3, GUNLUK_YENIDEN_MS = 30 * 60e3, GUNLUK_FINAL_GUN = 45;
 
 function gunlukFinalGerekli(an){
@@ -47,16 +49,16 @@ function finalleriIsle(){
 async function gunlukTazele(){
   if(!siteMi() || !DATA.gunlukVeri || document.hidden) return;
   if(Date.now() - GUNLUK.alindi < GUNLUK_SURE_MS) return;
-  const final = gunlukFinalGerekli(SIMDI());
-  if(!final) return;
   GUNLUK.alindi = Date.now();
-  try{
-    GUNLUK.finaller = await gunlukDosya("finaller.json");
+  const is = [gunlukDosya("gunluk.json").then(v => { GUNLUK.bilgi = v; })];
+  if(gunlukFinalGerekli(SIMDI())) is.push(gunlukDosya("finaller.json").then(v => {
+    GUNLUK.finaller = v;
     if(finalleriIsle()) render(); else renderFinaller();
-    renderBugun();
-  }catch(e){
+  }));
+  const sonuc = await Promise.allSettled(is);
+  if(sonuc.some(x => x.status === "rejected"))
     GUNLUK.alindi = Date.now() - GUNLUK_SURE_MS + GUNLUK_YENIDEN_MS;      // yarım saat sonra yeniden
-  }
+  if(sonuc.some(x => x.status === "fulfilled")) renderBugun();
 }
 document.addEventListener("visibilitychange", () => { gunlukTazele(); });
 
@@ -92,5 +94,70 @@ function finalGoruldu(kod){
   const d = sonFinalOku(), p = bugunDersleri().find(x => x.cand.course === kod);
   if(p) d[kod] = finalImza((p.sec.finals || []).filter(f => f.date >= gunKodu(SIMDI().tarih)));
   localStorage_set(SON_FINAL, JSON.stringify({term: DATA.term, d}));
+}
+
+/* ★★ FAZ 246 — YEMEKHANE VE DUYURULAR (Bugün'ün altı). Menü İTÜ Mobil'in
+   herkese açık ucundan, duyurular Öğrenci İşleri sayfasından; ikisini de
+   günlük akış topluyor. Dosya yoksa bölümler hiç çizilmiyor. */
+const OGUN_SAAT = {ogle: [690, 840], aksam: [1020, 1170]};      // hafta içi 11:30–14:00, 17:00–19:30
+const OGUN_AD = {ogle: "Öğle", aksam: "Akşam"};
+const menuGunu = iso => ((GUNLUK.bilgi && GUNLUK.bilgi.menu && GUNLUK.bilgi.menu.gun) || {})[iso] || null;
+/** Hafta sonu öğle yemeği 12:00'de başlıyor. */
+const ogunSaati = (ogun, tarih) => ogun === "ogle" && haftaGunu(tarih) > 5 ? [720, 840] : OGUN_SAAT[ogun];
+/** Bitmemiş ilk iki öğün: [{ogun, tarih, m}]. */
+function siradakiOgunler(an, kac = 2){
+  const out = [];
+  for(let i = 0; i < 3 && out.length < kac; i++){
+    const tarih = gunEkle(an.tarih, i), g = menuGunu(gunKodu(tarih));
+    if(!g) continue;
+    ["ogle", "aksam"].forEach(ogun => {
+      if(g[ogun] && out.length < kac && (i > 0 || an.dk < ogunSaati(ogun, tarih)[1])) out.push({ogun, tarih, m: g[ogun]});
+    });
+  }
+  return out;
+}
+const YEMEK_ADI = m => m.yemek.join(", ");
+function bugunMenuHTML(an){
+  const l = siradakiOgunler(an);
+  if(!l.length) return "";
+  return `<section class="bgbolum bgsonra" aria-labelledby="bgMenuBaslik"><h3 id="bgMenuBaslik">Yemekhane</h3>
+    <ul class="bgmenu">${l.map(x => {
+      const s = ogunSaati(x.ogun, x.tarih), fark = gunFarki(gunKodu(x.tarih), gunKodu(an.tarih));
+      return `<li><span class="bgogun"><b>${OGUN_AD[x.ogun]}</b>${fark ? ` <span>${fark === 1 ? "yarın" : esc(gunYazi(gunKodu(x.tarih)))}</span>` : ""}
+        <span class="mono">${hhmm(s[0])}–${hhmm(s[1])}</span></span><span data-cevirme lang="tr">${esc(YEMEK_ADI(x.m))}</span></li>`;
+    }).join("")}</ul>
+    <button type="button" class="ghost mini" data-bg-menu>Haftanın menüsü</button></section>`;
+}
+function menuDialog(){
+  const gunler = Object.keys((GUNLUK.bilgi && GUNLUK.bilgi.menu && GUNLUK.bilgi.menu.gun) || {}).sort()
+    .filter(k => k >= gunKodu(SIMDI().tarih));
+  openDialog(`<h2>Yemekhane menüsü</h2>
+    ${gunler.length ? gunler.map(k => `<section class="menugun"><h3>${esc(tarihYazi(tarihG(k)))}</h3>
+      ${["ogle", "aksam"].filter(o => menuGunu(k)[o]).map(o => { const m = menuGunu(k)[o];
+        return `<p class="menuogun"><b>${OGUN_AD[o]}</b>${m.kcal ? ` <span class="meta mono">${m.kcal} kcal</span>` : ""}</p>
+        <ul data-cevirme lang="tr">${m.yemek.map((y, i) => { const a = (m.alerjen || [])[i] || [];
+          return `<li>${esc(y)}${a.length ? ` <span class="meta">${esc(a.join("; "))}</span>` : ""}</li>`; }).join("")}</ul>`; }).join("")}
+      </section>`).join("") : `<p class="empty">Menü şu an alınamadı.</p>`}
+    <p class="hint">Kaynak: İTÜ Mobil. Yemeklerin yanındaki gri yazı alerjenlerdir. Saatler: hafta içi öğle 11:30–14:00, akşam 17:00–19:30;
+      hafta sonu öğle 12:00–14:00. Maçka ve Taşkışla'da yalnız öğle yemeği var. Menü değişebilir; ${disLink("yemekhane", "resmî saatler")}.</p>`);
+}
+
+/* Bağlantı dışarıdan geliyor: yalnız https ve itu.edu.tr açılıyor. */
+function guvenliDuyuru(d){
+  try{ const u = new URL(d.url); return u.protocol === "https:" && /(^|\.)itu\.edu\.tr$/.test(u.hostname); }
+  catch(e){ return false; }
+}
+function sonDuyurular(an, gun = 30){
+  const sinir = gunKodu(gunEkle(an.tarih, -gun));
+  return ((GUNLUK.bilgi && GUNLUK.bilgi.duyurular && GUNLUK.bilgi.duyurular.liste) || [])
+    .filter(d => d && d.tarih >= sinir && guvenliDuyuru(d));
+}
+function bugunDuyuruHTML(an){
+  const l = sonDuyurular(an).slice(0, 3);
+  if(!l.length) return "";
+  return `<section class="bgbolum bgensonra" aria-labelledby="bgDuyuruBaslik"><h3 id="bgDuyuruBaslik">Öğrenci İşleri duyuruları</h3>
+    <ul class="bgduyuru">${l.map(d => `<li><span class="meta">${esc(gunYazi(d.tarih))}</span>
+      <span data-cevirme lang="tr">${disLink("duyurular", d.baslik, d.url)}</span></li>`).join("")}</ul>
+    <p class="meta">${disLink("duyurular", "Bütün duyurular")}</p></section>`;
 }
 
