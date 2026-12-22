@@ -56,11 +56,11 @@ SAYFA = """<html><script>var a = "01.01.2026";</script><nav><a href="/TR/ogrenci
 
 
 def test_duyurular_oku():
-    l = GV.duyurular_oku(SAYFA, BUGUN)
-    assert [(d["tarih"], d["baslik"]) for d in l] == [
+    liste = GV.duyurular_oku(SAYFA, BUGUN)
+    assert [(d["tarih"], d["baslik"]) for d in liste] == [
         ("2026-12-17", "Final Sınavları ile İngilizce Yeterlik Sınavının Çakışması"),
         ("2026-12-10", "Mezuniyet Törenleri Hk. Duyuru")]                  # eski ve itu.edu.tr dışı yok
-    assert l[0]["url"] == "https://www.sis.itu.edu.tr/TR/duyurular/duyuru-detay.php?id=2124"
+    assert liste[0]["url"] == "https://www.sis.itu.edu.tr/TR/duyurular/duyuru-detay.php?id=2124"
     with pytest.raises(ValueError):
         GV.duyurular_oku("<p>Bakım çalışması</p>", BUGUN)                  # yapı değişti: sessiz boş liste yok
 
