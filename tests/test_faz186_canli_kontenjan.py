@@ -105,6 +105,8 @@ with sync_playwright() as pw:
     pg = c.new_page()
     hatalar = []; pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.route("https://raw.githubusercontent.com/**", psv)
+    # Faz 245: final yerleri açılışta ayrı bir dosyadan geliyor; buradaki sayaç yalnız kontenjan dosyası.
+    pg.route("https://raw.githubusercontent.com/**/gunluk-veri/**", lambda r: r.fulfill(status=404))
     pg.add_init_script("localStorage.setItem('itucap.dil', 'tr')")
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
     print("ONCE:" + json.dumps([DURUM["n"], pg.evaluate("() => (document.querySelector('#veriCanli')||{}).textContent || ''")]))
