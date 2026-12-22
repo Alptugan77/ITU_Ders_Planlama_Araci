@@ -33,8 +33,8 @@
 
 * **2027-28 akademik takvimi** (`AKADEMIK_TAKVIM`, `KAYIT_TAKVIMI` — `ui.py`):
   İTÜ yaz başında ilan eder; kaynak takvim.sis.itu.edu.tr
-  `AkademikTakvimTablo.php`. Eklenmezse 202810'dan itibaren yoklama,
-  haftalık çalışma ve `.ics` tarihleri tahmine düşer. ★ Faz 212: `yeni-veri`
+  `AkademikTakvimTablo.php` (adres `config.TAKVIM_TABLO`). Eklenmezse
+  202810'dan itibaren yoklama, haftalık çalışma ve `.ics` tarihleri tahmine düşer. ★ Faz 212: `yeni-veri`
   akışı her sabah sayfaya bakıyor, yeni yıl ilan edilince `yeni-veri`
   etiketli bir issue açıyor; tabloyu koda girmek hâlâ elle.
 * **Not dağılımları:** ★ Faz 212 ile kendiliğinden. `yeni-veri` akışı

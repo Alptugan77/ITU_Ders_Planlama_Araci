@@ -96,6 +96,8 @@ function bugunIsleri(an, liste){
   const bugun = gunKodu(an.tarih), out = [];
   const git = id => () => gorunumAc(id, true);
   const evre = takvimDurumu(an.tarih);
+  finalDegisen(liste, bugun).slice(0, 3).forEach(x => out.push({       // Faz 245
+    acil: true, kod: x.kod, metin: x.metin, dugme: "Gördüm", ac: () => { finalGoruldu(x.kod); renderBugun(); }}));
   /* Dersler bitince devamsızlık uyarısı yapılacak iş değil. */
   const hesap = evre && !["ders", "tatil"].includes(evre.tur) ? []
     : liste.map(p => devamHesap(p)).filter(h => h.g + h.y > 0);

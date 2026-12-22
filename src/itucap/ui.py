@@ -3147,6 +3147,8 @@ __STIL_CSS__</style>
     <li>Yayınlanan sitede yalnızca çerezsiz, anonim ziyaretçi sayacı (Cloudflare
       Web Analytics) çalışır; notlarınız, transkriptiniz veya ders seçimleriniz
       hiçbir yere iletilmez.</li>
+    <li>Site, final yerleri gibi her gün değişen bilgileri GitHub'daki herkese açık
+      bir dosyadan okur; bu istekte size ait bilgi bulunmaz.</li>
   </ul>
 </section>
 

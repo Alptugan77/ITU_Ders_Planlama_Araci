@@ -2357,6 +2357,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-22", faz: 245, baslik: "Final yerleri her gün tazeleniyor",
+   metin: "Final günü, saati ve yeri artık site yeniden yayınlanmadan, her sabah OBS'den alınıyor. Kaydettiğiniz programdaki bir sınavın yeri açıklanır ya da saati değişirse Bugün ekranı bunu yazar.",
+   ac: "bugunSection"},
   {tarih: "2026-12-22", faz: 244, baslik: "Arama kutusu sorulara cevap veriyor",
    metin: "“Yarın ne dersim var”, “MAT 210'u alabilir miyim”, “GNO 3.00 için kaç ortalama gerekiyor” gibi sorular yazın; cevap kendi verinizden çıkar ve soru cihazınızdan ayrılmaz.",
    ac: "hizliAraDialog"},

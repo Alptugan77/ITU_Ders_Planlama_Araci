@@ -16,6 +16,13 @@ USER_DB = DATA_DIR / "user.sqlite3"
 
 OBS = "https://obs.itu.edu.tr"
 ITU_HELPER_RAW = "https://raw.githubusercontent.com/itu-helper/data/main"
+# ★ Faz 245 — `gunluk-veri` akışının her sabah yazdığı küçük dosyalar; site
+# yeniden yayınlanmadan tarayıcı buradan okuyor (`gunluk_veri.py`).
+GUNLUK_VERI_RAW = "https://raw.githubusercontent.com/Alptugan77/ITU_Ders_Planlama_Araci/gunluk-veri/"
+# ★ Faz 245 — akademik takvim TABLOSU, tek yerde. İTÜ sayfayı dil dizinine
+# taşıdı ("/TR/akademik-takvim/"); eski adres 404 veriyor ve dört ayrı yerde
+# yazılıydı, biri hatayı yutuyordu.
+TAKVIM_TABLO = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/TR/akademik-takvim/AkademikTakvimTablo.php"
 
 # --- WP1.1 çıktısı: doğrulanmış OBS uçları (bkz. docs/obs-endpoints.md) ------
 EP = {
@@ -62,7 +69,7 @@ DIS_BAGLANTILAR = {
                "aciklama": "geçmiş dönemlerin harf notu dağılımları"},
     # Faz 143 — dönem, tatil, final ve kayıt tarihleri (AKADEMIK_TAKVIM'in kaynağı).
     "akademikTakvim": {"ad": "İTÜ Akademik Takvim",
-                       "url": "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/",
+                       "url": TAKVIM_TABLO,
                        "aciklama": "dönem, tatil, final ve kayıt tarihleri"},
     "yonerge": {"ad": "ÇAP/Yandal Yönergesi",
                 "url": "https://www.sis.itu.edu.tr/TR/mevzuat/yatay-cap-yandal-yonerge.php",
