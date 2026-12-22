@@ -2357,6 +2357,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-22", faz: 243, baslik: "Bugün: her şey tek ekranda",
+   metin: "Programınızı kaydettiyseniz site artık “Bugün” ile açılır: sıradaki ders ve yeri, yoklama, yapılacaklar, sınavlar, teslimler, kayıt gününüz ve mezuniyet durumunuz.",
+   ac: "bugunSection"},
   {tarih: "2026-12-13", faz: 232, baslik: "Final çalışma planı, GNO kurtarma, mezuniyet ve çalışma kartları",
    metin: "Eşzamanlı lab/ders koruması, final yoğunluk analizi, GNO kurtarma planı, mezuniyet denetim listesi, önşart senaryo kipi, grup şube önerisi, aralıklı tekrar kartları (SM-2), Pomodoro ve sıfır kişisel verili ders paketi.",
    ac: "calismaSection"},

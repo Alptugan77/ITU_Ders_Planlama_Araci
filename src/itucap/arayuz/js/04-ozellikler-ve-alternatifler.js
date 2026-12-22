@@ -194,6 +194,9 @@ function renderDevamRiskSerit(){
   const el = $("#devamRiskSerit");
   if(!el) return;
   if(typeof devamDersleri !== "function" || typeof devamHesap !== "function"){ el.hidden = true; return; }
+  /* ★ Faz 243 — kayıtlı programı olan bunu Bugün'de görüyor; programın
+     altında ikinci kez durmuyor. */
+  if(bugunDersleri().length){ el.hidden = true; el.innerHTML = ""; return; }
   const {liste} = devamDersleri();
   if(!liste.length){ el.hidden = true; el.innerHTML = ""; return; }
   const bugunIso = typeof devamBugunIso === "function" ? devamBugunIso() : gunKodu(new Date());

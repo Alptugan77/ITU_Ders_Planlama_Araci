@@ -36,6 +36,7 @@ BOLUMLER: list[tuple[str, str | None]] = [
     ("08-kilitler-ve-ders-penceresi.js", "/* ★★ FAZ 53 — SAAT ARALIĞINA KİLİT."),
     ("09-gorunumler-ve-yol-haritasi.js", "/* ---------- bölüm çubuğu ----------"),
     ("10-cap-ve-kademeler.js", "/* ★★ FAZ 59 — \"YA ÇAP'I ŞU BÖLÜMDE YAPSAYDIM?\""),
+    ("10b-bugun-ve-asistan.js", "/* ★★ FAZ 243 — BUGÜN (kullanıcı 22.12.2026:"),
     ("11-kapanis-ve-dil.js", "/* ★★ FAZ 55 — PENCERENİN DIŞINA TIKLAYINCA KAPANSIN"),
 ]
 
