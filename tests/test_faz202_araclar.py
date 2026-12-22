@@ -32,7 +32,7 @@ def test_gorunum_rayda_simgeli_ve_sablonda():
 
 def test_palet_ayni_kayittan_okuyor():
     i = JS.index("function paletVerisi()")
-    govde = JS[i:JS.index("function hizliAraDialog()", i)]
+    govde = JS[i:JS.index("function hizliAraDialog(", i)]
     assert "araclarUygun().forEach" in govde
     # Eski elle yazılmış liste geri gelmesin (iki liste ayrışıyordu).
     assert '].forEach(([ad, anahtar, fn])' not in govde
