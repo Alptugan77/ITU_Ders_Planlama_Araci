@@ -179,11 +179,20 @@ def test_ILK_GORUNUM_haftalik_program(dbs):
     kaydın karşısına çıkarırdı. Oysa `startFromSaved()` zaten kaydedileni
     ÇALIŞMA ızgarasına yüklüyor: haftalık program görünümü, kaydın kendisi
     artı düzenlenebilirlik. Kayıt ayrıca rayda, sayısıyla duruyor.
+
+    ⚠️ FAZ 243 — listenin ilki artık "Bugün", ama açılış listenin ilki
+    DEĞİL, `acilisGorunumu()`: kaydedilmiş programı olmayan (ya da kayıt
+    haftasında olan) kullanıcı hâlâ haftalık programla açıyor. Yukarıdaki
+    gerekçe o kullanıcı içindi; kaydı olan için Bugün, kaydın kendisini
+    günün işiyle birlikte gösteriyor.
     """
     html = UI.render(_collect(dbs))
     m = re.search(r"const SECTIONS = \[(.*?)\];", html, re.S).group(1)
-    ilk = [x for x in m.strip().splitlines() if x.strip().startswith("[")][0]
-    assert '"schedSection"' in ilk, ilk
+    ilk = [x for x in m.strip().splitlines() if x.strip().startswith("[")][:2]
+    assert '"bugunSection"' in ilk[0] and '"schedSection"' in ilk[1], ilk
+    assert "gorunumAc(GORUNUM || acilisGorunumu())" in html
+    kural = html[html.index("function acilisGorunumu("):][:900]
+    assert '"schedSection"' in kural and '"bugunSection"' in kural, kural
     assert '"savedSection"' in m, "kaydedilen program raydan düşmüş"
 
 

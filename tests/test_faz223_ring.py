@@ -64,7 +64,7 @@ def test_ders_oncesi_son_sefer():
 
 
 def test_arayuz_ve_tahmin_notu():
-    assert 'ad: "Ring saatleri", yer: ["schedSection"], ac: () => ringDialog()' in K
+    assert 'ad: "Ring saatleri", yer: ["bugunSection", "schedSection"], ac: () => ringDialog()' in K
     assert 'ac: "ringDialog"' in K
     assert "Yerleşkeler arası süreler doğrulanmamış tahminlerdir" in K
     assert "Tahmini ulaşım (doğrulanmamış)" in K
