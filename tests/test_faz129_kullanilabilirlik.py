@@ -34,7 +34,7 @@ def test_UST_CUBUK_telefonda_kisa():
     assert "header .basdugme{order:2;margin-left:auto;display:flex" in css
     assert "header .masthead>div:first-child{flex:1 1 0}" in css
     # Durum satırı yalnız program görünümünde.
-    assert ':root:not([data-gorunum="schedSection"]) body:not(.kurulum) header #subtitle{display:none}' in css
+    assert ':root:root:not([data-gorunum="schedSection"]) body header #subtitle{display:none}' in css
     # Veri yaşı ile "tazele" aynı satır.
     assert "header .veriyasi{flex-wrap:nowrap}" in css
     # Dokunma hedefi küçülmedi.

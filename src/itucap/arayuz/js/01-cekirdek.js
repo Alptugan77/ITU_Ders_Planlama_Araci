@@ -410,9 +410,9 @@ document.addEventListener("click", ev => {
 function renderHeader(){
   LBL = DATA.secondLabel || "ÇAP";
   const ikili = SECONDS().length > 1;
-  $("#eyebrow").textContent = [DATA.anadal,
-      ...SECONDS().map(s => `${s.program} ${s.label}`)].filter(Boolean).join(" + ")
-    + (donemYazi() ? ` · ${donemYazi()}` : "");
+  $("#eyebrow").textContent = [[DATA.anadal,
+      ...SECONDS().map(s => `${s.program} ${s.label}`)].filter(Boolean).join(" + "),
+    donemYazi()].filter(Boolean).join(" · ");
   if(DATA.termLabel) $("#eyebrow").title = "OBS dönem kodu: " + DATA.term;
   /* ★ Başlıkta program adı YOK (kullanıcı isteği 23.08.2026): araç ÇAP'a
      özel değil, yandalda ve ÇAP'sız kullanımda da aynı araç. Hangi programa
@@ -449,14 +449,11 @@ function renderHeader(){
   /* ★ Transkript yokken GNO da yok; "dönem yükü sınırı 35 kredi" o zaman
      hesaplanmış bir sayı değil, varsayılan. Bilinmeyeni bilinen gibi
      göstermemek için transkript gelene kadar yazılmıyor. */
-  /* ★ Faz 26 — İLK SATIR ne olduğunu söylemeli, sayı dökmemeli.
-     "3417 açık şube · dönem yükü sınırı: transkript girilince" siteye ilk
-     giren için anlamsız: bağlamı olmayan bir jargon. Kurulum sürerken araç
-     kendini tanıtıyor; kurulum bitince sayılar geri geliyor, çünkü o zaman
-     bakılan şey onlar. */
+  /* ★ Faz 26 — sayılar kurulumdan SONRA: "3417 açık şube · dönem yükü
+     sınırı" siteye ilk giren için bağlamı olmayan bir jargon. Faz 247: aracın
+     ne yaptığını karşılama kartı söylüyor, burada ikinci kez yazmıyor. */
   $("#subtitle").textContent = DATA.onboarding && DATA.onboarding.blocking
-    ? "İTÜ'nün açık derslerinden çakışmasız haftalık program kurar — "
-      + "önşart, kontenjan ve kredi tavanını denetleyerek."
+    ? ""
     : [
         `${DATA.lessonCount} açık şube`,
         DATA.load && DATA.load.noTranscript

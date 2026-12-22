@@ -129,26 +129,27 @@ header .masthead{display:flex;flex-wrap:wrap;align-items:flex-end;
   padding-bottom:14px;border-bottom:3px solid var(--seal);margin-bottom:4px}
 header .sub{color:var(--ink-2);font-size:var(--fs-lg);margin-top:6px}
 /* ★★ FAZ 46 — ÜST ÇUBUK. Ölçüm: başlık 174px ve 45 kelimeydi; ızgaranın
-   önündeki en büyük tek blok. Kurulum BİTMİŞSE ad küçülüp durum satırıyla
-   aynı hizaya geçiyor (54px). Kurulum sürerken tam masthead kalıyor:
-   orada ekranda gösterilecek başka bir şey yok ve aracın kendini tanıtması
-   gereken tek an o. */
-body:not(.kurulum) header{display:flex;align-items:center;gap:8px 16px;
+   önündeki en büyük tek blok. Ad küçülüp durum satırıyla aynı hizaya geçti
+   (54px).
+   ★ Faz 247 — kurulumda da aynı çubuk. Eskiden yeni gelen tam masthead'i
+   görüyordu; telefonda karşılama kartı 385px'te başlıyordu. Tanıtımı artık
+   kart yapıyor. (`:root body`: eski `body:not(…)` ile aynı özgüllük.) */
+:root body header{display:flex;align-items:center;gap:8px 16px;
   flex-wrap:wrap;padding-bottom:10px;border-bottom:3px solid var(--seal)}
-body:not(.kurulum) header .masthead{display:contents}
-body:not(.kurulum) header .masthead>div{display:flex;align-items:baseline;
+:root body header .masthead{display:contents}
+:root body header .masthead>div{display:flex;align-items:baseline;
   gap:10px;flex-wrap:wrap;min-width:0}
 /* ★ Faz 47 — kullanıcı: "itü depar yazısı biraz daha büyük olabilir".
    Faz 46'da 29 → 20px inmişti; 25px üst çubuğu büyütmeden okunuyor. */
 .adkutu{display:inline-flex;align-items:center;gap:8px;order:1}
 .adsimge{display:inline-flex;width:28px;height:28px;flex:none}
 .adsimge svg{width:100%;height:100%;display:block}
-body:not(.kurulum) header h1{font-size:var(--fs-3xl);letter-spacing:var(--ls-tight);order:1}
+:root body header h1{font-size:var(--fs-3xl);letter-spacing:var(--ls-tight);order:1}
 /* Tek satırda ad ÖNCE okunmalı; eyebrow (program listesi) onu izler. */
-body:not(.kurulum) header .eyebrow{order:2}
-body:not(.kurulum) header .acilim{display:none}
-body:not(.kurulum) header .sub{margin:0;font-size:var(--fs-md)}
-body:not(.kurulum) header #theme{margin-left:auto;order:9}
+:root body header .eyebrow{order:2}
+:root body header .acilim{display:none}
+:root body header .sub{margin:0;font-size:var(--fs-md)}
+:root body header #theme{margin-left:auto;order:9}
 /* ⚠️ "tazele" düğmesi CÜMLENİN İÇİNDE duruyordu; 390px'te satır düğmenin
    ortasından kırılıyor, hem okuma hem tıklama bozuluyordu (ölçüldü).
    Satır artık esnek: metin bir parça, düğme ayrı bir parça. */
@@ -806,33 +807,33 @@ td .zorluk,.yhdonem li>.zorluk{margin-left:6px}
 .ustsimge{display:none;width:var(--sp-9);height:var(--sp-9);fill:currentColor;flex:0 0 auto}
 #ustMenuBtn{display:none}
 @media (max-width:700px){
-  body:not(.kurulum) header .basdugme .ustsimge{display:block}
-  body:not(.kurulum) header .basdugme .ustyazi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  body:not(.kurulum) header .basdugme #hizliAraBtn,
-  body:not(.kurulum) header .basdugme #kilavuzBtn,
-  body:not(.kurulum) header .basdugme #ustMenuBtn{display:inline-flex;align-items:center;justify-content:center;
+  :root body header .basdugme .ustsimge{display:block}
+  :root body header .basdugme .ustyazi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  :root body header .basdugme #hizliAraBtn,
+  :root body header .basdugme #kilavuzBtn,
+  :root body header .basdugme #ustMenuBtn{display:inline-flex;align-items:center;justify-content:center;
     min-width:var(--hit-touch);padding:0}
-  body:not(.kurulum) header:not([data-ustmenu]) #theme,
-  body:not(.kurulum) header:not([data-ustmenu]) #dilBtn{display:none}
-  body:not(.kurulum) header .basdugme{flex-wrap:wrap;justify-content:flex-end}
-  body:not(.kurulum) header #ustMenuBtn{order:3}
+  :root body header:not([data-ustmenu]) #theme,
+  :root body header:not([data-ustmenu]) #dilBtn{display:none}
+  :root body header .basdugme{flex-wrap:wrap;justify-content:flex-end}
+  :root body header #ustMenuBtn{order:3}
   /* Açılınca Tema ve dil "⋯"nin altında küçük bir menü: ad sütunu daralmasın. */
-  body:not(.kurulum) header[data-ustmenu] .basdugme{position:relative}
-  body:not(.kurulum) header[data-ustmenu] #theme,
-  body:not(.kurulum) header[data-ustmenu] #dilBtn{position:absolute;right:0;z-index:var(--z-lift);
+  :root body header[data-ustmenu] .basdugme{position:relative}
+  :root body header[data-ustmenu] #theme,
+  :root body header[data-ustmenu] #dilBtn{position:absolute;right:0;z-index:var(--z-lift);
     min-width:calc(var(--hit-touch) * 2.5);background:var(--surface);box-shadow:var(--shadow-card)}
-  body:not(.kurulum) header[data-ustmenu] #dilBtn{top:calc(100% + var(--sp-2))}
-  body:not(.kurulum) header[data-ustmenu] #theme{top:calc(100% + var(--sp-2) * 2 + var(--hit-touch))}
+  :root body header[data-ustmenu] #dilBtn{top:calc(100% + var(--sp-2))}
+  :root body header[data-ustmenu] #theme{top:calc(100% + var(--sp-2) * 2 + var(--hit-touch))}
   /* Faz 233'ün "Yenilikler" düğmesi de menüde; varken "⋯" üstünde nokta. */
-  body:not(.kurulum) header:not([data-ustmenu]) #yenilikBtn{display:none}
-  body:not(.kurulum) header #ustMenuBtn{position:relative}
-  body:not(.kurulum) header:not([data-ustmenu]) .basdugme:has(#yenilikBtn:not([hidden])) #ustMenuBtn::after{content:"";
+  :root body header:not([data-ustmenu]) #yenilikBtn{display:none}
+  :root body header #ustMenuBtn{position:relative}
+  :root body header:not([data-ustmenu]) .basdugme:has(#yenilikBtn:not([hidden])) #ustMenuBtn::after{content:"";
     position:absolute;top:var(--sp-2);right:var(--sp-2);width:var(--sp-3);height:var(--sp-3);
     border-radius:var(--r-lg);background:var(--seal)}
-  body:not(.kurulum) header[data-ustmenu] #yenilikBtn:not([hidden]){position:absolute;right:0;z-index:var(--z-lift);
+  :root body header[data-ustmenu] #yenilikBtn:not([hidden]){position:absolute;right:0;z-index:var(--z-lift);
     top:calc(100% + var(--sp-2) * 3 + var(--hit-touch) * 2);min-width:calc(var(--hit-touch) * 2.5);
     min-height:var(--hit-touch);background:var(--surface);box-shadow:var(--shadow-card)}
-  body:not(.kurulum) header[data-ustmenu] #yenilikBtn .ynad{position:static;width:auto;height:auto;clip-path:none}
+  :root body header[data-ustmenu] #yenilikBtn .ynad{position:static;width:auto;height:auto;clip-path:none}
 }
 table.grid{border-collapse:collapse;width:100%;min-width:660px;table-layout:fixed}
 /* Izgara kırpma düğmesi (Faz 39) — ızgaranın hemen altında, sessiz. */
@@ -1116,8 +1117,8 @@ table.list tr:hover td{background:var(--surface-2)}
   .olasiblok span{display:none}}
 /* Faz 148 — alınamayan kaynak: kendi satırında, telefonda da sarıyor. */
 .veriyasi .kaynakuyari{flex-basis:100%;font-weight:400}
-body:not(.kurulum) header .veriyasi:has(.kaynakuyari){flex-wrap:wrap}
-body:not(.kurulum) header .veriyasi:has(.kaynakuyari) .veriyazi:first-child{flex:1 1 0}
+:root body header .veriyasi:has(.kaynakuyari){flex-wrap:wrap}
+:root body header .veriyasi:has(.kaynakuyari) .veriyazi:first-child{flex:1 1 0}
 /* Bozuk ayar dosyası — sayfa açılıyor ama sessiz kalmıyor. */
 .note.ayarhata{border-left:3px solid var(--danger);padding-left:10px;
   margin:14px 0}
@@ -1557,28 +1558,28 @@ table.cmp .meta.arti{color:var(--ok)}
   /* Başlık satırı telefonda iki satıra bölünmesin diye sekmeler alta. */
   .prgbaslik .tabs{margin-left:0;flex:1 1 100%}
   /* Üst çubuk: ad ve Tema aynı satırda, durum satırları küçük. */
-  body:not(.kurulum) header{gap:4px 10px;padding-bottom:8px}
-  body:not(.kurulum) header h1{font-size:var(--fs-xl)}
-  body:not(.kurulum) header .eyebrow{flex:1 1 100%;order:3;font-size:var(--fs-xs)}
-  body:not(.kurulum) header .sub{flex:1 1 100%;order:4;font-size:var(--fs-sm)}
-  body:not(.kurulum) header #theme{order:2;min-height:44px;padding:0 12px}
+  :root body header{gap:4px 10px;padding-bottom:8px}
+  :root body header h1{font-size:var(--fs-xl)}
+  :root body header .eyebrow{flex:1 1 100%;order:3;font-size:var(--fs-xs)}
+  :root body header .sub{flex:1 1 100%;order:4;font-size:var(--fs-sm)}
+  :root body header #theme{order:2;min-height:44px;padding:0 12px}
   .veriyasi{gap:2px 6px}
   /* ★★ Faz 129 — telefonda üst çubuk her görünümde ekranın ~üçte birini
      kaplıyordu (ölçüldü, 390px: içerik 240px'ten sonra başlıyordu). Ad ve
      Kılavuz/Tema TEK satırda; durum satırı (açık şube, yük sınırı, dönem)
      yalnız PROGRAM görünümünde — öbür görünümlerde o bilgi zaten kendi
      bölümünde; veri yaşı satırı küçük. Dokunma hedefleri 44px kalıyor. */
-  body:not(.kurulum) header .basdugme{order:2;margin-left:auto;display:flex;gap:6px}
-  body:not(.kurulum) header .basdugme button{min-height:44px;padding:0 12px}
-  :root:not([data-gorunum="schedSection"]) body:not(.kurulum) header #subtitle{display:none}
-  body:not(.kurulum) header .veriyasi{font-size:var(--fs-xs);order:5}
-  body:not(.kurulum) header .veriyasi button{min-height:44px;padding:0 10px}
+  :root body header .basdugme{order:2;margin-left:auto;display:flex;gap:6px}
+  :root body header .basdugme button{min-height:44px;padding:0 12px}
+  :root:root:not([data-gorunum="schedSection"]) body header #subtitle{display:none}
+  :root body header .veriyasi{font-size:var(--fs-xs);order:5}
+  :root body header .veriyasi button{min-height:44px;padding:0 10px}
   /* Ad sütunu esnek: uzun dönem satırı (ör. "HTAE + BLG ÇAP · 2026-2027
      GÜZ") düğmeleri alt satıra itmesin — ölçüldü, itiyordu. Veri yaşı
      cümlesi ile "tazele" düğmesi aynı satırda, düğme sağda. */
-  body:not(.kurulum) header .masthead>div:first-child{flex:1 1 0}
-  body:not(.kurulum) header .veriyasi{flex-wrap:nowrap}
-  body:not(.kurulum) header .veriyasi .veriyazi{flex:1 1 auto;min-width:0}
+  :root body header .masthead>div:first-child{flex:1 1 0}
+  :root body header .veriyasi{flex-wrap:nowrap}
+  :root body header .veriyasi .veriyazi{flex:1 1 auto;min-width:0}
   /* Dördü çubukta, gerisi "Daha" altında. */
   .ray a[data-alt]{display:none}
   .raydaha{display:flex;flex:1 1 0;min-width:0;min-height:56px;padding:0 4px;
@@ -1615,9 +1616,9 @@ table.cmp .meta.arti{color:var(--ok)}
         gösterilmiyor). Aynı anda iki şerit içeriği ikinci kez itiyordu.
      3. Yenilikler tek satır: ilk maddenin metni ekran okuyucuda kalıyor,
         gözde yer kaplamıyor. "Program hazır"ın düğmeleri tek satırda. */
-  body:not(.kurulum) header .basdugme{gap:var(--sp-2)}
-  body:not(.kurulum) header .basdugme button{padding:0 var(--sp-4)}
-  body:not(.kurulum) header h1{white-space:nowrap}
+  :root body header .basdugme{gap:var(--sp-2)}
+  :root body header .basdugme button{padding:0 var(--sp-4)}
+  :root body header h1{white-space:nowrap}
     #sonraki>b{font-size:var(--fs-sm);min-height:0;padding-top:var(--sp-2)}
   #sonraki .sonrakiliste{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:var(--sp-4)}
   #sonraki .sonrakiliste .ghost:not(.kapat){flex:0 0 auto;white-space:nowrap}
@@ -1661,44 +1662,11 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .hero{border-top:6px solid var(--seal)}
 .hero h2{font-size:var(--fs-2xl);margin:6px 0 8px}
 .hero .lead{font-size:var(--fs-lg);color:var(--ink-2);line-height:var(--lh-body);max-width:62ch}
-.steps{display:flex;flex-direction:column;gap:10px;margin-top:20px}
-.step{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;
-  background:var(--surface-2);border:1px solid var(--border)}
-/* ★ Faz 54: bitmiş ve kapalı adım OPAKLIKLA soldurulmuyor. `opacity:.5`
-   açıklamaları 2,0–3,5:1'e düşürüyordu (taban 4,5) — oysa kapalı adımın
-   metni yeni gelen kişiye SIRADA ne olduğunu anlatan tek yer. Durum artık
-   renk ve kenarla: soluk başlık, kesik kenar, kilit simgesi. */
-.step.done .body b{color:var(--ink-2)}
-.step .no{flex:0 0 26px;height:26px;display:grid;place-items:center;
-  background:var(--seal-soft);color:var(--seal);font-weight:700;font-size:var(--fs-sm);
-  font-family:var(--font-display)}
-.step.done .no{background:var(--ok-soft);color:var(--ok)}
-.step .body{flex:1;min-width:0}
-.step .body b{display:block;font-size:var(--fs-lg)}
-.step .body span{display:block;font-size:var(--fs-sm);color:var(--ink-3)}
-.step .body .why{margin-top:4px;color:var(--ink-2);font-style:italic}
-.step button{flex:0 0 auto}
-.step .sure{flex:0 0 auto;font-size:var(--fs-xs);color:var(--ink-3);white-space:nowrap;
-  min-width:62px;text-align:right}
-/* ★ Sırası gelmemiş adım KAPALI: tıklanınca çıkmaza düşen bir düğme,
-   olmayan bir düğmeden kötü. */
-.step.kilit{border-style:dashed;background:transparent}
-.step.kilit .body b{color:var(--ink-2)}
-.step.kilit .body .why{color:var(--ink-3)}
-.step.kilit button{cursor:not-allowed}
-/* Sıradaki adım göze girsin — büyük düğme onun. */
-.step.simdi{border-color:var(--seal);background:var(--seal-soft)}
 /* ★ TEK birincil eylem. Yedi düğme arasından seçtirmek, "nasıl yapacağımı
    anlayamıyorum" hissinin ana kaynağıydı. */
 .heroCta{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
 .heroCta .meta{font-size:var(--fs-sm);color:var(--ink-3)}
-.heroSkip{margin-left:auto;font-size:var(--fs-md)}
-.heroDismiss{font-size:var(--fs-sm);color:var(--ink-3)}
 .ghost.big{font-size:var(--fs-lg);padding:12px 20px;letter-spacing:var(--ls-wide)}
-/* Zorunlu adım ile isteğe bağlı iyileştirmeleri AYIRAN çizgi. */
-.stepsplit{margin:20px 0 8px;font-size:var(--fs-xs);letter-spacing:var(--ls-label);
-  text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:10px}
-.stepsplit::after{content:"";flex:1;height:1px;background:var(--border)}
 .herofoot{margin-top:16px;font-size:var(--fs-sm);color:var(--ink-3);line-height:var(--lh-loose)}
 /* "Şimdi ne yapabilirsin" — bir kerelik, kapatılabilir. */
 .note.sonraki{border-left:3px solid var(--ok);padding:10px 12px;margin:14px 0}
@@ -1814,18 +1782,8 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
   button.kders{min-height:36px;padding:6px 10px}   /* Faz 99 — dokunma hedefi */
   .basvuruitem{flex-wrap:wrap}
   .basvuruitem button{width:100%}
-  /* ★ Karşılama adımları telefonda: düğme ve süre metnin YANINDA değil,
-     ALTINDA. Yan yana durunca açıklama 12 karakterlik bir şeride sıkışıp
-     okunmaz oluyordu (ölçüldü, 390px). */
-  .step{flex-wrap:wrap}
-  .step .body{flex:1 1 100%;order:2}
-  .step .no{order:1}
-  .step .sure{order:1;margin-left:auto;min-width:0}
-  .step button{order:3;width:100%;margin-top:8px}
-  .step .chip{order:3;margin-top:8px}
   .heroCta{flex-direction:column;align-items:stretch}
   .heroCta .ghost.big{width:100%}
-  .heroSkip{margin-left:0}
   /* ★★ Şube seçenek kartı telefonda ALT ALTA (UX 27.08.2026). İki kolon
      (solda ders, sağda CRN/saat/hoca) yan yana sığmıyordu: CRN ve hoca adı
      sağ kenardan KESİLİYORDU — üstelik CRN kayıt günü yazılan sayı, kesik
@@ -2008,24 +1966,24 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
   .wrap>.note{margin-block:0}
 }
 @media (min-width:701px){
-  body:not(.kurulum) header{display:grid;
+  :root body header{display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;
     grid-template-areas:"ad durum dugme" "ad veri dugme";
     align-items:center;column-gap:var(--sp-10);row-gap:var(--sp-1);
     padding-bottom:var(--sp-6)}
-  body:not(.kurulum) header .masthead>div:first-child{grid-area:ad;
+  :root body header .masthead>div:first-child{grid-area:ad;
     flex-direction:column;align-items:flex-start;gap:var(--sp-2)}
-  body:not(.kurulum) header .eyebrow{font-size:var(--fs-xs)}
-  body:not(.kurulum) header .basdugme{grid-area:dugme;display:flex;gap:var(--sp-4)}
-  body:not(.kurulum) header #subtitle,
-  body:not(.kurulum) header #veriYasi{border-left:var(--line-hair) solid var(--border);
+  :root body header .eyebrow{font-size:var(--fs-xs)}
+  :root body header .basdugme{grid-area:dugme;display:flex;gap:var(--sp-4)}
+  :root body header #subtitle,
+  :root body header #veriYasi{border-left:var(--line-hair) solid var(--border);
     padding-left:var(--sp-10);min-width:0}
-  body:not(.kurulum) header #subtitle{grid-area:durum;align-self:end;
+  :root body header #subtitle{grid-area:durum;align-self:end;
     font-size:var(--fs-md);color:var(--ink-2)}
-  body:not(.kurulum) header #veriYasi{grid-area:veri;align-self:start;margin:0}
-  body:not(.kurulum) header #subtitle:empty{display:none}
-  body:not(.kurulum) header:has(#subtitle:empty) #veriYasi{grid-row:1 / span 2;align-self:center}
-  body:not(.kurulum) header .veriyasi .ghost.mini{min-height:var(--hit-min);padding:0 var(--sp-2)}
+  :root body header #veriYasi{grid-area:veri;align-self:start;margin:0}
+  :root body header #subtitle:empty{display:none}
+  :root body header:has(#subtitle:empty) #veriYasi{grid-row:1 / span 2;align-self:center}
+  :root body header .veriyasi .ghost.mini{min-height:var(--hit-min);padding:0 var(--sp-2)}
   /* Sonraki adımlar: yalnız programda, tek satır; rayın kopyası düğmeler yok. */
   :root:not([data-gorunum="schedSection"]) #sonraki{display:none}
   #sonraki [data-go="schedSection"],#sonraki [data-go="candSection"]{display:none}
@@ -2036,33 +1994,33 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
 }
 /* "tazele" cümlenin devamı: çerçeveli düğme değil, bağlantı görünümlü
    (telefonda hedef 44px kalıyor — Faz 129 kuralı). */
-body:not(.kurulum) header .veriyasi .ghost.mini{border-color:transparent;
+:root body header .veriyasi .ghost.mini{border-color:transparent;
   color:var(--seal);text-decoration:underline;text-underline-offset:3px}
-body:not(.kurulum) header .veriyasi .ghost.mini:hover{background:var(--seal-soft)}
+:root body header .veriyasi .ghost.mini:hover{background:var(--seal-soft)}
 /* ★ Faz 234 — durum satırları tek çipte. Kurulumda kap yok sayılıyor
    (display:contents): düzen eskisi gibi. */
 .veriozet,.veripanel{display:contents}
 .vericip{display:none}
-body:not(.kurulum) .veriozet{display:block;position:relative;min-width:0}
-body:not(.kurulum) .vericip{display:inline-flex;align-items:center;gap:var(--sp-2);
+:root body .veriozet{display:block;position:relative;min-width:0}
+:root body .vericip{display:inline-flex;align-items:center;gap:var(--sp-2);
   min-height:var(--hit-min);font-size:var(--fs-sm);color:var(--ink-2);font-weight:400}
-body:not(.kurulum) .vericip.stale{color:var(--warn-ink);border-color:var(--warn)}
+:root body .vericip.stale{color:var(--warn-ink);border-color:var(--warn)}
 .vericip .vcok{font-size:var(--fs-xs);color:var(--ink-3)}
 header[data-veriacik] .vericip .vcok{transform:rotate(180deg)}
-body:not(.kurulum) .veripanel{display:none}
-body:not(.kurulum) header[data-veriacik] .veripanel{display:grid;gap:var(--sp-2);margin-top:var(--sp-2)}
+:root body .veripanel{display:none}
+:root body header[data-veriacik] .veripanel{display:grid;gap:var(--sp-2);margin-top:var(--sp-2)}
 @media (min-width:701px){
-  body:not(.kurulum) header .veriozet{grid-area:durum;grid-row:1 / span 2;align-self:center;justify-self:start}
-  body:not(.kurulum) header[data-veriacik] .veripanel{position:absolute;top:100%;left:0;z-index:var(--z-lift);
+  :root body header .veriozet{grid-area:durum;grid-row:1 / span 2;align-self:center;justify-self:start}
+  :root body header[data-veriacik] .veripanel{position:absolute;top:100%;left:0;z-index:var(--z-lift);
     width:max-content;max-width:var(--measure);padding:var(--sp-4) var(--sp-6);
     background:var(--surface);border:var(--line-hair) solid var(--border);border-radius:var(--r-lg);
     box-shadow:var(--shadow-card)}
-  body:not(.kurulum) header[data-veriacik] .veripanel #subtitle,
-  body:not(.kurulum) header[data-veriacik] .veripanel #veriYasi{border-left:0;padding-left:0;grid-area:auto;grid-row:auto}
+  :root body header[data-veriacik] .veripanel #subtitle,
+  :root body header[data-veriacik] .veripanel #veriYasi{border-left:0;padding-left:0;grid-area:auto;grid-row:auto}
 }
 @media (max-width:700px){
-  body:not(.kurulum) header .veriozet{order:5;flex:1 1 100%}
-  :root:not([data-gorunum="schedSection"]) body:not(.kurulum) header[data-veriacik] #subtitle{display:block}
+  :root body header .veriozet{order:5;flex:1 1 100%}
+  :root:root:not([data-gorunum="schedSection"]) body header[data-veriacik] #subtitle{display:block}
 }
 /* Sağ sütun: birincil tam genişlik, kayıt/paylaşım iki sütunlu. Faz 47'nin
    "dar sütun, alt alta" kuralı sütun genişliğinde duruyor; ızgara yalnız
@@ -2127,7 +2085,7 @@ h1 .kurum{font-weight:500}
 .acilim,.acilim b{text-transform:none;letter-spacing:var(--ls-0)}
 /* Etiketler: büyük harf ve geniş aralık yok; küçük, orta ağırlık, soluk. */
 .eyebrow,.ray .raybaslik,.tier>h3,.dozet h3,.yhdonem>h3,table.grid th,
-table.list th,.stepsplit,.aracbaslik,.field>span,.cktermhead,.trtable th,
+table.list th,.aracbaslik,.field>span,.cktermhead,.trtable th,
 .adv>summary,.panel .pctlbl,table.cmp thead th,.daylist h3,.daylist .warn,
 .tab,.tag,.chip,.watchmini{text-transform:none;letter-spacing:var(--ls-0)}
 .eyebrow{font-family:var(--font-sans);font-weight:500;font-size:var(--fs-sm);color:var(--ink-3)}
@@ -2148,7 +2106,7 @@ table.grid th,table.list th,table.cmp thead th,.trtable th{font-weight:500;color
 .ghost{font-weight:500;letter-spacing:var(--ls-0)}
 .ghost.primary{font-weight:600}
 /* Üst çubuk ve alt bilgi: kalın aksan cetveli yerine ince hat. */
-body:not(.kurulum) header,header .masthead{border-bottom:var(--line-hair) solid var(--border)}
+:root body header,header .masthead{border-bottom:var(--line-hair) solid var(--border)}
 footer{border-top:var(--line-hair) solid var(--border)}
 /* Ray: seçili görünüm dolu bir hap; sol aksan çizgisi yok. */
 .ray{border-right:0;padding-right:0}
@@ -3417,4 +3375,24 @@ dialog:has(#paletAra){margin-top:var(--sp-12)}
   .bgbolum.bgsonra{order:1}
   .bgbolum.bgensonra{order:2}
 }
+
+/* ★ FAZ 247 — İLK EKRAN. Bölüm seçilmeden önce veri yaşı ve şube sayısı
+   yok (alt bilgide duruyor); kart ne kazanılacağını dört satırda söylüyor. */
+body.kurulum .veriozet{display:none}
+.heroneler{list-style:none;margin:var(--sp-8) 0 0;padding:0;display:grid;gap:var(--sp-6) var(--sp-10)}
+.heroneler li{display:flex;gap:var(--sp-5);align-items:flex-start}
+.heroneler .raysimge{flex:0 0 auto;width:22px;height:22px;fill:var(--seal);margin-top:2px}
+.heroneler b{display:block;font-size:var(--fs-md)}
+.heroneler span span{color:var(--ink-2);font-size:var(--fs-sm)}
+.herosonra{margin:var(--sp-8) 0 0;font-size:var(--fs-sm);color:var(--ink-2)}
+@media (min-width:701px){.heroneler{grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px}}
+/* Bölüm seçildikten sonra kart kısa: program ilk ekranda görünsün. */
+.hero.kisa{position:relative;padding-right:calc(var(--hit-touch) + var(--sp-6))}
+.hero.kisa h2{font-size:var(--fs-xl);margin-top:0}
+.hero.kisa .lead{font-size:var(--fs-md);margin:0}
+.heroadim{list-style:none;margin:var(--sp-6) 0 0;padding:0;display:grid;gap:var(--sp-5)}
+.heroadim li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-5)}
+.heroadim .meta{color:var(--ink-2);font-size:var(--fs-sm)}
+.heroadim .bitti{color:var(--ink-2)}
+.heroadim .tik{color:var(--ok);font-weight:700}
 

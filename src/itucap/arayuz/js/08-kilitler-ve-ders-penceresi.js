@@ -2030,6 +2030,25 @@ let basvuruKind = "cap";
 /* ---------- karşılama ----------
    ★ Üç adım ve sırası önemli: bölüm seçilmeden transkript anlamsız,
    transkript girilmeden öneri "her şeyi alabilirsin" der. */
+/* ★ FAZ 247 — bölüm seçilmeden önce: bir cümle, bir düğme ve seçince ne
+   geleceği. Eskiden aynı adım iki kez (büyük düğme + "şimdi ↑" kartı), öbür
+   ikisi de kapalı kart olarak duruyordu: telefonda üç ekran boyu. Kapalı
+   adımın yerine adı ve süresi yazıyor; bölüm seçilince kart olarak geliyor. */
+const HERO_NELER = [
+  ["schedSection", "Haftalık program", "Çakışmayan şubelerden hazır öneriler; değiştirip kaydedebilirsiniz."],
+  ["bugunSection", "Bugün", "Günün dersleri ve salonları, sınavlar, yemekhane menüsü."],
+  ["roadmapSection", "Mezuniyet yolu", "Kalan dersler, krediler ve dönem dönem plan."],
+  ["ara", "Sorularınız", "“Yarın ne dersim var?” yazın; cevap kendi programınızdan gelir."],
+];
+const heroNelerHTML = istege => `
+    <ul class="heroneler">${HERO_NELER.map(([id, ad, ne]) => `
+      <li>${raySimge(id)}<span><b>${ad}</b><span>${ne}</span></span></li>`).join("")}</ul>
+    ${istege.length ? `<p class="herosonra">Öneriyi iyileştirmek için sonra eklenebilir:
+      ${istege.map(s => `<b>${esc(s.label)}</b> (<span>${esc(s.sure)}</span>)`).join(", ")}</p>` : ""}`;
+
+const SALT_OKUNUR = `Bu kopya <b>salt okunurdur</b>; düzenleme için uygulamayı
+        <span class="mono">make app</span> ile başlatınız.`;
+
 function renderHero(){
   const O = DATA.onboarding, box = $("#hero");
   if(!box) return;
@@ -2062,73 +2081,48 @@ function renderHero(){
   const calisiyorMu = () => (M().schedules || []).length > 0
     || (M().candidates || []).length > 0;
 
-  /* ⚠️ Sıradaki adımın düğmesi satırda TEKRARLANMIYOR: yukarıdaki büyük
-     düğme zaten o. Aynı eylemi iki kez sunmak, "hangisine basacağım"
-     sorusunu geri getiriyordu. */
-  const stepHTML = (s, kilitli) => `
-    <div class="step ${s.done ? "done" : ""} ${kilitli ? "kilit" : ""} ${
-      s === sonraki ? "simdi" : ""}">
-      <span class="no">${s.done ? "✓" : (kilitli ? "🔒" : "→")}</span>
-      <span class="body"><b>${esc(s.label)}</b>
-        <span>${s.detail}</span>
-        <span class="why">${s.why}</span></span>
-      ${s.done
-        ? `<span class="chip" style="color:var(--ok)">tamam</span>`
-        : (LIVE && s !== sonraki
-            ? `<button class="ghost" data-act="${s.action}"
-                 ${kilitli ? "disabled title='Önce bölüm seçiniz'" : ""}
-                 >${esc(s.cta)}</button>`
-            : (s === sonraki
-               ? `<span class="chip" style="color:var(--seal)">şimdi ↑</span>` : ""))}
-      <span class="sure">${esc(s.sure)}</span>
-    </div>`;
+  /* ★ Faz 247 — bölüm seçildikten sonra kart KISA: programın kendisi hemen
+     altında ve ilk ekranda görünmeli. Her adım bir düğme ve bir cümle; her
+     eylem BİR kez var. Biten adım yazıyla kalıyor, sıradaki koyu düğme. */
+  const adimHTML = s => s.done
+    ? `<li class="bitti"><span class="tik" aria-hidden="true">✓</span> ${esc(s.label)}</li>`
+    : `<li>${LIVE ? `<button class="ghost${s === sonraki ? " primary" : ""}" data-act="${s.action}"
+        >${esc(s.cta)}</button>` : `<b>${esc(s.label)}</b>`}
+        <span class="meta"><b>${esc(s.sure)}</b> · <span>${s.detail}</span></span></li>`;
 
-  box.innerHTML = `
-    <div class="sechead"><div class="eyebrow">Başlangıç</div><div class="rule"></div></div>
-    <h2>${!acik ? "Hoş geldiniz"
-      : (calisiyorMu() ? "Program oluşturuldu"
-                       : "Program oluşturulamadı")}</h2>
-    <p class="lead">${acik
-      ? (calisiyorMu()
-        ? `Haftalık program oluşturulmuştur. Aşağıdaki adımlar <b>isteğe
-           bağlıdır</b>; tamamlandığında öneriler durumunuza göre yeniden oluşturulur.`
-        /* ★★ İnceleme B1: bu cümle ızgara BOŞ ve "öneri üretilemedi" yazarken
-           de duruyordu. Başlık motorun ÇIKTISINA bakmalı, ayarın varlığına
-           değil. */
-        : `<b>Öneri üretilemedi.</b> ${esc(DATA.emptyReason
-            || "Aday ders bulunamadı. Başarılan dersleri ve yarıyıl bilgisini giriniz.")}`)
-      : `Bu araç, İTÜ'de bu dönem açılan derslerden <b>çakışmasız bir haftalık
-         program</b> oluşturur; önşart, kontenjan ve kredi koşullarını denetler.
-         Başlamak için <b>yalnızca bölüm seçimi gereklidir</b>. Çift anadal veya
-         yandal programına kayıtlı olmayan öğrenciler de aracı kullanabilir.`}</p>
-
-    ${sonraki && LIVE ? `
+  box.classList.toggle("kisa", acik);
+  box.innerHTML = acik ? `
+    <button type="button" class="kapatx kosede" data-kapat="1" aria-label="Bu adımları atla"
+      title="Bu adımları atla"><span aria-hidden="true">×</span></button>
+    <h2>${calisiyorMu() ? "Program oluşturuldu" : "Program oluşturulamadı"}</h2>
+    <p class="lead">${calisiyorMu()
+      ? `Aşağıdaki adımlar <b>isteğe bağlıdır</b>; tamamlandığında öneriler durumunuza göre
+         yeniden oluşturulur.`
+      /* ★★ İnceleme B1: bu cümle ızgara BOŞ ve "öneri üretilemedi" yazarken
+         de duruyordu. Başlık motorun ÇIKTISINA bakmalı, ayarın varlığına
+         değil. */
+      : `<b>Öneri üretilemedi.</b> ${esc(DATA.emptyReason
+          || "Aday ders bulunamadı. Başarılan dersleri ve yarıyıl bilgisini giriniz.")}`}</p>
+    <ul class="heroadim">${istege.map(adimHTML).join("")}</ul>
+    ${LIVE ? "" : `<div class="herofoot">${SALT_OKUNUR}</div>`}` : `
+    <div class="sechead"><div class="eyebrow">Ders Planlama Aracı</div><div class="rule"></div></div>
+    <h2>Hoş geldiniz</h2>
+    <p class="lead">İTÜ'de bu dönem açılan derslerden <b>çakışmasız haftalık program</b> kurar;
+      önşart, kontenjan ve kredi koşullarını denetler. Başlamak için <b>yalnızca
+      bölüm seçimi</b> yeterlidir.</p>
+    ${LIVE ? `
       <div class="heroCta">
-        <button class="ghost primary big" data-act="${sonraki.action}"
-          >${esc(sonraki.cta)}</button>
-        <span class="meta">${esc(sonraki.sure)}${
-          sonraki.required ? "" : " · isteğe bağlı"}</span>
-        ${acik ? `<a href="#schedSection" class="heroSkip">Programa git ↓</a>
-          <button class="ghost heroDismiss" data-kapat="1"
-            >Bu adımları atla</button>` : ""}
+        <button class="ghost primary big" data-act="${sonraki.action}">${esc(sonraki.cta)}</button>
+        <span class="meta">${esc(sonraki.sure)}</span>
       </div>` : ""}
-
-    <div class="steps">${zorunlu.map(s => stepHTML(s, false)).join("")}</div>
-    ${istege.length ? `
-      <div class="stepsplit">Öneriyi iyileştirmek için ${
-        acik ? "" : "(bölüm seçiminden sonra)"}</div>
-      <div class="steps">${istege.map(s => stepHTML(s, !acik)).join("")}</div>` : ""}
-
+    ${heroNelerHTML(istege)}
     <div class="herofoot">
       Seçilebilecek <b class="mono">${O.planCount}</b> bölüm ve
       <b class="mono">${O.lessonCount}</b> açık şube bulunmaktadır.
-      ${LIVE ? "" : `Bu kopya <b>salt okunurdur</b>; düzenleme için uygulamayı
-        <span class="mono">make app</span> ile başlatınız.`}
+      ${LIVE ? "" : SALT_OKUNUR}
       <div style="margin-top:6px">${siteMi()
         ? "Girilen bilgiler hiçbir sunucuya gönderilmez; veriler tarayıcıda saklanır."
-        : "Girilen bilgiler bu bilgisayarda saklanır (<span class=\"mono\">data/</span>)."}
-        Ders ve şube verileri ${disLink("ituHelper", "İTÜ Helper")} açık veri projesinden,
-        ders planları ${disLink("obsPlan", "İTÜ OBS")}'den alınmaktadır.</div>
+        : "Girilen bilgiler bu bilgisayarda saklanır (<span class=\"mono\">data/</span>)."}</div>
       ${/* ★ Faz 54: YENİ CİHAZDA yedekten devam — Ayar görünümü kurulum
             bitmeden gizli, yedeği yüklemenin tek yolu burası. */ ""}
       ${siteMi() && window.__ITUCAP_YEDEK__ ? `<div class="heroyedek">Başka bir

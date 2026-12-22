@@ -89,9 +89,9 @@ def test_siradaki_adim_IKI_KEZ_sunulmuyor(dbs):
     """⚠️ Büyük düğme zaten sıradaki adım; satırda tekrarlamak "hangisine
     basacağım" sorusunu geri getiriyordu."""
     html = UI.render(_bos(dbs))
-    govde = re.search(r"const stepHTML = \(s, kilitli\) => `(.*?)`;", html, re.S).group(1)
-    assert "s !== sonraki" in html
-    assert "şimdi ↑" in govde
+    govde = re.search(r"const adimHTML = s => (.*?);\n\n", html, re.S).group(1)
+    assert 's === sonraki ? " primary"' in govde and govde.count("<button") == 1
+    assert "stepHTML" not in html            # Faz 247: büyük düğmenin yanında ayrı adım kartı yok
 
 
 def test_kurulum_cubugu_karsilama_sirasinda_GIZLI(dbs):
@@ -102,12 +102,14 @@ def test_kurulum_cubugu_karsilama_sirasinda_GIZLI(dbs):
     assert kural, "body.kurulum #setupbar kuralı yok"
 
 
-# =================================================== 3. kilitli adımlar
-def test_sirasi_gelmemis_adim_KAPALI(dbs):
-    """★ Tıklanınca çıkmaza düşen bir düğme, olmayan bir düğmeden kötü."""
+# =================================================== 3. sırası gelmemiş adımlar
+def test_sirasi_gelmemis_adim_DUGME_degil(dbs):
+    """★ Tıklanınca çıkmaza düşen bir düğme, olmayan bir düğmeden kötü.
+    Faz 247: kapalı düğmeli kart yerine yalnız adı ve süresi yazıyor."""
     html = UI.render(_bos(dbs))
-    assert "disabled title='Önce bölüm seçiniz'" in html
-    assert ".step.kilit" in html
+    neler = re.search(r"const heroNelerHTML = (.*?)\n\nfunction renderHero", html, re.S).group(1)
+    assert "herosonra" in neler and "s.sure" in neler and "<button" not in neler
+    assert ".step.kilit" not in html
 
 
 def test_bolum_secilince_KILIT_aciliyor(dbs):
@@ -155,7 +157,7 @@ def test_ilk_satir_ARACIN_NE_YAPTIGINI_soyluyor(dbs):
     """★ "3417 açık şube · dönem yükü sınırı: transkript girilince" siteye
     ilk giren için bağlamı olmayan bir jargon."""
     html = UI.render(_bos(dbs))
-    assert "çakışmasız haftalık program kurar" in html
+    assert "<b>çakışmasız haftalık program</b> kurar" in html      # Faz 247: karşılama kartında
 
 
 def test_kurulumdan_sonra_SAYILAR_geri_geliyor(dbs):
@@ -183,8 +185,9 @@ def test_karsilama_ZORUNLU_adim_eksikken_kapatilamiyor(dbs):
     bırakırdı — gösterilecek doğru bir rapor yok."""
     html = UI.render(_bos(dbs))
     assert "if(!O.blocking && localStorage_get(\"heroKapali\"))" in html
-    govde = re.search(r"\$\{sonraki && LIVE \? `(.*?)` : \"\"\}", html, re.S).group(1)
-    assert "acik ?" in govde              # kapatma düğmesi yalnız `acik` iken
+    kart = html[html.index("box.innerHTML = acik ? `"):html.index('const hy = box.querySelector("#heroYedek")')]
+    kisa, karsilama = kart.split("Hoş geldiniz")[0], kart.split("Hoş geldiniz")[1]
+    assert "data-kapat" in kisa and "data-kapat" not in karsilama       # kapatma yalnız bölüm seçiliyken
 
 
 def test_localStorage_erisimi_SARILI(dbs):
