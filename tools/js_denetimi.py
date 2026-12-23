@@ -28,7 +28,7 @@ JS = KOK / "tools" / "js"
 BIN = JS / "node_modules" / ".bin"
 TABAN = JS / "tsc-taban.json"
 BIRLESIK = JS / ".birlesik" / "uygulama.js"     # Faz 200 — parçaların birleşimi
-ESLINT_DOSYALAR = [str(BIRLESIK.relative_to(KOK)), "web/app.js", "web/sw.js"]
+ESLINT_DOSYALAR = [str(BIRLESIK.relative_to(KOK)), "web/app.js", "web/motor.js", "web/sw.js"]
 _TSC_SATIR = re.compile(r"^(?P<dosya>[^(\s]+)\((?P<satir>\d+),(?P<sutun>\d+)\): error (?P<kod>TS\d+): (?P<ileti>.*)$")
 
 

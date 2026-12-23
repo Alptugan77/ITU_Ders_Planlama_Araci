@@ -326,7 +326,8 @@ def test_pyodide_version_has_a_single_source():
 
     İki yerde durduğu sürece bir gün yine ayrışır ve bunu ancak yayında,
     beyaz ekranla fark ederiz."""
-    js = (config.ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    js = "".join((config.ROOT / "web" / ad).read_text(encoding="utf-8")
+                 for ad in ("app.js", "motor.js"))                  # Faz 250
     import re as _re
     sabit = _re.findall(r"pyodide/v(\d+\.\d+\.\d+)", js)
     assert not sabit, f"app.js'te sabit sürüm var: {sabit}"

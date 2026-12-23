@@ -8,7 +8,24 @@
 let LIVE = !!DATA.live;
 let SETUP = DATA.setup || null;
 
+/* ★ Faz 250 — Sitede hesap artık arka planda (motor.js): ekran donmuyor, ama
+   o yüzden "basıldı mı?" belirsiz kalırdı. Çeyrek saniyeyi aşan istekte
+   sayfanın üstünde ince bir şerit kayıyor. Sayaç: üst üste binen isteklerde
+   şerit sonuncusu bitince kalkıyor. */
+let _apiSayi = 0, _apiZaman = 0;
+function apiMesgul(n){
+  _apiSayi = Math.max(0, _apiSayi + n);
+  clearTimeout(_apiZaman);
+  const kok = document.documentElement;
+  if(_apiSayi) _apiZaman = window.setTimeout(() => kok.classList.add("hesapliyor"), 250);
+  else kok.classList.remove("hesapliyor");
+}
 async function api(path, payload){
+  apiMesgul(1);
+  try{ return await apiGonder(path, payload); }
+  finally{ apiMesgul(-1); }
+}
+async function apiGonder(path, payload){
   /* ★ Taşıyıcıdan bağımsız uç çağrısı.
      `make app` → HTTP ile 127.0.0.1'e. Statik site → tarayıcıdaki Python
      (Pyodide) doğrudan `State.dispatch` çağırıyor, ağa hiç çıkılmıyor.

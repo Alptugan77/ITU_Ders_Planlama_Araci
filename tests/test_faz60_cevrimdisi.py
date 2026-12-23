@@ -30,6 +30,7 @@ from itucap import ui as UI
 KOK = Path(UI.__file__).resolve().parents[2]
 SW = (KOK / "web" / "sw.js").read_text(encoding="utf-8")
 APP = (KOK / "web" / "app.js").read_text(encoding="utf-8")
+MOTOR = (KOK / "web" / "motor.js").read_text(encoding="utf-8")
 KAYNAK = UI.kaynak()
 
 
@@ -49,7 +50,9 @@ def test_SW_yalniz_KENDI_KOKENIMIZ_ve_OKUMA():
 
 def test_KOPYA_ISARETLI_ve_SAYFA_SOYLUYOR():
     assert 'const ISARET = "X-Itucap-Onbellek";' in SW
-    assert 'if(res.headers.get("X-Itucap-Onbellek")) window.__ITUCAP_ONBELLEK__ = true;' in APP
+    # Faz 250: kataloğu motor (arka planda) indiriyor, sayfaya haber veriyor.
+    assert 'if(res.headers.get("X-Itucap-Onbellek")) haber({tur: "onbellek"});' in MOTOR
+    assert 'o.tur === "onbellek") window.__ITUCAP_ONBELLEK__ = true;' in APP
     f = KAYNAK[KAYNAK.index("function cevrimdisiDurumu(){"):]
     f = f[:f.index("\n}\n")]
     assert "veriYasiMetni()" in f and "CRN'leri OBS'de doğrula" in f
@@ -68,10 +71,10 @@ def test_SURUM_katalog_ve_motordan_PYODIDE_haric(tmp_path):
     sys.path.insert(0, str(KOK / "tools"))
     import site_kur
     (tmp_path / "pyodide").mkdir()
-    (tmp_path / "pyodide" / "pyodide.js").write_text("1")
+    (tmp_path / "pyodide" / "pyodide.mjs").write_text("1")
     (tmp_path / "katalog.sqlite3.gz").write_bytes(b"a")
     s1 = site_kur.cevrimdisi_katman(tmp_path).read_text()
-    (tmp_path / "pyodide" / "pyodide.js").write_text("2")
+    (tmp_path / "pyodide" / "pyodide.mjs").write_text("2")
     s2 = site_kur.cevrimdisi_katman(tmp_path).read_text()
     (tmp_path / "katalog.sqlite3.gz").write_bytes(b"b")
     s3 = site_kur.cevrimdisi_katman(tmp_path).read_text()
@@ -80,7 +83,7 @@ def test_SURUM_katalog_ve_motordan_PYODIDE_haric(tmp_path):
     assert surum(s1) == surum(s2), "Pyodide değişince kabuk önbelleği boşuna silindi"
     assert surum(s1) != surum(s3), "katalog değişti ama eski kopya yeni sanılacaktı"
     dosyalar = json.loads(re.search(r"const DOSYALAR = (\[.*?\]);", s3).group(1))
-    assert "katalog.sqlite3.gz" in dosyalar and "pyodide/pyodide.js" in dosyalar
+    assert "katalog.sqlite3.gz" in dosyalar and "pyodide/pyodide.mjs" in dosyalar
     assert "sw.js" not in dosyalar
     assert f'"itucap-pyodide-{site_kur.PYODIDE_VERSION}"' in s3
     assert "__" not in re.sub(r"__ITUCAP_ONBELLEK__", "", s3.split('"use strict";')[1])
@@ -91,7 +94,7 @@ _SAYFA = """<!doctype html><meta charset="utf-8"><title>t</title>
 <script>
 window.olc = async () => {
   const r = await fetch("./katalog.sqlite3.gz");
-  const h = await fetch("./pyodide/pyodide.js", {method: "HEAD"});
+  const h = await fetch("./pyodide/pyodide.mjs", {method: "HEAD"});
   return {katalog: await r.text(), isaret: r.headers.get("X-Itucap-Onbellek") || "",
           head: h.status};
 };
@@ -189,7 +192,7 @@ def test_UCTAN_UCA_cevrimdisi_acilis(tmp_path, monkeypatch):
     (site / "pyodide").mkdir(parents=True)
     (site / "index.html").write_text(_SAYFA, encoding="utf-8")
     (site / "katalog.sqlite3.gz").write_text("ESKI")
-    (site / "pyodide" / "pyodide.js").write_text("// py")
+    (site / "pyodide" / "pyodide.mjs").write_text("// py")
     monkeypatch.setenv("ITUCAP_TOOLS", str(KOK / "tools"))
     monkeypatch.setenv("SITE", str(site))
     betik = tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, dir=str(tmp_path))

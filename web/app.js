@@ -1,14 +1,14 @@
 /* itucap — statik site çalıştırıcısı.
  *
- * Motoru (Python) tarayıcıda Pyodide ile çalıştırır. Arayüzün kendisi
- * `ui.py`'deki şablon; burada yalnız ONU BESLEYEN katman var:
+ * Motor (Python, Pyodide) tarayıcıda, `motor.js`te ve olağan yolda bir Web
+ * Worker'da çalışıyor (Faz 250). Arayüzün kendisi `ui.py`'deki şablon; burada
+ * yalnız ikisini birbirine bağlayan katman var:
  *
- *   1. Pyodide'i yükle
- *   2. Motor dosyalarını ve katalogu sanal dosya sistemine yaz
- *   3. Kullanıcının verisini IndexedDB'den geri yükle
- *   4. `server.State` kur, ilk durumu arayüze ver
- *   5. Arayüzün `api()` çağrılarını ağa değil, Python'a yönlendir
- *   6. Her yazmadan sonra kullanıcı verisini IndexedDB'ye geri kaydet
+ *   1. Kullanıcının verisini IndexedDB'den oku
+ *   2. Motoru arka planda başlat (motor.js), ilerlemeyi ekranda göster
+ *   3. İlk durumu arayüze ver
+ *   4. Arayüzün `api()` çağrılarını ağa değil, motora yönlendir
+ *   5. Her yazmadan sonra kullanıcı verisini IndexedDB'ye geri kaydet
  *
  * ★ GİZLİLİK — bu dosyanın en önemli özelliği ne YAPMADIĞI:
  *   kullanıcı verisi tarayıcı dışına ASLA gönderilmez. `fetch` yalnız
@@ -18,15 +18,14 @@
  */
 "use strict";
 
-/* ★★ Pyodide sürümü BURADA SABİT DEĞİL — `manifest.json`dan geliyor.
-   Sürüm `tools/site_kur.py`de tek yerde duruyor.
+/* ★★ Pyodide sürümü BURADA da motor.js'te de SABİT DEĞİL —
+   `manifest.json`dan geliyor. Sürüm `tools/site_kur.py`de tek yerde duruyor.
 
    Sebep: 22.08.2026'da site `ModuleNotFoundError: sqlite3` ile açılmadı.
    Yerelde `pyodide@latest` ile test edilmişti, burada ise 0.28.3 yazıyordu.
    O sürümde sqlite3 stdlib'de yok — motor `import sqlite3` ile ayakta.
    Test edilen sürüm ile yayınlanan sürüm aynı olmalı; sabit iki yerde
    durdukça bir gün yine ayrışırdı. */
-const cdnUrl = (v) => `https://cdn.jsdelivr.net/pyodide/v${v}/full/`;
 const DB_ADI = "itucap", DEPO = "kullanici";
 // Kullanıcıya ait, kalıcı olması gereken dosyalar. Katalog burada YOK:
 // o herkese açık ve her açılışta yeniden indiriliyor.
@@ -49,8 +48,8 @@ const el = (id) => document.getElementById(id);
    Çubuk ADIM sayıyordu ve adımlar eşit değildi (68 sn ile 0,0 sn).
 
    Şimdi:
-     · %90'ı İNEN BAYT — `fetch` sarmalayıcısı akan her parçayı sayıyor,
-       beklenen boyları `manifest.json` biliyor (site_kur yazıyor),
+     · %90'ı İNEN BAYT — motor.js'teki `fetch` sarmalayıcısı akan her
+       parçayı sayıp haber veriyor, beklenen boyları `manifest.json` biliyor (site_kur yazıyor),
      · %10'u biten adım,
      · bayt akmıyor ama iş sürüyorsa (derleme, hesap) kayan şerit,
      · indirme 12 sn takılırsa "sayfayı kapatma" uyarısı,
@@ -82,7 +81,7 @@ const LISTE_AD_EN = {
   veri:    "Saved data",
   hesap:   "Calculating timetable",
 };
-const PYODIDE_ADLARI = ["pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm",
+const PYODIDE_ADLARI = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm",
                         "python_stdlib.zip", "pyodide-lock.json"];
 const IZ = {
   beklenen: {}, toplam: 0, alinan: {},
@@ -120,15 +119,6 @@ function yukleyiciyiCevir(){
   if(ac) ac.textContent = "Course Planning Tool";
 }
 
-/* İsteğin yolu hangi beklenen dosya? Pyodide CDN'den gelirse yolu farklı
-   (`/pyodide/v…/full/…`), o yüzden eşleme yolun SONUNA göre. */
-function baytAnahtari(url){
-  let yol;
-  try{ yol = new URL(url, location.href).pathname; }catch(e){ return null; }
-  for(const k of Object.keys(IZ.beklenen))
-    if(yol === "/" + k || yol.endsWith("/" + k)) return k;
-  return null;
-}
 function baytEkle(anahtar, n){
   const ust = IZ.beklenen[anahtar] || 0;
   // Sunucu sıkıştırıp açarsa akan bayt dosya boyunu aşabilir: tavanla.
@@ -139,49 +129,6 @@ const alinanToplam = () =>
   Object.values(IZ.alinan).reduce((a, b) => a + b, 0);
 const pyodideIndi = () => PYODIDE_ADLARI.every(k =>
   !(k in IZ.beklenen) || (IZ.alinan[k] || 0) >= IZ.beklenen[k]);
-
-/* `fetch` sarmalayıcısı: yanıt gövdesini SAYAN bir akışa çeviriyor.
-   ⚠️ Başlıklar AYNEN korunuyor — `WebAssembly.instantiateStreaming`
-   `application/wasm` türünü şart koşuyor; kaybolsaydı Pyodide dosyayı
-   İKİNCİ KEZ indirirdi. Yükleme bitince asıl `fetch` geri konuyor. */
-const _asilFetch = window.fetch.bind(window);
-window.fetch = async function(girdi, secenek){
-  const res = await _asilFetch(girdi, secenek);
-  /* ⚠️ Pyodide `fetch`e DİZGE değil `URL` NESNESİ veriyor. İlk sürüm
-     yalnız dizge ve `Request.url` okuyordu: ölçüldü, 17,3 MB'ın yalnız
-     5,2'si sayıldı, `.wasm` (9,6 MB) hiç sayılmadı ve indirme sürerken
-     yanlış "takıldı" uyarısı çıktı. `String(URL)` tam adresi veriyor. */
-  const url = girdi && typeof girdi === "object" && typeof girdi.url === "string"
-    ? girdi.url : String(girdi || "");
-  const anahtar = IZ.bitti ? null : baytAnahtari(url);
-  if(!anahtar || !res.body || !res.ok ||
-     (secenek && (secenek.method || "").toUpperCase() === "HEAD")) return res;
-  const okuyucu = res.body.getReader();
-  const akis = new ReadableStream({
-    async pull(denetim){
-      try{
-        const {done, value} = await okuyucu.read();
-        if(done){ denetim.close(); return; }
-        baytEkle(anahtar, value.byteLength);
-        denetim.enqueue(value);
-      }catch(e){ denetim.error(e); }
-    },
-    cancel(neden){ return okuyucu.cancel(neden); },
-  });
-  return new Response(akis, {status: res.status, statusText: res.statusText,
-                             headers: res.headers});
-};
-/* `<script>` ile gelenler (`pyodide.js`, `pyodide.asm.mjs`) akıtılamıyor;
-   bitince sayılıyor. */
-try{
-  new PerformanceObserver(liste => {
-    for(const g of liste.getEntries()){
-      if(g.initiatorType === "fetch") continue;          // akıştan sayıldı
-      const k = baytAnahtari(g.name);
-      if(k && !(IZ.alinan[k] >= IZ.beklenen[k])) baytEkle(k, IZ.beklenen[k]);
-    }
-  }).observe({type: "resource", buffered: true});
-}catch(e){ /* eski tarayıcı: adım kipi yine çalışır */ }
 
 function listeOgesi(ad){
   return document.querySelector(`#yukListe li[data-a="${ad}"]`);
@@ -269,7 +216,6 @@ function izlemeyiBaslat(manifest){
 function izlemeyiBitir(){
   IZ.bitti = true;
   clearInterval(IZ.zaman);
-  window.fetch = _asilFetch;              // sarmalayıcı yalnız yükleme için
 }
 
 /* Hata: donmuş bir ekran değil, ne olduğu + tek tıkla yeniden deneme. */
@@ -321,10 +267,13 @@ function idb(){
 }
 async function idbOku(anahtar){
   const db = await idb();
-  return new Promise((ok) => {
+  return new Promise((ok, hata) => {
     const r = db.transaction(DEPO, "readonly").objectStore(DEPO).get(anahtar);
     r.onsuccess = () => ok(r.result || null);
-    r.onerror = () => ok(null);
+    /* ⚠️ Faz 250: okuma hatası "kayıt yok" DEĞİL. Eskiden ikisi de boş
+       sayılıyordu; ardından ilk kurulumun boş dosyaları kaydın üstüne
+       yazılabilirdi. */
+    r.onerror = () => hata(r.error);
   });
 }
 async function idbYaz(anahtar, deger){
@@ -347,68 +296,75 @@ async function idbSil(anahtar){
   });
 }
 
-/* --------------------------------------------------------------- yükleme */
-async function dosyaYaz(py, hedef, yol, ikili = false){
-  const res = await fetch(yol);
-  if(!res.ok) throw new Error(`${yol} alınamadı (${res.status})`);
-  py.FS.writeFile(hedef, ikili
-    ? new Uint8Array(await res.arrayBuffer())
-    : await res.text());
-}
-
-/* ★ Faz 185 — katalog Pyodide'yle AYNI ANDA iniyor (`calistir` başta
-   çağırıyor). Eskiden Pyodide (~13 MB) bitince başlıyordu: telefonda 4 MB
-   katalog yolun sonuna birkaç saniye ekliyordu. Hata burada yutulmuyor;
-   `katalogYukle` beklediğinde ortaya çıkıyor. */
-function katalogIndir(manifest){
-  const soz = katalogBaytlari(manifest);
-  soz.catch(() => {});            // erken "işlenmemiş ret" uyarısı olmasın
-  return soz;
-}
-async function katalogYukle(py, soz){
-  py.FS.writeFile("/app/data/reference.sqlite3", await soz);
-}
-async function katalogBaytlari(manifest){
-  const res = await fetch("./" + manifest.catalog.file);
-  /* Faz 60 — katalog cihazdaki kopyadan geldiyse (sw.js işaretliyor) sayfa
-     bunu SÖYLEYECEK: eski kontenjanı canlıymış gibi göstermemek için. */
-  if(res.headers.get("X-Itucap-Onbellek")) window.__ITUCAP_ONBELLEK__ = true;
-  if(!res.ok) throw new Error("katalog alınamadı");
-  let buf;
-  if(typeof DecompressionStream === "function"){
-    buf = await new Response(
-      res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  }else{
-    // Eski tarayıcı: sunucu Content-Encoding ile açmış olabilir.
-    buf = await res.arrayBuffer();
-  }
-  return new Uint8Array(buf);
-}
-
-/* Kullanıcının kaydedilmiş verisini sanal diske geri koyar.
-   Yoksa sessizce geçer — ilk ziyaret. */
-async function kullaniciGeriYukle(py){
-  let bulundu = false;
+/* ------------------------------------------------------ kullanıcı verisi */
+/* Kaydedilmiş kullanıcı dosyaları. Boşsa ilk ziyaret. */
+async function kullaniciOku(){
+  const out = {};
   for(const yol of KULLANICI_DOSYALARI){
     const veri = await idbOku(yol);
-    if(veri == null) continue;
-    py.FS.writeFile(yol, typeof veri === "string" ? veri : new Uint8Array(veri));
-    bulundu = true;
+    if(veri != null) out[yol] = veri;
   }
-  return bulundu;
+  return out;
 }
 
-/* Yazma sonrası: değişen kullanıcı dosyalarını geri kaydet.
+/* Yazma sonrası: motorun döndürdüğü kullanıcı dosyalarını sakla.
    ★ Katalog KAYDEDİLMİYOR — 8.7 MB'ı her seferinde IndexedDB'ye yazmak
-   hem yavaş hem gereksiz; o zaten herkese açık ve yeniden indirilebilir. */
-async function kullaniciKaydet(py){
-  for(const yol of KULLANICI_DOSYALARI){
-    let veri;
-    try{ veri = py.FS.readFile(yol); }
-    catch(e){ continue; }                       // dosya henüz yok
-    const metin = yol.endsWith(".toml");
-    await idbYaz(yol, metin ? new TextDecoder().decode(veri) : veri);
+   hem yavaş hem gereksiz; o zaten herkese açık ve yeniden indirilebilir.
+   ⚠️ Faz 250: motor arkada çalıştığı için ikinci istek birincinin kaydı
+   bitmeden sonuçlanabilir. Kayıtlar SIRAYLA yazılıyor: yoksa eski bir
+   transkript yenisinin üstüne düşebilirdi. */
+let _kayitSirasi = Promise.resolve();
+function kullaniciKaydet(dosyalar){
+  const is = _kayitSirasi.then(async () => {
+    for(const yol of KULLANICI_DOSYALARI)
+      if(dosyalar && dosyalar[yol] != null) await idbYaz(yol, dosyalar[yol]);
+  });
+  _kayitSirasi = is.catch(() => {});       // biri düşerse sıradaki yine yazılsın
+  return is;
+}
+
+/* ------------------------------------------------------------- Faz 250: motor
+   Olağan yol: `motor.js` bir modül Worker'ında. Worker hiç açılmazsa (eski
+   tarayıcı, engelleyen eklenti) AYNI motor sayfanın içinde kuruluyor. */
+function isciMotoru(haber){
+  return new Promise((ok, hata) => {
+    const isci = new Worker("./motor.js", {type: "module", name: "itucap-motor"});
+    const bekleyen = new Map();
+    let no = 0, burada = false;
+    const iste = (is, veri) => new Promise((o, h) => {
+      bekleyen.set(++no, {o, h});
+      isci.postMessage({no, is, veri});
+    });
+    isci.onmessage = (e) => {
+      const m = e.data || {};
+      if(m.haber){
+        if(m.haber.tur !== "burada"){ haber(m.haber); return; }
+        burada = true;
+        ok({arkada: true, baslat: v => iste("baslat", v), cagir: v => iste("cagir", v),
+            yedekOzet: v => iste("yedekOzet", v)});
+        return;
+      }
+      const b = bekleyen.get(m.no);
+      if(!b) return;
+      bekleyen.delete(m.no);
+      if("hata" in m) b.h(new Error(m.hata)); else b.o(m.sonuc);
+    };
+    isci.onerror = (e) => {
+      if(e.preventDefault) e.preventDefault();
+      const err = new Error(e.message || "motor.js açılamadı");
+      if(!burada){ isci.terminate(); hata(err); return; }
+      for(const b of bekleyen.values()) b.h(err);
+      bekleyen.clear();
+    };
+  });
+}
+async function motoruAc(haber){
+  if(typeof Worker === "function"){
+    try{ return await isciMotoru(haber); }
+    catch(e){ console.warn("[itucap] arka plan motoru açılamadı, sayfada çalışıyor:", e); }
   }
+  const {motorKur} = await import("./motor.js");
+  return motorKur(haber);
 }
 
 /* ★ Faz 52: bu betik artık yükleyicinin HEMEN ARKASINDAN, `async` olarak
@@ -605,152 +561,53 @@ function sonEkranGoster(an){
 }
 
 /* ------------------------------------------------------------------ boot */
+let KATALOG_BAYT = 0;
+/* Motorun ilerleme haberleri (bkz. motor.js `motorKur`). */
+function motorHaberi(o){
+  if(o.tur === "bayt") baytEkle(o.ad, o.n);
+  else if(o.tur === "tamam"){
+    if(!(IZ.alinan[o.ad] >= IZ.beklenen[o.ad])) baytEkle(o.ad, IZ.beklenen[o.ad]);
+  }
+  /* Faz 60 — katalog cihazdaki kopyadan (sw.js): sayfa bunu söyleyecek. */
+  else if(o.tur === "onbellek") window.__ITUCAP_ONBELLEK__ = true;
+  else if(o.tur === "vtYukleniyor")
+    durumYaz(DIL_EN ? "Loading database support…" : "Veritabanı desteği yükleniyor…");
+  else if(o.tur === "asama"){
+    asama(o.ad);
+    if(o.ad === "katalog") durumYaz(DIL_EN
+      ? `Downloading course catalog (${mb(KATALOG_BAYT)} MB)…`
+      : `Ders kataloğu indiriliyor (${mb(KATALOG_BAYT)} MB)…`);
+  }
+}
 async function calistir(){
   yukleyiciyiCevir();
   try{ sonEkranGoster(); }catch(e){ /* ilk kare olmazsa yükleme sürüyor */ }
   hizliCebimGoster();
   const t0 = performance.now();
-  const manifest = await (await _asilFetch("./manifest.json")).json();
+  // Üçü birden: tanım, kayıtlı veri ve motorun kendisi birbirini beklemesin.
+  const motorSozu = motoruAc(motorHaberi);
+  motorSozu.catch(() => {});
+  const kullaniciSozu = kullaniciOku();
+  kullaniciSozu.catch(() => {});            // hatası aşağıda, beklenince çıkıyor
+  const manifest = await (await fetch("./manifest.json")).json();
+  KATALOG_BAYT = (manifest.catalog && manifest.catalog.bytes) || 0;
   izlemeyiBaslat(manifest);
-  const katalogSozu = katalogIndir(manifest);       // Faz 185 — paralel
+  const motor = await motorSozu;
+  const kullanici = await kullaniciSozu;
+  const vardi = Object.keys(kullanici).length > 0;
+  const ilk = await motor.baslat({manifest, kullanici});
+  IZ.sureler.durum = ilk.durumMs;                                    // Faz 185
+  const data = JSON.parse(ilk.durum);
+  await kullaniciKaydet(ilk.dosyalar);             // ilk kurulumu da sakla
 
-  asama("python");
-  const surum = (manifest.pyodide && manifest.pyodide.version) || "";
-  // Pakete alınmış kopya asıl yol: CDN'e istek atmıyoruz (gizlilik) ve
-  // CDN engellense de site çalışıyor. CDN yalnız son çare.
-  let indexURL = "./pyodide/";
-  try{
-    if(!(await _asilFetch("./pyodide/pyodide.js", {method: "HEAD"})).ok)
-      indexURL = cdnUrl(surum);
-  }catch(e){ indexURL = cdnUrl(surum); }
-  await new Promise((ok, hata) => {
-    const s = document.createElement("script");
-    s.src = indexURL + "pyodide.js";
-    s.onload = ok;
-    s.onerror = () => hata(new Error("Pyodide yüklenemedi: " + s.src));
-    document.head.appendChild(s);
-  });
-  const py = await loadPyodide({ indexURL });
-
-  /* Motorun her modülü `import sqlite3` ile ayakta. Bazı Pyodide
-     sürümlerinde sqlite3 stdlib'den ayrılmış ve ayrı yükleniyor; bazılarında
-     vendor edilmiş. İkisini de karşılayalım — ve olmuyorsa anlaşılır bir
-     hata verelim, ham bir ModuleNotFoundError değil. */
-  try{
-    py.runPython("import sqlite3");
-  }catch(e){
-    durumYaz(DIL_EN ? "Loading database support…" : "Veritabanı desteği yükleniyor…");
-    try{
-      await py.loadPackage("sqlite3");
-      py.runPython("import sqlite3");
-    }catch(e2){
-      throw new Error(
-        `Bu Pyodide sürümünde (${surum || "?"}) sqlite3 yok ve yüklenemedi. ` +
-        `Site sqlite3 içeren bir sürümle kurulmalı ` +
-        `(tools/site_kur.py → PYODIDE_VERSION).`);
-    }
-  }
-
-  asama("motor");
-  py.FS.mkdirTree("/app/itucap");
-  py.FS.mkdirTree("/app/config");
-  py.FS.mkdirTree("/app/data");
-  await Promise.all([
-    ...manifest.engine.map(f => dosyaYaz(py, `/app/itucap/${f}.py`, `./itucap/${f}.py`)),
-    ...manifest.schema.map(f => dosyaYaz(py, `/app/itucap/${f}`, `./itucap/${f}`)),
-    ...manifest.config.map(f => dosyaYaz(py, `/app/config/${f}`, `./config/${f}`)),
-  ]);
-
-  asama("katalog");
-  durumYaz(DIL_EN
-    ? `Downloading course catalog (${mb(manifest.catalog.bytes)} MB)…`
-    : `Ders kataloğu indiriliyor (${mb(manifest.catalog.bytes)} MB)…`);
-  await katalogYukle(py, katalogSozu);
-
-  asama("veri");
-  const vardi = await kullaniciGeriYukle(py);
-
-  asama("hesap");
-  await py.runPythonAsync(`
-import sys, pathlib
-sys.path.insert(0, "/app")
-from itucap import config
-# Sanal dosya sistemine yerleş — paket kökü burada /app.
-config.ROOT     = pathlib.Path("/app")
-config.DATA_DIR = config.ROOT / "data"
-config.ARCHIVE_DIR = config.DATA_DIR / "raw_archive"
-config.REF_DB   = config.DATA_DIR / "reference.sqlite3"
-config.USER_DB  = config.DATA_DIR / "user.sqlite3"
-
-from itucap import policy as POL, declared, server as SRV
-POL.DEFAULT_PATH      = config.ROOT / "config" / "kurallar.toml"
-declared.CATALOG_PATH = config.ROOT / "config" / "katalog-duzeltmeleri.toml"
-declared.DEFAULT_PATH = config.ROOT / "config" / "denklikler.toml"
-
-if not (config.ROOT / "config" / "settings.toml").exists():
-    (config.ROOT / "config" / "settings.toml").write_text(
-        '[student]\\nanadal_program = ""\\nsecond_kind = "yok"\\n', encoding="utf-8")
-
-_state = SRV.State(label="ben", n_schedules=3)
-# Faz 185 — yol haritasının "bu dönem alırsan" / yaz okulu hesabı görünüm
-# açılınca (/api/yoletki); her açılışta ve değişiklikte 18 kurulum yapılmıyor.
-_state.yol_etkisi_ertele = True
-
-def _durum():
-    import json
-    return json.dumps(_state.snapshot(), ensure_ascii=False)
-
-def _salt_okunur():
-    import json
-    return json.dumps(sorted(SRV.READ_ONLY_PATHS))
-
-def _yedek_ozet(db_yolu, ayar_metni):
-    """Yedek dosyasının İÇİNİ doğrula ve özetle — uygulamadan önce (Faz 54)."""
-    import json, sqlite3, tomllib
-    out = {"ders": None, "anadal": None, "hata": ""}
-    try:
-        c = sqlite3.connect(db_yolu)
-        out["ders"] = c.execute("SELECT COUNT(*) FROM earned_course").fetchone()[0]
-        c.close()
-    except Exception as exc:
-        out["hata"] = f"veritabanı okunamadı ({exc})"
-    if ayar_metni:
-        try:
-            out["anadal"] = tomllib.loads(ayar_metni).get("student", {}).get("anadal_program") or ""
-        except Exception as exc:
-            out["hata"] = (out["hata"] + " · " if out["hata"] else "") + f"ayar dosyası okunamadı ({exc})"
-    return json.dumps(out, ensure_ascii=False)
-
-def _cagir(path, govde):
-    """Arayüzün api() çağrısı — HTTP yok, doğrudan State.dispatch.
-    Sunucudakiyle AYNI yönlendirme; iki sürüm ayrışamaz."""
-    import json
-    try:
-        r = _state.dispatch(path, json.loads(govde or "{}"))
-    except ValueError as exc:
-        return json.dumps({"error": str(exc)}, ensure_ascii=False)
-    except Exception as exc:
-        return json.dumps({"error": f"beklenmedik hata: {exc}"}, ensure_ascii=False)
-    if r is None:
-        return json.dumps({"error": "böyle bir uç yok: " + path})
-    return json.dumps(r, ensure_ascii=False)
-`);
-
-  // Arayüzün api() çağrılarını Python'a yönlendir.
-  // Salt-okunur uçlarda (arama, önizleme, yol haritası) IndexedDB'ye yazmaya gerek yok.
-  const cagir = py.globals.get("_cagir");
-  let saltOkunur = new Set();
-  try{
-    const so = py.globals.get("_salt_okunur");
-    if(so) saltOkunur = new Set(JSON.parse(so()));
-  }catch(e){ /* sahte Pyodide testi */ }
+  // Arayüzün api() çağrılarını motora yönlendir.
   window.__ITUCAP_API__ = async (path, payload) => {
-    // Eşzamanlı Python hesaplaması başlamadan tarayıcıya bir kare boyama fırsatı ver.
-    await new Promise(ok => setTimeout(ok, 0));
-    const ham = cagir(path, JSON.stringify(payload || {}));
+    // Motor sayfadaysa (yedek yol) hesap ekranı donduruyor: önce bir kare boyansın.
+    if(!motor.arkada) await new Promise(ok => setTimeout(ok, 0));
+    const {ham, dosyalar} = await motor.cagir({yol: path, govde: JSON.stringify(payload || {})});
     const cevap = JSON.parse(ham);
     if(cevap.error) throw new Error(cevap.error);
-    if(!saltOkunur.has(path)) await kullaniciKaydet(py);
+    if(dosyalar) await kullaniciKaydet(dosyalar);
     return cevap;
   };
 
@@ -762,7 +619,6 @@ def _cagir(path, govde):
      ⚠️ Yüklemede YALNIZ bilinen üç dosya yazılıyor (yol listeden), SQLite
      başlığı ve TOML Python'da doğrulanıyor — uygulanmadan önce özet
      gösteriliyor. */
-  const yedekOzet = py.globals.get("_yedek_ozet");
   /* ★ Faz 172 — Tam yedek: IndexedDB dosyalarıyla birlikte tarayıcıda tutulan
      devam, takvim, dönem içi puan, not senaryosu ve görünüm tercihleri. */
   const YEDEK_YEREL_ANAHTARLAR = [
@@ -957,10 +813,8 @@ def _cagir(path, govde):
       const bayt = b64ten(db.b64);
       if(new TextDecoder().decode(bayt.subarray(0, 15)) !== "SQLite format 3")
         throw new Error("yedekteki veritabanı bozuk");
-      py.FS.writeFile("/tmp/yedek-kontrol.sqlite3", bayt);
       const ayar = yedek.dosyalar["/app/config/settings.toml"];
-      const ozet = JSON.parse(yedekOzet("/tmp/yedek-kontrol.sqlite3",
-                                        (ayar && ayar.metin) || ""));
+      const ozet = JSON.parse(await motor.yedekOzet({bayt, ayar: (ayar && ayar.metin) || ""}));
       if(ozet.hata) throw new Error(ozet.hata);
       return {yedek, ozet: {...ozet, ...yerelOzet(yedek.yerel),
                              materyalSayi, materyalBayt, tarih: yedek.tarih}};
@@ -1017,12 +871,6 @@ def _cagir(path, govde):
         ? await navigator.storage.persist() : null;
     },
   };
-
-  const durum = py.globals.get("_durum");
-  const tDurum = performance.now();
-  const data = JSON.parse(durum());
-  IZ.sureler.durum = Math.round(performance.now() - tDurum);         // Faz 185
-  await kullaniciKaydet(py);             // ilk kurulumu da sakla
 
   await domHazir();
   const son = listeOgesi(IZ.asama);

@@ -205,7 +205,7 @@ def test_YEDEK_yalniz_BILINEN_dosyalari_yaziyor():
     uyg = APP_JS[APP_JS.index("async uygula(yedek){"):APP_JS.index("async kalici(){")]
     # Yedekte olmayan dosya SİLİNİYOR — yoksa iki verinin karışımı kalırdı.
     assert "else await idbSil(yol);" in uyg
-    assert "tomllib.loads(ayar_metni)" in APP_JS
+    assert "tomllib.loads(ayar_metni)" in (KOK / "web" / "motor.js").read_text(encoding="utf-8")
 
 
 def test_YEDEK_ONCE_soyluyor_SONRA_yaziyor():
@@ -299,14 +299,14 @@ def test_GERCEK_SITE_bastan_sona(site, tmp_path):
         c = {}
         c["alt"] = pg.inner_text("footer")
         c["tazele"] = pg.evaluate("() => !!document.getElementById('veriTazele')")
-        pg.click("button:has-text('Bölümünü seç')"); pg.wait_for_timeout(300)
+        pg.click(".heroCta button"); pg.wait_for_timeout(300)
         pg.select_option("#fAnadal", value="HTAE")
         pg.click("#setup button:has-text('ÇAP')")
         pg.select_option("#fProg-cap", value="BLG"); pg.wait_for_timeout(200)
         c["gruplar"] = pg.evaluate("() => [...document.querySelectorAll('#fPlan-cap optgroup')].map(g => g.label)")
         _kaydet(pg)
         c["plan"] = pg.evaluate("() => SECONDS().map(s => s.planId)")
-        pg.click("button:has-text('Dönemi seç')"); pg.wait_for_timeout(300)
+        pg.click("#hero [data-act='donem']"); pg.wait_for_timeout(300)
         pg.evaluate("() => [...document.querySelectorAll('dialog[open] button')]"
                     ".filter(b => b.textContent.trim() === '1')[0].click()")
         _kaydet(pg)
