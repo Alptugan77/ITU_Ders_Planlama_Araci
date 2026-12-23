@@ -152,7 +152,7 @@ def test_KISISEL_TARIHLER_VE_GELISMIS_ICS_node_ve_ui():
 
 # ------------------------------------------------------------------ #11 Ctrl+K Hızlı arama paleti
 def test_KOMUT_PALETI_ctrl_k_ve_ui():
-    for parca in ('id="hizliAraBtn"', "function paletVerisi()", "function hizliAraDialog()",
+    for parca in ('id="hizliAraBtn"', "function paletVerisi()", "function hizliAraDialog(",
                   'id="paletAra"', 'id="paletSonuc"', 'e.key.toLowerCase() === "k"'):
         assert parca in KAYNAK
 

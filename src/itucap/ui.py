@@ -3001,6 +3001,9 @@ __STIL_CSS__</style>
         <li><b>Bugün</b>: sıradaki ders ve dersliği, yoklama işareti, yapılacaklar,
           yaklaşan sınav, teslim ve kayıt günleri. Programınızı kaydettiğinizde
           site bu ekranla açılır.</li>
+        <li><b>Soru sorma</b>: arama kutusuna (Ctrl+K) “finallerim ne zaman”,
+          “BLG 223E bırakılırsa ne olur” ya da “kaç kredi alabilirim” yazın. Cevap
+          sizin verinizden hesaplanır; soru hiçbir yere gönderilmez.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="bugunSection">Bugün</button>
     </div>

@@ -579,27 +579,43 @@ function paletVerisi(){
   return ogeler;
 }
 
-function hizliAraDialog(){
+/* ★ Faz 244 — aynı kutu soruya da cevap veriyor (`asistanCevapla`). Cevap
+   varsa Enter cevabın düğmesine basar; ok tuşları sonuç listesine geçer.
+   Tek kelimelik aramada (ör. "final") Enter eskisi gibi ilk sonucu açar. */
+function hizliAraDialog(soru = ""){
   const tum = paletVerisi();
   const katliOnbellek = new WeakMap();
-  let secIdx = 0, gorunen = [];
+  let secIdx = 0, gorunen = [], cevap = null;
   openDialog(`
     <div class="eyebrow">Hızlı arama (Ctrl+K)</div>
-    <h2 style="margin-bottom:4px">Ders, CRN, hoca veya bölüm ara</h2>
+    <h2 style="margin-bottom:4px">Arayın ya da sorun</h2>
     <input type="search" id="paletAra" class="paletara" autocomplete="off" autofocus
-      placeholder="Örn. MAT 103E, 21456, hoca adı, yol haritası, duvar kâğıdı…"
-      aria-label="Ders, CRN, hoca veya bölüm ara">
+      placeholder="Örn. yarın ne dersim var, MAT 103E, hoca adı" value="${esc(soru)}"
+      aria-label="Ders, CRN, hoca veya bölüm arayın ya da soru sorun">
+    <div id="paletCevap" class="paletcevap" role="status"></div>
     <div id="paletSonuc" class="paletlist" role="listbox" aria-label="Arama sonuçları"></div>`);
-  const inp = $("#paletAra"), kutu = $("#paletSonuc");
+  const inp = $("#paletAra"), kutu = $("#paletSonuc"), cevapKutu = $("#paletCevap");
+  const sorCipleri = () => `<div class="sorular" data-cevirme><span class="meta">${esc(iki("Şunları da sorabilirsiniz:", "You can also ask:"))}</span>
+    ${soruCipleri(SORU_ORNEKLERI.slice(0, 4), "data-sor")}</div>`;
+  const cevapCiz = () => {
+    const q = (inp.value || "").trim();
+    cevap = q ? asistanCevapla(q) : null;
+    cevapKutu.innerHTML = cevap ? asistanHTML(cevap) : q ? "" : sorCipleri();
+    /* Cevap varken yazım hatasına yakın sonuçlar gürültü; ders kodu varsa
+       sonuçlar yalnız o dersi arıyor. */
+    const {liste} = hosgorSuz(tum, cevap && cevap.kod || q, o => o.ara, katliOnbellek);
+    secIdx = cevap && (/\s/.test(q) || !liste.length) ? -1 : 0;
+  };
   const ciz = () => {
-    const qRaw = (inp.value || "").trim();
+    const qRaw = cevap && cevap.kod || (inp.value || "").trim();
     /* ★ Faz 230 — aksansız, yazım hatasına hoşgörülü (`hosgorSuz`). */
-    const {liste, yakin} = qRaw ? hosgorSuz(tum, qRaw, o => o.ara, katliOnbellek)
+    const bulunan = qRaw ? hosgorSuz(tum, qRaw, o => o.ara, katliOnbellek)
       : {liste: tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler"), yakin: false};
-    gorunen = liste.slice(0, qRaw ? 24 : 16);
-    if(secIdx >= gorunen.length) secIdx = 0;
+    const yakin = bulunan.yakin && !cevap;
+    gorunen = bulunan.yakin && cevap ? [] : bulunan.liste.slice(0, cevap ? 6 : qRaw ? 24 : 16);
+    if(secIdx >= gorunen.length) secIdx = cevap ? -1 : 0;
     if(!gorunen.length){
-      kutu.innerHTML = `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>`;
+      kutu.innerHTML = cevap ? "" : `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>${sorCipleri()}`;
       return;
     }
     let sonGrup = "";
@@ -619,27 +635,34 @@ function hizliAraDialog(){
     }));
   };
   if(inp){
-    inp.addEventListener("input", () => { secIdx = 0; ciz(); });
+    inp.addEventListener("input", () => { cevapCiz(); ciz(); });
+    $("#detail").querySelectorAll("#paletCevap,#paletSonuc").forEach(k => k.addEventListener("click", ev => {
+      const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git]");
+      if(!b) return;
+      if(b.dataset.sor){ inp.value = b.dataset.sor; cevapCiz(); ciz(); inp.focus(); }
+      else if(cevap && cevap.git) cevap.git.ac();
+    }));
     inp.addEventListener("keydown", (e) => {
       if(e.key === "ArrowDown"){
         e.preventDefault();
         if(gorunen.length){ secIdx = (secIdx + 1) % gorunen.length; ciz(); }
       }else if(e.key === "ArrowUp"){
         e.preventDefault();
-        if(gorunen.length){ secIdx = (secIdx - 1 + gorunen.length) % gorunen.length; ciz(); }
+        if(gorunen.length){ secIdx = (Math.max(secIdx, 0) - 1 + gorunen.length) % gorunen.length; ciz(); }
       }else if(e.key === "Enter"){
         e.preventDefault();
         const o = gorunen[secIdx];
         if(o && o.eylem) o.eylem();
+        else if(cevap && cevap.git) cevap.git.ac();
       }
     });
   }
-  ciz();
+  cevapCiz(); ciz();
   setTimeout(() => inp && inp.focus(), 10);
 }
 
 const hizliAraDugme = $("#hizliAraBtn");
-if(hizliAraDugme) hizliAraDugme.addEventListener("click", hizliAraDialog);
+if(hizliAraDugme) hizliAraDugme.addEventListener("click", () => hizliAraDialog());
 document.addEventListener("keydown", (e) => {
   if((e.metaKey || e.ctrlKey) && e.key && e.key.toLowerCase() === "k"){
     e.preventDefault();
