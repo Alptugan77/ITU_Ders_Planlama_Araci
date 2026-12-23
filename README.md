@@ -427,9 +427,11 @@ them by name. New users start with a simple menu; **Tüm araçları göster**
   browser and recent errors. It never includes grades, courses, CRNs or
   any other personal data.
 * **Phones.** The timetable is on the first screen, only one notice shows at
-  a time, and the finals list starts folded. Opening with saved data takes
-  about 40% less time than before, because the roadmap's what-if questions
-  are computed only when the roadmap is opened.
+  a time, and the finals list starts folded.
+* **Opens right away.** The page shows your last saved state at once and the
+  calculator gets ready in the background (a small card shows its progress).
+  You can already choose or change things; they are applied when it is ready.
+  Calculations run in a web worker, so the page stays responsive.
 * Light and dark themes; the system setting is followed and can be changed
   with the **Tema** button. Colour contrast was chosen by measurement.
 * Keyboard use, screen reader labels and the reduced-motion preference are

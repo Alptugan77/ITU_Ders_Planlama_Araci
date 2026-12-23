@@ -60,6 +60,11 @@ def _salt_okunur():
     import json
     return json.dumps(sorted(SRV.READ_ONLY_PATHS))
 
+def _ekler():
+    """Son tam cevapta duruma ait OLMAYAN alanlar (Faz 251)."""
+    import json
+    return json.dumps(_state.son_ekler)
+
 def _yedek_ozet(db_yolu, ayar_metni):
     """Yedek dosyasının İÇİNİ doğrula ve özetle — uygulamadan önce (Faz 54)."""
     import json, sqlite3, tomllib
@@ -107,10 +112,21 @@ function baytAnahtari(beklenen, url){
    `bayt` haberi olarak gidiyor, çubuğu sayfa çiziyor.
    ⚠️ Başlıklar AYNEN korunuyor — `WebAssembly.instantiateStreaming`
    `application/wasm` türünü şart koşuyor; kaybolsaydı Pyodide dosyayı
-   İKİNCİ KEZ indirirdi. Yükleme bitince asıl `fetch` geri konuyor. */
-function sayaciKur(beklenen, haber){
+   İKİNCİ KEZ indirirdi. Yükleme bitince asıl `fetch` geri konuyor.
+   ★ Faz 251 — bağlantı koparsa bir kez daha deneniyor; yine olmazsa `dustu`.
+   Pyodide kendi dosyası (en büyüğü, 9,6 MB `.wasm`) inmeyince hata VERMİYOR,
+   sonsuza kadar bekliyordu: ekranda ne hata ne "Yeniden dene" vardı. */
+function sayaciKur(beklenen, haber, dustu){
+  const getir = async (girdi, secenek) => {
+    try{ return await asilFetch(girdi, secenek); }
+    catch(e){
+      await new Promise(ok => setTimeout(ok, 1500));
+      try{ return await asilFetch(girdi, secenek); }
+      catch(e2){ dustu(String((girdi && girdi.url) || girdi), e2); throw e2; }
+    }
+  };
   kokteki.fetch = async function(girdi, secenek){
-    const res = await asilFetch(girdi, secenek);
+    const res = await getir(girdi, secenek);
     /* ⚠️ Pyodide `fetch`e DİZGE değil `URL` NESNESİ veriyor. İlk sürüm
        yalnız dizge ve `Request.url` okuyordu: ölçüldü, 17,3 MB'ın yalnız
        5,2'si sayıldı, `.wasm` (9,6 MB) hiç sayılmadı ve indirme sürerken
@@ -128,7 +144,7 @@ function sayaciKur(beklenen, haber){
           if(done){ denetim.close(); return; }
           haber({tur: "bayt", ad: anahtar, n: value.byteLength});
           denetim.enqueue(value);
-        }catch(e){ denetim.error(e); }
+        }catch(e){ dustu(url, e); denetim.error(e); }
       },
       cancel(neden){ return okuyucu.cancel(neden); },
     });
@@ -195,9 +211,14 @@ export function motorKur(haber){
   };
 
   return {
-    /** Her şeyi kur ve ilk durumu döndür. `kullanici`: {yol: metin | bayt}. */
+    /** Her şeyi kur. `kullanici`: {yol: metin | bayt}. Durumu HESAPLAMAZ:
+        sayfa kayıtlı durumla açıldıysa ona gerek yok (Faz 251). */
     async baslat({manifest, kullanici}){
-      const sayaciSok = sayaciKur((manifest.yuk && manifest.yuk.dosyalar) || {}, haber);
+      let dusur;
+      const kopma = new Promise((_, hata) => { dusur = hata; });
+      kopma.catch(() => {});
+      const sayaciSok = sayaciKur((manifest.yuk && manifest.yuk.dosyalar) || {}, haber,
+        (url, e) => dusur(new Error(`${url.split("/").pop()} indirilemedi (${(e && e.message) || e})`)));
       try{
         /* ★ Faz 185 — katalog Pyodide'yle AYNI ANDA iniyor. Eskiden Pyodide
            (~13 MB) bitince başlıyordu: telefonda 4 MB katalog yolun sonuna
@@ -218,7 +239,7 @@ export function motorKur(haber){
         let yukle;
         try{ yukle = (await import(indexURL + "pyodide.mjs")).loadPyodide; }
         catch(e){ throw new Error("Pyodide yüklenemedi: " + indexURL + "pyodide.mjs"); }
-        py = await yukle({indexURL});
+        py = await Promise.race([yukle({indexURL}), kopma]);
 
         /* Motorun her modülü `import sqlite3` ile ayakta. Bazı Pyodide
            sürümlerinde sqlite3 stdlib'den ayrılmış ve ayrı yükleniyor;
@@ -263,19 +284,26 @@ export function motorKur(haber){
         yedekPy = py.globals.get("_yedek_ozet");
         try{ saltOkunur = new Set(JSON.parse(py.globals.get("_salt_okunur")())); }
         catch(e){ /* sahte Pyodide testi */ }
-        const t = performance.now();
-        const durum = py.globals.get("_durum")();
-        return {durum, durumMs: Math.round(performance.now() - t),        // Faz 185
-                dosyalar: kullaniciDosyalari()};   // ilk kurulum da saklansın
+        return {dosyalar: kullaniciDosyalari()};   // ilk kurulum da saklansın
       }finally{
         sayaciSok();                         // sarmalayıcı yalnız yükleme için
       }
     },
+    /** Bütün durumu baştan hesapla (JSON metni). */
+    durum(){
+      const t = performance.now();
+      const ham = py.globals.get("_durum")();
+      return {ham, ms: Math.round(performance.now() - t)};              // Faz 185
+    },
     /** Arayüzün api() çağrısı. Salt-okunur uçlarda (arama, önizleme, yol
-        haritası) kullanıcı dosyaları dönmüyor: kaydedecek bir şey yok. */
+        haritası) kullanıcı dosyaları dönmüyor: kaydedecek bir şey yok.
+        `ekler`: cevap içinde duruma ait olmayan alanlar (Faz 251). */
     cagir({yol, govde}){
       const ham = cagirPy(yol, govde);
-      return {ham, dosyalar: saltOkunur.has(yol) ? null : kullaniciDosyalari()};
+      if(saltOkunur.has(yol)) return {ham, dosyalar: null, ekler: []};
+      let ekler = [];
+      try{ ekler = JSON.parse(py.globals.get("_ekler")()); }catch(e){ /* sahte Pyodide */ }
+      return {ham, dosyalar: kullaniciDosyalari(), ekler};
     },
     /** Yedekteki veritabanının içini, uygulamadan önce doğrula ve özetle. */
     yedekOzet({bayt, ayar}){

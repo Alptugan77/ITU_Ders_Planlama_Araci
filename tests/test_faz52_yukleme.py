@@ -82,7 +82,9 @@ def test_APP_JS_yukleyicinin_ARKASINDA_async():
     assert h.count('src="./app.js"') == 1
     # `async` betik erken çalışıyor: arayüzü beslemeden önce DOM beklenmeli.
     assert "await domHazir();" in APP_KOD
-    assert APP_KOD.index("await domHazir();") < APP_KOD.index("window.__ITUCAP_APPLY__(data)")
+    # Faz 251: açılışta iki yer var (hazır durum, motorun durumu); ikisi de beklemeli.
+    for cagri in ("window.__ITUCAP_APPLY__(hemen.durum)", "window.__ITUCAP_APPLY__(durum)"):
+        assert "await domHazir();" in APP_KOD[:APP_KOD.index(cagri)][-250:], cagri
 
 
 # ===================================================== 2. çubuk bayta bağlı

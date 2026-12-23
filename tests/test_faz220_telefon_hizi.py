@@ -13,7 +13,8 @@ YML = (KOK / ".github" / "workflows" / "telefon-hizi.yml").read_text(encoding="u
 
 
 def _tur(ilk, anadal, ikinci, donma=600):
-    return {"ilk": ilk, "anadal": anadal, "ikinci": ikinci, "donma": donma, "hatalar": []}
+    return {"ilkEkran": 1500, "ilk": ilk, "anadal": anadal, "ikinciEkran": 1500,
+            "ikinci": ikinci, "donma": donma, "hatalar": []}
 
 
 def test_en_iyi_ve_butce():
@@ -39,7 +40,7 @@ def test_rapor_ve_cikis_kodu(tmp_path):
                              "pr": [_tur(20500, 9000, 20000)]}), encoding="utf-8")
     assert T.main(["rapor", str(g), "--ozet", str(ozet)]) == 1
     m = ozet.read_text(encoding="utf-8")
-    assert "| Anadal kaydı | 6.0 sn | 9.0 sn | +3.0 sn (+50%) ⚠️ bütçe aşıldı |" in m
+    assert "| Açılıştan bölüm kaydına | 6.0 sn | 9.0 sn | +3.0 sn (+50%) ⚠️ bütçe aşıldı |" in m
     assert "| İlk açılış | 20.0 sn | 20.5 sn | +0.5 sn (+2%) |" in m
     g.write_text(json.dumps({"pr": [_tur(20500, 9000, 20000)]}), encoding="utf-8")
     assert T.main(["rapor", str(g)]) == 0                     # taban yoksa yalnız rapor

@@ -2351,6 +2351,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-23", faz: 251, baslik: "Site hemen açılıyor",
+   metin: "Kayıtlı planınız artık sayfa açılır açılmaz karşınızda; hesaplayıcı arkada hazırlanıyor ve hesap sürerken sayfa donmuyor.",
+   ac: "bugunSection"},
   {tarih: "2026-12-22", faz: 246, baslik: "Yemekhane menüsü ve duyurular",
    metin: "Bugün ekranında sıradaki öğle ve akşam menüsü, Öğrenci İşleri'nin son duyuruları; arama kutusuna “yarın yemekte ne var” da yazabilirsiniz.",
    ac: "bugunSection"},
@@ -2646,7 +2649,7 @@ let _kvZaman = null;
 let _kvSessiz = false;
 function _kvGonder(items){
   if(!LIVE || !items || !Object.keys(items).length) return;
-  api("/api/kv", {items}).catch(() => {});
+  api("/api/kv", {items}, {sessiz: true}).catch(() => {});
 }
 function _kvSirala(k, v){
   if(_kvSessiz || !LIVE || !YEDEK_YEREL_ANAHTARLAR.includes(k)) return;
