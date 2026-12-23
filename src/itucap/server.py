@@ -124,6 +124,8 @@ class State:
         # False: hepsi anlık görüntüde, davranış eskisi gibi.
         self.yol_etkisi_ertele = False
         self._yol_etkileri = None
+        self._goruntu_var = False                                  # Faz 251
+        self.son_ekler: list[str] = []
         # ★★ Faz 28 GÖÇÜ — beyan denklikleri kullanıcı DB'sine taşındı.
         # İki iş: (1) katalogda kalmış eski satırları sil — o dosya
         # yayınlanan sitenin içine giriyor; (2) `denklikler.toml`'u kullanıcı
@@ -173,6 +175,7 @@ class State:
         # Faz 185 — bekleyen hesap JSON'a girmiyor; son anlık görüntününki
         # saklanıyor (her yazma yeni bir görüntü kurduğu için hep güncel).
         harita = data.get("roadmap")
+        self._goruntu_var = True
         self._yol_etkileri = (harita.pop("_etkiler", None)
                               if isinstance(harita, dict) else None)
         data["live"] = True
@@ -379,6 +382,10 @@ class State:
             return {"canliKontenjan": self.canli_kontenjan}
         if path == "/api/yoletki":
             # Faz 185 — ertelenen "bu dönem alırsan" / yaz okulu hesabı.
+            # Faz 251 — site kayıtlı durumla açıldıysa anlık görüntü hiç
+            # kurulmamış olabilir; hesabın girdisi o, önce onu kur.
+            if not self._goruntu_var:
+                self.snapshot()
             bekleyen = self._yol_etkileri
             return {"yolEtki": bekleyen() if bekleyen else None}
         if path == "/api/yolharitasi":
@@ -490,7 +497,11 @@ class State:
         db.checkpoint(self.ucon)
         if path in ("/api/kv", "/api/materyal/kaydet", "/api/materyal/sil", "/api/materyal/temizle"):
             return extra
-        return {**extra, **self.snapshot()}
+        durum = self.snapshot()
+        # Faz 251 — site bu cevabı "son durum" olarak saklıyor; ucun kendi
+        # eki (ör. not farkı) duruma ait değil, açılışta yeniden görünmemeli.
+        self.son_ekler = [k for k in extra if k not in durum]
+        return {**extra, **durum}
 
     def setup(self) -> dict:
         """Düzenleme panellerini besleyen veri: programlar, planlar, transkript."""

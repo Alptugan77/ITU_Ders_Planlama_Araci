@@ -340,7 +340,10 @@ def test_GERCEK_SITE_bastan_sona(site, tmp_path):
         ctx, pg = _ac(pw, tmp_path / "p2", url)
         with pg.expect_file_chooser() as fc:
             pg.click("#heroYedek")
-        fc.value.set_files(str(yedek)); pg.wait_for_timeout(800)
+        fc.value.set_files(str(yedek))
+        # Hesaplayıcı daha yükleniyor: boş kutu değil, ne beklendiği görünmeli.
+        c["okunuyor"] = pg.inner_text("#heroYedekDurum")
+        pg.wait_for_selector('#heroYedekDurum [data-yedek="uygula"]', timeout=60000)
         c["onay"] = pg.inner_text("#heroYedekDurum")
         with pg.expect_navigation(timeout=60000):
             pg.click('#heroYedekDurum [data-yedek="uygula"]')
@@ -364,10 +367,31 @@ def test_GERCEK_SITE_bastan_sona(site, tmp_path):
     assert c["acilisKip"] == "term", "sitenin ilk açılışı varsayılan kipte değil"
     assert c["acilisSel"], "kaydedilen program açılışta yüklenmedi"
     assert c["baglanti"] == "502", f"paylaşılan bağlantı uygulanmadı: {c['baglanti']}"
+    assert "Yedek okunuyor" in c["okunuyor"] or "yerine geçecek" in c["okunuyor"], c["okunuyor"]
     assert "yerine geçecek" in c["onay"] and "HTAE" in c["onay"], c["onay"]
     assert c["geri"].startswith("HTAE|1|"), c["geri"]
     assert c["geri"].split("|")[2] != "0", "kaydedilen program yedekte yoktu"
     assert "beklenmeyen dosya" in c["kotu"], c["kotu"]
+
+
+def test_GERCEK_SITE_ilk_durum_MOTORLA_ayni(site, tmp_path):
+    """★ Faz 251 — ilk gelene gösterilen hazır durum, tarayıcıdaki motorun
+    hesapladığıyla (an, veri yaşı ve oturum anahtarı dışında) birebir aynı."""
+    from playwright.sync_api import sync_playwright
+    url, _ = site
+    with sync_playwright() as pw:
+        ctx, pg = _ac(pw, tmp_path / "p3", url)
+        fark = pg.evaluate("""async () => {
+          const m = (await import("./motor.js")).motorKur(() => {});
+          await m.baslat({manifest: await (await fetch("./manifest.json")).json(), kullanici: {}});
+          const a = await (await fetch("./ilk-durum.json")).json();
+          const b = JSON.parse(m.durum().ham);
+          const zaman = new Set(["generatedAt", "dataAge", "token"]);   // token: yerel sunucunun
+          return {bolum: (b.programs || b.setup.programs || []).length,
+                  farkli: [...new Set([...Object.keys(a), ...Object.keys(b)])]
+                    .filter(k => !zaman.has(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k]))}; }""")
+        ctx.close()
+    assert fark["farkli"] == [], f"kurulumdaki ilk durum motorunkinden farklı: {fark}"
 
 
 def test_TELEFONDA_arama_kutusu_44px():

@@ -47,9 +47,12 @@ import re
 import shutil
 import sqlite3
 import struct
+import subprocess
 import sys
 import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))      # ilk_durum, js_kucult
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -493,13 +496,19 @@ def build(pyodide_dir: Path | None = None) -> Path:
                                                       SITE / KONTENJAN_GECMIS_DOSYASI)
     raw = tmp.stat().st_size
     (SITE / "katalog.sqlite3.gz").write_bytes(
-        gzip.compress(tmp.read_bytes(), 9))
+        # Damgasız: aynı katalog her kurulumda aynı bayt (Faz 251 — özeti
+        # değişmesin; öğrencinin sayfası boşuna yeniden hesaplanmasın).
+        gzip.compress(tmp.read_bytes(), 9, mtime=0))
     tmp.unlink()
     gz = (SITE / "katalog.sqlite3.gz").stat().st_size
 
-    (SITE / "index.html").write_text(kabuk(UI), encoding="utf-8")
+    ilk_durum_yaz(SITE)
+    (SITE / "index.html").write_text(
+        surum_yaz(kabuk(UI), *surum_ozetleri(SITE)), encoding="utf-8")
+    from js_kucult import yorumsuz
     for ad in ("app.js", "motor.js"):         # Faz 250 — motor.js: arka plan motoru
-        shutil.copy(ROOT / "web" / ad, SITE / ad)
+        (SITE / ad).write_text(yorumsuz((ROOT / "web" / ad).read_text(encoding="utf-8")),
+                               encoding="utf-8")
     # Faz 130 — ana ekran simgesi ve tanımı (sayfanın yanında; `<head>`
     # göreli yolla istiyor). Çevrimdışı katman bunları da önbelleğe alıyor.
     for ad in UI.SIMGELER:
@@ -552,6 +561,47 @@ def build(pyodide_dir: Path | None = None) -> Path:
           f"(`make finaller`; yoksa programda final bölümü görünmez)")
     print(f"   dene: python -m http.server -d {SITE} 8000")
     return SITE
+
+
+ILK_DURUM = "ilk-durum.json"
+
+
+def ilk_durum_yaz(site: Path) -> bool:
+    """★ Faz 251 — bölüm seçmemiş ziyaretçinin durumu (`tools/ilk_durum.py`).
+
+    AYRI SÜREÇTE: hesap `config` yollarını değiştiriyor. Düşerse site yine
+    kuruluyor; ilk ziyaret eski yoldan, yükleme ekranıyla açılır."""
+    r = subprocess.run([sys.executable, str(Path(__file__).with_name("ilk_durum.py")),
+                        str(site), str(site / ILK_DURUM)], capture_output=True, text=True)
+    if r.returncode:
+        print(f"   ⚠️  {ILK_DURUM} hesaplanamadı; ilk ziyaret yükleme ekranıyla "
+              f"açılacak:\n{(r.stderr or r.stdout)[-600:]}")
+        return False
+    print(f"   {ILK_DURUM} {(site / ILK_DURUM).stat().st_size / 1e3:.0f} KB (ilk ziyaret hemen açılır)")
+    return True
+
+
+def surum_ozetleri(site: Path) -> tuple[str, str]:
+    """(kod, katalog) özetleri. Tarayıcıdaki kayıtlı durum `kod` değişince
+    KULLANILMIYOR (biçimi farklı olabilir), yalnız `katalog` değişince
+    gösterilip arkada yenileniyor. Arayüz (JS/CSS) bilerek dışarıda: durumu
+    üreten motor değişmedikçe kayıt geçerli."""
+    import hashlib
+    kod = hashlib.sha256()
+    for alt in ("itucap", "config"):
+        for p in sorted((site / alt).glob("*")):
+            if p.is_file():
+                kod.update(f"{alt}/{p.name}".encode() + b"\0" + p.read_bytes())
+    katalog = hashlib.sha256((site / "katalog.sqlite3.gz").read_bytes())
+    return kod.hexdigest()[:12], katalog.hexdigest()[:12]
+
+
+def surum_yaz(html: str, kod: str, katalog: str) -> str:
+    """app.js ağ beklemeden okusun diye sayfanın içinde (manifest.json değil)."""
+    im = '<meta charset="utf-8">'
+    if not 0 <= html.find(im) < html.index("<style>"):
+        raise SystemExit("❌ sayfanın başında charset satırı yok; sürüm yazılamadı")
+    return html.replace(im, f'{im}\n<meta name="itucap-surum" content="{kod}.{katalog}">', 1)
 
 
 DERS_ICERIK_DIZIN = "ders-icerik"
@@ -699,6 +749,14 @@ def _css_kucult(css: str) -> str:
     return css
 
 
+def _betik_kucult(html: str) -> str:
+    """★ Faz 251 — sayfanın içindeki betikler yorumsuz ve girintisiz iner
+    (bkz. `js_kucult`). Yalnız niteliksiz `<script>`: app.js ayrı dosya."""
+    from js_kucult import yorumsuz
+    return re.sub(r"(<script>)(.*?)(</script>)", lambda m: m[1] + yorumsuz(m[2]) + m[3],
+                  html, flags=re.S)
+
+
 CSS_ERTELE_SINIRI = "#cssErteleSiniri{--ertele:1}"
 
 
@@ -749,7 +807,7 @@ def kabuk(UI) -> str:
         DOM'un bitmesini kendisi bekliyor (`domHazir`).
     Ayrı bir işlev, çünkü test bu sırayı `build()` çalıştırmadan doğruluyor.
     """
-    shell = _css_yorumsuz(UI.render({}, deferred=True, fontlar_sonda=True))
+    shell = _betik_kucult(_css_yorumsuz(UI.render({}, deferred=True, fontlar_sonda=True)))
     shell = shell.replace(
         '<meta charset="utf-8">',
         f'<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="{STATIC_CSP}">',
@@ -903,6 +961,8 @@ _LOADER_CSS = """
 .yukCip code{font-family:"Geist Mono",monospace;color:var(--seal);font-size:12px}
 #yukKabinKopya{font:inherit;font-size:12.5px;font-weight:600;min-height:36px;
   padding:0 12px;background:var(--seal);color:var(--ground);border:0;cursor:pointer}
+/* Faz 251 — sayfa Python'u beklemeden açılacaksa yalnız ad görünsün. */
+#yukleniyor.hemen .kutu>:not(.yukBaslik){visibility:hidden}
 #yukSonEkran{margin:18px 0 0;padding:12px 14px;background:var(--surface);
   border:1px solid var(--border);border-left:3px solid var(--anadal)}
 #yukSonEkran .sonBas{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}

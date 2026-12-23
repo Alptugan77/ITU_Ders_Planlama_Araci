@@ -4,11 +4,14 @@
  * Worker'da çalışıyor (Faz 250). Arayüzün kendisi `ui.py`'deki şablon; burada
  * yalnız ikisini birbirine bağlayan katman var:
  *
- *   1. Kullanıcının verisini IndexedDB'den oku
- *   2. Motoru arka planda başlat (motor.js), ilerlemeyi ekranda göster
- *   3. İlk durumu arayüze ver
- *   4. Arayüzün `api()` çağrılarını ağa değil, motora yönlendir
- *   5. Her yazmadan sonra kullanıcı verisini IndexedDB'ye geri kaydet
+ *   1. Kullanıcının verisini ve son durumunu IndexedDB'den oku
+ *   2. Motoru arka planda başlat (motor.js)
+ *   3. Sayfayı BEKLEMEDEN aç (Faz 251): dönen öğrenciye son durumu, ilk
+ *      gelene kurulumda hesaplanmış boş durumu ver. İkisi de yoksa yükleme
+ *      ekranı ve motorun ilk hesabı
+ *   4. Arayüzün `api()` çağrılarını ağa değil, motora yönlendir; motor hazır
+ *      değilse çağrı bekliyor
+ *   5. Her yazmadan sonra kullanıcı verisini ve yeni durumu geri kaydet
  *
  * ★ GİZLİLİK — bu dosyanın en önemli özelliği ne YAPMADIĞI:
  *   kullanıcı verisi tarayıcı dışına ASLA gönderilmez. `fetch` yalnız
@@ -166,6 +169,7 @@ function ciz(){
   const simdi = performance.now();
   const kap = el("yukCubukKap"), cubuk = el("yukCubuk");
   const o = oran();
+  cipYaz();
   if(cubuk) cubuk.style.width = (o * 100).toFixed(1) + "%";
   const yuzde = Math.round(o * 100);
   if(kap && yuzde !== IZ.yuzde){
@@ -221,6 +225,8 @@ function izlemeyiBitir(){
 /* Hata: donmuş bir ekran değil, ne olduğu + tek tıkla yeniden deneme. */
 function hataGoster(err){
   izlemeyiBitir();
+  if(el("yukleniyor")) el("yukleniyor").classList.remove("hemen");
+  if(EKRAN_ACIK){ cipHata(err); return; }        // Faz 251 — sayfa duruyor
   const li = IZ.asama && listeOgesi(IZ.asama);
   if(li) li.dataset.durum = "hata";
   const kap = el("yukCubukKap");
@@ -286,6 +292,18 @@ async function idbYaz(anahtar, deger){
   });
 }
 
+/* Hepsi TEK işlemde (Faz 251): kullanıcı dosyaları ile onlardan hesaplanan
+   durum ayrı düşerse sayfa bir sonraki açılışta eski programı gösterirdi. */
+async function idbYazToplu(kayitlar){
+  const db = await idb();
+  return new Promise((ok, hata) => {
+    const t = db.transaction(DEPO, "readwrite");
+    for(const [anahtar, deger] of kayitlar) t.objectStore(DEPO).put(deger, anahtar);
+    t.oncomplete = () => ok();
+    t.onerror = t.onabort = () => hata(t.error);
+  });
+}
+
 async function idbSil(anahtar){
   const db = await idb();
   return new Promise((ok, hata) => {
@@ -315,12 +333,163 @@ async function kullaniciOku(){
    transkript yenisinin üstüne düşebilirdi. */
 let _kayitSirasi = Promise.resolve();
 function kullaniciKaydet(dosyalar){
-  const is = _kayitSirasi.then(async () => {
-    for(const yol of KULLANICI_DOSYALARI)
-      if(dosyalar && dosyalar[yol] != null) await idbYaz(yol, dosyalar[yol]);
-  });
+  const kayitlar = KULLANICI_DOSYALARI.filter(y => dosyalar && dosyalar[y] != null)
+    .map(y => [y, dosyalar[y]]);
+  if(SON_DURUM) kayitlar.push([DURUM_ANAHTARI, SON_DURUM]);
+  if(!kayitlar.length) return Promise.resolve();
+  const is = _kayitSirasi.then(() => idbYazToplu(kayitlar));
   _kayitSirasi = is.catch(() => {});       // biri düşerse sıradaki yine yazılsın
   return is;
+}
+
+/* ------------------------------------------------------- Faz 251: son durum
+   ★★ Dönen öğrenci kendi programını görmek için telefonda ~19 saniye
+   bekliyordu: Python inip açılıyor, sonra AYNI veriden AYNI durum yeniden
+   hesaplanıyordu. Durum yalnız üç şeye bağlı: motorun kodu, katalog ve
+   kullanıcının dosyaları. Üçü de değişmediyse son hesap hâlâ doğru.
+
+   Kayıt: {v, kod, katalog, canli, ham, ekler, yama}
+     · kod     — motorun özeti. Değiştiyse kayıt KULLANILMIYOR (biçimi başka
+                 olabilir); yükleme ekranı ve yeni hesap.
+     · katalog — değiştiyse kayıt gösteriliyor, arkada yenisi hesaplanıp
+                 değiştiriliyor.
+     · canli   — kontenjan o oturumda canlı alınmıştı; motor yeniden açılınca
+                 katalogdaki sayılara dönüyor, o yüzden yine yenileniyor.
+     · ham     — motorun cevabı, JSON METNİ olarak (arayüz nesnenin üstüne
+                 yazıyor; metin değişmiyor). `ekler` duruma ait olmayan alanlar.
+     · yama    — tam durum döndürmeyen yazmaların (/api/kv) değiştirdiği alan.
+   Kullanıcı dosyalarıyla aynı işlemde, aynı depoda; cihazdan çıkmıyor. */
+const DURUM_ANAHTARI = "durum";
+let SON_DURUM = null, DURUM_NO = 0;          // DURUM_NO yalnız TAM durumda artıyor
+function sayfaSurumu(){
+  const m = document.querySelector('meta[name="itucap-surum"]');
+  const [kod, katalog] = ((m && m.getAttribute("content")) || "").split(".");
+  return kod && katalog ? {kod, katalog} : null;
+}
+function durumSakla(surum, ham, ekler, canli){
+  DURUM_NO++;
+  SON_DURUM = surum ? {v: 1, ...surum, canli: !!canli, ham, ekler: ekler || [], yama: {}} : null;
+}
+/* Durumda saate bağlı tek şey verinin yaşı (`ui._veri_yasi`): "bugün", "8 gün
+   önce". Motor beklenmediği için burada yeniden sayılıyor; damga Türkiye saati. */
+function yasTazele(durum, an){
+  const A = durum && durum.dataAge;
+  const m = A && /^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)$/.exec(A.raw || "");
+  if(!m) return durum;
+  const TR = 3 * 3600e3, GUN = 86400e3;
+  const simdi = (an || new Date()).getTime() + TR;
+  const t = Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]);
+  const gun = (simdi - t) / GUN;
+  durum.dataAge = {...A, days: Math.round(gun * 10) / 10,
+                   calendarDays: Math.floor(simdi / GUN) - Math.floor(t / GUN), stale: gun > 2};
+  return durum;
+}
+function kayittanDurum(kayit, surum){
+  if(!surum || !kayit || kayit.v !== 1 || kayit.kod !== surum.kod || typeof kayit.ham !== "string") return null;
+  const durum = JSON.parse(kayit.ham);
+  for(const k of kayit.ekler || []) delete durum[k];
+  Object.assign(durum, kayit.yama || {});
+  return yasTazele(durum);
+}
+/** Motoru beklemeden gösterilecek durum: {durum, kesin} ya da null. */
+async function hemenDurum(surum, vardi){
+  if(!surum) return null;
+  try{
+    if(vardi){
+      const kayit = await idbOku(DURUM_ANAHTARI);
+      const durum = kayittanDurum(kayit, surum);
+      if(!durum) return null;
+      SON_DURUM = kayit;
+      return {durum, kesin: kayit.katalog === surum.katalog && !kayit.canli};
+    }
+    const res = await fetch("./ilk-durum.json");
+    if(!res.ok) return null;
+    const ham = await res.text();
+    const durum = yasTazele(JSON.parse(ham));
+    durumSakla(surum, ham, [], false);
+    return {durum, kesin: true};
+  }catch(e){
+    console.warn("[itucap] hemen açılamadı, motor bekleniyor:", e);
+    return null;
+  }
+}
+/* Arkada hesaplanan durum ekrandakinden farklıysa değiştir. Kullanıcı bir
+   pencerede ya da kutuda yazıyorsa BEKLE: ekran altından çekilmesin. Bu
+   sırada kendi isteğinin cevabı geldiyse o zaten daha yeni; vazgeç. */
+function arkadanUygula(yeni, eski){
+  const no = DURUM_NO;
+  const ayni = Object.keys(yeni).every(k => k === "generatedAt" || k === "dataAge" || k === "token"
+    || JSON.stringify(yeni[k]) === JSON.stringify(eski[k]));
+  if(ayni) return;
+  const dene = () => {
+    if(DURUM_NO !== no) return;
+    const e = document.activeElement;
+    if(document.querySelector("dialog[open]") || (e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))){
+      setTimeout(dene, 700);
+      return;
+    }
+    window.__ITUCAP_APPLY__(yeni, {koru: true});
+  };
+  dene();
+}
+
+/* Motor hazırlanırken sayfanın köşesindeki küçük durum kutusu (Faz 251). */
+const CIP = {ac: false, el: null, zaman: 0};
+function cipYaz(){
+  if(!CIP.ac || !CIP.el) return;
+  const o = Math.round(oran() * 100);
+  CIP.el.querySelector(".motorcipSayi").textContent = DIL_EN ? `${o}%` : `%${o}`;
+  /** @type {HTMLElement} */ (CIP.el.querySelector(".motorcipCubuk")).style.transform = `scaleX(${o / 100})`;
+}
+function cipAc(ilkZiyaret){
+  CIP.ac = true;
+  /* Hızlı cihazda bir an görünüp kaybolmasın. */
+  CIP.zaman = setTimeout(() => {
+    if(!CIP.ac) return;
+    const kap = document.createElement("div");
+    kap.id = "motorCip"; kap.className = "motorcip"; kap.setAttribute("role", "status");
+    const b = document.createElement("b");
+    b.textContent = DIL_EN ? "Getting the calculator ready" : "Hesaplayıcı hazırlanıyor";
+    const sayi = document.createElement("span");
+    sayi.className = "motorcipSayi"; sayi.setAttribute("aria-hidden", "true");
+    const alt = document.createElement("span");
+    alt.className = "motorcipAlt";
+    alt.textContent = ilkZiyaret
+      ? (DIL_EN ? "You can already choose your programme." : "Bölümünüzü şimdiden seçebilirsiniz.")
+      : (DIL_EN ? "Your plan is here. Changes are applied when it is ready."
+                : "Planınız burada. Değişiklikler hazır olunca işlenir.");
+    const cubuk = document.createElement("i");
+    cubuk.className = "motorcipCubuk";
+    kap.append(b, sayi, alt, cubuk);
+    CIP.el = kap;
+    document.body.appendChild(kap);
+    cipYaz();
+  }, 700);
+}
+function cipKapat(){
+  CIP.ac = false;
+  clearTimeout(CIP.zaman);
+  if(CIP.el) CIP.el.remove();
+  CIP.el = null;
+}
+function cipHata(err){
+  cipKapat();
+  const kap = document.createElement("div");
+  kap.id = "motorCip"; kap.className = "motorcip hata"; kap.setAttribute("role", "alert");
+  const b = document.createElement("b");
+  b.textContent = DIL_EN ? "The calculator could not be loaded" : "Hesaplayıcı açılamadı";
+  const alt = document.createElement("span");
+  alt.className = "motorcipAlt";
+  alt.textContent = DIL_EN
+    ? "The connection may have dropped. You can keep reading, but changes will not be saved."
+    : "Bağlantı kopmuş olabilir. Sayfada gezebilirsiniz, ancak değişiklikler kaydedilmez.";
+  alt.title = String((err && err.message) || err);
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "ghost";
+  btn.textContent = DIL_EN ? "Try again" : "Yeniden dene";
+  btn.addEventListener("click", () => location.reload());
+  kap.append(b, alt, btn);
+  document.body.appendChild(kap);
 }
 
 /* ------------------------------------------------------------- Faz 250: motor
@@ -340,8 +509,9 @@ function isciMotoru(haber){
       if(m.haber){
         if(m.haber.tur !== "burada"){ haber(m.haber); return; }
         burada = true;
-        ok({arkada: true, baslat: v => iste("baslat", v), cagir: v => iste("cagir", v),
-            yedekOzet: v => iste("yedekOzet", v)});
+        const motor = {arkada: true};              // `motorKur`un döndürdüğü işler
+        for(const is of ["baslat", "durum", "cagir", "yedekOzet"]) motor[is] = v => iste(is, v);
+        ok(motor);
         return;
       }
       const b = bekleyen.get(m.no);
@@ -562,6 +732,8 @@ function sonEkranGoster(an){
 
 /* ------------------------------------------------------------------ boot */
 let KATALOG_BAYT = 0;
+let ISTEK_SAYISI = 0;            // api() çağrıları (Faz 251 — ısınma kararı)
+let EKRAN_ACIK = false;          // Faz 251 — sayfa göründü mü (motor hazır olmayabilir)
 /* Motorun ilerleme haberleri (bkz. motor.js `motorKur`). */
 function motorHaberi(o){
   if(o.tur === "bayt") baytEkle(o.ad, o.n);
@@ -569,7 +741,10 @@ function motorHaberi(o){
     if(!(IZ.alinan[o.ad] >= IZ.beklenen[o.ad])) baytEkle(o.ad, IZ.beklenen[o.ad]);
   }
   /* Faz 60 — katalog cihazdaki kopyadan (sw.js): sayfa bunu söyleyecek. */
-  else if(o.tur === "onbellek") window.__ITUCAP_ONBELLEK__ = true;
+  else if(o.tur === "onbellek"){
+    window.__ITUCAP_ONBELLEK__ = true;
+    if(EKRAN_ACIK && window.cevrimdisiDurumu) window.cevrimdisiDurumu();     // Faz 251
+  }
   else if(o.tur === "vtYukleniyor")
     durumYaz(DIL_EN ? "Loading database support…" : "Veritabanı desteği yükleniyor…");
   else if(o.tur === "asama"){
@@ -579,35 +754,66 @@ function motorHaberi(o){
       : `Ders kataloğu indiriliyor (${mb(KATALOG_BAYT)} MB)…`);
   }
 }
+/* ★ Faz 251 — önce SAYFA insin. app.js `<head>`te; motorun ~18 MB'lık
+   indirmesi hemen başlasa HTML'nin kalanıyla aynı hattı paylaşıyordu:
+   1,6 Mbps'de sayfa 3 yerine 12 sn'de iniyordu. Toplam aynı (hat dolu),
+   sıra farklı. Son bayt gelince (ayrıştırma bitmeden) motor başlıyor. */
+function sayfaIndi(){
+  return new Promise(ok => {
+    const bak = () => {
+      const n = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if(document.readyState !== "loading" ||
+         (n && /** @type {PerformanceNavigationTiming} */ (n).responseEnd > 0)) ok();
+      else setTimeout(bak, 25);
+    };
+    bak();
+  });
+}
 async function calistir(){
-  yukleyiciyiCevir();
-  try{ sonEkranGoster(); }catch(e){ /* ilk kare olmazsa yükleme sürüyor */ }
-  hizliCebimGoster();
   const t0 = performance.now();
-  // Üçü birden: tanım, kayıtlı veri ve motorun kendisi birbirini beklemesin.
+  const surum = sayfaSurumu();
+  // Hepsi birden: tanım, kayıtlı veri ve motorun kendisi birbirini beklemesin.
+  const manifestSozu = fetch("./manifest.json").then(r => r.json());
   const motorSozu = motoruAc(motorHaberi);
+  manifestSozu.catch(() => {});                  // hataları aşağıda, beklenince çıkıyor
   motorSozu.catch(() => {});
-  const kullaniciSozu = kullaniciOku();
-  kullaniciSozu.catch(() => {});            // hatası aşağıda, beklenince çıkıyor
-  const manifest = await (await fetch("./manifest.json")).json();
-  KATALOG_BAYT = (manifest.catalog && manifest.catalog.bytes) || 0;
-  izlemeyiBaslat(manifest);
-  const motor = await motorSozu;
-  const kullanici = await kullaniciSozu;
+  yukleyiciyiCevir();
+  /* Sayfa birazdan açılacak: indirme ayrıntıları bir an görünüp kaybolmasın. */
+  const kap = el("yukleniyor");
+  if(kap && surum) kap.classList.add("hemen");
+  const kullanici = await kullaniciOku();
   const vardi = Object.keys(kullanici).length > 0;
-  const ilk = await motor.baslat({manifest, kullanici});
-  IZ.sureler.durum = ilk.durumMs;                                    // Faz 185
-  const data = JSON.parse(ilk.durum);
-  await kullaniciKaydet(ilk.dosyalar);             // ilk kurulumu da sakla
 
-  // Arayüzün api() çağrılarını motora yönlendir.
+  const hazirSozu = (async () => {
+    const manifest = await manifestSozu;
+    KATALOG_BAYT = (manifest.catalog && manifest.catalog.bytes) || 0;
+    izlemeyiBaslat(manifest);
+    const motor = await motorSozu;
+    await sayfaIndi();
+    return {motor, ...(await motor.baslat({manifest, kullanici}))};
+  })();
+  hazirSozu.catch(() => {});
+
+  // Arayüzün api() çağrılarını motora yönlendir. Motor hazır değilse bekler.
   window.__ITUCAP_API__ = async (path, payload) => {
+    ISTEK_SAYISI++;
+    let motor;
+    try{ ({motor} = await hazirSozu); }
+    catch(e){
+      throw new Error(DIL_EN ? "the calculator could not be loaded; reload the page"
+                             : "hesaplayıcı açılamadı; sayfayı yenileyiniz");
+    }
     // Motor sayfadaysa (yedek yol) hesap ekranı donduruyor: önce bir kare boyansın.
     if(!motor.arkada) await new Promise(ok => setTimeout(ok, 0));
-    const {ham, dosyalar} = await motor.cagir({yol: path, govde: JSON.stringify(payload || {})});
+    const {ham, dosyalar, ekler} = await motor.cagir({yol: path, govde: JSON.stringify(payload || {})});
     const cevap = JSON.parse(ham);
     if(cevap.error) throw new Error(cevap.error);
-    if(dosyalar) await kullaniciKaydet(dosyalar);
+    if(dosyalar){
+      if(cevap.setup && cevap.modes) durumSakla(surum, ham, ekler, cevap.liveSeats);
+      else if(SON_DURUM && cevap.clientKv)
+        SON_DURUM = {...SON_DURUM, yama: {...SON_DURUM.yama, clientKv: JSON.parse(ham).clientKv}};
+      await kullaniciKaydet(dosyalar);
+    }
     return cevap;
   };
 
@@ -814,7 +1020,7 @@ async function calistir(){
       if(new TextDecoder().decode(bayt.subarray(0, 15)) !== "SQLite format 3")
         throw new Error("yedekteki veritabanı bozuk");
       const ayar = yedek.dosyalar["/app/config/settings.toml"];
-      const ozet = JSON.parse(await motor.yedekOzet({bayt, ayar: (ayar && ayar.metin) || ""}));
+      const ozet = JSON.parse(await (await hazirSozu).motor.yedekOzet({bayt, ayar: (ayar && ayar.metin) || ""}));
       if(ozet.hata) throw new Error(ozet.hata);
       return {yedek, ozet: {...ozet, ...yerelOzet(yedek.yerel),
                              materyalSayi, materyalBayt, tarih: yedek.tarih}};
@@ -828,6 +1034,7 @@ async function calistir(){
         if(d) await idbYaz(yol, d.metin != null ? d.metin : b64ten(d.b64));
         else await idbSil(yol);
       }
+      await idbSil(DURUM_ANAHTARI);              // eski durum yeni veriye ait değil (Faz 251)
       if(yedek.yerel && yedekTip(yedek.yerel)){
         for(const k of YEDEK_YEREL_ANAHTARLAR){
           try{
@@ -872,18 +1079,55 @@ async function calistir(){
     },
   };
 
-  await domHazir();
-  const son = listeOgesi(IZ.asama);
-  if(son){
-    son.dataset.durum = "bitti";
-    const s = son.querySelector(".sure");
-    if(s) s.textContent = sn(performance.now() - IZ.asamaBas);
+  /* ★★ Faz 251 — SAYFAYI HEMEN AÇ. Motor arkada iniyor; bu arada okumak,
+     gezmek, bölüm seçmek serbest. Yazan istekler motoru bekliyor. */
+  let hemen = await hemenDurum(surum, vardi);
+  if(hemen){
+    await domHazir();
+    /* Çizilemeyen bir kayıt her açılışta aynı yerde takılmasın: at, motoru bekle. */
+    try{ window.__ITUCAP_APPLY__(hemen.durum); }
+    catch(e){ console.error(e); hemen = null; await idbSil(DURUM_ANAHTARI).catch(() => {}); }
   }
-  izlemeyiBitir();
-  ciz();                                  // son kare: %100, ancak şimdi
-  window.__ITUCAP_APPLY__(data);
-  const yuk = el("yukleniyor");
-  if(yuk) yuk.remove();
+  if(hemen){
+    ekraniAc();
+    cipAc(!vardi);
+    console.log(`[itucap] ekran ${((performance.now() - t0) / 1000).toFixed(1)}s`,
+                vardi ? "(son durum)" : "(ilk durum)");
+  }else{
+    if(kap) kap.classList.remove("hemen");
+    try{ sonEkranGoster(); }catch(e){ /* ilk kare olmazsa yükleme sürüyor */ }
+    hizliCebimGoster();
+  }
+
+  const {motor, dosyalar} = await hazirSozu;
+  await kullaniciKaydet(dosyalar);               // ilk kurulumu / göçü de sakla
+  if(!hemen || !hemen.kesin){
+    const no = DURUM_NO;
+    const {ham, ms} = await motor.durum();
+    IZ.sureler.durum = ms;                                           // Faz 185
+    /* Bu arada kullanıcının kendi isteği tam durum getirdiyse o daha yeni:
+       ne ekrana ne kayda dokun. */
+    if(DURUM_NO === no){
+      const durum = JSON.parse(ham);
+      durumSakla(surum, ham, [], durum.liveSeats);
+      await kullaniciKaydet(null);
+      if(hemen) arkadanUygula(durum, hemen.durum);
+      else{
+        await domHazir();
+        izlemeyiBitir();
+        ciz();                                   // son kare: %100, ancak şimdi
+        window.__ITUCAP_APPLY__(durum);
+        ekraniAc();
+      }
+    }
+  }
+  if(!IZ.bitti) izlemeyiBitir();
+  cipKapat();
+  /* İlk ziyaret: bölüm birazdan kaydedilecek. Python'un ilk hesabı soğukken
+     ~1,5 kat yavaş; kullanıcı listeden seçerken motor boş durumla ısınsın.
+     İstek geldiyse gerek yok, arkada değilse ekranı dondurur. */
+  if(hemen && !vardi && motor.arkada)
+    setTimeout(() => { if(!ISTEK_SAYISI) motor.durum().catch(() => {}); }, 800);
   cevrimdisiKatmanKur();                  // Faz 60 — ancak her şey açıldıktan sonra
   if(IZ.asama) IZ.sureler[IZ.asama] = Math.round(performance.now() - IZ.asamaBas);
   // ★ Faz 185 — aşama süreleri de yazılıyor: telefonda yavaşlığı ölçen
@@ -891,6 +1135,13 @@ async function calistir(){
   console.log(`[itucap] hazır ${((performance.now()-t0)/1000).toFixed(1)}s`,
               vardi ? "(kayıtlı veri geri yüklendi)" : "(ilk ziyaret)",
               JSON.stringify(IZ.sureler));
+}
+
+/* Yükleme ekranını kaldır: sayfa artık kullanıcının. */
+function ekraniAc(){
+  EKRAN_ACIK = true;
+  const yuk = el("yukleniyor");
+  if(yuk) yuk.remove();
 }
 
 calistir().catch(err => {

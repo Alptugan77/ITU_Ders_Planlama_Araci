@@ -20,7 +20,9 @@ function apiMesgul(n){
   if(_apiSayi) _apiZaman = window.setTimeout(() => kok.classList.add("hesapliyor"), 250);
   else kok.classList.remove("hesapliyor");
 }
-async function api(path, payload){
+/** @param {{sessiz?: boolean}} [secenek] sessiz: kullanıcının başlatmadığı iş; şerit yok */
+async function api(path, payload, secenek){
+  if(secenek && secenek.sessiz) return apiGonder(path, payload);
   apiMesgul(1);
   try{ return await apiGonder(path, payload); }
   finally{ apiMesgul(-1); }
@@ -398,6 +400,8 @@ function yedekDosyaSec(durum){
     const dosya = inp.files[0];
     inp.remove();
     if(!dosya) return;
+    /* Sayfa hesaplayıcıdan önce açılıyor (Faz 251): özet onu bekleyebilir. */
+    durum.textContent = "Yedek okunuyor… Hesaplayıcı henüz hazır değilse birkaç saniye sürebilir.";
     let sonuc;
     try{ sonuc = await Y.oku(dosya); }
     catch(e){

@@ -57,7 +57,7 @@ def test_SERIT_azaltilmis_harekette_durmali_ve_yazdirmada_yer_kaplamamali():
     m = re.search(r"@media \(prefers-reduced-motion:reduce\)\{(.*?)\n\}", blok, re.S)
     assert m and "animation:none" in m.group(1)
     api = UI.uygulama_js()
-    assert "finally{ apiMesgul(-1); }" in api[api.index("async function api("):][:200]
+    assert "finally{ apiMesgul(-1); }" in api[api.index("async function api("):][:300]
 
 
 # --------------------------------------------------------- tarayıcı veritabanı

@@ -416,9 +416,11 @@ göster** düğmesi öbür görünümleri geri getirir.
   kopyalanacak metin) hazırlar. Notlar, dersler, CRN'ler ya da başka
   kişisel veri asla eklenmez.
 * **Telefon.** Haftalık program ilk ekrandadır, aynı anda tek bir uyarı
-  gösterilir ve final listesi kapalı başlar. Kayıtlı veriyle açılış
-  öncekinden yaklaşık %40 daha kısa sürer, çünkü yol haritasının "ya şöyle
-  olsaydı" soruları yalnızca yol haritası açıldığında hesaplanır.
+  gösterilir ve final listesi kapalı başlar.
+* **Hemen açılır.** Sayfa son kayıtlı durumunuzu hemen gösterir, hesaplayıcı
+  arkada hazırlanır (küçük bir kart ilerlemeyi yazar). Bu sırada seçim ve
+  değişiklik yapılabilir; hazır olunca işlenir. Hesaplar bir web worker'da
+  çalıştığı için sayfa yanıt vermeye devam eder.
 * Gündüz ve gece teması; sistem ayarı izlenir, **Tema** düğmesiyle
   değiştirilebilir. Renk kontrastı ölçülerek seçilmiştir.
 * Klavye ile kullanım, ekran okuyucu etiketleri ve hareket azaltma

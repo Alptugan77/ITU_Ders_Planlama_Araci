@@ -2,10 +2,14 @@
 
 Kurulmuş statik siteyi (``tools/site_kur.py`` çıktısı) yerelde sunar ve
 Chromium'da 390 px telefon görünümü + **4x yavaş işlemci** altında Faz 185'in
-ölçtüğü üç adımı ve Faz 250'nin dördüncüsünü ölçer:
+ölçtüğü üç adımı, sayfanın ne zaman göründüğünü ve en uzun donmayı ölçer:
 
+* ``ilkEkran``, ``ikinciEkran`` — sayfa görünene kadar (``[itucap] ekran``;
+  Faz 251'den eski sitede sayfa ancak motor hazır olunca görünüyor).
 * ``ilk``     — ilk ziyaret: sayfa açılışından ``[itucap] hazır`` satırına.
-* ``anadal``  — anadal kaydı (``/api/programs``) ve ekranın yeniden çizimi.
+* ``anadal``  — sayfa görünür görünmez bölüm kaydedilirse (``/api/programs``)
+  açılıştan yeni ekranın çizilmesine kadar geçen süre. Faz 251'e kadar yalnız
+  kaydın kendisiydi; artık istek motoru beklerken de verilebiliyor.
 * ``ikinci``  — kayıtlı veriyle yeniden açılış (IndexedDB'den geri yükleme).
 * ``donma``   — bütün tur boyunca sayfanın yanıt vermediği en uzun süre.
 
@@ -42,9 +46,10 @@ import threading
 import time
 from pathlib import Path
 
-ADIMLAR = ("ilk", "anadal", "ikinci", "donma")
-ADLAR = {"ilk": "İlk açılış", "anadal": "Anadal kaydı", "ikinci": "Kayıtlı veriyle açılış",
-         "donma": "En uzun donma"}
+ADIMLAR = ("ilkEkran", "ilk", "anadal", "ikinciEkran", "ikinci", "donma")
+ADLAR = {"ilkEkran": "İlk açılış, sayfa görünüyor", "ilk": "İlk açılış",
+         "anadal": "Açılıştan bölüm kaydına", "ikinciEkran": "Kayıtlı veriyle açılış, sayfa görünüyor",
+         "ikinci": "Kayıtlı veriyle açılış", "donma": "En uzun donma"}
 ORAN = 1.30          # en fazla %30 yavaş
 PAY_MS = 2000        # ve en fazla 2 sn
 YAVASLATMA = 4
@@ -123,18 +128,16 @@ def _adimlar(yeni_sekme, adres: str, kayitlar: list[str], out: dict) -> None:
         donmalar.append(pg.evaluate("() => Math.max(0, ...window.__uzun)"))
 
     pg.goto(adres, wait_until="commit")
-    bas = pg.evaluate("() => performance.timeOrigin")
-    _hazir_bekle(pg, kayitlar, 0)
-    out["ilk"] = round(pg.evaluate("() => Date.now()") - bas)
-
+    pg.wait_for_function("() => window.__ekran > 0", timeout=240_000)
     out["anadal"] = round(pg.evaluate("""async (tercih) => {
       const kodlar = [...new Set((SETUP.programs || []).filter(p => p.plan_type === 'lisans').map(p => p.code))];
       const kod = kodlar.includes(tercih) ? tercih : kodlar.sort()[0];
-      const t = performance.now();
       applyState(await api('/api/programs', {anadalProgram: kod, secondKind: 'yok',
                                              secondPrograms: {}, programCodes: []}));
       await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-      return performance.now() - t; }""", ANADAL))
+      return performance.now(); }""", ANADAL))
+    _hazir_bekle(pg, kayitlar, 0)
+    out["ilkEkran"], out["ilk"] = pg.evaluate("() => [window.__ekran, window.__hazir].map(Math.round)")
     pg.wait_for_timeout(1500)          # IndexedDB'ye yazılsın (app.js kaydı erteliyor)
     donma_al()
 
@@ -144,9 +147,9 @@ def _adimlar(yeni_sekme, adres: str, kayitlar: list[str], out: dict) -> None:
     pg.close()
     pg = yeni_sekme()
     pg.goto(adres, wait_until="commit")
-    bas = pg.evaluate("() => performance.timeOrigin")
     asama = _hazir_bekle(pg, kayitlar, 0)
-    out["ikinci"] = round(pg.evaluate("() => Date.now()") - bas)
+    out["ikinciEkran"], out["ikinci"] = pg.evaluate(
+        "() => [window.__ekran, window.__hazir].map(Math.round)")
     donma_al()
     out["donma"] = round(max(donmalar))
     out["asamalar"] = asama
@@ -160,7 +163,8 @@ def bir_tur(adres: str, yavaslatma: int = YAVASLATMA) -> dict:
         c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
                           has_touch=True, device_scale_factor=1, service_workers="block")
         c.add_init_script("""(() => { window.__hazirSay = 0; const o = console.log;
-          console.log = function(...a){ if(String(a[0]).startsWith('[itucap] hazır')) window.__hazirSay++;
+          console.log = function(...a){ if(String(a[0]).startsWith('[itucap] ')) window.__ekran = window.__ekran || performance.now();
+            if(String(a[0]).startsWith('[itucap] hazır')) { window.__hazirSay++; window.__hazir = performance.now(); }
             return o.apply(this, a); };
           window.__uzun = [];
           new PerformanceObserver(l => l.getEntries().forEach(e => window.__uzun.push(e.duration)))

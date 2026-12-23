@@ -52,7 +52,9 @@ def test_KOPYA_ISARETLI_ve_SAYFA_SOYLUYOR():
     assert 'const ISARET = "X-Itucap-Onbellek";' in SW
     # Faz 250: kataloğu motor (arka planda) indiriyor, sayfaya haber veriyor.
     assert 'if(res.headers.get("X-Itucap-Onbellek")) haber({tur: "onbellek"});' in MOTOR
-    assert 'o.tur === "onbellek") window.__ITUCAP_ONBELLEK__ = true;' in APP
+    o = APP[APP.index('else if(o.tur === "onbellek"){'):][:200]
+    assert "window.__ITUCAP_ONBELLEK__ = true;" in o
+    assert "window.cevrimdisiDurumu();" in o          # Faz 251: sayfa çoktan açık olabilir
     f = KAYNAK[KAYNAK.index("function cevrimdisiDurumu(){"):]
     f = f[:f.index("\n}\n")]
     assert "veriYasiMetni()" in f and "CRN'leri OBS'de doğrula" in f
@@ -63,7 +65,8 @@ def test_KOPYA_ISARETLI_ve_SAYFA_SOYLUYOR():
 def test_KAYIT_SITE_ACILDIKTAN_SONRA():
     """İlk ziyarette büyük indirmeyle yarışmasın."""
     i = APP.index("cevrimdisiKatmanKur();")
-    assert APP.index("if(yuk) yuk.remove();") < i
+    # Faz 251: sayfa motordan önce açılıyor; kayıt yine motor hazır olunca.
+    assert APP.index("const {motor, dosyalar} = await hazirSozu;") < i
     assert "window.isSecureContext" in APP
 
 
