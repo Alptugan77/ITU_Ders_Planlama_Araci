@@ -1497,12 +1497,21 @@ def cmd_gunluk_veri(args) -> int:
 
     import httpx
 
+    from . import sertifika
     from .http import ascii_header
-    istemci = httpx.Client(headers={"User-Agent": ascii_header(settings.user_agent)},
-                           timeout=30, follow_redirects=True)
+    ayar = {"headers": {"User-Agent": ascii_header(settings.user_agent)},
+            "timeout": 30, "follow_redirects": True}
+    istemci = httpx.Client(**ayar)
 
     def al(url, params=None):
-        r = istemci.get(url, params=params)
+        try:
+            r = istemci.get(url, params=params)
+        except httpx.ConnectError as e:         # Faz 248: sunucu ara sertifikasını göndermiyor
+            if not sertifika.eksik_zincir_mi(e):
+                raise
+            u = httpx.URL(url)
+            with httpx.Client(**ayar, verify=sertifika.tamamlanmis_baglam(u.host, u.port or 443)) as tam:
+                r = tam.get(url, params=params)
         r.raise_for_status()
         return r
 
