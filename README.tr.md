@@ -92,8 +92,10 @@ göster** düğmesi öbür görünümleri geri getirir.
 
 * **Soru sorma.** Arama kutusu (`Ctrl+K`) gündelik sorulara kendi
   verinizden cevap verir: "yarın ne dersim var", "MAT 210'u alabilir
-  miyim", "GNO 3.00 için kaç ortalama gerekiyor". Cevaplar yapay zekâdan
-  değil sabit kurallardan gelir; yazdığınız hiçbir şey cihazdan çıkmaz.
+  miyim", "GNO 3.00 için kaç ortalama gerekiyor", "finallerim çakışıyor mu",
+  "gelecek dönem ne almalıyım", "EEB nerede". Cevaplar yapay zekâdan değil
+  sabit kurallardan gelir; yazdığınız hiçbir şey cihazdan çıkmaz. Cevabı
+  olmayan bir soruyu tek düğmeyle önerebilirsiniz.
 
 ### Bu dönemin programı
 

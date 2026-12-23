@@ -41,7 +41,7 @@ def test_giris_noktalari():
     assert 'id="geriBildirimBtn"' in k
     # Faz 202: palet ve Araçlar görünümü aynı `ARACLAR` kaydından okuyor.
     assert re.search(r'ad: "Hata bildir / öneri gönder", ac: \(\) => geriBildirimDialog\(\)', k)
-    assert 'gb.onclick = geriBildirimDialog' in k
+    assert 'gb.onclick = () => geriBildirimDialog()' in k      # Faz 252: olay nesnesi "tür" sanılmasın
 
 
 def test_adres_uzunlugu_kirpiliyor_ve_yeni_sekme():

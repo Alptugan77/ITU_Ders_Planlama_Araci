@@ -368,7 +368,8 @@ function soruDersi(q, liste){
     if([...bilinen.keys()].some(x => x.startsWith(m[1]) && /\d/.test(x[m[1].length])))
       return {kod: `${m[1].toUpperCase()} ${m[2]}${(m[3] || "").toUpperCase()}`, ad: "", yok: true};
   }
-  const kelime = q.split(" ").filter(w => w.length >= 5);
+  /* "program" sözcüğü "Object Oriented Programming"e uyuyordu (Faz 252). */
+  const kelime = q.split(" ").filter(w => w.length >= 5 && !/^(program|sinav|final|donem|calis|class|course|exam|study)/.test(w));
   const ad = liste.map(p => p.cand).filter(c => {
     const s = " " + hosgorKatla([c.name, c.altName].join(" "));
     return kelime.some(w => s.includes(" " + w));
@@ -653,20 +654,22 @@ const GENEL_SORULAR = [
     bas: iki(`Bu dönem alabileceğiniz ${(DATA.candidates || []).length} ders var.`, `${(DATA.candidates || []).length} courses are open to you this term.`),
     satir: M().schedules[0] ? [iki("İlk öneri: ", "Top suggestion: ") + M().schedules[0].picks.map(p => p.course).join(", ")] : [],
     git: gorunumeGit("candSection", "Alınabilecek dersler", "Available courses")})],
-  [/ (kaldigim|kalinan|basarisiz|failed|ff )/, () => { const l = ((DATA.setup && DATA.setup.transcript) || []).filter(x => x.status !== "PASSED" && x.grade);
-    return {bas: l.length ? iki(`Tekrar almanız gereken ${l.length} ders var.`, `You have ${l.length} courses to retake.`) : iki("Kaldığınız ders görünmüyor.", "No failed courses on record."),
+  [/ (kaldigim|kalinan|basarisiz|failed|did i fail|ff )/, () => { const l = ((DATA.setup && DATA.setup.transcript) || []).filter(x => x.status !== "PASSED" && x.grade);
+    return {bas: l.length ? iki(`Tekrar almanız gereken ${l.length} ders var.`, `You have ${adet(l.length, "course")} to retake.`) : iki("Kaldığınız ders görünmüyor.", "No failed courses on record."),
       satir: l.map(x => `${x.course} (${x.grade})`), git: gorunumeGit("setupbar", "Notlar", "Grades")}; }],
   [/ (bos gun|hangi gun(ler)?(im)? bos|free day)/, (q, an, liste) => { if(!liste.length) return KAYDET_CEVABI();
     const bos = [1, 2, 3, 4, 5].filter(g => !liste.some(p => (p.sec.meetings || []).some(m => m.day === g))).map(g => dilde(GUN_TAM[g - 1]));
     return {bas: bos.length ? iki(`Boş gününüz: ${bos.join(", ")}.`, `Free days: ${bos.join(", ")}.`) : iki("Hafta içi her gün dersiniz var.", "You have classes every weekday."), satir: [], git: gorunumeGit("schedSection", "Haftalık program", "Weekly timetable")}; }],
   [/ (bu hafta|this week|(gelecek|onumuzdeki|haftaya) ?(hafta)?|next week)(?= )(?!.* (sirada|next class))/, (q, an, liste) =>
     liste.length ? haftaCevabi(/ (gelecek|onumuzdeki|haftaya|next)/.test(q) ? 1 : 0, an, liste) : KAYDET_CEVABI()],
-  [/ (sirada|sonraki ders|simdi|su an|next (class|lecture)|right now|nerede|nereye|where (is|do))/, (q, an, liste) => {
+  [/ (sirada|sonraki ders|simdi|su an|next (class|lecture)|right now|nerede(?!n)|nereye|where (is|do|am i))/, (q, an, liste) => {
+    /* Faz 252 — "kantin nerede": tanınmayan yer sıradaki dersle cevaplanmasın. */
+    if(/ (nerede|where)(?= )/.test(q) && q.trim().includes(" ") && !/ (sirada\S*|sonraki|simdi|su an|ders\S*|sinif\S*|gid\S*|next|now|class\S*|lecture|go|am i)(?= )/.test(q)) return null;
     if(!liste.length) return KAYDET_CEVABI();
     const s = siradakiDers(an, liste);
     if(!s) return finalCevabi(q, an, liste);
     const yer = dilde(yerParcasi(s.p.sec, s.m)), kod = s.p.cand.course;
-    return {bas: s.suruyor ? iki(`Şu an ${kod}, ${yer}; ${hhmm(s.m.end)}'da bitiyor.`, `Now: ${kod}, ${yer}; ends at ${hhmm(s.m.end)}.`)
+    return {bas: s.suruyor ? iki(`Şu an ${kod}, ${yer}; ${saatte(s.m.end)} bitiyor.`, `Now: ${kod}, ${yer}; ends at ${hhmm(s.m.end)}.`)
         : iki(`Sıradaki: ${kod}, ${s.gun === 0 ? "bugün" : s.gun === 1 ? "yarın" : gunluk(gunKodu(s.tarih))} ${hhmm(s.m.start)}, ${yer}.`, `Next: ${kod}, ${s.gun === 0 ? "today" : s.gun === 1 ? "tomorrow" : gunluk(gunKodu(s.tarih))} at ${hhmm(s.m.start)}, ${yer}.`),
       satir: [], git: gorunumeGit("bugunSection", "Bugün", "Today")};
   }],
@@ -689,12 +692,12 @@ function asistanCevapla(soru, an = SIMDI()){
   const liste = bugunDersleri();
   const d = soruDersi(q, liste);
   if(d){
-    for(const [re, fn] of DERS_SORULARI) if(re.test(q)){ const c = fn(d, liste); if(c) return {kod: d.kod, ...c}; }
+    for(const [re, fn] of [...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
     /* Yalnız kod yazılmışsa alınabilen ders için bu bir arama; sonuç satırı
        zaten dersi açıyor. Alınamayan ya da geçilmiş derste durumu yazıyoruz. */
     return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
   }
-  for(const [re, fn] of GENEL_SORULAR) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
+  for(const [re, fn] of [...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
   return null;
 }
 function asistanHTML(c){

@@ -619,7 +619,9 @@ function hizliAraDialog(soru = ""){
     gorunen = bulunan.yakin && cevap ? [] : bulunan.liste.slice(0, cevap ? 6 : qRaw ? 24 : 16);
     if(secIdx >= gorunen.length) secIdx = cevap ? -1 : 0;
     if(!gorunen.length){
-      kutu.innerHTML = cevap ? "" : `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>${sorCipleri()}`;
+      /* Faz 252 — cevabı olmayan soru: isteyen, metni kendisi görüp gönderir. */
+      kutu.innerHTML = cevap ? "" : `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>${sorCipleri()}${
+        /\S\s+\S/.test(qRaw) ? `<button type="button" class="ghost mini soruoner" data-soru-oner>Bu soruya cevap eklenmesini öner</button>` : ""}`;
       return;
     }
     let sonGrup = "";
@@ -641,8 +643,9 @@ function hizliAraDialog(soru = ""){
   if(inp){
     inp.addEventListener("input", () => { cevapCiz(); ciz(); });
     $("#detail").querySelectorAll("#paletCevap,#paletSonuc").forEach(k => k.addEventListener("click", ev => {
-      const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git]");
+      const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git],[data-soru-oner]");
       if(!b) return;
+      if(b.hasAttribute("data-soru-oner")){ geriBildirimDialog("oneri", `${iki("Cevaplanmasını istediğim soru", "Question I'd like answered")}: ${inp.value.trim()}`); return; }
       if(b.dataset.sor){ inp.value = b.dataset.sor; cevapCiz(); ciz(); inp.focus(); }
       else if(cevap && cevap.git) cevap.git.ac();
     }));

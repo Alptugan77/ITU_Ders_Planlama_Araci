@@ -3426,3 +3426,6 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
 @media (prefers-reduced-motion:reduce){.motorcipCubuk{transition:none}}
 @media (forced-colors:active){.motorcipCubuk{background:Highlight}}
 
+/* ★ Faz 252 — cevabı olmayan soruyu önerme düğmesi (Ctrl+K). */
+.soruoner{justify-self:start;white-space:normal;text-align:start}
+

@@ -97,8 +97,10 @@ them by name. New users start with a simple menu; **Tüm araçları göster**
 
 * **Ask a question.** The search box (`Ctrl+K`) answers everyday questions
   from your own data, in Turkish or English: "yarın ne dersim var", "can I
-  take MAT 210", "what average do I need for a 3.00 GPA". Answers come from
-  fixed rules, not an AI model; nothing you type leaves the device.
+  take MAT 210", "what average do I need for a 3.00 GPA", "do my finals
+  clash", "what should I take next term", "where is EEB". Answers come from
+  fixed rules, not an AI model, and nothing you type leaves the device. If a
+  question has no answer yet, a button lets you suggest it.
 
 ### This term's timetable
 
