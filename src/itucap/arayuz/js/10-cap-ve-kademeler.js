@@ -805,6 +805,7 @@ function boot(onceki){
   if(!onceki) baglantidanYukle();
   /* Faz 218: paylaşılan bağlantı (#sync=, #crn=) önceliklidir; kısayol yalnız onsuz. */
   if(!onceki && !/[#&](sync|crn)=/.test(location.hash || "") && typeof kisayolAc === "function") kisayolAc();
+  gunlukTazele();           // Faz 245 — sitede, gerekiyorsa; sessiz
   _acildi = true;
 }
 

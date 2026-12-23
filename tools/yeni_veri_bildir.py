@@ -11,8 +11,9 @@ import json
 import subprocess
 import sys
 
+from itucap.config import TAKVIM_TABLO as TAKVIM_URL     # Faz 245 — adres tek yerde
+
 ETIKET = "yeni-veri"
-TAKVIM_URL = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/AkademikTakvimTablo.php"
 
 
 def gh(*args: str, girdi: dict | None = None) -> object:

@@ -1263,7 +1263,7 @@ def cmd_yeni_veri(args) -> int:
 
     settings = config.Settings.load()
     sonuc: dict = {"yeni_not": False, "not_donemi": "", "not_yili": "", "yeni_takvim": [],
-                   "neden": []}
+                   "takvim_hata": "", "neden": []}
     if args.sadece in (None, "not"):
         con = db.reference_db()
         hedef = yeni_veri.son_biten_donem(donem_izleyici.katalog_donemi(con))
@@ -1293,13 +1293,19 @@ def cmd_yeni_veri(args) -> int:
                                   + ("yayınlanmış" if sonuc["yeni_not"] else "henüz yok"))
     if args.sadece in (None, "takvim"):
         try:
-            r = httpx.get("https://www.takvim.sis.itu.edu.tr/AkademikTakvim/AkademikTakvimTablo.php",
+            r = httpx.get(config.TAKVIM_TABLO,
                           headers={"User-Agent": ascii_header(settings.user_agent)},
                           timeout=60, follow_redirects=True)
             r.raise_for_status()
+            yillar = yeni_veri.takvim_yillari(r.text)
+            if not yillar:
+                raise ValueError("sayfada akademik yıl yok")
             sonuc["yeni_takvim"] = yeni_veri.takvim_yeni_yillar(
-                yeni_veri.takvim_yillari(r.text), takvim_kapsami.takvim_donemleri())
+                yillar, takvim_kapsami.takvim_donemleri())
         except Exception as e:                  # noqa: BLE001
+            # ★ Faz 245 — "yeni takvim yok" ile "bakamadım" aynı görünmesin:
+            # adres 404'e düşünce akış aylarca yeşil kalıp "yok" diyebilirdi.
+            sonuc["takvim_hata"] = f"{type(e).__name__}: {e}"[:200].replace("\n", " ")
             sonuc["neden"].append(f"takvim sayfası okunamadı: {type(e).__name__}")
     print(json.dumps(sonuc, ensure_ascii=False))
     cikti = os.environ.get("GITHUB_OUTPUT")
@@ -1309,6 +1315,7 @@ def cmd_yeni_veri(args) -> int:
             fh.write(f"not_donemi={sonuc['not_donemi']}\n")
             fh.write(f"not_yili={sonuc['not_yili']}\n")
             fh.write(f"yeni_takvim={' '.join(sonuc['yeni_takvim'])}\n")
+            fh.write(f"takvim_hata={sonuc['takvim_hata']}\n")
     return 0
 
 
@@ -1449,6 +1456,46 @@ def cmd_finaller(args) -> int:
     print(f"✅ {st['satir']} sınav satırı · {st['ok']} branş · "
           f"{st['yok']} yayınlanmamış · {st['hata']} hata")
     return 1 if st["hata"] and not st["ok"] else 0
+
+
+def cmd_gunluk_veri(args) -> int:
+    """★ FAZ 245 — sitenin yeniden yayınlanmadan okuduğu günlük dosyalar.
+
+    Bir parçanın düşmesi ötekini durdurmuyor; düşen parçanın dosyası olduğu
+    gibi kalıyor (eski ama doğru). Çıkış kodu yalnız her şey düşerse 1."""
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    from . import gunluk_veri as GV
+    kok, settings = Path(args.kok), config.Settings.load()
+    bugun = datetime.now(timezone.utc).date()
+    iyi = kotu = 0
+
+    def parca(ad, isle):
+        nonlocal iyi, kotu
+        if args.sadece and ad not in args.sadece:
+            return
+        try:
+            print(f"{ad}: {isle()}")
+            iyi += 1
+        except Exception as e:                  # noqa: BLE001 — parça düştü, dosyası kalıyor
+            print(f"::warning title=Günlük veri: {ad}::{type(e).__name__}: {str(e)[:200]}")
+            kotu += 1
+
+    def finaller_():
+        con = db.reference_db()
+        term = donem_izleyici.katalog_donemi(con)
+        if not GV.final_zamani(term, bugun):
+            return f"{term} için final zamanı değil"
+        step_finaller(con, settings)
+        veri, neden = GV.finaller_json(con, term, bugun)
+        if veri is None:
+            raise RuntimeError(neden)
+        GV.yaz(kok / "finaller.json", veri)
+        return f"{term}: {len(veri['finaller'])} şube"
+
+    parca("finaller", finaller_)
+    return 1 if kotu and not iyi else 0
 
 
 def cmd_havuz_dersleri(args) -> int:
@@ -1716,6 +1763,11 @@ def main(argv=None) -> int:
                         help="yeni not dağılımı / akademik takvim ilan edildi mi (Faz 212)")
     yv.add_argument("--sadece", choices=["not", "takvim"], default=None)
     yv.set_defaults(func=cmd_yeni_veri)
+
+    gv = sub.add_parser("gunluk-veri", help="sitenin her gün okuduğu dosyalar: finaller (Faz 245)")
+    gv.add_argument("--kok", default="gunluk", help="çıktı dizini (`gunluk-veri` dalı)")
+    gv.add_argument("--sadece", action="append", choices=["finaller"], help="yalnız bu parça")
+    gv.set_defaults(func=cmd_gunluk_veri)
 
     di_ = sub.add_parser("ders-icerik",
                          help="OBS ders katalog formları: haftalık konular, tanım (Faz 196)")

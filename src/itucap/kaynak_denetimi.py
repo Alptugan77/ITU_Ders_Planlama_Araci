@@ -102,7 +102,10 @@ def obs_plan(client) -> Yoklama:
     from .sources import obs_plan as OP
     y = Yoklama("obs_plan", "OBS ders planı ve seçmeli havuz sayfası",
                 beklenen="BLG lisans planı listede; ≥30 ders satırı; havuzlarda ≥10 ders kodu")
-    planlar = OP.list_plans(client, "lisans", "BLG")
+    # ★ Faz 245 — program kodu "BLG" değil "BLG_LS"; yalın kod OBS'de 500
+    # veriyor ve yoklama bozuk sanılıyordu (issue #136). Asıl çekim yolu
+    # (`pipeline`) zaten tam kodu kullanıyor.
+    planlar = OP.list_plans(client, "lisans", "BLG_LS")
     if not planlar:
         y.olcum = "plan listesi boş"
         return y
@@ -158,8 +161,7 @@ def akademik_takvim(settings) -> Yoklama:
     """Takvim sayfası açılıyor mu ve araçtaki son yıldan sonraki yıl ilan edilmiş mi."""
     y = Yoklama("akademik_takvim", "İTÜ akademik takvim sayfası",
                 beklenen="sayfa açılıyor ve akademik yıl içeriyor")
-    url = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/AkademikTakvimTablo.php"
-    metin = _metin(url, settings).text
+    metin = _metin(config.TAKVIM_TABLO, settings).text
     yillar = sorted(set(re.findall(r"(20\d\d)\s*[-–]\s*(20\d\d)", metin)))
     y.ayrinti = {"yillar": ["-".join(x) for x in yillar][-4:]}
     y.olcum = f"bulunan akademik yıllar: {', '.join(y.ayrinti['yillar']) or 'yok'}"

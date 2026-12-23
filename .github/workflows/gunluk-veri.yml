@@ -1,0 +1,89 @@
+name: gunluk-veri
+
+# ★★ Faz 245 — sitenin yeniden yayınlanmadan okuduğu günlük bilgiler.
+#
+# Her sabah `pipeline gunluk-veri` küçük JSON dosyaları üretir ve
+# `gunluk-veri` dalına yazar; tarayıcı onları raw.githubusercontent.com'dan
+# okur (Faz 186'daki canlı kontenjan yolu). Ana dal, sürümler ve Pages
+# yayını değişmez.
+#
+#   finaller.json  dönemin final günü, saati ve YERİ (yerler dönem sonunda
+#                  gün gün açıklanıyor). Yalnız finallerden 45 gün önce
+#                  başlar, son sınavdan iki hafta sonra durur.
+#
+# Dal hep TEK commit (amend + force): günlük dosyanın geçmişi kimseye
+# gerekmiyor. Bir parça düşerse dünkü dosyası dalda kalır.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"          # 06:17 (Türkiye); GitHub geciktirebiliyor
+    - cron: "17 10 * * *"         # 13:17: gün içinde açıklanan yerler
+  workflow_dispatch:
+
+permissions:
+  contents: write                 # yalnız gunluk-veri dalına yazmak için
+
+concurrency:
+  group: gunluk-veri
+  cancel-in-progress: false
+
+jobs:
+  topla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Kur
+        run: pip install -q -e .
+
+      - name: Katalogu indir
+        # Hangi branşların açık şubesi var ve hangi dönemdeyiz: katalogdan.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          etiket=$(gh release list --limit 50 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("katalog-"))][0].tagName')
+          gh release download "$etiket" --pattern 'reference.sqlite3' --dir data
+
+      - name: Veri dalını aç
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gunluk-veri >/dev/null; then
+            git fetch -q --depth 1 origin gunluk-veri
+            git worktree add gunluk FETCH_HEAD
+          else
+            git worktree add --orphan -b gunluk-veri gunluk
+            printf '%s\n' "# Günlük veri (Faz 245)" "" \
+              "Sitenin her gün okuduğu dosyalar; \`gunluk-veri\` akışı yazar." \
+              "Biçim: src/itucap/gunluk_veri.py (ana dal)." > gunluk/README.md
+            git -C gunluk add -A
+            git -C gunluk commit -q -m "günlük veri"
+          fi
+
+      - name: Topla
+        run: python -m itucap.pipeline gunluk-veri --kok gunluk | tee sonuc.txt
+
+      - name: Dala yaz
+        run: |
+          cd gunluk
+          git add -A
+          git commit -q --amend -m "günlük veri: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force origin HEAD:refs/heads/gunluk-veri
+
+      - name: Özet
+        if: always()
+        run: |
+          {
+            echo "### Günlük veri"
+            echo ""
+            grep -E '^(finaller|menu|duyurular):|::warning' sonuc.txt | sed 's/^/- /' || echo "- çalışmadı"
+          } >> "$GITHUB_STEP_SUMMARY"

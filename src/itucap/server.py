@@ -179,6 +179,7 @@ class State:
         data["liveSeats"] = self.canli_kontenjan                   # Faz 186
         from . import canli_kontenjan as _CK
         data["liveSeatsSource"] = _CK.KAYNAK_URL
+        data["gunlukVeri"] = config.GUNLUK_VERI_RAW                # Faz 245
         data["token"] = self.token
         data["setup"] = self.setup()
         data["changes"] = self.changes()

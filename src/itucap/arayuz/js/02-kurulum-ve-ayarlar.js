@@ -99,6 +99,7 @@ function applyState(next, secenek){
      Faz 53 bunu "durum değişikliği" sandı: boş kabuğun tek kipi ("all")
      korunuyor, kaydedilen program YÜKLENMİYOR ve paylaşılan bağlantı
      (#crn=…) HİÇ UYGULANMIYORDU. İlk kez koşan boot, ilk açılıştır. */
+  finalleriIsle();          // Faz 245 — yeni durum katalogdan geldi; günlük dosya üstüne
   boot(_acildi ? onceki : undefined);
 }
 /** `boot()` en az bir kez tamamlandı mı (Faz 54 — bkz. applyState). */

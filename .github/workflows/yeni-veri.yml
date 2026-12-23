@@ -95,7 +95,12 @@ jobs:
           YENI_NOT: ${{ steps.bak.outputs.yeni_not }}
           DONEM: ${{ steps.bak.outputs.not_donemi }}
           TAKVIM: ${{ steps.bak.outputs.yeni_takvim }}
+          TAKVIM_HATA: ${{ steps.bak.outputs.takvim_hata }}
         run: |
+          if [ -n "$TAKVIM_HATA" ]; then
+            echo "::warning title=Akademik takvim okunamadı::$TAKVIM_HATA"
+            TAKVIM="okunamadı ($TAKVIM_HATA)"
+          fi
           {
             echo "### Yeni veri"
             echo ""
