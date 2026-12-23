@@ -2132,6 +2132,7 @@ function render(){
   renderCalisma();           // Faz 178 — haftalık çalışma (kayıtlı ders dosyaları/görselleri)
   renderDevamRiskSerit();    // Faz 175 (#5) — devamsızlık riski & bugünkü hızlı işaret
   renderKontenjanFark();     // Faz 175 (#7) — kontenjan açılma farkı
+  if(typeof GORUNUM !== "undefined" && GORUNUM === "bugunSection") renderBugun();   // Faz 243
   raySayilari();             // Faz 46 — raydaki sayılar kip değişince de doğru
   renderPanels();
   if(typeof renderCredits === "function") renderCredits();

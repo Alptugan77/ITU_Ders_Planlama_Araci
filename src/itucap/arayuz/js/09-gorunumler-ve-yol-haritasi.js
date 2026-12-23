@@ -9,15 +9,20 @@
    (uzun ad 390px'te üç sekmeyi ekrandan taşırıyordu). `alt: true` =
    telefonda "Daha" altında; başparmak menzilindeki dört yer, dönemde en çok
    dönülen dört işe ayrıldı.
-   ⚠️ SIRA ÖNEMLİ: ilk uygun görünüm açılış görünümüdür. Haftalık program
-   başta duruyor çünkü aracın ÜRETTİĞİ şey o. */
+   Faz 243 — açılış görünümü artık sıradan değil `acilisGorunumu()`dan:
+   kayıtlı programı olana Bugün, olmayana haftalık program (aracın ÜRETTİĞİ
+   şey o). Bilinmeyen/kapalı bir id de haftalık programa düşüyor. */
 /* ★ Faz 205 — grup adları öğrencinin sözlüğünde (C5 ilkesi): "PLANLA /
    DURUM" yerine işin zamanı — bu dönem mi, mezuniyete kadar mı. */
 /** @type {Array<[string, string, string, string, boolean]>} */
 const SECTIONS = [
+  /* ★ Faz 243 — "şimdi ne yapmalıyım": gün, sınavlar, işler tek yerde. */
+  ["bugunSection", "Bugün", "BU DÖNEM", "Bugün", false],
   ["schedSection", "Haftalık program", "BU DÖNEM", "Program", false],
   ["candSection", "Alınabilecek dersler", "BU DÖNEM", "Dersler", false],
-  ["blockSection", "Alınamayan dersler", "BU DÖNEM", "Engeller", false],
+  /* Faz 243 — telefonda "Daha" altında: alt çubukta en çok beş yer var ve
+     Bugün daha sık açılıyor; nedenler ders aramasından da okunuyor. */
+  ["blockSection", "Alınamayan dersler", "BU DÖNEM", "Engeller", true],
   ["savedSection", "Kaydedilen program", "BU DÖNEM", "Kayıtlı", true],
   /* Faz 205 — "Son değişiklikler" bu dönemin şube/kontenjan değişimi: yeri
      "Bu dönem", mezuniyet durumu değil. */
@@ -93,7 +98,7 @@ let GORUNUM = "";
 function gorunumAc(id, odakla){
   const acik = acikGorunumler();
   if(!acik.length){ GORUNUM = ""; return ""; }
-  if(!acik.some(([x]) => x === id)) id = acik[0][0];
+  if(!acik.some(([x]) => x === id)) id = acik.some(([x]) => x === "schedSection") ? "schedSection" : acik[0][0];
   /* Faz 182 — rayda gizli bir bölüm (palet, bağlantı) açılıyorsa ray
      yeniden çiziliyor: açık bölüm rayda her zaman görünür. */
   const rayNav = $("#secnav");
@@ -133,6 +138,7 @@ function gorunumAc(id, odakla){
   if(typeof yolEtkiOto === "function") yolEtkiOto(); // Faz 185
   /* Faz 202 — araç listesi açılışta yeniden: koşulları (ör. yol haritası)
      sayfa açıldıktan sonra değişebiliyor. */
+  if(id === "bugunSection") renderBugun();           // Faz 243 — her açılışta güncel
   if(id === "araclarSection" && typeof renderAraclar === "function") renderAraclar();
   if(id === "setupbar" && typeof yerelDepoDurumYenile === "function") void yerelDepoDurumYenile();
   if(typeof ilgiliAraclar === "function") ilgiliAraclar(id);   // Faz 205
@@ -165,6 +171,7 @@ function gorunumAc(id, odakla){
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
    THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 const RAY_SIMGE = {
+  bugunSection: "M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z", /* sun */
   schedSection: "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z", /* calendar-blank */
   candSection: "M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z", /* list-checks */
   blockSection: "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z", /* prohibit */
@@ -376,7 +383,7 @@ function renderSecNav(){
     if(perde) perde.hidden = false;
   });
   raySayilari();
-  gorunumAc(GORUNUM || acik[0][0]);
+  gorunumAc(GORUNUM || acilisGorunumu());
 }
 
 /* ★ Faz 56 — "İçeriğe atla" odağı `<main>`e TAŞIYOR; adres çubuğuna `#icerik`

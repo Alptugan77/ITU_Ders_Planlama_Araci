@@ -2939,6 +2939,13 @@ __STIL_CSS__</style>
      değişti, sınıf aynı — bütün CSS `.icerik` üzerinden. -->
 <main class="icerik" id="icerik">
 
+<!-- ★★ Faz 243 — BUGÜN: "şimdi ne yapmalıyım". İçerik `renderBugun`. -->
+<section class="card pad bugun" id="bugunSection" aria-labelledby="bugunBaslik">
+  <div class="bgbas"><h2 id="bugunBaslik">Bugün</h2><span id="bugunTarih"></span>
+    <span class="bgevre" id="bugunEvre"></span></div>
+  <div id="bugunBody"></div>
+</section>
+
 <section class="setupbar" id="setupbar"></section>
 
 <!-- ★★ Faz 202 — ARAÇLAR. Görünümlerin içine dağılmış araçların (yaz okulu,
@@ -2988,6 +2995,15 @@ __STIL_CSS__</style>
 
   <h3>Neler yapabilirsiniz</h3>
   <div class="yardimliste">
+    <div class="yardimkart">
+      <h4>Her gün</h4>
+      <ul>
+        <li><b>Bugün</b>: sıradaki ders ve dersliği, yoklama işareti, yapılacaklar,
+          yaklaşan sınav, teslim ve kayıt günleri. Programınızı kaydettiğinizde
+          site bu ekranla açılır.</li>
+      </ul>
+      <button type="button" class="ghost mini" data-git="bugunSection">Bugün</button>
+    </div>
     <div class="yardimkart">
       <h4>Kayıt haftası</h4>
       <ul>

@@ -3326,3 +3326,58 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .ozetuyarigovde{padding:0 var(--sp-4) var(--sp-3);display:grid;gap:var(--sp-3)}
 .ozetuyarigovde .ozettekrar{border-top:0;padding-top:0}
 .prgyan .ozetuyari .ozetdolu{padding-top:0;margin-top:0}
+/* ★★ FAZ 243 — BUGÜN. Kart içinde kart yok: tek kart, cetvelle ayrılmış
+   listeler. İlk satır (şimdi/sıradaki) en büyük yazı; gerisi iki sütun,
+   telefonda alt alta. */
+body.kurulum #bugunSection{display:none}
+.bgbas{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-4)}
+.bgbas>span{color:var(--ink-2);font-size:var(--fs-lg)}
+.bgbas>.bgevre{flex-basis:100%;color:var(--ink-3);font-size:var(--fs-md)}
+.bgsimdi{display:grid;gap:var(--sp-2);justify-items:start;margin-top:var(--sp-8);padding:var(--sp-8) var(--sp-9);
+  border-radius:var(--r-lg);background:var(--seal-soft)}
+.bgust{font-size:var(--fs-md);color:var(--seal);font-weight:600}
+.bgana{font-size:var(--fs-2xl);line-height:var(--lh-tight);font-weight:800}
+.bgalt{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-3);color:var(--ink-2);font-size:var(--fs-lg)}
+.bgsimdi.bos button{margin-top:var(--sp-4);min-height:var(--hit-touch);padding-inline:var(--sp-6)}
+.bgduzen{display:grid;gap:0 var(--sp-12);grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.bgbolum{margin-top:var(--sp-10)}
+.bgbolum>h3{font-family:var(--font-display);font-size:var(--fs-lg);font-weight:800;letter-spacing:var(--ls-0);margin:0 0 var(--sp-2)}
+.bgliste,.bgisler,.bgyak{list-style:none;margin:0;padding:0}
+.bgbolum li{border-top:var(--line-hair) solid var(--border);padding:var(--sp-4) 0;display:flex;align-items:center;gap:var(--sp-2) var(--sp-6)}
+.bgbolum>button{margin-top:var(--sp-3)}
+.bgders{--accent:var(--anadal);--tonhedef:var(--accent);--tonoran:0%;flex-wrap:wrap}
+.bgders[data-role="CAP"]{--accent:var(--cap)}
+.bgders[data-role="YANDAL"]{--accent:var(--yandal)}
+.bgsaat{display:grid;min-width:var(--sp-12);font-weight:600;line-height:var(--lh-snug)}
+.bgsaat small{font-weight:400;color:var(--ink-3);font-size:var(--fs-xs)}
+.bgderskod{flex:1 1 9rem;min-width:0;min-height:var(--hit-touch-sm);display:grid;align-content:center;text-align:left;padding:0 0 0 var(--sp-4);border:0;
+  background:none;color:var(--ink);font:inherit;cursor:pointer;
+  box-shadow:inset var(--line-accent) 0 0 color-mix(in oklab,var(--accent),var(--tonhedef) var(--tonoran))}
+.bgderskod:hover b{text-decoration:underline}
+.bgad{color:var(--ink-2);font-size:var(--fs-sm);line-height:var(--lh-snug);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bgyer{color:var(--ink-2);font-size:var(--fs-md)}
+.bgdevam{display:flex;gap:var(--sp-2)}
+.bgdevam button[aria-pressed="true"]{background:var(--seal-soft);border-color:var(--seal);color:var(--seal)}
+.bgders.gecti .bgsaat,.bgders.gecti .bgyer{color:var(--ink-3)}
+.bgisler li{justify-content:space-between}
+.bgisler li>span{min-width:0}
+.bgisler .acil>span{color:var(--warn-ink)}
+.bgisler button{flex:0 0 auto}
+.bgtarih{display:grid;justify-items:center;min-width:var(--sp-11);line-height:var(--lh-none)}
+.bgtarih b{font-size:var(--fs-xl)}
+.bgtarih span{font-size:var(--fs-xs);color:var(--ink-3);margin-top:var(--sp-1)}
+.bgne{display:grid;gap:var(--sp-1);min-width:0;flex:1 1 auto;line-height:var(--lh-snug)}
+.bgayr{color:var(--ink-2);font-size:var(--fs-sm)}
+.bgtamam{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--hit-touch-sm);font-size:var(--fs-sm);color:var(--ink-2);cursor:pointer}
+.bgdurum{display:flex;flex-wrap:wrap;border-top:var(--line-hair) solid var(--border)}
+.bgdurum button{flex:1 1 7rem;display:grid;gap:var(--sp-1);justify-items:start;text-align:left;min-height:var(--hit-touch);padding:var(--sp-4) var(--sp-3) var(--sp-4) 0;
+  border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.bgdurum button span:first-child{font-size:var(--fs-sm);color:var(--ink-2)}
+.bgdurum button b{font-size:var(--fs-lg)}
+.bgdurum button:hover b{color:var(--seal);text-decoration:underline}
+:root[data-gorunum="bugunSection"] #sonraki{display:none}
+@media (max-width:700px){
+  .bgsimdi{margin-top:var(--sp-6);padding:var(--sp-6)}
+  .bgbolum{margin-top:var(--sp-8)}
+  .bgbolum .ghost.mini{min-height:var(--hit-touch-sm);padding:0 var(--sp-4)}
+}

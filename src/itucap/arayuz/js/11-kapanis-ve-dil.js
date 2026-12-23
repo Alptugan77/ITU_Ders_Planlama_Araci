@@ -243,6 +243,7 @@ $("#dilBtn").addEventListener("click", () => {
   DIL = DIL === "en" ? "tr" : "en";
   localStorage_set("dil", DIL);
   renderDevam();            // Faz 170 — "%80" ↔ "80%" (rakamsız metin sözlükten geçmiyor)
+  renderBugun();            // Faz 243 — ay kısaltması ("Ara" = Aralık, "Search" değil)
   dilUygula();
 });
 dilUygula();
@@ -282,10 +283,10 @@ const ARACLAR = [
   {grup: "kayit", ad: "Katalogda ara", yer: ["blockSection"], ac: () => katalogDialog(),
    aciklama: "Planınızda olmayan bir dersi bütün katalogda bulur.",
    anahtar: "katalog ders ara bul seçmeli catalog search course"},
-  {grup: "kayit", ad: "Boş derslik bul", ac: () => bosDerslikDialog(),
+  {grup: "kayit", ad: "Boş derslik bul", yer: ["bugunSection"], ac: () => bosDerslikDialog(),
    aciklama: "Seçtiğiniz saatte programlı dersi olmayan derslikler.",
    anahtar: "boş derslik sınıf oda çalışma bina empty classroom room study building"},
-  {grup: "donem", ad: "Ring saatleri", yer: ["schedSection"], ac: () => ringDialog(),
+  {grup: "donem", ad: "Ring saatleri", yer: ["bugunSection", "schedSection"], ac: () => ringDialog(),
    aciklama: "Ayazağa yerleşke içi ring: duraktan sıradaki seferler ve dersten önceki son sefer.",
    anahtar: "ring servis otobüs durak yurt metro arı kapı vadi gölet kyk shuttle bus campus"},
   {grup: "kayit", ad: "Konuya göre ders ara", yer: ["candSection", "blockSection"], ac: () => konuAramaDialog(),
@@ -654,6 +655,8 @@ document.addEventListener("keydown", (e) => {
    sayılıyor. Çevrimdışı da çalışıyor: sw.js kabuğu `ignoreSearch` ile buluyor. */
 const KISAYOL_EYLEM = {
   bugun: () => {
+    /* Faz 243 — kayıtlı program varsa Bugün; yoksa eskisi gibi programın bugünü. */
+    if(bugunDersleri().length){ gorunumAc("bugunSection", true); return; }
     gorunumAc("schedSection", true);
     /* Telefonda gün şeridindeki bugünün düğmesi (Faz 157; scrollIntoView değil, Faz 48). */
     requestAnimationFrame(() => {
