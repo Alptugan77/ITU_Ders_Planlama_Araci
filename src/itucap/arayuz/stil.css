@@ -3396,3 +3396,16 @@ body.kurulum .veriozet{display:none}
 .heroadim .bitti{color:var(--ink-2)}
 .heroadim .tik{color:var(--ok);font-weight:700}
 
+/* ★ FAZ 250 — HESAP SÜRÜYOR. Motor arka planda; üstte ince, kayan şerit
+   (`apiMesgul`). Yalnız `transform` oynuyor: ana iş parçacığı boş kalsın. */
+html.hesapliyor{cursor:progress}
+html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:3px;
+  z-index:var(--z-toast);pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--seal),transparent);
+  animation:hesapserit 1.1s linear infinite}
+@keyframes hesapserit{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){
+  html.hesapliyor::before{animation:none;width:100%;background:var(--seal)}
+}
+@media (forced-colors:active){html.hesapliyor::before{background:Highlight}}
+

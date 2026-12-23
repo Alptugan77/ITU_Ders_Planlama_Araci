@@ -43,7 +43,7 @@ jobs:
       - name: Bağımlılıklar
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[browser,icons]"
+          pip install -e ".[browser,icons,dev]"
           echo "PW_SURUM=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_ENV"
 
       - uses: actions/cache@v4
@@ -86,6 +86,15 @@ jobs:
 
       - name: PR sitesi
         run: PYTHONPATH=src python tools/site_kur.py "$PYODIDE" > /dev/null
+
+      # ★ Faz 250 — gerçek Pyodide ile uçtan uca: bölüm seç, programı kaydet,
+      # yeniden aç, paylaşılan bağlantı, yedekle, yeni cihazda geri yükle.
+      # Test paketi bunu atlıyordu (orada Pyodide yok) ve Faz 247'den beri
+      # çalışmadığını kimse görmemişti.
+      - name: Gerçek site, uçtan uca
+        run: |
+          mkdir -p node_modules && ln -sfn "$PYODIDE" node_modules/pyodide
+          PYTHONPATH=src python -m pytest -q tests/test_faz54_site.py -k GERCEK_SITE
 
       # Araç PR'dan; iki site dönüşümlü ölçülüyor.
       - name: Ölç

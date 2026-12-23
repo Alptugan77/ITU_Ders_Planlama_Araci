@@ -77,7 +77,9 @@ def test_ust_cubuk_simgesi_ve_sosyal_meta_etiketleri():
 def test_app_js_iyilestirmeleri():
     js = (KOK / "web" / "app.js").read_text(encoding="utf-8")
     assert "DIL_EN" in js and "yukleyiciyiCevir()" in js
-    assert "_salt_okunur" in js and "if(!saltOkunur.has(path)) await kullaniciKaydet(py);" in js
+    motor = (KOK / "web" / "motor.js").read_text(encoding="utf-8")            # Faz 250
+    assert "dosyalar: saltOkunur.has(yol) ? null : kullaniciDosyalari()" in motor
+    assert "_salt_okunur" in motor and "if(dosyalar) await kullaniciKaydet(dosyalar);" in js
     assert "updatefound" in js and "guncellemeBildir()" in js
 
 

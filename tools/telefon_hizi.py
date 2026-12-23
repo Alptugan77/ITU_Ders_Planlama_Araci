@@ -1,12 +1,20 @@
 """Faz 220 — telefonda hız bütçesi (PR'larda).
 
 Kurulmuş statik siteyi (``tools/site_kur.py`` çıktısı) yerelde sunar ve
-Chromium'da 390 px telefon görünümü + CDP ile **4x CPU yavaşlatma** altında
-Faz 185'in ölçtüğü üç adımı ölçer:
+Chromium'da 390 px telefon görünümü + **4x yavaş işlemci** altında Faz 185'in
+ölçtüğü üç adımı ve Faz 250'nin dördüncüsünü ölçer:
 
 * ``ilk``     — ilk ziyaret: sayfa açılışından ``[itucap] hazır`` satırına.
 * ``anadal``  — anadal kaydı (``/api/programs``) ve ekranın yeniden çizimi.
 * ``ikinci``  — kayıtlı veriyle yeniden açılış (IndexedDB'den geri yükleme).
+* ``donma``   — bütün tur boyunca sayfanın yanıt vermediği en uzun süre.
+
+★ Faz 250 — yavaşlatma artık SÜRECİN TAMAMINA: CDP'nin
+``setCPUThrottlingRate``ı yalnız sayfanın ana iş parçacığını yavaşlatıyor;
+motor Web Worker'a taşınınca tam hızda koşar ve ölçüm "4 kat hızlandık" derdi.
+``Yavaslatici`` çizim sürecini (bütün iş parçacıklarıyla) SIGSTOP/SIGCONT ile
+zamanın yalnız dörtte birinde çalıştırıyor. Ölçülen: aynı iş 3,9–4,1 kat
+sürüyor, Worker'da da sayfada da.
 
 Ağ süresi dahil değil (dosyalar aynı makineden). Koşucular arası fark büyük
 olduğu için mutlak sayı değil, AYNI koşucuda taban (main) ile PR'ın farkı
@@ -26,13 +34,17 @@ import argparse
 import functools
 import http.server
 import json
+import os
 import re
+import signal
 import sys
 import threading
+import time
 from pathlib import Path
 
-ADIMLAR = ("ilk", "anadal", "ikinci")
-ADLAR = {"ilk": "İlk açılış", "anadal": "Anadal kaydı", "ikinci": "Kayıtlı veriyle açılış"}
+ADIMLAR = ("ilk", "anadal", "ikinci", "donma")
+ADLAR = {"ilk": "İlk açılış", "anadal": "Anadal kaydı", "ikinci": "Kayıtlı veriyle açılış",
+         "donma": "En uzun donma"}
 ORAN = 1.30          # en fazla %30 yavaş
 PAY_MS = 2000        # ve en fazla 2 sn
 YAVASLATMA = 4
@@ -52,12 +64,93 @@ def sun(dizin: Path) -> tuple[str, http.server.ThreadingHTTPServer]:
     return f"http://127.0.0.1:{h.server_address[1]}/", h
 
 
+class Yavaslatici:
+    """Çizim süreçlerini zamanın ``1/oran``ında çalıştırır (20 ms'lik dilimler)."""
+    DILIM = 0.020
+
+    def __init__(self, tarayici, oran: float) -> None:
+        self.oran, self._dur = oran, threading.Event()
+        self._cdp = tarayici.new_browser_cdp_session()
+        self.pidler: list[int] = []
+        self.yenile()
+        self._is = threading.Thread(target=self._don, daemon=True)
+
+    def yenile(self) -> None:
+        """Yeni sekme = yeni süreç: süreç listesini tazele."""
+        self.pidler = [s["id"] for s in self._cdp.send("SystemInfo.getProcessInfo")["processInfo"]
+                       if s["type"] == "renderer"]
+
+    def _yolla(self, sinyal: int) -> None:
+        for pid in self.pidler:
+            try:
+                os.kill(pid, sinyal)
+            except ProcessLookupError:
+                pass
+
+    def _don(self) -> None:
+        acik = self.DILIM / self.oran
+        while not self._dur.is_set():
+            self._yolla(signal.SIGCONT)
+            time.sleep(acik)
+            self._yolla(signal.SIGSTOP)
+            time.sleep(self.DILIM - acik)
+        self._yolla(signal.SIGCONT)
+
+    def __enter__(self) -> Yavaslatici:
+        if self.oran > 1:
+            self._is.start()
+        return self
+
+    def __exit__(self, *a) -> None:
+        self._dur.set()
+        if self._is.is_alive():
+            self._is.join()
+
+
 def _hazir_bekle(pg, kayitlar: list[str], once: int, sure_ms: int = 240_000) -> dict:
     """``[itucap] hazır`` satırını bekler; satırdaki aşama sürelerini döner."""
     pg.wait_for_function("() => window.__hazirSay > " + str(once), timeout=sure_ms)
     satir = [k for k in kayitlar if HAZIR.search(k)][-1]
     m = re.search(r"(\{.*\})\s*$", satir)
     return json.loads(m.group(1)) if m else {}
+
+
+def _adimlar(yeni_sekme, adres: str, kayitlar: list[str], out: dict) -> None:
+    donmalar: list[float] = []
+    pg = yeni_sekme()
+
+    def donma_al() -> None:
+        donmalar.append(pg.evaluate("() => Math.max(0, ...window.__uzun)"))
+
+    pg.goto(adres, wait_until="commit")
+    bas = pg.evaluate("() => performance.timeOrigin")
+    _hazir_bekle(pg, kayitlar, 0)
+    out["ilk"] = round(pg.evaluate("() => Date.now()") - bas)
+
+    out["anadal"] = round(pg.evaluate("""async (tercih) => {
+      const kodlar = [...new Set((SETUP.programs || []).filter(p => p.plan_type === 'lisans').map(p => p.code))];
+      const kod = kodlar.includes(tercih) ? tercih : kodlar.sort()[0];
+      const t = performance.now();
+      applyState(await api('/api/programs', {anadalProgram: kod, secondKind: 'yok',
+                                             secondPrograms: {}, programCodes: []}));
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+      return performance.now() - t; }""", ANADAL))
+    pg.wait_for_timeout(1500)          # IndexedDB'ye yazılsın (app.js kaydı erteliyor)
+    donma_al()
+
+    # ⚠️ Yeni SEKME, yenileme değil: aynı sekme yenilenince tarayıcı derlenmiş
+    # Python'u süreçte tutuyor ve açılış olduğundan hızlı görünüyor (Faz 250'de
+    # ölçüldü). Öğrenci siteyi ertesi gün yeni bir süreçte açıyor.
+    pg.close()
+    pg = yeni_sekme()
+    pg.goto(adres, wait_until="commit")
+    bas = pg.evaluate("() => performance.timeOrigin")
+    asama = _hazir_bekle(pg, kayitlar, 0)
+    out["ikinci"] = round(pg.evaluate("() => Date.now()") - bas)
+    donma_al()
+    out["donma"] = round(max(donmalar))
+    out["asamalar"] = asama
+    out["geriYuklendi"] = any("kayıtlı veri geri yüklendi" in k for k in kayitlar if HAZIR.search(k))
 
 
 def bir_tur(adres: str, yavaslatma: int = YAVASLATMA) -> dict:
@@ -68,39 +161,23 @@ def bir_tur(adres: str, yavaslatma: int = YAVASLATMA) -> dict:
                           has_touch=True, device_scale_factor=1, service_workers="block")
         c.add_init_script("""(() => { window.__hazirSay = 0; const o = console.log;
           console.log = function(...a){ if(String(a[0]).startsWith('[itucap] hazır')) window.__hazirSay++;
-            return o.apply(this, a); }; })();""")
+            return o.apply(this, a); };
+          window.__uzun = [];
+          new PerformanceObserver(l => l.getEntries().forEach(e => window.__uzun.push(e.duration)))
+            .observe({type: "longtask", buffered: true}); })();""")
         # Yalnız yerel site: dış istekler (ör. ziyaret sayacı) ölçüme girmesin.
         c.route(re.compile(r"^(?!http://127\.0\.0\.1)"), lambda r: r.abort())
-        pg = c.new_page()
         kayitlar: list[str] = []
         hatalar: list[str] = []
-        pg.on("console", lambda m: kayitlar.append(m.text))
-        pg.on("pageerror", lambda e: hatalar.append(str(e)))
-        cdp = c.new_cdp_session(pg)
-        cdp.send("Emulation.setCPUThrottlingRate", {"rate": yavaslatma})
         out: dict = {}
-
-        pg.goto(adres, wait_until="commit")
-        bas = pg.evaluate("() => performance.timeOrigin")
-        _hazir_bekle(pg, kayitlar, 0)
-        out["ilk"] = round(pg.evaluate("() => Date.now()") - bas)
-
-        out["anadal"] = round(pg.evaluate("""async (tercih) => {
-          const kodlar = [...new Set((SETUP.programs || []).filter(p => p.plan_type === 'lisans').map(p => p.code))];
-          const kod = kodlar.includes(tercih) ? tercih : kodlar.sort()[0];
-          const t = performance.now();
-          applyState(await api('/api/programs', {anadalProgram: kod, secondKind: 'yok',
-                                                 secondPrograms: {}, programCodes: []}));
-          await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-          return performance.now() - t; }""", ANADAL))
-        pg.wait_for_timeout(1500)          # IndexedDB'ye yazılsın (app.js kaydı erteliyor)
-
-        pg.reload(wait_until="commit")
-        bas = pg.evaluate("() => performance.timeOrigin")
-        asama = _hazir_bekle(pg, kayitlar, 0)
-        out["ikinci"] = round(pg.evaluate("() => Date.now()") - bas)
-        out["asamalar"] = asama
-        out["geriYuklendi"] = any("kayıtlı veri geri yüklendi" in k for k in kayitlar if HAZIR.search(k))
+        with Yavaslatici(b, yavaslatma) as yavas:
+            def yeni_sekme():
+                pg = c.new_page()
+                pg.on("console", lambda m: kayitlar.append(m.text))
+                pg.on("pageerror", lambda e: hatalar.append(str(e)))
+                yavas.yenile()
+                return pg
+            _adimlar(yeni_sekme, adres, kayitlar, out)
         out["hatalar"] = hatalar[:5]
         b.close()
     return out
@@ -139,7 +216,7 @@ def degerlendir(sonuc: dict) -> list[dict]:
 
 def rapor_metni(sonuc: dict, satirlar: list[dict]) -> str:
     sn = lambda ms: f"{ms / 1000:.1f} sn"                     # noqa: E731
-    out = [f"## Telefonda hız (390 px, {YAVASLATMA}x CPU yavaşlatma)", "",
+    out = [f"## Telefonda hız (390 px, {YAVASLATMA}x yavaş işlemci)", "",
            "| Adım | main | Bu PR | Fark |", "|---|---:|---:|---:|"]
     for s in satirlar:
         if s["taban"] is None:

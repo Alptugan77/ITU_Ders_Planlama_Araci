@@ -498,7 +498,8 @@ def build(pyodide_dir: Path | None = None) -> Path:
     gz = (SITE / "katalog.sqlite3.gz").stat().st_size
 
     (SITE / "index.html").write_text(kabuk(UI), encoding="utf-8")
-    shutil.copy(ROOT / "web" / "app.js", SITE / "app.js")
+    for ad in ("app.js", "motor.js"):         # Faz 250 — motor.js: arka plan motoru
+        shutil.copy(ROOT / "web" / ad, SITE / ad)
     # Faz 130 — ana ekran simgesi ve tanımı (sayfanın yanında; `<head>`
     # göreli yolla istiyor). Çevrimdışı katman bunları da önbelleğe alıyor.
     for ad in UI.SIMGELER:
@@ -798,8 +799,9 @@ def kabuk(UI) -> str:
 
 
 # Pyodide'ın açılışta çektiği dosyalar (314.0.5 için ölçüldü, 21.09.2026):
-# `pyodide.js` ve `pyodide.asm.mjs` <script> ile, gerisi `fetch` ile geliyor.
-PYODIDE_DOSYALARI = ["pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm",
+# `pyodide.mjs` ve `pyodide.asm.mjs` `import()` ile, gerisi `fetch` ile geliyor.
+# Faz 250: `pyodide.js` değil `.mjs` — modül Worker'ı klasik betik açamıyor.
+PYODIDE_DOSYALARI = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm",
                      "python_stdlib.zip", "pyodide-lock.json"]
 
 

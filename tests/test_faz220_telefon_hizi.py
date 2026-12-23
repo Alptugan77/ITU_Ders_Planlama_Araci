@@ -12,8 +12,8 @@ import telefon_hizi as T  # noqa: E402
 YML = (KOK / ".github" / "workflows" / "telefon-hizi.yml").read_text(encoding="utf-8")
 
 
-def _tur(ilk, anadal, ikinci):
-    return {"ilk": ilk, "anadal": anadal, "ikinci": ikinci, "hatalar": []}
+def _tur(ilk, anadal, ikinci, donma=600):
+    return {"ilk": ilk, "anadal": anadal, "ikinci": ikinci, "donma": donma, "hatalar": []}
 
 
 def test_en_iyi_ve_butce():
@@ -53,5 +53,6 @@ def test_is_akisi():
     # Katalog pages.yml ile aynı yerden; Pyodide sürümü site_kur'dan.
     assert "startswith(\"katalog-\")" in YML and "site_kur.PYODIDE_VERSION" in YML
     kaynak = (KOK / "tools" / "telefon_hizi.py").read_text(encoding="utf-8")
-    assert '"Emulation.setCPUThrottlingRate"' in kaynak and 'service_workers="block"' in kaynak
+    # Faz 250: CDP yavaşlatması Web Worker'a ulaşmıyor; süreç yavaşlatılıyor.
+    assert "signal.SIGSTOP" in kaynak and 'service_workers="block"' in kaynak
     assert 'c.route(re.compile(r"^(?!http://127' in kaynak     # dış istekler kesiliyor

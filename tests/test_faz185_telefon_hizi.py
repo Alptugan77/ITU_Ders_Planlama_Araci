@@ -23,6 +23,7 @@ from itucap import ui as UI
 KOK = Path(__file__).resolve().parents[1]
 _HTML = UI.kaynak()
 _APP = (KOK / "web" / "app.js").read_text(encoding="utf-8")
+_MOTOR = (KOK / "web" / "motor.js").read_text(encoding="utf-8")     # Faz 250
 
 
 # vitrin `config` kökünü değiştiriyor: süreç içinde değil, ayrı süreçte.
@@ -86,12 +87,11 @@ def test_GOC_gruplari_onbellekli():
 
 
 def test_KAYNAK_site_erteliyor_ve_katalog_paralel():
-    assert "_state.yol_etkisi_ertele = True" in _APP
-    i = _APP.index("async function calistir(){")
-    govde = _APP[i:]
-    assert govde.index("katalogIndir(manifest)") < govde.index('asama("python")')
-    assert "katalogYukle(py, katalogSozu)" in govde
-    assert "JSON.stringify(IZ.sureler)" in govde           # aşama süreleri konsolda
+    assert "_state.yol_etkisi_ertele = True" in _MOTOR
+    govde = _MOTOR[_MOTOR.index("async baslat("):]
+    assert govde.index("katalogSozu = katalogBaytlari(") < govde.index('ad: "python"')
+    assert 'writeFile("/app/data/reference.sqlite3", await katalogSozu)' in govde
+    assert "JSON.stringify(IZ.sureler)" in _APP           # aşama süreleri konsolda
     for parca in ("function yolEtkiOto(){", 'api("/api/yoletki"', "whatIfPending",
                   "yhetkibekle", 'role="status"'):
         assert parca in _HTML, parca

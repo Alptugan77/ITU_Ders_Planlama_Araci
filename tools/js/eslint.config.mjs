@@ -46,7 +46,14 @@ export default [
   {
     files: ["web/app.js"],
     languageOptions: {ecmaVersion: 2022, sourceType: "script",
-                      globals: {...globals.browser, loadPyodide: "readonly"}},
+                      globals: {...globals.browser}},
+    rules: hatalar,
+  },
+  {
+    // Faz 250 — motor: modül Worker'ı (ya da sayfanın `import()` ettiği modül).
+    files: ["web/motor.js"],
+    languageOptions: {ecmaVersion: 2022, sourceType: "module",
+                      globals: {...globals.worker, WorkerGlobalScope: "readonly"}},
     rules: hatalar,
   },
   {

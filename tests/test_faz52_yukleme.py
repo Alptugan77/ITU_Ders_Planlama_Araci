@@ -29,6 +29,7 @@ import re
 import shutil
 import sys
 import threading
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -42,6 +43,9 @@ import site_kur  # noqa: E402
 
 APP_JS = (KOK / "web" / "app.js").read_text(encoding="utf-8")
 APP_KOD = re.sub(r"/\*.*?\*/", " ", APP_JS, flags=re.S)       # yorumsuz
+# Faz 250 — indirme ve sayaç motorla birlikte buraya taşındı.
+MOTOR_KOD = re.sub(r"/\*.*?\*/", " ", (KOK / "web" / "motor.js").read_text(encoding="utf-8"),
+                   flags=re.S)
 
 
 # ===================================================== 1. kabuğun sırası
@@ -107,8 +111,8 @@ def test_SAYAC_URL_NESNESINI_okuyor():
     """⚠️⚠️ Pyodide `fetch(new URL(...))` çağırıyor. İlk sürüm yalnız dizge ve
     `Request.url` okuyordu: 17,3 MB'ın 5,2'si sayıldı, yanlış "takıldı"
     uyarısı çıktı."""
-    m = re.search(r"window\.fetch = async function\(girdi, secenek\)\{(.*?)\n\};",
-                  APP_KOD, re.S)
+    m = re.search(r"kokteki\.fetch = async function\(girdi, secenek\)\{(.*?)\n  \};",
+                  MOTOR_KOD, re.S)
     assert m, "fetch sarmalayıcısı yok"
     govde = m.group(1)
     assert "String(girdi" in govde, "URL nesnesi dizgeye çevrilmiyor"
@@ -121,19 +125,21 @@ def test_YUZDE_YUZ_ancak_BITINCE():
     fn = re.search(r"function oran\(\)\{(.*?)\n\}", APP_KOD, re.S).group(1)
     assert "if(IZ.bitti) return 1;" in fn
     assert fn.count("Math.min(0.99") == 2, "bitmeden %100'e varılabiliyor"
-    # Yükleme bitince sayaç sökülüyor — uygulamanın kendi istekleri sayılmasın.
-    bitir = re.search(r"function izlemeyiBitir\(\)\{(.*?)\n\}", APP_KOD, re.S).group(1)
-    assert "window.fetch = _asilFetch" in bitir
+    # Yükleme bitince (hata da olsa) sayaç sökülüyor — uygulamanın kendi
+    # istekleri sayılmasın.
+    kur = MOTOR_KOD[MOTOR_KOD.index("async baslat("):MOTOR_KOD.index("    cagir({yol")]
+    assert "sayaciKur(" in kur and "finally{\n        sayaciSok();" in kur
+    assert "kokteki.fetch = asilFetch;" in MOTOR_KOD
 
 
 def test_ASAMALAR_iki_tarafta_ayni():
-    """Liste site_kur'da çiziliyor, adımlar app.js'te ilerletiliyor —
+    """Liste site_kur'da çiziliyor, adımlar motor.js'ten haber veriliyor —
     ayrışırsa bir adım hiç işaretlenmez."""
     js = re.search(r"const ASAMALAR = \[(.*?)\];", APP_KOD).group(1)
     js_adlar = re.findall(r'"(\w+)"', js)
     assert js_adlar == [a for a, _ in site_kur.YUK_ASAMALARI]
     for a in js_adlar:
-        assert f'asama("{a}")' in APP_KOD, f"{a} adımı hiç başlatılmıyor"
+        assert f'haber({{tur: "asama", ad: "{a}"}})' in MOTOR_KOD, f"{a} adımı hiç başlatılmıyor"
 
 
 # ===================================================== 3. okunur + erişilebilir
@@ -186,7 +192,7 @@ def test_HAREKET_ve_ZORLANMIS_RENK():
 # davranışını taklit ediyor: büyük dosyayı `URL` NESNESİYLE `fetch` ediyor ve
 # gövdeyi akış olarak okuyor. Yükleyicinin HTML'i, CSS'i ve app.js GERÇEK.
 _SAHTE_PYODIDE = r"""
-window.loadPyodide = async ({indexURL}) => {
+export const loadPyodide = async ({indexURL}) => {
   const kok = new URL(indexURL, location.href);
   for(const ad of ["pyodide.asm.wasm", "python_stdlib.zip"]){
     const r = await fetch(new URL(ad, kok));            // ← URL NESNESİ
@@ -212,7 +218,7 @@ window.loadPyodide = async ({indexURL}) => {
 def _sahte_site(kok: pathlib.Path, katalog: bool = True) -> None:
     (kok / "pyodide").mkdir(parents=True)
     (kok / "itucap").mkdir(); (kok / "config").mkdir()
-    (kok / "pyodide" / "pyodide.js").write_text(_SAHTE_PYODIDE, encoding="utf-8")
+    (kok / "pyodide" / "pyodide.mjs").write_text(_SAHTE_PYODIDE, encoding="utf-8")
     (kok / "pyodide" / "pyodide.asm.wasm").write_bytes(os.urandom(1_500_000))
     (kok / "pyodide" / "python_stdlib.zip").write_bytes(os.urandom(400_000))
     (kok / "itucap" / "a.py").write_text("x = 1\n", encoding="utf-8")
@@ -220,7 +226,8 @@ def _sahte_site(kok: pathlib.Path, katalog: bool = True) -> None:
     (kok / "config" / "k.toml").write_text("a = 1\n", encoding="utf-8")
     if katalog:
         (kok / "katalog.sqlite3.gz").write_bytes(gzip.compress(os.urandom(300_000)))
-    shutil.copy(KOK / "web" / "app.js", kok / "app.js")
+    for ad in ("app.js", "motor.js"):
+        shutil.copy(KOK / "web" / ad, kok / ad)
     (kok / "index.html").write_text(
         '<!doctype html><html lang="tr"><head><meta charset="utf-8">'
         f"{site_kur._LOADER_CSS}</head><body>{site_kur._loader_html(UI)}"
@@ -243,12 +250,24 @@ class _Sessiz(SimpleHTTPRequestHandler):
         pass
 
 
+class _Yavas(_Sessiz):
+    """Dosya başına ~450 KB/s. Hızı SUNUCU kısıyor: motor Worker'da iniyor
+    (Faz 250) ve tarayıcının sayfa başına ağ yavaşlatması (CDP) yeni Chromium
+    sürümlerinde Worker'a ulaşmıyor; indirme iki örnek arasında bitiyordu."""
+
+    def copyfile(self, source, outputfile):
+        while parca := source.read(22_500):
+            outputfile.write(parca)
+            outputfile.flush()
+            time.sleep(0.05)
+
+
 @pytest.fixture
 def sunucu(tmp_path):
-    def kur(katalog=True):
+    def kur(katalog=True, sinif=_Sessiz):
         kok = tmp_path / ("site" if katalog else "site_eksik")
         _sahte_site(kok, katalog)
-        h = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Sessiz, directory=str(kok)))
+        h = ThreadingHTTPServer(("127.0.0.1", 0), partial(sinif, directory=str(kok)))
         threading.Thread(target=h.serve_forever, daemon=True).start()
         kurulanlar.append(h)
         return f"http://127.0.0.1:{h.server_address[1]}/"
@@ -272,15 +291,11 @@ def test_TARAYICIDA_cubuk_GERCEK_BAYTI_izliyor(sunucu):
     """★★ Çubuk indirme sürerken İLERLİYOR (68 sn donmuyor), bütün baytlar
     sayılıyor (URL nesnesi dahil), %100'e ancak arayüz beslenince varıyor ve
     yavaş ama akan bir indirmede "takıldı" uyarısı ÇIKMIYOR."""
-    url = sunucu()
+    url = sunucu(sinif=_Yavas)
     pw, b = _tarayici()
     try:
         ctx = b.new_context(viewport={"width": 390, "height": 844})
         pg = ctx.new_page()
-        cdp = ctx.new_cdp_session(pg)
-        cdp.send("Network.enable")
-        cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 20,
-                 "downloadThroughput": 450_000, "uploadThroughput": 450_000})
         pg.goto(url, wait_until="commit")
         # ⚠️ "commit" yanıtın BAŞINDA dönüyor; belge henüz ayrıştırılmamış
         # olabilir. Tam pakette bir kez böyle oldu: ilk örnekte çubuk "yok"

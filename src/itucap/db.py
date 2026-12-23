@@ -66,9 +66,29 @@ def _migrate(con: sqlite3.Connection) -> list[str]:
 # WAL yerel sunucu için seçilmişti (ThreadingHTTPServer, eşzamanlı okuma).
 # Tarayıcıda tek iş parçacığı var; WAL hiçbir şey kazandırmıyor, yalnız
 # kaybettiriyor. O yüzden ortama göre seçiyoruz.
+def tarayicida() -> bool:
+    """Pyodide/Emscripten: tek süreç, tek iş parçacığı, bellekteki dosya sistemi."""
+    return sys.platform == "emscripten"
+
+
 def journal_mode() -> str:
     """Tarayıcıda (Pyodide/Emscripten) WAL YOK — yan dosya kalıcı olamıyor."""
-    return "TRUNCATE" if sys.platform == "emscripten" else "WAL"
+    return "TRUNCATE" if tarayicida() else "WAL"
+
+
+def _tarayici_hizi(con: sqlite3.Connection) -> None:
+    """★ Faz 250 — tarayıcıda her sorgu dosyayı kilitleyip açıyordu.
+
+    Bir durum hesabı ~7.500 sorgu; SQLite her birinde kilit al, yan dosya var
+    mı bak, başlığı oku, kilidi bırak yapıyor ve Pyodide'de bunların her biri
+    Python → JavaScript geçişi. Web Worker'da geçiş daha da pahalı: aynı
+    hesap 1.05 sn yerine 1.35 sn sürüyordu. Dosyayı bizden başka kullanan
+    yok, o yüzden kilit bir kez alınıp tutuluyor (EXCLUSIVE) ve katalog
+    sayfaları bellekte kalıyor (40 MB; katalog ~17 MB): 0.95 sn. Yazılan veri
+    yine her `commit`te ana dosyada (kalıcılık bozulmuyor; test bakıyor).
+    """
+    con.execute("PRAGMA locking_mode = EXCLUSIVE")
+    con.execute("PRAGMA cache_size = -40000")
 
 
 def checkpoint(con: sqlite3.Connection) -> None:
@@ -98,6 +118,8 @@ def connect(path: Path, schema: str | None = None,
     # Var olan bir WAL veritabanına TRUNCATE demek onu önce checkpoint eder;
     # yani kip değişimi veri taşımayı da hallediyor.
     con.execute(f"PRAGMA journal_mode = {journal_mode()}")
+    if tarayicida():
+        _tarayici_hizi(con)
     if schema:
         # Önce migrate: schema.sql'deki indeksler yeni sütunlara dokunabiliyor,
         # eski bir veritabanında CREATE INDEX aksi halde patlar.
