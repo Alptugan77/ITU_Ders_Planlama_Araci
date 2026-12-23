@@ -18,8 +18,12 @@ doğruluyor** ve ancak ondan sonra güven listesine ekliyor.
 * Yalnız bu hatada devreye giriyor. İTÜ sunucuyu düzeltirse kod hiç çalışmaz.
 * Tamamlanamazsa eski davranış: uyarı yazılıyor, önceki duyurular kalıyor.
 
-Menüde küçük düzeltme: kaynak aynı alerjeni her malzeme için ayrı yazıyor
-("Gluten…, Gluten…"); artık bir kez.
+Gerçek menüyle görülen iki şey daha düzeltildi:
+
+* "Haftanın menüsü" penceresi sonundan açılıyordu (odak en alttaki
+  bağlantıya gidiyordu); artık bugünden, baştan açılıyor.
+* Kaynak aynı alerjeni her malzeme için ayrı yazıyor
+  ("Gluten…, Gluten…"); artık bir kez.
 
 Test: `tests/test_faz248_sertifika.py` (gerçek TLS sunucusu, gerçek
 kök/ara/yaprak sertifikalar).

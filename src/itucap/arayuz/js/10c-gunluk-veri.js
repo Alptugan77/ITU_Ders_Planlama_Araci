@@ -131,7 +131,9 @@ function bugunMenuHTML(an){
 function menuDialog(){
   const gunler = Object.keys((GUNLUK.bilgi && GUNLUK.bilgi.menu && GUNLUK.bilgi.menu.gun) || {}).sort()
     .filter(k => k >= gunKodu(SIMDI().tarih));
-  openDialog(`<h2>Yemekhane menüsü</h2>
+  /* Faz 248: odak başlıkta. Yoksa ilk odaklanılabilir öğe en alttaki
+     bağlantı oluyor ve sekiz günlük menü SONUNDAN açılıyordu. */
+  openDialog(`<h2 tabindex="-1" autofocus>Yemekhane menüsü</h2>
     ${gunler.length ? gunler.map(k => `<section class="menugun"><h3>${esc(tarihYazi(tarihG(k)))}</h3>
       ${["ogle", "aksam"].filter(o => menuGunu(k)[o]).map(o => { const m = menuGunu(k)[o];
         return `<p class="menuogun"><b>${OGUN_AD[o]}</b>${m.kcal ? ` <span class="meta mono">${m.kcal} kcal</span>` : ""}</p>

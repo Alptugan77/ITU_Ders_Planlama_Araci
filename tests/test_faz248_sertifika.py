@@ -138,3 +138,40 @@ def test_adres_okuma_ve_baska_hatalar():
 def test_ayni_alerjen_bir_kez():
     m = GV.menu_oku({"FoodList": [{"FoodName": "Köfte", "FoodSideEffects": ["Süt", "Gluten", "Süt "]}]})
     assert m["alerjen"] == [["Süt", "Gluten"]]
+
+
+_CANLI = r"""
+import sys, json, datetime as dt
+sys.path[:0] = ["src", "tools"]
+import vitrin
+adres, h = vitrin.ac()
+from playwright.sync_api import sync_playwright
+o = {"yemek": [f"Yemek adı {i}" for i in range(6)], "alerjen": [["Süt ve süt ürünleri"]] * 6, "kcal": 1100}
+gun = {f"2026-12-{23 + i}": {"ogle": o, "aksam": o} for i in range(8)}
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_context(timezone_id="Europe/Istanbul", viewport={"width": 390, "height": 844}).new_page()
+    pg.clock.set_fixed_time(dt.datetime.fromisoformat("2026-12-23T10:00:00+03:00"))
+    pg.goto(adres, wait_until="networkidle", timeout=30000)
+    pg.evaluate("g => { GUNLUK.bilgi = {menu: {gun: g}}; menuDialog(); }", gun); pg.wait_for_timeout(200)
+    r = pg.evaluate("() => { const d = document.querySelector('#detail'), h = d.querySelector('h2').getBoundingClientRect();"
+                    " return {tasiyor: d.scrollHeight > d.clientHeight, ust: h.top, alt: h.bottom, odak: document.activeElement.tagName}; }")
+    b.close()
+h.shutdown()
+print(json.dumps(r))
+"""
+
+
+def test_CANLI_menu_penceresi_bastan_aciliyor():
+    pytest.importorskip("playwright")
+    import json
+    import sys
+    from pathlib import Path
+    out = subprocess.run([sys.executable, "-c", _CANLI], cwd=Path(__file__).resolve().parents[1],
+                         capture_output=True, text=True, timeout=300)
+    if out.returncode != 0:
+        if "Executable doesn't exist" in out.stderr or "BrowserType.launch" in out.stderr:
+            pytest.skip("tarayıcı başlatılamadı")
+        pytest.fail(out.stderr[-2000:])
+    r = json.loads(out.stdout.strip().splitlines()[-1])
+    assert r["tasiyor"] and r["ust"] >= 0 and r["alt"] < 844 and r["odak"] == "H2"
