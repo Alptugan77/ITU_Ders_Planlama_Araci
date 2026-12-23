@@ -3421,7 +3421,7 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
   transform-origin:left;transition:transform var(--dur-base)}
 .motorcip.hata button{grid-column:1/-1;justify-self:start;margin-top:var(--sp-2)}
 @media (max-width:700px){
-  .motorcip{bottom:calc(var(--nav-yuk, 64px) + var(--sp-4) + env(safe-area-inset-bottom,0px))}
+  .motorcip{bottom:calc(64px + var(--sp-4) + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){.motorcipCubuk{transition:none}}
 @media (forced-colors:active){.motorcipCubuk{background:Highlight}}
