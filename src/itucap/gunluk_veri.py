@@ -132,7 +132,8 @@ def menu_oku(ham: dict) -> dict | None:
         if not ad or ad in yemek:
             continue
         yemek.append(ad)
-        alerjen.append([_metin(a, 80) for a in (f.get("FoodSideEffects") or []) if _metin(a)])
+        # Kaynak aynı alerjeni her malzeme için ayrı yazıyor (Faz 248).
+        alerjen.append(list(dict.fromkeys(_metin(a, 80) for a in (f.get("FoodSideEffects") or []) if _metin(a))))
     if not yemek:
         return None
     # "1.240,56" ya da "1240.56"; makul aralığın dışındaki sayı yazılmıyor.
