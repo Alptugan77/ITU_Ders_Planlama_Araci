@@ -1463,6 +1463,7 @@ def cmd_gunluk_veri(args) -> int:
 
     Bir parçanın düşmesi ötekini durdurmuyor; düşen parçanın dosyası olduğu
     gibi kalıyor (eski ama doğru). Çıkış kodu yalnız her şey düşerse 1."""
+    import json
     from datetime import datetime, timezone
     from pathlib import Path
 
@@ -1494,7 +1495,32 @@ def cmd_gunluk_veri(args) -> int:
         GV.yaz(kok / "finaller.json", veri)
         return f"{term}: {len(veri['finaller'])} şube"
 
+    import httpx
+
+    from .http import ascii_header
+    istemci = httpx.Client(headers={"User-Agent": ascii_header(settings.user_agent)},
+                           timeout=30, follow_redirects=True)
+
+    def al(url, params=None):
+        r = istemci.get(url, params=params)
+        r.raise_for_status()
+        return r
+
+    def menu_():                                # Faz 246
+        yol = kok / "gunluk.json"
+        v = GV.menu_topla(lambda p: json.loads(al(GV.MENU_URL, p).text), bugun, GV.oku(yol).get("menu"))
+        GV.parca_yaz(yol, "menu", v)
+        return f"{len(v['gun'])} gün"
+
+    def duyurular_():                           # Faz 246
+        liste = GV.duyurular_oku(al(GV.DUYURU_URL).text, bugun)
+        GV.parca_yaz(kok / "gunluk.json", "duyurular", {"zaman": GV._simdi(), "liste": liste})
+        return f"{len(liste)} duyuru"
+
+    parca("menu", menu_)
+    parca("duyurular", duyurular_)
     parca("finaller", finaller_)
+    istemci.close()
     return 1 if kotu and not iyi else 0
 
 
@@ -1764,9 +1790,9 @@ def main(argv=None) -> int:
     yv.add_argument("--sadece", choices=["not", "takvim"], default=None)
     yv.set_defaults(func=cmd_yeni_veri)
 
-    gv = sub.add_parser("gunluk-veri", help="sitenin her gün okuduğu dosyalar: finaller (Faz 245)")
+    gv = sub.add_parser("gunluk-veri", help="sitenin her gün okuduğu dosyalar: finaller, menü, duyurular (Faz 245, 246)")
     gv.add_argument("--kok", default="gunluk", help="çıktı dizini (`gunluk-veri` dalı)")
-    gv.add_argument("--sadece", action="append", choices=["finaller"], help="yalnız bu parça")
+    gv.add_argument("--sadece", action="append", choices=["menu", "duyurular", "finaller"], help="yalnız bu parça")
     gv.set_defaults(func=cmd_gunluk_veri)
 
     di_ = sub.add_parser("ders-icerik",
