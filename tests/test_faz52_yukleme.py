@@ -29,6 +29,7 @@ import re
 import shutil
 import sys
 import threading
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -251,12 +252,24 @@ class _Sessiz(SimpleHTTPRequestHandler):
         pass
 
 
+class _Yavas(_Sessiz):
+    """Dosya başına ~450 KB/s. Hızı SUNUCU kısıyor: motor Worker'da iniyor
+    (Faz 250) ve tarayıcının sayfa başına ağ yavaşlatması (CDP) yeni Chromium
+    sürümlerinde Worker'a ulaşmıyor; indirme iki örnek arasında bitiyordu."""
+
+    def copyfile(self, source, outputfile):
+        while parca := source.read(22_500):
+            outputfile.write(parca)
+            outputfile.flush()
+            time.sleep(0.05)
+
+
 @pytest.fixture
 def sunucu(tmp_path):
-    def kur(katalog=True):
+    def kur(katalog=True, sinif=_Sessiz):
         kok = tmp_path / ("site" if katalog else "site_eksik")
         _sahte_site(kok, katalog)
-        h = ThreadingHTTPServer(("127.0.0.1", 0), partial(_Sessiz, directory=str(kok)))
+        h = ThreadingHTTPServer(("127.0.0.1", 0), partial(sinif, directory=str(kok)))
         threading.Thread(target=h.serve_forever, daemon=True).start()
         kurulanlar.append(h)
         return f"http://127.0.0.1:{h.server_address[1]}/"
@@ -280,15 +293,11 @@ def test_TARAYICIDA_cubuk_GERCEK_BAYTI_izliyor(sunucu):
     """★★ Çubuk indirme sürerken İLERLİYOR (68 sn donmuyor), bütün baytlar
     sayılıyor (URL nesnesi dahil), %100'e ancak arayüz beslenince varıyor ve
     yavaş ama akan bir indirmede "takıldı" uyarısı ÇIKMIYOR."""
-    url = sunucu()
+    url = sunucu(sinif=_Yavas)
     pw, b = _tarayici()
     try:
         ctx = b.new_context(viewport={"width": 390, "height": 844})
         pg = ctx.new_page()
-        cdp = ctx.new_cdp_session(pg)
-        cdp.send("Network.enable")
-        cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 20,
-                 "downloadThroughput": 450_000, "uploadThroughput": 450_000})
         pg.goto(url, wait_until="commit")
         # ⚠️ "commit" yanıtın BAŞINDA dönüyor; belge henüz ayrıştırılmamış
         # olabilir. Tam pakette bir kez böyle oldu: ilk örnekte çubuk "yok"
