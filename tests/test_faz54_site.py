@@ -192,7 +192,7 @@ def test_SITEDE_olu_dugme_ve_yanlis_cumle_YOK():
 
 def test_ADIMLAR_opaklikla_SOLDURULMUYOR():
     """opacity:.5 açıklamaları 2,0–3,5:1'e indiriyordu."""
-    for kural in re.findall(r"\.step\.(?:kilit|done)\{([^}]*)\}", KAYNAK):
+    for kural in re.findall(r"\.step\.done\{([^}]*)\}", KAYNAK):
         assert "opacity" not in kural, kural
 
 

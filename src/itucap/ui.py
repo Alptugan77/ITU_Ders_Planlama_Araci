@@ -1657,7 +1657,6 @@ def _onboarding(con, ucon, student_id, settings, anadal_id, seconds) -> dict | N
          "cta": "Bölümünüzü seçin",
          "detail": "Anadal programınız. Çift anadal veya yandal programına "
                    "kayıtlı değilseniz \u201cYok\u201d seçeneğini bırakın.",
-         "why": "Öneriler bu seçimden sonra oluşturulur.",
          "sure": "10 saniye", "required": True,
          # ⚠️ YER TUTUCU "yapıldı" sayılmıyor (inceleme B2): örnek ayar
          # dosyası `anadal_program = "XXX"` yazıyor ve kart bunu ✓ TAMAM diye
@@ -1675,9 +1674,6 @@ def _onboarding(con, ucon, student_id, settings, anadal_id, seconds) -> dict | N
         {"key": "donem", "label": "Yarıyıl bilgisi",
          "cta": "Yarıyılınızı seçin",
          "detail": "Kaçıncı yarıyılda olduğunuzu tek tıklamayla belirtin.",
-         "why": "\u201cN. dönem + alttan\u201d önerisi bu bilgiye göre oluşturulur; "
-                "bir sonraki adımda önceki yarıyılların zorunlu dersleri "
-                "işaretli olarak gelir.",
          "sure": "5 saniye", "required": False,
          "done": bool(settings.donem), "action": "donem"},
         {"key": "transkript", "label": "Başarılan dersler",
@@ -1687,8 +1683,6 @@ def _onboarding(con, ucon, student_id, settings, anadal_id, seconds) -> dict | N
                     if settings.donem else
                     "Transkriptinizi olduğu gibi yapıştırabilir veya dersleri "
                     "plan üzerinden işaretleyebilirsiniz."),
-         "why": "Kalan dersler, önşart durumu ve kredi sınırı bu bilgiden "
-                "hesaplanır.",
          "sure": "1 dakika", "required": False,
          "done": bool(S.grades(ucon, student_id)), "action": "plan"},
         # ⚠️ TERCİHLER BURAYA EKLENMEDİ — ve bu bilinçli. Denendi: dördüncü
