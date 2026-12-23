@@ -45,26 +45,27 @@ def dunya(tmp_path_factory):
         def log_message(self, *a):
             pass
     duz = _sunucu(Dosya)
-    (d / "ca.ext").write_text("basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\n")
     kok_ek = ["-addext", "keyUsage=critical,keyCertSign"]
     for ad in ("kok", "sahte"):
         _ssl(d, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", f"{ad}.key", "-out", f"{ad}.pem",
              "-subj", f"/CN={ad}", "-days", "30", *kok_ek)
     sunucular = {}
-    # "iyi": ara sertifika güvenilen kökten · "kotu": sahte kökten
-    for ad, kok in (("iyi", "kok"), ("kotu", "sahte")):
-        _ssl(d, "req", "-newkey", "rsa:2048", "-nodes", "-keyout", f"ara_{ad}.key", "-out", f"ara_{ad}.csr",
-             "-subj", f"/CN=ara {ad}")
-        _ssl(d, "x509", "-req", "-in", f"ara_{ad}.csr", "-CA", f"{kok}.pem", "-CAkey", f"{kok}.key",
-             "-CAcreateserial", "-out", f"ara_{ad}.pem", "-days", "30", "-extfile", "ca.ext")
-        (d / f"{ad}.ext").write_text(
-            "subjectAltName=DNS:localhost\n"
-            f"authorityInfoAccess=caIssuers;URI:http://127.0.0.1:{duz.server_port}/ara_{ad}.crt\n")
-        _ssl(d, "req", "-newkey", "rsa:2048", "-nodes", "-keyout", f"{ad}.key", "-out", f"{ad}.csr",
-             "-subj", "/CN=localhost")
-        _ssl(d, "x509", "-req", "-in", f"{ad}.csr", "-CA", f"ara_{ad}.pem", "-CAkey", f"ara_{ad}.key",
+    def imzala(ad, konu, veren, ek):
+        _ssl(d, "req", "-newkey", "rsa:2048", "-nodes", "-keyout", f"{ad}.key", "-out", f"{ad}.csr", "-subj", f"/CN={konu}")
+        (d / f"{ad}.ext").write_text(ek)
+        _ssl(d, "x509", "-req", "-in", f"{ad}.csr", "-CA", f"{veren}.pem", "-CAkey", f"{veren}.key",
              "-CAcreateserial", "-out", f"{ad}.pem", "-days", "30", "-extfile", f"{ad}.ext")
-        icerik[f"/ara_{ad}.crt"] = ssl.PEM_cert_to_DER_cert((d / f"ara_{ad}.pem").read_text())
+        icerik[f"/{ad}.crt"] = ssl.PEM_cert_to_DER_cert((d / f"{ad}.pem").read_text())
+    ca = "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\n"
+    aia = f"authorityInfoAccess=caIssuers;URI:http://127.0.0.1:{duz.server_port}/%s.crt\n"
+    # "iyi": tek halka · "kotu": sahte kökten · "iki": kök → üst → ara (çapraz
+    # imzalı yeni kök, Faz 249); üst sertifikanın adresi yalnız ARADA yazıyor.
+    imzala("ara_iyi", "ara iyi", "kok", ca)
+    imzala("ara_kotu", "ara kotu", "sahte", ca)
+    imzala("ust", "ust", "kok", ca)
+    imzala("ara_iki", "ara iki", "ust", ca + aia % "ust")
+    for ad in ("iyi", "kotu", "iki"):
+        imzala(ad, "localhost", f"ara_{ad}", "subjectAltName=DNS:localhost\n" + aia % f"ara_{ad}")
         b = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         b.load_cert_chain(d / f"{ad}.pem", d / f"{ad}.key")
         sunucular[ad] = _sunucu(Dosya, b)
@@ -95,8 +96,37 @@ def test_eksik_ara_sertifika_tamamlaniyor(dunya):
         httpx.get(f"https://127.0.0.1:{dunya['iyi']}/", verify=b)
 
 
+def test_iki_halkali_zincir(dunya):
+    """★ Faz 249: ara sertifikayı da başka bir ara sertifika imzalamış."""
+    b = S.tamamlanmis_baglam("localhost", dunya["iki"])
+    assert httpx.get(f"https://localhost:{dunya['iki']}/", verify=b).text == "<p>tamam</p>"
+
+
+def test_ust_halka_sahteyse_hata_zinciri_yaziyor(dunya, monkeypatch):
+    sahte = ssl.PEM_cert_to_DER_cert((dunya["d"] / "sahte.pem").read_text())
+    monkeypatch.setitem(dunya["icerik"], "/ust.crt", sahte)
+    with pytest.raises(S.ZincirHatasi) as e:
+        S.tamamlanmis_baglam("localhost", dunya["iki"])
+    assert "error " in str(e.value) and "CN=ara iki ← CN=ust" in str(e.value)
+
+
+def test_yanina_konan_sahte_kok_guven_listesine_girmiyor(dunya):
+    d = dunya["d"]
+    iyi, sahte = (d / "ara_iyi.pem").read_text(), (d / "sahte.pem").read_text()
+    yaprak = ssl.PEM_cert_to_DER_cert((d / "iyi.pem").read_text())
+    halkalar = S.zinciri_tamamla(yaprak, str(d / "kok.pem"), lambda adres: (iyi + sahte).encode())
+    assert len(halkalar) == 1 and halkalar[0].strip() == iyi.strip()
+
+
+def test_pkcs7_dosyasi(dunya):
+    d = dunya["d"]
+    _ssl(d, "crl2pkcs7", "-nocrl", "-certfile", "ara_iyi.pem", "-outform", "DER", "-out", "ara.p7c")
+    assert [p.strip() for p in S.sertifikalar((d / "ara.p7c").read_bytes())] == [(d / "ara_iyi.pem").read_text().strip()]
+    assert S.sertifikalar(b"<html>404</html>") == []
+
+
 def test_guvenilmeyen_koke_baglanan_reddediliyor(dunya):
-    with pytest.raises(ssl.SSLError, match="güvenilir bir köke"):
+    with pytest.raises(S.ZincirHatasi, match="güvenilir bir köke"):
         S.tamamlanmis_baglam("localhost", dunya["kotu"])
 
 
@@ -104,7 +134,7 @@ def test_adresten_sahte_kok_gelirse_reddediliyor(dunya, monkeypatch):
     """Ara sertifika düz http'den iniyor: araya giren kendi kökünü verebilir."""
     sahte = ssl.PEM_cert_to_DER_cert((dunya["d"] / "sahte.pem").read_text())
     monkeypatch.setitem(dunya["icerik"], "/ara_kotu.crt", sahte)
-    with pytest.raises(ssl.SSLError, match="güvenilir bir köke"):
+    with pytest.raises(S.ZincirHatasi, match="güvenilir bir köke"):
         S.tamamlanmis_baglam("localhost", dunya["kotu"])
 
 

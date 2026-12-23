@@ -1480,7 +1480,7 @@ def cmd_gunluk_veri(args) -> int:
             print(f"{ad}: {isle()}")
             iyi += 1
         except Exception as e:                  # noqa: BLE001 — parça düştü, dosyası kalıyor
-            print(f"::warning title=Günlük veri: {ad}::{type(e).__name__}: {str(e)[:200]}")
+            print(f"::warning title=Günlük veri: {ad}::{type(e).__name__}: {' '.join(str(e).split())[:600]}")
             kotu += 1
 
     def finaller_():
