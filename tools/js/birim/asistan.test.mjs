@@ -40,3 +40,26 @@ test("tanınmayan soruya cevap uydurulmuyor", () => {
   for (const s of ["hava nasıl", "en iyi hoca kim", "", "a", "MAT 210E", "yol haritası", "duvar kâğıdı"])
     assert.equal(w.asistanCevapla(s, an), null, s);
 });
+
+/* ★ Faz 252 */
+test("saatin bulunma eki", () => {
+  for (const [dk, s] of [[689, "11:29'da"], [750, "12:30'da"], [1020, "17:00'de"], [600, "10:00'da"], [1199, "19:59'da"],
+    [545, "09:05'te"], [1100, "18:20'de"], [820, "13:40'ta"], [1030, "17:10'da"], [1200, "20:00'de"]]) assert.equal(w.saatte(dk), s);
+});
+
+test("sorudaki harf notu", () => {
+  const h = (s) => w.soruHarfi(` ${w.hosgorKatla(s)} `);
+  assert.equal(h("CB+ kaç puan"), "CB+");
+  assert.equal(h("dc artı alırsam"), "DC+");
+  assert.equal(h("AA gelirse"), "AA");
+  assert.equal(h("BLG 223E dersinden ff"), "FF");
+  assert.equal(h("straight AAs"), "AA");
+  assert.equal(h("babam aadan"), "");
+});
+
+test("soru sözcüğü ders adı sayılmıyor", () => {
+  const liste = [{cand: {course: "BLG 252E", name: "Object Oriented Programming"}}];
+  const kod = (x) => (w.soruDersi(` ${w.hosgorKatla(x)} `, liste) || {}).kod;
+  assert.equal(kod("cuma boş program"), undefined);
+  assert.equal(kod("oriented dersi ne zaman"), "BLG 252E");
+});

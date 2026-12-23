@@ -443,7 +443,7 @@ function renderHeader(){
     : siteMi() ? "Notlarınız yalnızca bu tarayıcıda saklanır; tarayıcı verileri silindiğinde kaybolur. Yedek almanız önerilir (Ayar)."
     : "Bu dosya notlarınızı içerir; paylaşmayınız.";
   const gb = $("#geriBildirimBtn");                  // Faz 193
-  if(gb) gb.onclick = geriBildirimDialog;
+  if(gb) gb.onclick = () => geriBildirimDialog();
   renderVeriYasi();
   renderAyarHatasi();
   /* ★ Transkript yokken GNO da yok; "dönem yükü sınırı 35 kredi" o zaman
@@ -524,7 +524,7 @@ function geriBildirimAdresi(tur, aciklama){
   return `${L.url}?title=${encodeURIComponent(baslik)}&body=${encodeURIComponent(govde)}`
     + (tur === "hata" ? "&labels=bug" : "&labels=enhancement");
 }
-function geriBildirimDialog(){
+function geriBildirimDialog(tur = "hata", aciklama = ""){
   openDialog(`
     <div class="eyebrow">Geri bildirim</div>
     <div class="basliksatir">
@@ -533,19 +533,18 @@ function geriBildirimDialog(){
     </div>
     ${bilgiKutuHTML("gbBilgi", "Bildirim, aracın GitHub sayfasında herkese açık bir kayıt (issue) olarak açılır; göndermek için bir GitHub hesabı gerekir. Hesabınız yoksa metni kopyalayıp geliştiriciye başka bir yoldan iletebilirsiniz.")}
     <div class="radios" role="group" aria-label="Bildirim türü" id="gbTur" style="margin:var(--sp-3) 0">
-      <button type="button" data-tur="hata" aria-pressed="true">Hata</button>
-      <button type="button" data-tur="oneri" aria-pressed="false">Öneri</button>
+      <button type="button" data-tur="hata" aria-pressed="${tur === "hata"}">Hata</button>
+      <button type="button" data-tur="oneri" aria-pressed="${tur !== "hata"}">Öneri</button>
     </div>
     <label class="field"><span>Ne oldu? Ne bekliyordunuz?</span>
       <textarea id="gbAciklama" rows="5" maxlength="3000"
-        placeholder="Örn. Yol haritasında BLG 223E iki kez görünüyor."></textarea></label>
+        placeholder="Örn. Yol haritasında BLG 223E iki kez görünüyor.">${esc(aciklama)}</textarea></label>
     <p class="hint">Lütfen notlarınızı, öğrenci numaranızı veya adınızı yazmayınız; bildirim herkese açıktır.</p>
     <details class="gbonizleme"><summary>Gönderilecek metin</summary><pre id="gbOnizleme"></pre></details>
     <div class="toolbar" style="margin-top:var(--sp-3)">
       <a class="ghost primary" id="gbGonder" target="_blank" rel="noopener noreferrer">GitHub'da bildir</a>
       <button type="button" class="ghost" id="gbKopyala">Metni kopyala</button>
     </div>`);
-  let tur = "hata";
   const ciz = () => {
     const a = $("#gbAciklama").value;
     $("#gbOnizleme").textContent = geriBildirimMetni(tur, a);
