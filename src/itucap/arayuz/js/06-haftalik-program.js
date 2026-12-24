@@ -1384,8 +1384,9 @@ function finalGunu(iso){
           ay: d.toLocaleDateString("tr-TR", {month: "short"}).replace(".", ""),
           hafta: GUN_TAM[(d.getDay() + 6) % 7]};
 }
-function finalSatirlari(){
-  return picks().flatMap(p => (p.sec.finals || []).map(f => ({p, f})))
+/* Faz 253: `onceki` → önceki dönemin süren finalleri de (`oncekiDersler`). */
+function finalSatirlari(onceki = true){
+  return [...picks(), ...(onceki ? oncekiDersler() : [])].flatMap(p => (p.sec.finals || []).map(f => ({p, f})))
     .sort((a, b) => a.f.date.localeCompare(b.f.date) || a.f.start - b.f.start);
 }
 /**
@@ -1617,8 +1618,11 @@ let FINAL_ACIK = null;
 function renderFinaller(){
   const el = $("#finalBody");
   if(!el) return;
-  const oz = DATA.finalOzet;
-  const ps = picks();
+  /* ★ Faz 253 — katalog yeni döneme geçti ama finaller sürüyor: liste önceki
+     dönemin dersleri. Yeni dönemin şubeleri "takvimde yok" diye sayılmıyor. */
+  const onceki = oncekiDersler();
+  const oz = onceki.length ? DATA.oncekiKayit : DATA.finalOzet;
+  const ps = onceki.length ? onceki : picks();
   if(!oz || !ps.length){ el.hidden = true; el.innerHTML = ""; return; }
   const satir = finalSatirlari();
   const yog = finalYogunlukHesapla(satir);
@@ -1632,16 +1636,16 @@ function renderFinaller(){
     ? (() => { const a = finalGunu(satir[0].f.date), b = finalGunu(satir[satir.length - 1].f.date);
         return a.gun === b.gun && a.ay === b.ay ? `${a.gun} ${a.ay}` : `${a.gun} ${a.ay} – ${b.gun} ${b.ay}`; })()
     : "";
-  let onceki = "";
+  let oncekiGun = "";
   el.hidden = false;
   const acik = FINAL_ACIK !== null ? FINAL_ACIK
     : !(window.matchMedia && matchMedia("(max-width:700px)").matches);
   el.innerHTML = `<details class="finalkatla"${acik ? " open" : ""}>
     <summary class="finalust">
-      <h3 id="finalBaslik">Final sınavları</h3>
+      <h3 id="finalBaslik">${onceki.length ? `Final sınavları (${esc(DATA.oncekiKayit.label)})` : "Final sınavları"}</h3>
       <span class="finalmeta">${satir.length
         ? `<span class="mono">${satir.length}</span> sınav · ${esc(aralik)}${
-            kalan !== null ? ` · ilki <b>${kalan === 0 ? "bugün" : kalan === 1 ? "yarın"
+            kalan !== null ? ` · ${kalan > 1 ? "ilki" : "ilk sınav"} <b>${kalan === 0 ? "bugün" : kalan === 1 ? "yarın"
               : `<span class="mono">${kalan}</span> gün sonra`}</b>` : ""}`
         : "programdaki şubelerin sınavı takvimde bulunmamaktadır"}</span>
     </summary>
@@ -1653,8 +1657,8 @@ function renderFinaller(){
       <button type="button" class="ghost mini" id="finalCalismaPlanBtn">Çalışma planı oluştur</button>
     </div>` : ""}
     ${satir.length ? `<ol class="finalliste">${satir.map(({p, f}) => {
-      const g = finalGunu(f.date), yeniGun = f.date !== onceki;
-      onceki = f.date;
+      const g = finalGunu(f.date), yeniGun = f.date !== oncekiGun;
+      oncekiGun = f.date;
       return `<li class="finalsatir${yeniGun ? "" : " aynigun"}">
         <span class="finaltarih" aria-hidden="${yeniGun ? "false" : "true"}">${yeniGun
           ? `<b class="mono">${g.gun}</b><span>${esc(g.ay)}</span>` : ""}</span>

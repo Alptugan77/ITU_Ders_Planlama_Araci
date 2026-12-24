@@ -28,7 +28,7 @@ def _govde(ad):
 def test_yalniz_kayitli_program():
     assert 'd.kaynak === "kayitli" ? d.liste : []' in _govde("bugunDersleri")
     acilis = _govde("acilisGorunumu")
-    assert "kayitHaftasiMi" in acilis and "bugunDersleri().length" in acilis
+    assert "kayitHaftasiMi" in acilis and "bugunHazir()" in acilis
 
 
 def test_telefonda_en_cok_dort_sekme_ve_daha():

@@ -61,6 +61,9 @@ adres = f"http://127.0.0.1:{h.server_address[1]}/"
 from playwright.sync_api import sync_playwright
 ADIM = """() => [...document.querySelectorAll('#yeniDonem .ydadimlar li')]
   .map(li => (li.className || '-') + (li.getAttribute('aria-current') ? '*' : ''))"""
+SAAT = """(() => { const T = new Date(2027, 0, %d, 12).getTime(); const O = Date;
+      globalThis.Date = class extends O { constructor(...a){ super(...(a.length ? a : [T])); }
+        static now(){ return T; } }; })();"""
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     hatalar = []
@@ -68,6 +71,7 @@ with sync_playwright() as pw:
     c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = c.new_page()
     pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.add_init_script("localStorage.setItem('itucap.dil', 'en')")
+    pg.add_init_script(SAAT % 20)          # finaller bitti: kartın tamamı (Faz 253)
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1200)
     print("EN:" + json.dumps(pg.evaluate("() => document.querySelector('#yeniDonem').hidden ? '' : document.querySelector('#yeniDonem').innerText")))
     c.close()
@@ -75,10 +79,11 @@ with sync_playwright() as pw:
     pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.add_init_script("localStorage.setItem('itucap.dil', 'tr')")
     # Notlar beklenirken: 10 Ocak 2027 (güz finalleri 17 Ocak'ta bitiyor).
-    pg.add_init_script("""(() => { const T = new Date(2027, 0, 10, 12).getTime(); const O = Date;
-      globalThis.Date = class extends O { constructor(...a){ super(...(a.length ? a : [T])); }
-        static now(){ return T; } }; })();""")
+    # Faz 253: bu sırada kart yalnız haftalık programda ve not listesi katlı.
+    pg.add_init_script(SAAT % 10)
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
+    print("BUGUN:" + json.dumps(pg.evaluate("() => [GORUNUM, document.querySelector('#yeniDonem').offsetHeight]")))
+    pg.evaluate("() => gorunumAc('schedSection')"); pg.click("#yeniDonem .ydkatli > summary")
     print("ADIM1:" + json.dumps(pg.evaluate(ADIM)))
     print("BEKLE:" + json.dumps(pg.evaluate("() => (document.querySelector('#yeniDonem .ydbekle') || {}).textContent || ''")))
     pg.click("#ydTranskript"); pg.wait_for_timeout(600)
@@ -116,7 +121,8 @@ def test_UCTAN_UCA_adimlar(tmp_path, monkeypatch):
     c = dict(s.split(":", 1) for s in r.stdout.strip().splitlines()
              if ":" in s and s.split(":", 1)[0].isupper())
     assert c["HATA"].startswith("0"), c["HATA"]
-    assert json.loads(c["ADIM1"]) == ["simdi*", "-", "-"], c["ADIM1"]
+    assert json.loads(c["BUGUN"]) == ["bugunSection", 0], c["BUGUN"]
+    assert json.loads(c["ADIM1"]) == ["-", "simdi*", "-"], c["ADIM1"]
     assert "17 Ocak" in json.loads(c["BEKLE"]), c["BEKLE"]
     assert c["PDF"] == "trPdfBtn"
     assert json.loads(c["ADIM2"]) == ["tamam", "simdi*", "-"], c["ADIM2"]

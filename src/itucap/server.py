@@ -1208,6 +1208,7 @@ class State:
 
         from . import declared as DEC
         kampus = DEC.load_campus_overrides()
+        aktif = self.kayit_donemi()
         found = []
         for crn in temiz:
             row = satirlar.get(crn)
@@ -1224,7 +1225,7 @@ class State:
                 # ★ Faz 111 — ek/sınırsız sınav şubesi: saati yok, bir ders
                 # değil; arayüz saat yerine bunu yazıyor.
                 "sinav": REC.sinav_turu(row["teaching_method"]),
-                "finals": UI.FIN.oturumlar(self.con, crn),          # Faz 150
+                "finals": UI.FIN.oturumlar(self.con, crn, aktif),   # Faz 150/253
                 # ★ Planlarında OLMAYAN ders de gösteriliyor ('PLAN DIŞI').
                 # Gizleseydik kullanıcı gerçek programını göremezdi; serbest
                 # seçmeli ya da başka bir ders de kayıtta olabiliyor.

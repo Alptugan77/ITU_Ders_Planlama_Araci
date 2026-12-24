@@ -196,7 +196,7 @@ function renderDevamRiskSerit(){
   if(typeof devamDersleri !== "function" || typeof devamHesap !== "function"){ el.hidden = true; return; }
   /* ★ Faz 243 — kayıtlı programı olan bunu Bugün'de görüyor; programın
      altında ikinci kez durmuyor. */
-  if(bugunDersleri().length){ el.hidden = true; el.innerHTML = ""; return; }
+  if(bugunHazir()){ el.hidden = true; el.innerHTML = ""; return; }
   const {liste} = devamDersleri();
   if(!liste.length){ el.hidden = true; el.innerHTML = ""; return; }
   const bugunIso = typeof devamBugunIso === "function" ? devamBugunIso() : gunKodu(new Date());
@@ -633,7 +633,7 @@ function secmeliIstekDegistir(kod){
 /* --- #11 Tek sayfa yazdırılabilir dönem özeti (PDF) --- */
 function donemOzetiHTML(){
   const ps = picks().slice().sort((a, b) => a.cand.course.localeCompare(b.cand.course));
-  const finaller = typeof finalSatirlari === "function" ? finalSatirlari() : [];
+  const finaller = typeof finalSatirlari === "function" ? finalSatirlari(false) : [];
   const bugunIso = gunKodu(new Date());
   const tarihler = (typeof kisiselTarihler === "function" ? kisiselTarihler() : [])
     .filter(k => !k.done && k.date >= bugunIso);
@@ -1605,6 +1605,9 @@ const KAYIT_TAKVIMI = __KAYIT_TAKVIMI__;
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
                "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
+/* "1 Şubat'ta", "28 Eylül'de" (Faz 253; hepsi 'de yazılıyordu). */
+const AY_EKI = ["ta", "ta", "ta", "da", "ta", "da", "da", "ta", "de", "de", "da", "ta"];
+
 /** "2027-02-01" → yerel gece yarısı. */
 const tarihG = s => { const [y, a, g] = s.split("-").map(Number); return new Date(y, a - 1, g); };
 const gunYazi = s => { const d = tarihG(s); return `${d.getDate()} ${AYLAR[d.getMonth()]}`; };
@@ -1619,7 +1622,7 @@ function takvimDurumu(tarih, term){
   const t = AKADEMIK_TAKVIM[term || DATA.term];
   if(!t || !tarih) return null;
   const k = gunKodu(tarih);
-  if(k < t.bas) return {tur: "once", metin: `Dönem ${gunYazi(t.bas)}'de başlıyor`};
+  if(k < t.bas) return {tur: "once", metin: `Dönem ${gunYazi(t.bas)}'${AY_EKI[tarihG(t.bas).getMonth()]} başlıyor`};
   const tatil = t.tatil.find(([a, b]) => a <= k && k <= b);
   if(tatil && k <= t.son) return {tur: "tatil", metin: `${tatil[2][0].toLocaleUpperCase("tr") + tatil[2].slice(1)} (${aralikYazi(tatil[0], tatil[1])}): ders yok`};
   if(k <= t.son) return {tur: "ders"};

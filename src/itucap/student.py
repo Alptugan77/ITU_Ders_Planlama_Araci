@@ -544,16 +544,17 @@ def onceki_program(ucon: sqlite3.Connection, student_id: int, term: str) -> dict
     if len(str(term or "")) != 6:
         return None
     donemler: dict[str, dict] = {}
-    for code, saved_at, satir_donemi in ucon.execute(
-            """SELECT course_code, saved_at, term FROM saved_pick
+    for code, saved_at, satir_donemi, crn in ucon.execute(
+            """SELECT course_code, saved_at, term, crn FROM saved_pick
                WHERE student_id=? ORDER BY position""", (student_id,)):
         etkin = _satir_donemi(satir_donemi, saved_at)
         if len(etkin) != 6 or etkin >= str(term):
             continue
         d = donemler.setdefault(etkin, {"term": etkin, "savedAt": saved_at,
-                                        "courses": []})
+                                        "courses": [], "picks": []})
         if code not in d["courses"]:
             d["courses"].append(code)
+            d["picks"].append((code, str(crn or "")))        # Faz 253
     if not donemler:
         return None
     return donemler[max(donemler)]

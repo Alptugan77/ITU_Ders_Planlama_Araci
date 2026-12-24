@@ -476,8 +476,16 @@ def cmd_refresh(args) -> int:
         # ★ Faz 144 — final takvimi CRN'ye bağlı ve CRN'ler her dönem yeniden
         # dağıtılıyor: eski dönemin finalleri yeni dönemin şubelerine
         # yapışmasın. Yeni dönemin takvimi ilan edilince yeniden çekilir.
-        n = donem_izleyici.eski_donem_finallerini_sil(con)
-        print(f"↺ dönem {onceki_kod} → {yeni_kod}: eski final takvimi silindi ({n} satır)")
+        # ★ Faz 253 — eski dönemin finalleri hâlâ sürüyorsa kalıyor: arayüz
+        # sınavı tarihinden hangi döneme ait olduğuna göre süzüyor.
+        from datetime import date
+
+        from . import gunluk_veri
+        if gunluk_veri.final_zamani(onceki_kod, date.today()):
+            print(f"↺ dönem {onceki_kod} → {yeni_kod}: {onceki_kod} finalleri sürüyor, final takvimi duruyor")
+        else:
+            n = donem_izleyici.eski_donem_finallerini_sil(con)
+            print(f"↺ dönem {onceki_kod} → {yeni_kod}: eski final takvimi silindi ({n} satır)")
     if not args.skip_obs:
         try:
             step_obs_plans(con, settings)
@@ -1451,8 +1459,16 @@ def cmd_onceki_donem(args) -> int:
 
 def cmd_finaller(args) -> int:
     """FAZ 150 — final sınav takvimi (OBS, herkese açık)."""
-    st = step_finaller(db.reference_db(), config.Settings.load(),
-                       hepsi=args.hepsi, verbose=args.verbose)
+    from datetime import date
+
+    from . import gunluk_veri
+    con = db.reference_db()
+    # ★ Faz 253 — katalog yeni döneme geçmişken sürenler ESKİ dönemin
+    # finalleri: yeni katalogda şubesi olmayan branşlar da gerekiyor.
+    suren = gunluk_veri.final_donemi(date.today())
+    st = step_finaller(con, config.Settings.load(),
+                       hepsi=args.hepsi or bool(suren and suren != donem_izleyici.katalog_donemi(con)),
+                       verbose=args.verbose)
     print(f"✅ {st['satir']} sınav satırı · {st['ok']} branş · "
           f"{st['yok']} yayınlanmamış · {st['hata']} hata")
     return 1 if st["hata"] and not st["ok"] else 0
@@ -1485,10 +1501,11 @@ def cmd_gunluk_veri(args) -> int:
 
     def finaller_():
         con = db.reference_db()
-        term = donem_izleyici.katalog_donemi(con)
-        if not GV.final_zamani(term, bugun):
-            return f"{term} için final zamanı değil"
-        step_finaller(con, settings)
+        katalog = donem_izleyici.katalog_donemi(con)
+        term = GV.final_donemi(bugun)            # Faz 253: kataloğun dönemi değil
+        if not term:
+            return f"{katalog} için final zamanı değil"
+        step_finaller(con, settings, hepsi=term != katalog)
         veri, neden = GV.finaller_json(con, term, bugun)
         if veri is None:
             raise RuntimeError(neden)

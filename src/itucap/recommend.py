@@ -350,9 +350,11 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                second_role: str = "CAP", max_term: int | None = None,
                credit_rules: list[POL.CreditRule] | None = None,
                second_plans: list[tuple[str, int]] | None = None,
-               oncelik: str = "birlikte",
+               oncelik: str = "birlikte", term: str = "",
                ) -> list[Candidate]:
     """Bu dönem alınabilecek dersler.
+
+    `term` yalnız final satırlarını süzüyor (Faz 253, `finaller._aralik`).
 
     `max_term` verilirse **dönemlik + alttan** kipi: anadal planından yalnız
     `term_no <= max_term` olan slotlar alınır. Dönemsiz planların (ÇAP/yandal)
@@ -535,7 +537,7 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
             unique[cand.course] = cand
     # ★ Faz 81 — ama uyduğu BÜTÜN slotlar tutuluyor; birincil ilk sırada.
     from . import finaller as FIN
-    _finaller = FIN.by_crn(con)
+    _finaller = FIN.by_crn(con, term)
     _tum_dersler = list(con.execute("SELECT code, prereq_raw FROM course"))
     _cmap = P.coreq_map(
         unique.keys(),

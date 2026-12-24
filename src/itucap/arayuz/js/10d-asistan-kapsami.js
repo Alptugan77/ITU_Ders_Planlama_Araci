@@ -47,7 +47,8 @@ function saatte(dk){
 }
 
 /** Final takviminde çakışan, aynı güne düşen ve ardışık günlere gelen sınavlar. */
-function finalYogunlukCevabi(q, an, liste){
+function finalYogunlukCevabi(q, an, kayitli){
+  const liste = sinavListesi(kayitli, an.tarih);       // Faz 253
   if(!liste.length) return KAYDET_CEVABI();
   const l = finallerim(liste, "");
   if(!l.length) return finalCevabi(q, an, liste);
@@ -282,7 +283,8 @@ function yemekhaneSaati(q, an){
     git: GUNLUK.bilgi && GUNLUK.bilgi.menu ? pencere("Haftanın menüsü", "This week's menu", () => menuDialog()) : null};
 }
 /** "bugün ne çalışmalıyım": final çalışma planının bugünü. */
-function calismaCevabi(q, an, liste){
+function calismaCevabi(q, an, kayitli){
+  const liste = sinavListesi(kayitli, an.tarih);       // Faz 253
   if(!liste.length) return KAYDET_CEVABI();
   const l = finallerim(liste, gunKodu(an.tarih), an.dk), git = pencere("Çalışma planı", "Study plan", () => finalCalismaDialog());
   if(!l.length) return {bas: iki("Yaklaşan finaliniz yok.", "You have no upcoming finals."), satir: [], git: gorunumeGit("calismaSection", "Haftalık çalışma", "Weekly study")};
@@ -305,7 +307,9 @@ function kalanDerslerCevabi(q){
 }
 /** "gelecek dönem ne almalıyım": yol haritasının sıradaki dönemi. */
 function sonrakiDonemCevabi(q){
-  const T = ((DATA.roadmap && DATA.roadmap.terms) || []).filter(t => !t.current && (t.items || []).length);
+  /* Faz 253: aktif dönem henüz başlamadıysa "gelecek dönem" odur. */
+  const once = (takvimDurumu(SIMDI().tarih) || {}).tur === "once";
+  const T = ((DATA.roadmap && DATA.roadmap.terms) || []).filter(t => (once || !t.current) && (t.items || []).length);
   const ek = / (bahar\S*|spring)(?= )/.test(q) ? "20" : / (guz\S*|fall|autumn)(?= )/.test(q) ? "10" : "";
   const t = T.find(x => !ek || String(x.code).slice(4) === ek);
   if(!t) return null;

@@ -238,7 +238,7 @@ function sadeMi(){
   return v === "1";
 }
 function mevsimdeMi(id){
-  const d = typeof takvimDurumu === "function" ? takvimDurumu(SIMDI().tarih) : null;
+  const d = oncekiDersler().length ? donemEvresi(SIMDI().tarih) : takvimDurumu(SIMDI().tarih);   // Faz 253
   if(!d) return true;                         // takvim bilinmiyorsa gizleme
   if(id === "devamSection") return d.tur === "ders" || d.tur === "tatil";
   return d.tur !== "once" && d.tur !== "sonra";

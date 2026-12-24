@@ -168,12 +168,12 @@ def test_SITEYE_giriyor_ve_kazima_disarida():
 
 def test_ARAYUZ_baglari():
     assert '"finals": _finaller.get(sec.crn, [])' in K
-    assert '"finalOzet": FIN.ozet(con)' in K
+    assert '"finalOzet": FIN.ozet(con, aktif_donem)' in K
     assert 'finals: x.finals || [],' in K                # CRN'den yükle yolu
     assert "renderFinaller();" in K
     assert 'id="finalBody"' in K
     srv = (KOK / "src" / "itucap" / "server.py").read_text(encoding="utf-8")
-    assert '"finals": UI.FIN.oturumlar(self.con, crn)' in srv
+    assert '"finals": UI.FIN.oturumlar(self.con, crn, aktif)' in srv
 
 
 _CANLI = r'''

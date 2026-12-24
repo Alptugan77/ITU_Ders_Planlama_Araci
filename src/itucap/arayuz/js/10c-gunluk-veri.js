@@ -15,7 +15,9 @@ const GUNLUK = {finaller: /** @type {any} */ (null), bilgi: /** @type {any} */ (
 const GUNLUK_SURE_MS = 6 * 3600e3, GUNLUK_YENIDEN_MS = 30 * 60e3, GUNLUK_FINAL_GUN = 45;
 
 function gunlukFinalGerekli(an){
-  const f = (AKADEMIK_TAKVIM[DATA.term] || {}).final, k = gunKodu(an.tarih);
+  const t = surenDonem(an.tarih);                     // Faz 253: katalog bahara geçse de güz finalleri
+  if(t !== String(DATA.term) && !DATA.oncekiKayit) return false;
+  const f = (AKADEMIK_TAKVIM[t] || {}).final, k = gunKodu(an.tarih);
   return !!f && k >= gunKodu(gunEkle(tarihG(f[0]), -GUNLUK_FINAL_GUN)) && k <= f[1];
 }
 async function gunlukDosya(ad){
@@ -23,21 +25,30 @@ async function gunlukDosya(ad){
   if(!r.ok) throw new Error(`${ad}: ${r.status}`);
   return r.json();
 }
+function finalYaz(s, y){
+  if(!y) return 0;
+  const yeni = y.map(([date, start, end, kind, place, tba]) => ({date, start, end, kind, place, tba: !!tba}));
+  if(JSON.stringify(yeni) === JSON.stringify(s.finals || [])) return 0;
+  s.finals = yeni;
+  return 1;
+}
 /** Dosyadaki finalleri ekrandaki şubelere yazar; değişen şube sayısını döner.
     Dosyada olmayan şube katalogdaki hâliyle kalıyor. */
 function finalleriIsle(){
   const G = GUNLUK.finaller;
-  if(!G || !G.finaller || G.term !== String(DATA.term)) return 0;
+  if(!G || !G.finaller) return 0;
+  const o = DATA.oncekiKayit;
+  if(o && G.term === String(o.term)){                 // Faz 253
+    o.fetched = G.zaman;
+    return (o.picks || []).reduce((a, p) => a + finalYaz(p, G.finaller[p.crn]), 0);
+  }
+  if(G.term !== String(DATA.term)) return 0;
   const gorulen = new Set();
   let n = 0;
   const yaz = s => {
     if(!s || !s.crn || gorulen.has(s)) return;
     gorulen.add(s);
-    const y = G.finaller[s.crn];
-    if(!y) return;
-    const yeni = y.map(([date, start, end, kind, place, tba]) => ({date, start, end, kind, place, tba: !!tba}));
-    if(JSON.stringify(yeni) === JSON.stringify(s.finals || [])) return;
-    s.finals = yeni; n++;
+    n += finalYaz(s, G.finaller[s.crn]);
   };
   [DATA, ...MODES].forEach(k => {
     (k.candidates || []).forEach(c => (c.sections || []).forEach(yaz));
@@ -67,7 +78,7 @@ document.addEventListener("visibilitychange", () => { gunlukTazele(); });
    ve "Gördüm" denene kadar kalkmıyor. İlk kez görülen ders sessiz. */
 const SON_FINAL = "sonFinal";
 function sonFinalOku(){
-  try{ const v = JSON.parse(localStorage_get(SON_FINAL) || "null"); return v && v.term === DATA.term ? v.d : {}; }
+  try{ const v = JSON.parse(localStorage_get(SON_FINAL) || "null"); return v && v.term === surenDonem() ? v.d : {}; }
   catch(e){ return {}; }
 }
 const finalImza = l => l.map(f => [f.date, f.start, f.place || ""]);
@@ -87,13 +98,14 @@ function finalDegisen(liste, bugunIso){
       out.push({kod, metin});
     });
   });
-  if(ilk) localStorage_set(SON_FINAL, JSON.stringify({term: DATA.term, d: eski}));
+  if(ilk) localStorage_set(SON_FINAL, JSON.stringify({term: surenDonem(), d: eski}));
   return out;
 }
 function finalGoruldu(kod){
-  const d = sonFinalOku(), p = bugunDersleri().find(x => x.cand.course === kod);
+  const d = sonFinalOku();
+  const p = sinavListesi(bugunDersleri()).find(x => x.cand.course === kod && (x.sec.finals || []).length);
   if(p) d[kod] = finalImza((p.sec.finals || []).filter(f => f.date >= gunKodu(SIMDI().tarih)));
-  localStorage_set(SON_FINAL, JSON.stringify({term: DATA.term, d}));
+  localStorage_set(SON_FINAL, JSON.stringify({term: surenDonem(), d}));
 }
 
 /* ★★ FAZ 246 — YEMEKHANE VE DUYURULAR (Bugün'ün altı). Menü İTÜ Mobil'in

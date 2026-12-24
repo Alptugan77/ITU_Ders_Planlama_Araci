@@ -59,7 +59,7 @@ def test_AKIS_pages_uyarisi():
 
 def test_KAYNAK_not_dort_yerde():
     assert "function takvimEksikNotu(" in _HTML
-    assert "takvimEksikNotu(calismaDonemAnahtari())" in _HTML     # haftalık çalışma
+    assert "+ takvimEksikNotu(donem);" in _HTML     # haftalık çalışma
     assert "+ takvimEksikNotu());" in _HTML                        # devam takibi
     assert "${takvimEksikNotu()}" in _HTML                         # .ics penceresi
     assert "Bir sonraki kayıt tarihleri araçta henüz" in _HTML     # kayıt günü

@@ -2252,20 +2252,26 @@ function renderYeniDonem(){
     {ad: "Bulunulan dönem", tamam: !d},
     {ad: `${esc(yd.termLabel)} programı`, tamam: false},
   ];
-  const siradaki = adimlar.findIndex(a => !a.tamam);
   const tk = onceki && AKADEMIK_TAKVIM[onceki.term];
   const finalSonu = tk && tk.final && tk.final[1];
-  const notBekleniyor = eksik.length && finalSonu && gunKodu(SIMDI().tarih) <= finalSonu;
+  const notBekleniyor = !!(eksik.length && finalSonu && gunKodu(SIMDI().tarih) <= finalSonu);
+  /* ★ Faz 253 — finaller sürerken not girmek sıradaki iş değil: 1. adım
+     bekliyor, not listesi katlı (telefonda sekiz satır bir ekran tutuyordu). */
+  const siradaki = adimlar.findIndex((a, i) => !a.tamam && !(i === 0 && notBekleniyor));
+  /* Finaller sürerken kart yalnız haftalık programda: Bugün'de sınavın
+     önüne geçiyordu (Faz 253, stil.css `.bekliyor`). */
+  el.classList.toggle("bekliyor", notBekleniyor);
   el.innerHTML = `
     <h2 class="ydbaslik" id="ydBaslik">Yeni dönem: ${esc(yd.termLabel)}</h2>
     <ol class="ydadimlar" aria-label="Yeni döneme geçiş adımları">${adimlar.map((a, i) => `
       <li class="${a.tamam ? "tamam" : i === siradaki ? "simdi" : ""}"${i === siradaki ? ' aria-current="step"' : ""}>
         <span class="ydno" aria-hidden="true">${a.tamam ? "✓" : i + 1}</span>
-        <span>${a.ad}${a.tamam ? '<span class="sr-only"> (tamamlandı)</span>' : ""}</span></li>`).join("")}</ol>
+        <span>${a.ad}${a.tamam ? '<span class="sr-only"> (tamamlandı)</span>'
+          : i === 0 && notBekleniyor ? '<span class="sr-only"> (bekleniyor)</span>' : ""}</span></li>`).join("")}</ol>
     ${notBekleniyor ? `<p class="ydmetin ydbekle">Finallerin son günü ${esc(gunYazi(finalSonu))};
       notlar açıklanınca transkriptinizi yükleyiniz (PDF ya da metin). Notlar
       girilene kadar bu dersler &#8220;alınmamış&#8221; sayılır.</p>` : ""}
-    ${eksik.length && onceki ? `<div class="ydblok">
+    ${eksik.length && onceki ? `${notBekleniyor ? `<details class="ydkatli"><summary>Açıklanan notları gir</summary>` : ""}<div class="ydblok">
       <p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
         <b>${eksik.length}</b> dersin sonucu girilmemiştir. Sonucu girilmeyen ders
         alınmamış sayılır ve yeniden önerilir${eksik.some(e => e.inProgress)
@@ -2278,9 +2284,9 @@ function renderYeniDonem(){
             ${notlar.map(g => `<option>${esc(g)}</option>`).join("")}
           </select></label>`).join("")}</div>
       <div class="ydeylem">
-        <button class="ghost primary" id="ydNotKaydet">Notları kaydet</button>
+        <button class="ghost${notBekleniyor ? "" : " primary"}" id="ydNotKaydet">Notları kaydet</button>
         <button class="ghost" id="ydTranskript">Transkripti yükle (PDF ya da metin)</button>
-      </div></div>` : ""}
+      </div></div>${notBekleniyor ? "</details>" : ""}` : ""}
     ${d ? `<div class="ydblok ydsatirdonem">
       <p class="ydmetin">${esc(d.beyanDonemiAdi)} döneminde <b>${d.simdi}. dönem</b>
         olarak kaydedilmiştir. ${esc(yd.termLabel)} için bu değer
@@ -2288,13 +2294,13 @@ function renderYeniDonem(){
         ve ÇAP yarıyıl tabanı buna bağlıdır.</p>
       <div class="ydeylem"><button class="ghost${eksik.length ? "" : " primary"}" id="ydDonem"
         >${d.oneri}. döneme geç</button></div></div>` : ""}
-    <div class="ydblok ydsonra">
+    ${notBekleniyor ? "" : `<div class="ydblok ydsonra">
       <p class="ydmetin">${siradaki === 2 ? "Notlar ve dönem tamam. " : "Sonra: "}${esc(yd.termLabel)}
         için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir.</p>
       <div class="ydeylem">
         <button class="ghost" id="ydProgram">Programı aç</button>
         ${acikGorunumler().some(([x]) => x === "roadmapSection") ? `<button class="ghost" id="ydHarita">Yol haritası</button>` : ""}
-      </div></div>
+      </div></div>`}
     <div class="ydalt"><button class="ghost mini" id="ydKapat"
       title="Bu kart ${esc(yd.termLabel)} için bir daha gösterilmez."
       >Bu dönem için gösterme</button></div>`;
@@ -2351,6 +2357,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 253, baslik: "Finaller bahar programı açıklanınca kaybolmuyor",
+   metin: "Bahar ders programı 4 Ocak'ta, finallerin ortasında açıklanıyor. Sınav günleriniz, yerleri, çalışma planınız ve haftalık çalışma notlarınız finaller bitene kadar yerinde duruyor. Haftalık çalışmada geçmiş dönemlerin notları da seçilebiliyor.",
+   ac: "bugunSection"},
   {tarih: "2026-12-23", faz: 252, baslik: "Arama kutusu çok daha fazla soruya cevap veriyor",
    metin: "“FF alırsam GNO'm kaç olur”, “finallerim çakışıyor mu”, “gelecek dönem ne almalıyım”, “cuma boş program”, “EEB nerede” gibi sorular da artık cevaplanıyor. Cevabı olmayan bir soruyu tek düğmeyle önerebilirsiniz.",
    ac: "hizliAraDialog"},

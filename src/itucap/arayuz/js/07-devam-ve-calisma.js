@@ -287,9 +287,27 @@ const CALISMA_METIN_UZ = new Set([
 const CALISMA_SLAYT_UZ = new Set(["ppt", "pptx", "key", "odp", "doc", "docx", "odt", "xls", "xlsx", "ods"]);
 const CALISMA_ARSIV_UZ = new Set(["zip", "rar", "7z", "tar", "gz", "tgz"]);
 let CALISMA_META = null;
+/* ★ Faz 253 — gösterilen dönem. Seçilmediyse aktif dönem; öncekinin finalleri
+   sürüyorsa önceki (sınava o dönemin notlarıyla çalışılıyor). Eski dönemlerin
+   notları silinmiyordu ama açacak yer de yoktu: artık seçilebiliyor. */
+let CALISMA_DONEM = "";
 function calismaDonemAnahtari(){
-  return (typeof DATA !== "undefined" && DATA && DATA.term) ? String(DATA.term) : "aktif";
+  if(CALISMA_DONEM) return CALISMA_DONEM;
+  if(typeof DATA === "undefined" || !DATA || !DATA.term) return "aktif";
+  return oncekiDersler().length ? String(DATA.oncekiKayit.term) : String(DATA.term);
 }
+/** Seçilebilecek dönemler (yeniden eskiye): aktif, süren önceki, notu olanlar. */
+function calismaDonemleri(){
+  const l = new Set([calismaDonemAnahtari(), ...Object.keys(calismaMetaOku()).filter(t => /^\d{6}$/.test(t))]);
+  if(DATA.term) l.add(String(DATA.term));
+  if(oncekiDersler().length) l.add(String(DATA.oncekiKayit.term));
+  return [...l].sort().reverse();
+}
+const calismaDonemAdi = t => {
+  if(t === String(DATA.term)) return DATA.termLabel || t;
+  const y = +t.slice(0, 4), s = SEZON_AD[t.slice(4)];
+  return s ? `${y - 1}-${y} ${s}` : t;
+};
 function boyutFormatla(bayt){
   const n = Math.max(0, Number(bayt) || 0);
   if(n < 1024) return `${n} B`;
@@ -638,9 +656,14 @@ async function gorselOptimizeEt(dosya, etkin){
 
 function calismaDersleri(){
   const kayitli = (DATA.savedPicks && DATA.savedPicks.picks) || [];
+  const secili = calismaDonemAnahtari(), o = DATA.oncekiKayit;
   let kaynak = "program";
   let liste;
-  if(kayitli.length){
+  if(secili !== String(DATA.term || "aktif")){                       // Faz 253
+    kaynak = "onceki";
+    liste = (o && String(o.term) === secili ? o.picks : []).map(p => ({
+      cand: {course: p.course, name: p.name, role: "ANADAL"}, sec: {crn: p.crn, meetings: []}}));
+  }else if(kayitli.length){
     kaynak = "kayitli";
     liste = kayitli.map(p => {
       const hit = findSection(p.course, p.crn);
@@ -1602,11 +1625,29 @@ function sinavKapsamHTML(ders, no, araliklar, obsKonu){
   </div>`;
 }
 
+/** Kaynak satırı ve (birden çok dönem varsa) dönem seçici. */
+function calismaDonemSecici(donemler, donem, kaynak){
+  $("#calismaKaynak").innerHTML = (donemler.length > 1 ? `<label class="calismadonem"><span>Dönem</span>
+      <select id="calismaDonemSec">${donemler.map(t =>
+        `<option value="${esc(t)}"${t === donem ? " selected" : ""}>${esc(calismaDonemAdi(t))}</option>`).join("")}</select></label>` : "")
+    + (kaynak !== "program" ? `<span>Kaydedilen programdaki dersler.</span>`
+    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
+    + takvimEksikNotu(donem);
+  const ds = $("#calismaDonemSec");
+  if(ds) ds.addEventListener("change", () => {
+    CALISMA_DONEM = ds.value; CALISMA_AKTIF_DERS = "";
+    renderCalisma();
+    const yeni = $("#calismaDonemSec");
+    if(yeni) yeni.focus();
+  });
+}
+
 function renderCalisma(){
   const sec = $("#calismaSection");
   if(!sec) return;
   const {kaynak, liste} = calismaDersleri();
-  const gizli = !liste.length;
+  const donemler = calismaDonemleri(), donem = calismaDonemAnahtari();
+  const gizli = !liste.length && donemler.length < 2;
   if(sec.hidden !== gizli){
     sec.hidden = gizli;
     if(typeof GORUNUM !== "undefined" && GORUNUM) renderSecNav();
@@ -1615,6 +1656,13 @@ function renderCalisma(){
     $("#calismaDersSec").innerHTML = "";
     $("#calismaArac").innerHTML = "";
     $("#calismaBody").innerHTML = "";
+    return;
+  }
+  calismaDonemSecici(donemler, donem, kaynak);
+  if(!liste.length){                                  // Faz 253: dönem seçici yine duruyor
+    $("#calismaDersSec").innerHTML = "";
+    $("#calismaArac").innerHTML = "";
+    $("#calismaBody").innerHTML = `<div class="empty">Bu dönem için kaydedilmiş program ya da not yok.</div>`;
     return;
   }
   if(!CALISMA_AKTIF_DERS || !liste.some(x => x.cand.course === CALISMA_AKTIF_DERS))
@@ -1629,11 +1677,6 @@ function renderCalisma(){
   const katalogKonu = dersIcerikKonulari(katalogVeri);
   const bosKonu = CALISMA_BOLUMLERI.filter(h => katalogKonu[h.no] &&
     !(calismaHaftaKaydi(aktifDers, h.no, false).konu || "").trim()).length;
-
-  $("#calismaKaynak").innerHTML = (kaynak === "kayitli"
-    ? `<span>Kaydedilen programdaki dersler.</span>`
-    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
-    + takvimEksikNotu(calismaDonemAnahtari());
 
   $("#calismaDersSec").innerHTML = liste.map(p => {
     const k = p.cand.course;

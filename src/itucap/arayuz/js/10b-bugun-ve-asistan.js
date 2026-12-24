@@ -95,19 +95,19 @@ function bugunYaklasan(an, liste, gun = BUGUN_YAKLASAN_GUN){
 function bugunIsleri(an, liste){
   const bugun = gunKodu(an.tarih), out = [];
   const git = id => () => gorunumAc(id, true);
-  const evre = takvimDurumu(an.tarih);
+  const evre = donemEvresi(an.tarih), kayitli = liste.filter(p => !p.onceki);      // Faz 253
   finalDegisen(liste, bugun).slice(0, 3).forEach(x => out.push({       // Faz 245
     acil: true, kod: x.kod, metin: x.metin, dugme: "Gördüm", ac: () => { finalGoruldu(x.kod); renderBugun(); }}));
   /* Dersler bitince devamsızlık uyarısı yapılacak iş değil. */
   const hesap = evre && !["ders", "tatil"].includes(evre.tur) ? []
-    : liste.map(p => devamHesap(p)).filter(h => h.g + h.y > 0);
+    : kayitli.map(p => devamHesap(p)).filter(h => h.g + h.y > 0);
   hesap.filter(h => h.durum !== "iyi").sort((a, b) => a.kalan - b.kalan).slice(0, 2).forEach(h => out.push({
     acil: true, kod: h.ders,
     metin: h.kalan < 0 ? "devamsızlık sınırı aşıldı" : h.kalan === 0 ? "devamsızlık hakkı kalmadı" : `son ${h.kalan} devamsızlık hakkı`,
     dugme: "Devam takibi", ac: git("devamSection")}));
   if(evre && evre.tur === "ders" && hesap.length){
     const hafta = gunKodu(gunEkle(an.tarih, -7));
-    const bos = liste.reduce((a, p) => {
+    const bos = kayitli.reduce((a, p) => {
       const k = devamDersKaydi(p.cand.course, false).d;
       return a + (devamOturumlari(p.sec) || []).filter(o => o.iso >= hafta && o.iso < bugun && !k[o.k]).length;
     }, 0);
@@ -119,9 +119,10 @@ function bugunIsleri(an, liste){
   const kayit = KAYIT_TAKVIMI.find(([a, b, ad]) => /kaydı/.test(ad) && b >= bugun);
   if(kayit && gunFarki(kayit[0], bugun) <= 21){
     /* Katalog yeni döneme geçtiyse CRN listesi; geçmediyse yol haritasındaki plan. */
-    const yeni = evre && evre.tur === "once";
+    const yeni = (takvimDurumu(an.tarih) || {}).tur === "once";
     out.push({metin: "Kayıt yaklaşıyor: gelecek dönemin derslerini belirleyin",
-              dugme: yeni ? "Kayıt günü listesi" : "Yol haritası", ac: yeni ? () => crnDialog() : git("roadmapSection")});
+              dugme: !yeni ? "Yol haritası" : kayitli.length ? "Kayıt günü listesi" : "Programı kur",
+              ac: !yeni ? git("roadmapSection") : kayitli.length ? () => crnDialog() : git("schedSection")});
   }
   const kart = Object.values(calismaKartlarOku()).reduce((a, l) => a + (Array.isArray(l) ? kartVadesiGelen(l, bugun).length : 0), 0);
   if(kart && gorunumVar("calismaSection"))
@@ -131,11 +132,11 @@ function bugunIsleri(an, liste){
 
 /** Tarihin altında tek satır: dönemin neresindeyiz. */
 function bugunEvreYazi(an){
-  const d = takvimDurumu(an.tarih);
+  const t = surenDonem(an.tarih), d = takvimDurumu(an.tarih, t);
   if(!d) return DATA.termLabel || "";
   if(d.tur !== "ders") return d.metin;
-  const h = Object.entries(calismaHaftaAraliklari(DATA.term)).find(([, x]) => x.buHafta);
-  return `${h ? `${h[0]}. ders haftası · ` : ""}dersler ${gunYazi(AKADEMIK_TAKVIM[DATA.term].son)} günü bitiyor`;
+  const h = Object.entries(calismaHaftaAraliklari(t)).find(([, x]) => x.buHafta);
+  return `${h ? `${h[0]}. ders haftası · ` : ""}dersler ${gunYazi(AKADEMIK_TAKVIM[t].son)} günü bitiyor`;
 }
 const sureYazi = dk => dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa${dk % 60 ? ` ${dk % 60} dk` : ""}`;
 const kacGun = (iso, bugunIso) => { const n = gunFarki(iso, bugunIso);
@@ -150,7 +151,7 @@ function bugunBasHTML(an, liste){
   const kutu = (ust, ana, alt) => `<div class="bgsimdi"><span class="bgust">${ust}</span>
     <strong class="bgana">${ana}</strong>${alt ? `<span class="bgalt">${alt}</span>` : ""}</div>`;
   const kod = k => `<span class="mono">${esc(k)}</span>`;
-  const evre = takvimDurumu(an.tarih);
+  const evre = donemEvresi(an.tarih);
   const s = siradakiDers(an, liste);
   const sinav = finallerim(liste, bugun, an.dk)[0];
   const sinavda = evre && (evre.tur === "final" || evre.tur === "bitti");
@@ -254,17 +255,17 @@ let BUGUN_ISLER = [];
 function renderBugun(){
   const kok = $("#bugunBody");
   if(!kok) return;
-  const an = SIMDI(), liste = bugunDersleri();
+  const an = SIMDI(), liste = bugunDersleri(), hepsi = sinavListesi(liste, an.tarih);   // Faz 253
   $("#bugunTarih").textContent = tarihYazi(an.tarih);
   $("#bugunEvre").textContent = bugunEvreYazi(an);
-  BUGUN_ISLER = bugunIsleri(an, liste);
+  BUGUN_ISLER = bugunIsleri(an, hepsi);
   /* Kayıtlı program yoksa ders uydurulmuyor; ne işe yaradığı ve tek adım. */
-  const bas = liste.length ? bugunBasHTML(an, liste)
+  const bas = hepsi.length ? bugunBasHTML(an, hepsi)
     : `<div class="bgsimdi bos"><strong class="bgana">Programınızı kaydedin</strong>
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
         <button type="button" class="primary" data-bg-git="schedSection">Haftalık programa git</button></div>`;
   const sol = bugunListeHTML(an, liste) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
-  const sag = bugunYaklasanHTML(an, liste) + bugunDuyuruHTML(an) + bugunDurumHTML();
+  const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
   kok.innerHTML = bas + bugunSorHTML(liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
 }
 document.addEventListener("click", ev => {
@@ -304,7 +305,7 @@ document.addEventListener("visibilitychange", bugunTazele);
 /** Açılış görünümü: kayıtlı programı olan öğrenci Bugün'le, kayıt haftasında
     ve kayıtlı programı yokken herkes haftalık programla karşılaşıyor. */
 function acilisGorunumu(){
-  return bugunDersleri().length && !kayitHaftasiMi(SIMDI().tarih) ? "bugunSection" : "schedSection";
+  return bugunHazir() && !kayitHaftasiMi(SIMDI().tarih) ? "bugunSection" : "schedSection";
 }
 
 /* ★★ FAZ 244 — SORUYA CEVAP (kullanıcı 22.12.2026: "all in one easy to use
@@ -354,6 +355,7 @@ function bilinenDersler(){
   (DATA.blockers || []).forEach(c => ekle(c.course, c.name));
   (DATA.tierGroups || []).forEach(g => (g.tiers || []).forEach(t => (t.courses || []).forEach(c => ekle(c.course, c.name))));
   ((DATA.setup && DATA.setup.transcript) || []).forEach(c => ekle(c.course, c.name));
+  oncekiDersler().forEach(p => ekle(p.cand.course, p.cand.name));      // Faz 253
   return m;
 }
 /** Sorudaki ders: kodla ("mat 210", "blg223e") ya da programdaki dersin
@@ -419,7 +421,8 @@ function dersAlinirMi(d, liste){
 /** @type {[RegExp, Function][]} */
 const DERS_SORULARI = [
   [/ (final|sinav|exam)/, (d, liste) => {
-    const p = liste.find(x => x.cand.course === d.kod), c = TUM_CAND()[d.kod];
+    const benim = sinavListesi(liste).filter(x => x.cand.course === d.kod), c = TUM_CAND()[d.kod];
+    const p = benim.find(x => (x.sec.finals || []).length) || benim[0];
     const f = p ? (p.sec.finals || []) : (c ? c.sections : []).flatMap(s => s.finals || []);
     if(!f.length) return {bas: iki(`${d.kod} final takviminde görünmüyor.`, `${d.kod} isn't in the finals schedule.`),
       satir: [iki("Sınav ilan edilmemiş ya da dersin finali olmayabilir.", "The exam may not be announced yet, or the course may have no final.")]};
@@ -486,8 +489,8 @@ function devamsizlikCevabi(ps){
 function gunCevabi(tarih, an, liste){
   const x = gununDersleri(tarih, liste), iso = gunKodu(tarih), fark = gunFarki(iso, gunKodu(an.tarih));
   const ad = fark === 0 ? iki("Bugün", "Today") : fark === 1 ? iki("Yarın", "Tomorrow") : gunluk(iso);
-  const evre = takvimDurumu(tarih);
-  const sinav = finallerim(liste, "").filter(f => f.f.date === iso);
+  const evre = donemEvresi(tarih);
+  const sinav = finallerim(sinavListesi(liste, an.tarih), "").filter(f => f.f.date === iso);
   const teslim = kisiselTarihler().filter(k => !k.done && k.date === iso).map(k => [k.course, k.title, k.time].filter(Boolean).join(" · "));
   const satir = [...x.map(o => `${hhmm(o.m.start)}–${hhmm(o.m.end)} ${o.p.cand.course}, ${dilde(yerParcasi(o.p.sec, o.m))}`),
     ...sinav.map(o => `${o.p.cand.course} ${iki("finali", "final")}, ${hhmm(o.f.start)}–${hhmm(o.f.end)}${o.f.place ? ", " + o.f.place : ""}`), ...teslim];
@@ -500,7 +503,7 @@ function gunCevabi(tarih, an, liste){
 function haftaCevabi(kac, an, liste){
   const pzt = gunEkle(an.tarih, 1 - an.gun + 7 * kac);
   const gunler = [0, 1, 2, 3, 4, 5, 6].map(i => gunEkle(pzt, i));
-  const sinav = finallerim(liste, "");
+  const sinav = finallerim(sinavListesi(liste, an.tarih), "");
   const satir = gunler.map(t => {
     const iso = gunKodu(t);
     const l = [...gununDersleri(t, liste).map(o => `${o.p.cand.course} ${hhmm(o.m.start)}`),
@@ -509,13 +512,13 @@ function haftaCevabi(kac, an, liste){
     return l.length ? `${dilde(GUN_TAM[haftaGunu(t) - 1])}: ${l.join(", ")}` : "";
   }).filter(Boolean);
   const ad = kac ? iki("Gelecek hafta", "Next week") : iki("Bu hafta", "This week");
-  const evre = takvimDurumu(gunler[0]);
+  const evre = donemEvresi(gunler[0]);
   return {bas: satir.length ? iki(`${ad}, gün gün:`, `${ad}, day by day:`) : iki(`${ad} dersiniz yok.`, `${ad}: no classes.`),
     satir: satir.length || !evre || !evre.metin ? satir : [dilde(evre.metin)],
     git: gorunumeGit("schedSection", "Haftalık program", "Weekly timetable")};
 }
 function finalCevabi(q, an, liste){
-  const l = finallerim(liste, gunKodu(an.tarih), an.dk);
+  const l = finallerim(sinavListesi(liste, an.tarih), gunKodu(an.tarih), an.dk);
   if(!l.length) return {bas: iki("Programınızda yaklaşan final görünmüyor.", "No upcoming finals for your timetable."),
     satir: [DATA.finalOzet ? "" : iki("Bu dönemin final takvimi araçta yok.", "This term's finals schedule isn't in the tool yet.")]};
   return {bas: iki(`${l.length} finaliniz var; ilki ${kacGun(l[0].f.date, gunKodu(an.tarih))}.`, `You have ${l.length} finals; the first is ${dilde(kacGun(l[0].f.date, gunKodu(an.tarih)))}.`),
@@ -649,7 +652,7 @@ const GENEL_SORULAR = [
     return b ? {bas: b.eligible ? iki(`${ad} başvuru koşullarını karşılıyorsunuz.`, `You meet the ${ad} requirements.`) : iki(`${ad} başvurusu için eksik koşullar var.`, `You don't meet every ${ad} requirement yet.`),
       satir: (b.checks || []).map(c => `${c.ok ? "✓" : c.ok === false ? "✗" : "–"} ${dilde(c.label)}: ${dilde(c.detail)}`), git: gorunumeGit("basvuruSection", "Başvuru", "Applications")} : null; }],
   [/ (final|sinav|exam)/, (q, an, liste) => { const g = soruGunu(q, an);
-    return !liste.length ? KAYDET_CEVABI() : g ? gunCevabi(g, an, liste) : finalCevabi(q, an, liste); }],
+    return !sinavListesi(liste, an.tarih).length ? KAYDET_CEVABI() : g ? gunCevabi(g, an, liste) : finalCevabi(q, an, liste); }],
   [/ (hangi dersleri? al|ne almaliyim|what (courses )?(should|can) i take|alabilecegim ders)/, () => ({
     bas: iki(`Bu dönem alabileceğiniz ${(DATA.candidates || []).length} ders var.`, `${(DATA.candidates || []).length} courses are open to you this term.`),
     satir: M().schedules[0] ? [iki("İlk öneri: ", "Top suggestion: ") + M().schedules[0].picks.map(p => p.course).join(", ")] : [],
@@ -661,11 +664,11 @@ const GENEL_SORULAR = [
     const bos = [1, 2, 3, 4, 5].filter(g => !liste.some(p => (p.sec.meetings || []).some(m => m.day === g))).map(g => dilde(GUN_TAM[g - 1]));
     return {bas: bos.length ? iki(`Boş gününüz: ${bos.join(", ")}.`, `Free days: ${bos.join(", ")}.`) : iki("Hafta içi her gün dersiniz var.", "You have classes every weekday."), satir: [], git: gorunumeGit("schedSection", "Haftalık program", "Weekly timetable")}; }],
   [/ (bu hafta|this week|(gelecek|onumuzdeki|haftaya) ?(hafta)?|next week)(?= )(?!.* (sirada|next class))/, (q, an, liste) =>
-    liste.length ? haftaCevabi(/ (gelecek|onumuzdeki|haftaya|next)/.test(q) ? 1 : 0, an, liste) : KAYDET_CEVABI()],
+    sinavListesi(liste, an.tarih).length ? haftaCevabi(/ (gelecek|onumuzdeki|haftaya|next)/.test(q) ? 1 : 0, an, liste) : KAYDET_CEVABI()],
   [/ (sirada|sonraki ders|simdi|su an|next (class|lecture)|right now|nerede(?!n)|nereye|where (is|do|am i))/, (q, an, liste) => {
     /* Faz 252 — "kantin nerede": tanınmayan yer sıradaki dersle cevaplanmasın. */
     if(/ (nerede|where)(?= )/.test(q) && q.trim().includes(" ") && !/ (sirada\S*|sonraki|simdi|su an|ders\S*|sinif\S*|gid\S*|next|now|class\S*|lecture|go|am i)(?= )/.test(q)) return null;
-    if(!liste.length) return KAYDET_CEVABI();
+    if(!sinavListesi(liste, an.tarih).length) return KAYDET_CEVABI();
     const s = siradakiDers(an, liste);
     if(!s) return finalCevabi(q, an, liste);
     const yer = dilde(yerParcasi(s.p.sec, s.m)), kod = s.p.cand.course;
@@ -674,7 +677,7 @@ const GENEL_SORULAR = [
       satir: [], git: gorunumeGit("bugunSection", "Bugün", "Today")};
   }],
   [/ (ders|class|lecture|program|schedule|ne var|ne yap|bos muyum|free)/, (q, an, liste) => { const g = soruGunu(q, an);
-    return g ? (liste.length ? gunCevabi(g, an, liste) : KAYDET_CEVABI()) : null; }],
+    return g ? (sinavListesi(liste, an.tarih).length ? gunCevabi(g, an, liste) : KAYDET_CEVABI()) : null; }],
 ];
 function bitirmeCevabi(){
   const m = DATA.credits && DATA.credits.milestones;
@@ -690,7 +693,7 @@ function asistanCevapla(soru, an = SIMDI()){
   const q = ` ${hosgorKatla(soru)} `;
   if(q.trim().length < 3) return null;
   const liste = bugunDersleri();
-  const d = soruDersi(q, liste);
+  const d = soruDersi(q, sinavListesi(liste, an.tarih));
   if(d){
     for(const [re, fn] of [...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
     /* Yalnız kod yazılmışsa alınabilen ders için bu bir arama; sonuç satırı

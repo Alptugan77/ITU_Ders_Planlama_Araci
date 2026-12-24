@@ -10,6 +10,7 @@ veya ağ bağımlılığı içermez, import anında dosya okumaz.
 """
 from __future__ import annotations
 
+import datetime as dt
 import re
 import tomllib
 from pathlib import Path
@@ -55,6 +56,21 @@ def yukle(yol: Path | None = None) -> tuple[dict[str, dict], list[list[str]]]:
         for k in (veri.get("kayit") or [])
     ]
     return ak, kayit
+
+
+# Final satırları takvimdeki aralığın biraz dışına da düşebiliyor (ek sınav,
+# ertelenen sınav). Dönemlerin aralıkları birbirine değmiyor.
+FINAL_PAY_GUN = 14
+
+
+def final_araligi(term: str, takvim: dict[str, dict] | None = None) -> tuple[dt.date, dt.date] | None:
+    """Dönemin final satırlarının düşebileceği tarih aralığı; takvim yoksa None."""
+    ak = yukle()[0] if takvim is None else takvim
+    f = (ak.get(str(term)) or {}).get("final") or []
+    if len(f) != 2:
+        return None
+    pay = dt.timedelta(days=FINAL_PAY_GUN)
+    return dt.date.fromisoformat(f[0]) - pay, dt.date.fromisoformat(f[1]) + pay
 
 
 def _js_metni() -> str | None:
