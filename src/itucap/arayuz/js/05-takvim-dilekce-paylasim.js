@@ -2493,7 +2493,7 @@ function panelHTML(p, plan){
     <div class="meter">
       <i style="width:${Math.max(1, p.percent)}%"></i>
       <i class="plan" style="width:${Math.max(0, pctAfter - p.percent)}%"></i>
-    </div>`}
+    </div>${ilerlemeCizimi(p, plan)}`}
     ${bilinmiyor ? "" : `<div class="proj">${plan.slots
       ? `bu dönem <b class="mono">${plan.slots}</b> slot${aktsli
           ? ` (<span class="mono">${plan.ects}</span> AKTS)` : ""} dolarsa

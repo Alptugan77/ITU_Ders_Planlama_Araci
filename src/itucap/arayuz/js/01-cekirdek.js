@@ -501,7 +501,7 @@ function geriBildirimTeshis(){
     ["Katalog", A.refreshedAt || (typeof veriTarihi === "function" && veriTarihi()) || "—"],
     ["Görünüm", typeof GORUNUM === "string" && GORUNUM ? GORUNUM : "—"],
     ["Dil", localStorage_get("dil") || "tr"],
-    ["Tema", document.documentElement.dataset.tema || localStorage_get("tema") || "—"],
+    ["Tema", `${tasarimAdi()}, ${localStorage_get("tema") || "sistem"}`],
     ["Ekran", `${window.innerWidth}×${window.innerHeight} (dpr ${window.devicePixelRatio || 1})`],
     ["Tarayıcı", navigator.userAgent],
   ];
@@ -889,23 +889,22 @@ document.addEventListener("click", ev => {
   h.toggleAttribute("data-ustmenu", acik);
   b.setAttribute("aria-expanded", acik ? "true" : "false");
 });
-$("#theme").addEventListener("click", () => {
-  const cur = document.documentElement.getAttribute("data-theme");
-  const dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const yeni = dark ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", yeni);
-  localStorage_set("tema", yeni);      // ★ sonraki açılışta bu tema açılsın
-  temaRenginiUygula();
-});
+/* Faz 271 — açık/koyu artık tema penceresinde (`10g-tema.js`); düğme onu açar. */
+$("#theme").addEventListener("click", () => temaPenceresi());
 /* Faz 130 — tarayıcı/durum çubuğu rengi SEÇİLİ temayı izlesin. `<meta
    theme-color>` sistem temasına göre iki tane; kullanıcı Tema düğmesiyle
-   sistemin tersini seçtiyse çubuk sayfadan ayrı renkte kalıyordu. */
+   sistemin tersini seçtiyse çubuk sayfadan ayrı renkte kalıyordu.
+   Faz 271 — renk, seçili temanın üst çubuğu (`ust`). */
+const TASARIMLAR = __TASARIMLAR__, TASARIM_VARSAYILAN = "__TASARIM_VARSAYILAN__";
+function tasarimAdi(){
+  const k = document.documentElement.getAttribute("data-tasarim");
+  return TASARIMLAR.some(t => t.id === k) ? k : TASARIM_VARSAYILAN;
+}
 function temaRenginiUygula(){
-  const t = document.documentElement.getAttribute("data-theme");
-  const renk = t === "dark" ? "__TEMA_GECE__" : t === "light" ? "__TEMA_GUNDUZ__" : "";
+  const t = document.documentElement.getAttribute("data-theme"), T = TASARIMLAR.find(x => x.id === tasarimAdi());
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
-    if(!m.dataset.ilk) m.dataset.ilk = m.getAttribute("content");
-    m.setAttribute("content", renk || m.dataset.ilk);
+    const koyu = t ? t === "dark" : /dark/.test(m.getAttribute("media") || "");
+    m.setAttribute("content", (koyu ? T.gece : T.gunduz).ust);
   });
 }
 temaRenginiUygula();

@@ -549,8 +549,10 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--focus);outline-o
 .hafifsatir .hafifpuan{grid-column:1 / -1;font-size:var(--fs-xs)}
 .why.uyansube{color:var(--ok)}
 .tickliste{display:flex;flex-direction:column;gap:6px}
-.tickliste .tickbox{white-space:normal;align-items:flex-start;flex-wrap:wrap}
-.tickliste .tickbox .hint{flex-basis:100%;margin-left:32px}
+/* Izgara: uzun etiket kutunun altına değil yanına sarar. */
+.tickliste .tickbox{white-space:normal;display:grid;grid-template-columns:auto minmax(0,1fr)}
+.tickliste .tickbox .hint{grid-column:2}
+dialog .tickbox{white-space:normal}
 .yhkalma{margin-top:14px}
 .yhad.gecmis{color:var(--ink-3)}
 .yhgecmisnot{margin:14px 0 6px}
@@ -2451,12 +2453,12 @@ h1 .kurum{color:var(--seal)}
    kendisi. Ders başına renk satır içi (`tonStil`). ⚠️ Anadal başka aileye
    geçince `--ok` (✓, kaydedildi) yeşilde kalıyor: başarı rengi bir program
    rengi değil. */
-:root[data-aile-anadal="sicak"]{--anadal:var(--dr-sicak-1);--anadal-soft:var(--dr-sicak-1-soft);--anadal-ink:var(--dr-sicak-1-ink);--ok:var(--dr-soguk-1);--ok-soft:var(--dr-soguk-1-soft)}
-:root[data-aile-anadal="mor"]{--anadal:var(--dr-mor-1);--anadal-soft:var(--dr-mor-1-soft);--anadal-ink:var(--dr-mor-1-ink);--ok:var(--dr-soguk-1);--ok-soft:var(--dr-soguk-1-soft)}
-:root[data-aile-cap="soguk"]{--cap:var(--dr-soguk-1);--cap-soft:var(--dr-soguk-1-soft);--cap-ink:var(--dr-soguk-1-ink)}
-:root[data-aile-cap="mor"]{--cap:var(--dr-mor-1);--cap-soft:var(--dr-mor-1-soft);--cap-ink:var(--dr-mor-1-ink)}
-:root[data-aile-yandal="soguk"]{--yandal:var(--dr-soguk-1);--yandal-soft:var(--dr-soguk-1-soft);--yandal-ink:var(--dr-soguk-1-ink)}
-:root[data-aile-yandal="sicak"]{--yandal:var(--dr-sicak-1);--yandal-soft:var(--dr-sicak-1-soft);--yandal-ink:var(--dr-sicak-1-ink)}
+:root[data-aile-anadal="sicak"]:not(#_){--anadal:var(--dr-sicak-1);--anadal-soft:var(--dr-sicak-1-soft);--anadal-ink:var(--dr-sicak-1-ink);--ok:var(--dr-soguk-1);--ok-soft:var(--dr-soguk-1-soft)}
+:root[data-aile-anadal="mor"]:not(#_){--anadal:var(--dr-mor-1);--anadal-soft:var(--dr-mor-1-soft);--anadal-ink:var(--dr-mor-1-ink);--ok:var(--dr-soguk-1);--ok-soft:var(--dr-soguk-1-soft)}
+:root[data-aile-cap="soguk"]:not(#_){--cap:var(--dr-soguk-1);--cap-soft:var(--dr-soguk-1-soft);--cap-ink:var(--dr-soguk-1-ink)}
+:root[data-aile-cap="mor"]:not(#_){--cap:var(--dr-mor-1);--cap-soft:var(--dr-mor-1-soft);--cap-ink:var(--dr-mor-1-ink)}
+:root[data-aile-yandal="soguk"]:not(#_){--yandal:var(--dr-soguk-1);--yandal-soft:var(--dr-soguk-1-soft);--yandal-ink:var(--dr-soguk-1-ink)}
+:root[data-aile-yandal="sicak"]:not(#_){--yandal:var(--dr-sicak-1);--yandal-soft:var(--dr-sicak-1-soft);--yandal-ink:var(--dr-sicak-1-ink)}
 /* Ders başına renk. `:not(#_)` özgüllük için: rol kuralları
    (`.daylist .row[data-role]` 0,3,0) bunu ezmesin. */
 [data-dr="soguk-0"]:not(#_){--accent:var(--dr-soguk-0);--soft:var(--dr-soguk-0-soft);--accent-ink:var(--dr-soguk-0-ink)}
@@ -2504,6 +2506,15 @@ h1 .kurum{color:var(--seal)}
 .gunatla button[aria-current]{background:var(--seal-soft);border-color:var(--seal);color:var(--seal)}
 .gunatla button[aria-current] small{color:var(--seal)}
 .daylist section[id^="gun"]{scroll-margin-top:calc(var(--sp-13) + var(--sp-4))}
+/* ★★ FAZ 201 — ERTELEME SINIRI. Yayınlanan sitede bu satırdan sonraki kurallar
+   <head>'de değil, yükleyicinin hemen arkasında ayrı bir <style>'da (bkz.
+   `tools/site_kur.py` `kabuk`). Yükleyiciden önceki bayt bütçesi (Faz 52,
+   150 KB) bu dosyanın büyümesiyle doluyordu. Buradan sonrası yalnız açılışta
+   görünmeyen pencere ve araç stilleri olmalı; sıra değişmediği için öncelik
+   aynı. Yeni özellik stilleri bu sınırın ALTINA eklenir.
+   Faz 271: sınır Faz 173'ten Faz 161'e çıktı (temaların yükleme ekranı renkleri
+   bütçeyi dolduruyordu); aradaki kurallar da pencere ve araç stilleri. */
+#cssErteleSiniri{--ertele:1}
 /* ★ FAZ 161 — Çok dönemli not eğilimi, seçmeli bulucu, alternatif kıyas ve önşart kaşifi. */
 .ndtrend{margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:var(--line-hair) solid var(--border)}
 .ndtrendbas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
@@ -2766,13 +2777,6 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .tkekalan[open]>summary{margin-bottom:var(--sp-2)}
 .prgyan .ozetpuan{display:flex;align-items:center;gap:var(--sp-2)}
 .prgyan .ozetdolu{padding-top:var(--sp-2);margin-top:var(--sp-1)}
-/* ★★ FAZ 201 — ERTELEME SINIRI. Yayınlanan sitede bu satırdan sonraki kurallar
-   <head>'de değil, yükleyicinin hemen arkasında ayrı bir <style>'da (bkz.
-   `tools/site_kur.py` `kabuk`). Yükleyiciden önceki bayt bütçesi (Faz 52,
-   150 KB) bu dosyanın büyümesiyle doluyordu. Buradan sonrası yalnız açılışta
-   görünmeyen pencere ve araç stilleri olmalı; sıra değişmediği için öncelik
-   aynı. Yeni özellik stilleri bu sınırın ALTINA eklenir. */
-#cssErteleSiniri{--ertele:1}
 /* ★ Faz 237 — kip düğmesinin altında düz sözle kapsamı. Düğmeler
    JS ile çiziliyor; ertelenen katmanda durması ilk boyamayı değiştirmiyor. */
 .modebtn:has(.modealt){display:inline-grid;justify-items:start;text-align:left;row-gap:0;

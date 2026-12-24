@@ -5,6 +5,7 @@
 declare const __DATA__: any;
 declare const __DERS_AILELERI__: any;
 declare const __DERS_AILE_VARSAYILAN__: any;
+declare const __TASARIMLAR__: {id: string, ad: string, tanim: string, gece: Record<string, string>, gunduz: Record<string, string>}[];
 declare const __SIMGE_BLOK__: any;
 declare const __SIMGE_RENK__: any;
 declare const __CEVIRI__: any;

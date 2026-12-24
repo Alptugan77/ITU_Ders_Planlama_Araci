@@ -41,7 +41,7 @@ def test_UC_PENCERENIN_hepsine_bagli():
     # Sayfadaki kipli pencereler bunlar (Faz 155: ders renkleri `renkDlg`);
     # yenisi eklenirse de kapsanıyor.
     assert set(re.findall(r'<dialog id="(\w+)"', KAYNAK)) == {"detail", "setup", "basvuruDlg",
-                                                             "renkDlg"}
+                                                             "renkDlg", "temaDlg"}
 
 
 def test_SURUKLEME_ve_KENAR_kapatmiyor():

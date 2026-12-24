@@ -832,7 +832,7 @@ async function calistir(){
     "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
     "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
     "calismaKartlar", "calismaSure",
-    "tema", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
+    "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
   ];
   const yerelTopla = () => {
     const out = {};

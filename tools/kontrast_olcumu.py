@@ -69,6 +69,20 @@ CIFTLER = [
     ("anadal", "surface",   YAZI_TABANI, "\"planındaki bitişle aynı ✓\" (--ok = --anadal)"),
     # Faz 72/74 — eşik hapı (✓) ve "uyan şube" satırı: --ok = --anadal, --ok-soft = --anadal-soft.
     ("anadal", "anadal-soft", YAZI_TABANI, "eşik hapı ✓ (not senaryosu)"),
+    # Faz 271 — temaların boyalı alanları.
+    ("ust-ink",   "ust",   YAZI_TABANI, "üst çubukta ad ve düğmeler"),
+    ("ust-2",     "ust",   YAZI_TABANI, "üst çubukta dönem ve veri tarihi"),
+    ("levha-ink", "levha", YAZI_TABANI, "\"şimdi\" kartı"),
+    ("vurgu-ink", "vurgu", YAZI_TABANI, "seçili sekme ve sayfa"),
+    ("vurgu-ink", "vurgu-koyu", YAZI_TABANI, "birincil düğme, üzerine gelince"),
+    ("nokta-ink", "nokta", YAZI_TABANI, "sayı rozeti"),
+    ("ink",   "hucre", YAZI_TABANI, "satır kutusunda yazı"),
+    ("ink-2", "hucre", YAZI_TABANI, "satır kutusunda açıklama"),
+    ("ink-3", "hucre", YAZI_TABANI, "satır kutusunda meta"),
+    ("anadal", "hucre", YAZI_TABANI, "ilerleme kartında yüzde"),
+    ("cap",    "hucre", YAZI_TABANI, "ilerleme kartında ÇAP yüzdesi"),
+    ("yandal", "hucre", YAZI_TABANI, "ilerleme kartında yandal yüzdesi"),
+    ("warn-ink", "hucre", YAZI_TABANI, "satır kutusunda acil iş"),
     # Kenar ve halka — 3:1
     ("border-strong", "ground",  KENAR_TABANI, "cetvel, tablo çizgisi"),
     ("border-strong", "surface", KENAR_TABANI, "kart kenarı"),
@@ -98,7 +112,14 @@ def palet() -> dict[str, dict[str, str]]:
         return {k: v for k, v in T.palet(tema).items()
                 if re.fullmatch(r"#[0-9A-Fa-f]{6}", v)}
 
-    return {"gece": blok("gece"), "gündüz": blok("gunduz")}
+    # Faz 271 — her tema iki düzende. Klasik eski adıyla kalıyor.
+    out = {"gece": blok("gece"), "gündüz": blok("gunduz")}
+    for k in T.TASARIMLAR:
+        if k != "klasik":
+            out[f"{k} gece"], out[f"{k} gündüz"] = (
+                {a: d for a, d in T.palet(t, k).items() if re.fullmatch(r"#[0-9A-Fa-f]{6}", d)}
+                for t in ("gece", "gunduz"))
+    return out
 
 
 def olc(P: dict | None = None) -> list[tuple]:
@@ -138,7 +159,7 @@ def main() -> int:
                       f"(taban {taban}) · {nerede}")
 
     kotu = olc(P)
-    print(f"\n{sayi} çift ölçüldü, iki temada.")
+    print(f"\n{sayi} çift ölçüldü, {len(P)} palette.")
     if kotu:
         print("\nTABAN ALTINDA:")
         for tema, fg, bg, oran, taban, nerede in kotu:
