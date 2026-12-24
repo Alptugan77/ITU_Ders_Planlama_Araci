@@ -1821,6 +1821,8 @@ function renderCandidates(){
           title="Önşart metni bulunmakla birlikte okunamamıştır; danışmanınıza danışınız">önşart okunamadı</span>`
           : (c.prereqMissing ? `<span class="chip unknown"
               title="Katalogda önşart metni bulunmamaktadır; bu, dersin önşartı olmadığı anlamına gelmez. OBS'den doğrulayınız.">önşart bilgisi yok</span>` : "")}${
+        c.assumes && c.assumes.length ? `<span class="chip prereq"
+          title="Önşartı olan bu dersin notu henüz girilmedi; geçilmiş sayıldığı için öneriliyor">${esc(c.assumes.join(", "))} geçilirse</span>` : ""}${
         zorlukRozet(zorlukOf(c))}${
         c.sections.every(s => s.online)
           ? `<span class="chip online">çevrimiçi</span>`
@@ -2269,13 +2271,11 @@ function renderYeniDonem(){
         <span>${a.ad}${a.tamam ? '<span class="sr-only"> (tamamlandı)</span>'
           : i === 0 && notBekleniyor ? '<span class="sr-only"> (bekleniyor)</span>' : ""}</span></li>`).join("")}</ol>
     ${notBekleniyor ? `<p class="ydmetin ydbekle">Finallerin son günü ${esc(gunYazi(finalSonu))};
-      notlar açıklanınca transkriptinizi yükleyiniz (PDF ya da metin). Notlar
-      girilene kadar bu dersler &#8220;alınmamış&#8221; sayılır.</p>` : ""}
+      notlar açıklanınca transkriptinizi yükleyiniz (PDF ya da metin).</p>` : ""}
     ${eksik.length && onceki ? `${notBekleniyor ? `<details class="ydkatli"><summary>Açıklanan notları gir</summary>` : ""}<div class="ydblok">
       <p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
-        <b>${eksik.length}</b> dersin sonucu girilmemiştir. Sonucu girilmeyen ders
-        alınmamış sayılır ve yeniden önerilir${eksik.some(e => e.inProgress)
-          ? "; &#8220;devam ediyor&#8221; işaretli ders ise hiç önerilmez ve sayılmaz" : ""}.</p>
+        <b>${eksik.length}</b> dersin sonucu girilmemiştir. GNO, ilerleme ve
+        öneriler ancak notlar girilince kesinleşir.</p>
       <div class="ydliste">${eksik.map(e => `
         <label class="ydsatir"><span class="ydders"><b class="mono">${esc(e.course)}</b>${
           e.title ? ` <span class="ydad">${esc(e.title)}</span>` : ""}</span>
@@ -2357,6 +2357,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 254, baslik: "Notlar açıklanmadan baharı planlayın",
+   metin: "Bahar programı açıklandığında güz notlarınız henüz yok. Güz dersleriniz artık geçilmiş sayılıyor: aynı dersler yeniden önerilmiyor, onlara bağlı bahar dersleri de listede. Kalabileceğinizi düşündüğünüz dersi “Değiştir” ile ayırın.",
+   ac: "candSection"},
   {tarih: "2026-12-24", faz: 253, baslik: "Finaller bahar programı açıklanınca kaybolmuyor",
    metin: "Bahar ders programı 4 Ocak'ta, finallerin ortasında açıklanıyor. Sınav günleriniz, yerleri, çalışma planınız ve haftalık çalışma notlarınız finaller bitene kadar yerinde duruyor. Haftalık çalışmada geçmiş dönemlerin notları da seçilebiliyor.",
    ac: "bugunSection"},

@@ -34,3 +34,42 @@ function oncekiDersler(tarih = SIMDI().tarih){
 const sinavListesi = (liste, tarih) => [...liste, ...oncekiDersler(tarih)];
 /** Bugün görünümünün konuşacağı bir şey var mı? */
 const bugunHazir = () => bugunDersleri().length > 0 || oncekiDersler().length > 0;
+
+/* ★★ FAZ 254 — NOTLAR AÇIKLANMADAN PLANLAMA (`ui.varsayim_ozeti`). Notu
+   girilmeyen önceki dönem dersleri önerilerde, önşartlarda ve yol
+   haritasında geçilmiş sayılıyor. Varsayım, sonucuna bakılan her ekranda
+   YAZILI ve oradan değişiyor (hangi görünümler: stil.css `.varsayim`).
+   GNO, ilerleme ve mezuniyet denetimi yalnız girilmiş notları sayıyor. */
+const varsayilanlar = (gecer) => ((DATA.varsayim && DATA.varsayim.courses) || []).filter(c => c.gecer === gecer);
+
+function renderVarsayim(){
+  const el = $("#varsayim");
+  if(!el) return;
+  const v = DATA.varsayim, heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
+  el.hidden = !v || heroDuruyor;
+  if(el.hidden){ el.innerHTML = ""; return; }
+  const kalan = varsayilanlar(false), n = v.courses.length;
+  const metin = `<span class="vsmetin">Notu girilmeyen ${n} ders (${esc(v.label)}) önerilerde ${
+    kalan.length === n ? "geçilmemiş" : "geçilmiş"} sayılıyor.${kalan.length && kalan.length < n
+      ? ` <span>Geçilmemiş sayılan:</span> <b class="mono">${kalan.map(c => esc(c.course)).join(", ")}</b>` : ""}</span>`;
+  if(!LIVE){ el.innerHTML = metin; return; }
+  el.innerHTML = `<details><summary>${metin} <span class="vsac">Değiştir</span></summary>
+    <fieldset class="vsliste"><legend>Geçeceğinizi düşündüğünüz dersler</legend>${v.courses.map(c => `
+      <label class="tickbox"><input type="checkbox" data-vs="${esc(c.course)}"${c.gecer ? " checked" : ""}>
+        <span><b class="mono">${esc(c.course)}</b>${c.title ? ` <span class="vsad">${esc(c.title)}</span>` : ""}</span></label>`).join("")}</fieldset>
+    <p class="vsnot">İşareti kaldırılan ders yeniden önerilir; onu önşart isteyen dersler alınamaz görünür.
+      Not girilince bu varsayım kalkar. GNO ve ilerleme etkilenmez.</p>
+    <button type="button" class="ghost primary" id="vsKaydet">Kaydet</button></details>`;
+  const kaydet = /** @type {HTMLButtonElement} */ (el.querySelector("#vsKaydet"));
+  kaydet.addEventListener("click", async () => {
+    const secim = /** @type {HTMLInputElement[]} */ ([...el.querySelectorAll("input[data-vs]")]);
+    const geri = dugmeMesgul(kaydet, "Kaydediliyor…");
+    await bekleBoyansin();
+    try{
+      applyState(await api("/api/varsayim", {kalan: secim.filter(x => !x.checked).map(x => x.dataset.vs)}));
+      say2("öneriler yenilendi");
+      const ozet = /** @type {HTMLElement|null} */ (document.querySelector("#varsayim summary"));
+      if(ozet) ozet.focus();
+    }catch(err){ geri(); hataBildir(kaydet, err); }
+  });
+}

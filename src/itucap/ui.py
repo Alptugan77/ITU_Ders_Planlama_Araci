@@ -704,6 +704,11 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # ★ Faz 64 — "bu dönem" tek yerden: ayar, yoksa şubelerin çekildiği gün.
     aktif_donem = _aktif_donem(con, settings)
     grades = S.grades(ucon, student_id)
+    # ★★ Faz 254 — önceki dönemin notu açıklanmamış dersleri planlamada geçilmiş
+    # sayılıyor; GNO, ilerleme ve mezuniyet denetimi `grades`ten okuyor.
+    varsayim = varsayim_ozeti(con, ucon, student_id, settings, aktif_donem)
+    sonucsuz = _sonucsuz(varsayim)
+    plan_notlari = REC.varsayilan_notlar(grades, sonucsuz)
     equivalences = R.load_equivalences(con, ucon=ucon)
     if seconds is None:
         seconds = second_programs(settings, cap_id, yandal_id)
@@ -741,7 +746,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         plan = con.execute("SELECT * FROM plan WHERE id=?", (plan_id,)).fetchone()
         if plan is None:
             continue                     # plan silinmiş/çekilmemiş -> panelsiz devam
-        gereken_dersler |= _dolmamis(con, plan_id, grades, equivalences)
+        gereken_dersler |= _dolmamis(con, plan_id, plan_notlari, equivalences)
         stats = R.plan_progress(con, plan_id, grades, equivalences)
         open_codes = [r[0] for r in con.execute(
             """SELECT course_code FROM plan_slot WHERE id IN (%s)
@@ -816,6 +821,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                             second_role=second_role, max_term=max_term,
                             second_plans=[(s["role"], s["planId"]) for s in seconds],
                             term=aktif_donem,                             # Faz 253
+                            sonucsuz=sonucsuz,                            # Faz 254
                             oncelik=settings.yol_onceligi)                # Faz 122
         # ★ Meşgul saatler `fixed` olarak giriyor: motor onları "zaten dolu"
         # sayıyor ve çakışan şubeyi hiç önermiyor. Ayrı bir çakışma yolu
@@ -995,7 +1001,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             for c in c.split(",") if c}
     _plan_own = set(_plan_codes)            # planda BİREBİR yazan kodlar
     _plan_codes |= {c for c in map(_dil_esi, _plan_codes) if c}
-    _passed = {c for c, g in grades.items() if R.passed(g)}
+    _passed = {c for c, g in plan_notlari.items() if R.passed(g)}
     # Geçilen dersin öbür dildeki kodu da geçilmiş sayılır — yoksa
     # "BLG 351E'yi açar" derken öğrencinin BLG 351'i geçtiğini kaçırırdık.
     _passed |= {c for c in map(_dil_esi, _passed) if c}
@@ -1077,6 +1083,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             # `unlocks` katalogdaki toplam, `opens` SENİN planındaki liste.
             # İkisi ayrı sayı; birini öbürünün yerine yazmak yanlış olurdu.
             "opens": _acilanlar(c.course),
+            "assumes": c.assumes,                            # Faz 254
             "required": c.required, "reasons": c.reasons,
             # ★ Faz 117 — plandaki bu dersin yerine resmî denklikle (dilekçesiz).
             "denkOf": c.denk_of,
@@ -1111,7 +1118,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                                                settings.anadal_program,
                                                settings.allowed_programs,
                                                max_term=donem or None,
-                                               kendi_programlar=kendi_programlar)]
+                                               kendi_programlar=kendi_programlar,
+                                               sonucsuz=sonucsuz)]
     for s in seconds:
         blockers += [{"course": b.course, "reason": b.reason, "detail": b.detail,
                       "name": names.get(b.course, ""),
@@ -1121,13 +1129,16 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                                                s["program"],
                                                settings.allowed_programs,
                                                dil_esi=True,
-                                               kendi_programlar=kendi_programlar)]
+                                               kendi_programlar=kendi_programlar,
+                                               sonucsuz=sonucsuz)]
 
     # ★ Kredi eşiği (bitirme çalışması) — kaç kredin var, eşik ne, NEYİ tutuyor.
     # Son madde önemli: kural sessizce eleseydi kullanıcı 'GEO 4901E neden
     # kayboldu' diye soracaktı. Eleyen kural kendini göstermek zorunda.
     rules = POL.load_rules()
     have_credits = POL.earned_credits(con, grades)
+    # Faz 254 — "eşik yüzünden önerilmeyenler" adaylarla aynı krediye bakıyor.
+    plan_kredi = POL.earned_credits(con, plan_notlari)
     plan_courses = R.plan_codes(con, anadal_id, *(s["planId"] for s in seconds))
     # ★ GNO — transkriptten TAHMİN. Kesinmiş gibi göstermemek için eksiklik
     # kaynakları ayrıca taşınıyor; eşikler doğrulanma durumuyla birlikte.
@@ -1255,10 +1266,10 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             row = con.execute(
                 "SELECT name, class_restriction FROM course WHERE code=?",
                 (code,)).fetchone()
-            if row is None or R.passed(grades.get(code)):
+            if row is None or R.passed(plan_notlari.get(code)):
                 continue
             floor = POL.parse_catalog_floor(row["class_restriction"])
-            if floor is None or have_credits + 1e-9 >= floor:
+            if floor is None or plan_kredi + 1e-9 >= floor:
                 continue
             # Beyan edilmiş kural zaten aynı dersi (aynı ya da daha katı
             # eşikle) tutuyorsa iki kez yazma — kullanıcı için tek engel.
@@ -1268,7 +1279,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                 continue
             catalog_blocked.append({
                 "course": code, "name": row["name"] or "", "min": floor,
-                "missing": round(max(0.0, floor - have_credits), 1),
+                "missing": round(max(0.0, floor - plan_kredi), 1),
             })
 
     credit_info = {
@@ -1279,8 +1290,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             "ok": have_credits + 1e-9 >= r.min_credits,
             "missing": round(max(0.0, r.min_credits - have_credits), 1),
             "holding": sorted(c for c in plan_courses
-                              if r.matches(c) and not R.passed(grades.get(c))
-                              and not POL.check(c, have_credits, [r])),
+                              if r.matches(c) and not R.passed(plan_notlari.get(c))
+                              and not POL.check(c, plan_kredi, [r])),
         } for r in rules],
         "catalog": {
             "enabled": catalog_rule.enabled,
@@ -1305,8 +1316,12 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # birleştirseydik iki ayrı programın zincirleri birbirine bağlıymış gibi
     # görünürdü — oysa aralarında önşart ilişkisi yok.
     def _tiers_of(plan_id):
-        steps = (SEQ.plan_sequence(con, plan_id, grades, equivalences)     # Faz 131
+        steps = (SEQ.plan_sequence(con, plan_id, plan_notlari, equivalences)     # Faz 131
                  if plan_id else [])
+        # Faz 254 — notla değil varsayımla tamam görünen dersler işaretli.
+        kesin = ({st.course for st in SEQ.plan_sequence(con, plan_id, grades, equivalences)
+                  if st.status == "DONE"} if plan_id and sonucsuz
+                 else {st.course for st in steps})
         opens: dict[str, list[str]] = {}
         for st in steps:
             for dep in st.blockers:
@@ -1317,6 +1332,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                 {"course": st.course, "name": names.get(st.course, ""),
                  "ects": st.ects or 0, "credits": st.credits or 0,
                  "status": st.status, "unlocks": st.unlocks,
+                 "assumed": st.status == "DONE" and st.course not in kesin,
                  "needs": st.blockers, "opens": sorted(opens.get(st.course, [])),
                  "outside": st.external[:6]})
         return [{"tier": k, "courses": v} for k, v in sorted(tiers.items())]
@@ -1329,7 +1345,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                                  grades, equivalences, donem, limit_credits, load_rule,
                                  _floor, [*cands, *term_cands],
                                  term_scheds if term_scheds else schedules,
-                                 yol_etkisi=yol_etkisi)                  # Faz 185
+                                 yol_etkisi=yol_etkisi,                  # Faz 185
+                                 plan_notlari=plan_notlari)              # Faz 254
 
     return {
         # ★★ İLK ZİYARET (23.08.2026). Program seçilmemişse araç RAPOR
@@ -1378,6 +1395,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "termGraded": ND.term_already_graded(con, aktif_donem),
         # ★ Faz 140 — yeni dönem kartı: geçen dönemin notları ve dönem numarası.
         "yeniDonem": yeni_donem_ozeti(con, ucon, student_id, settings, aktif_donem),
+        # ★★ Faz 254 — notu açıklanmadan geçilmiş sayılan dersler.
+        "varsayim": varsayim,
         # ★★ Faz 253 — bir önceki dönemin kaydedilen programı ve sınavları.
         "oncekiKayit": onceki_kayit(con, ucon, student_id, aktif_donem),
         "gradeCoverage": ND.coverage(con),
@@ -1447,10 +1466,10 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         # planımda olmayabilir ama denklikle bir gereksinimi karşılıyor.
         "openEquivalents": _acik_denklikler(
             con, equivalences,
-            R.expand_with_equivalences(grades, equivalences)[0],
+            R.expand_with_equivalences(plan_notlari, equivalences)[0],
             gereken_dersler, settings.allowed_programs, names, section_json,
             [settings.anadal_program, *(x[3] for x in settings.seconds)],
-            kazanilan_kredi=POL.earned_credits(con, grades)),              # Faz 124
+            kazanilan_kredi=plan_kredi),                                   # Faz 124
         # Her ikinci programın KENDİ kademe zinciri.
         "tierGroups": tier_groups,
         # ★★ Faz 57 — mezuniyet yol haritası (çok dönemli plan, §2.1).
@@ -1723,6 +1742,46 @@ def _donem_sirasi(kod: str) -> int | None:
     return int(k[:4]) * 2 + (0 if k[4:] == "10" else 1)
 
 
+def _sonucsuz_dersler(con: sqlite3.Connection, ucon: sqlite3.Connection,
+                      student_id: int, aktif: str) -> tuple[dict | None, list[dict]]:
+    """(önceki dönemin kaydedilen programı, sonucu girilmemiş dersleri)."""
+    onceki = S.onceki_program(ucon, student_id, aktif) if aktif else None
+    if not onceki or not onceki["courses"]:
+        return onceki, []
+    notlu = set(S.graded(ucon, student_id)) | set(S.grades(ucon, student_id))
+    devam = S.in_progress(ucon, student_id)
+    yer = ",".join("?" * len(onceki["courses"]))
+    adlar = {r[0]: r[1] for r in con.execute(
+        f"SELECT code, name FROM course WHERE code IN ({yer})", onceki["courses"])}
+    return onceki, [{"course": kod, "title": adlar.get(kod) or "", "inProgress": kod in devam}
+                    for kod in onceki["courses"] if kod not in notlu or kod in devam]
+
+
+def varsayim_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
+                   student_id: int, settings, aktif: str) -> dict | None:
+    """★★ FAZ 254 — NOTLAR AÇIKLANMADAN PLANLAMA.
+
+    Bahar programı 4 Ocak'ta ilan ediliyor, kayıt 26 Ocak'ta; güz notları
+    arada açıklanıyor. O üç haftada güz dersleri "alınmamış" sayıldığından
+    araç aynı dersleri yeniden öneriyor, onlara bağlı bahar derslerini de
+    önşart eksik diye kapatıyordu. Artık geçilmiş varsayılıyorlar; öğrenci
+    kalabileceğini ayırıyor (`gecmez_say`), not girilince varsayım kalkıyor.
+    Kart kapatılsa da (`yeni_donem_kapali`) geçerli ve ekranda yazılı."""
+    onceki, dersler = _sonucsuz_dersler(con, ucon, student_id, aktif)
+    if not onceki or not dersler:
+        return None
+    kalan = set(settings.gecmez_say or [])
+    return {"term": onceki["term"],
+            "label": config.donem_adi(onceki["term"]) or onceki["term"],
+            "courses": [{"course": d["course"], "title": d["title"],
+                         "gecer": f"{d['course']}@{onceki['term']}" not in kalan}
+                        for d in dersler]}
+
+
+def _sonucsuz(varsayim: dict | None) -> dict[str, bool]:
+    return {d["course"]: d["gecer"] for d in varsayim["courses"]} if varsayim else {}
+
+
 def yeni_donem_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
                      student_id: int, settings, aktif: str) -> dict | None:
     """★★ FAZ 140 — YENİ DÖNEM KARTI.
@@ -1732,6 +1791,7 @@ def yeni_donem_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
     * **Geçen dönemin dersleri.** Notu girilmeyen ders "alınmamış" sayılıyor
       ve Bahar'da yeniden öneriliyordu; "devam ediyor" işaretli ders ise
       hiç önerilmiyor ve hiç sayılmıyordu — ikisi de sonsuza kadar.
+      (Faz 254'ten beri planlamada geçilmiş varsayılıyor: `varsayim_ozeti`.)
     * **Bulunulan dönem.** Bir kez beyan ediliyor, kendiliğinden ilerlemiyor;
       "dönemlik + alttan" kipi ve ÇAP yarıyıl tabanı bir dönem geride kalıyordu.
 
@@ -1742,22 +1802,7 @@ def yeni_donem_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
     """
     if not aktif or str(settings.yeni_donem_kapali or "") == aktif:
         return None
-    onceki = S.onceki_program(ucon, student_id, aktif)
-    eksik: list[dict] = []
-    if onceki:
-        notlu = set(S.graded(ucon, student_id)) | set(S.grades(ucon, student_id))
-        devam = S.in_progress(ucon, student_id)
-        adlar = {}
-        if onceki["courses"]:
-            yer = ",".join("?" * len(onceki["courses"]))
-            adlar = {r[0]: r[1] for r in con.execute(
-                f"SELECT code, name FROM course WHERE code IN ({yer})",
-                onceki["courses"])}
-        for kod in onceki["courses"]:
-            if kod in notlu and kod not in devam:
-                continue
-            eksik.append({"course": kod, "title": adlar.get(kod) or "",
-                          "inProgress": kod in devam})
+    onceki, eksik = _sonucsuz_dersler(con, ucon, student_id, aktif)
     donem_onerisi = None
     beyan = int(settings.donem or 0)
     referans = str(settings.donem_donemi or "") or (onceki or {}).get("term", "")
@@ -1854,7 +1899,8 @@ def _yuvalar_ata(adaylar) -> list[int]:
 
 def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
                   equivalences, donem, limit_credits, load_rule, taban, havuz,
-                  acilis_programlari, yol_etkisi: bool = True) -> dict | None:
+                  acilis_programlari, yol_etkisi: bool = True,
+                  plan_notlari: dict | None = None) -> dict | None:
     """Faz 57 — mezuniyet yol haritası (`yolharitasi.kur`).
 
     "Bu dönem" ne sayılıyor: KAYDEDİLEN program varsa o (kayıt haftasında
@@ -1910,7 +1956,7 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
                                           settings.bos_donemler)
 
     def kur(bu_donem, yaz=None):
-        return YH.kur(con, grades, planlar, term=term, donem=donem or 0,
+        return YH.kur(con, plan_notlari or grades, planlar, term=term, donem=donem or 0,
                       max_load=planlama, yuk_notu=yuk_notu, bos=bos_kayitli,
                       sabit=sabit_kayitli, degisim=degisim_kayitli,
                       bu_donem=bu_donem, bu_donem_kaynagi=kaynak,
@@ -2138,7 +2184,8 @@ def _harita_girdisi(con, ucon, student_id: int, settings, bu_donem, max_load) ->
             return 0
     return {
         "anadal_id": anadal_id, "term": term, "max_load": max_load,
-        "grades": grades,
+        "grades": REC.varsayilan_notlar(grades, _sonucsuz(                 # Faz 254
+            varsayim_ozeti(con, ucon, student_id, settings, term))),
         "equivalences": R.load_equivalences(con, ucon=ucon),
         "donem": int(settings.donem or 0),
         "bu": [{"course": str(x.get("course") or ""), "credits": float(x.get("credits") or 0),
@@ -2939,6 +2986,8 @@ __STIL_CSS__</style>
 <!-- ★ Faz 140 — yeni dönem: geçen dönemin notları ve bulunulan dönem. -->
 <section class="note bildirimserit isli notsonrasi" id="notSonrasi" aria-labelledby="nsBaslik" hidden></section>
 <section class="note bildirimserit isli yenidonem" id="yeniDonem" aria-labelledby="ydBaslik" hidden></section>
+<!-- ★ Faz 254 — notu açıklanmamış derslerin geçilmiş sayıldığı ve değiştirme yeri. -->
+<section class="note varsayim" id="varsayim" aria-label="Önerilerin dayandığı varsayım" hidden></section>
 <!-- ★ Faz 163 — kaydedilen programda veri tazelenince değişen dersler. -->
 <section class="note bildirimserit isli kayitdenetim" id="kayitDenetim" aria-labelledby="kdBaslik" hidden></section>
 <!-- ★ Faz 194 — son ziyaretten bu yana eklenen araçlar. Faz 233: şerit

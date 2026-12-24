@@ -172,6 +172,8 @@ class Candidate:
     # kendi dersi.
     denk_of: str = ""
     coreq_requires: list[str] = field(default_factory=list)
+    # ★ Faz 254 — önşartı ancak bu, notu bekleyen dersler geçilirse tamam.
+    assumes: list[str] = field(default_factory=list)
     section_finals: dict[str, list[dict]] = field(default_factory=dict)
 
     @property
@@ -342,6 +344,40 @@ def critical_courses(steps: list[SEQ.Step]) -> set[str]:
     return critical
 
 
+# ★★ Faz 254 — notu henüz açıklanmamış, "geçerim" denen dersin plandaki notu.
+# Yalnız PLANLAMADA (aday, önşart, yol haritası); GNO'ya ve ilerlemeye girmiyor.
+VARSAYIM_NOTU = "CC"
+
+
+def varsayilan_notlar(grades: Mapping[str, str],
+                      sonucsuz: Mapping[str, bool] | None) -> dict[str, str]:
+    """`grades` + geçileceği varsayılan dersler. Girilmiş not her zaman üstün."""
+    return {**{k: VARSAYIM_NOTU for k, gecer in (sonucsuz or {}).items() if gecer}, **grades}
+
+
+def onsart_dusenler(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
+                    kodlar: Iterable[str], onceki: Iterable[str],
+                    sonucsuz: Mapping[str, bool] | None) -> dict[str, list[str]]:
+    """★ Faz 254 — kaydedilen programda, önceki dönemin geçilemeyen dersi
+    yüzünden önşartı eksik kalanlar: {ders: [geçilemeyen önşartlar]}.
+
+    Yalnız `onceki` dönemin dersleri sayılıyor: transkripti eksik girilmiş
+    öğrencinin bütün programı uyarıya dönmesin."""
+    from . import student as S
+
+    notlar = varsayilan_notlar(S.grades(ucon, student_id), sonucsuz)
+    gorunum = R.prereq_view(R.expand_with_equivalences(
+        notlar, R.load_equivalences(con, ucon=ucon))[0])
+    trees, onceki = P.parsed_trees(con), set(onceki)
+    out = {}
+    for kod in kodlar:
+        karar = R.can_take_tree(trees.get(kod), gorunum)
+        eksik = sorted({m[0] for m in karar.missing} & onceki)
+        if karar.status is R.Status.BLOCKED and eksik:
+            out[kod] = eksik
+    return out
+
+
 # ------------------------------------------------------------------ adaylar
 def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                anadal_plan_id: int | None, cap_plan_id: int | None,
@@ -351,6 +387,7 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                credit_rules: list[POL.CreditRule] | None = None,
                second_plans: list[tuple[str, int]] | None = None,
                oncelik: str = "birlikte", term: str = "",
+               sonucsuz: Mapping[str, bool] | None = None,
                ) -> list[Candidate]:
     """Bu dönem alınabilecek dersler.
 
@@ -360,11 +397,16 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
     `term_no <= max_term` olan slotlar alınır. Dönemsiz planların (ÇAP/yandal)
     slotlarında `term_no` yok — onlar her kipte kalır, çünkü elenecekleri bir
     dönem bilgisi yok.
+
+    `sonucsuz` — önceki dönemin notu açıklanmamış dersleri {ders: geçer mi}
+    (Faz 254, `varsayilan_notlar`).
     """
     from . import student as S
 
-    grades = S.grades(ucon, student_id)
-    taking = S.in_progress(ucon, student_id)   # ★ bu dönem aldıkların
+    gercek = S.grades(ucon, student_id)
+    grades = varsayilan_notlar(gercek, sonucsuz)
+    # ★ bu dönem aldıkların — geçen dönemden "devam ediyor" kalanlar değil.
+    taking = S.in_progress(ucon, student_id) - set(sonucsuz or ())
     equivalences = R.load_equivalences(con, ucon=ucon)
     expanded, _via = R.expand_with_equivalences(grades, equivalences)
     prereq_grades = R.prereq_view(expanded)   # muafiyetler yalnız önşartta
@@ -555,6 +597,14 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
             sf = {s.crn: _finaller[s.crn] for s in cand.sections if s.crn in _finaller}
             if sf:
                 cand.section_finals = sf
+    # ★ Faz 254 — varsayım olmasa önşartı kapalı kalacak adaylar işaretli.
+    varsayilan = [k for k in grades if k not in gercek]
+    if varsayilan:
+        eksiltilmis = {k: R.prereq_view(R.expand_with_equivalences(
+            {c: g for c, g in grades.items() if c != k}, equivalences)[0]) for k in varsayilan}
+        for kod, cand in unique.items():
+            cand.assumes = [k for k in varsayilan if R.can_take_tree(
+                trees.get(kod), eksiltilmis[k]).status is R.Status.BLOCKED]
     return score_all(list(unique.values()), oncelik)
 
 
@@ -1685,7 +1735,8 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
                  allowed_programs: Iterable[str] = (),
                  max_term: int | None = None,
                  dil_esi: bool = False,
-                 kendi_programlar: Iterable[str] | None = None) -> list[Blocker]:
+                 kendi_programlar: Iterable[str] | None = None,
+                 sonucsuz: Mapping[str, bool] | None = None) -> list[Blocker]:
     """Kalan her ders için 'neden bu dönem alamıyorum' cevabı.
 
     Ölçüm (18.08.2026): engelin çoğu önşart DEĞİL, **arz**. ÇAP dersleri ya bu
@@ -1698,8 +1749,8 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
     """
     from . import student as S
 
-    grades = S.grades(ucon, student_id)
-    taking = S.in_progress(ucon, student_id)
+    grades = varsayilan_notlar(S.grades(ucon, student_id), sonucsuz)     # Faz 254
+    taking = S.in_progress(ucon, student_id) - set(sonucsuz or ())
     equivalences = R.load_equivalences(con, ucon=ucon)
     expanded, _ = R.expand_with_equivalences(grades, equivalences)
     prereq_grades = R.prereq_view(expanded)

@@ -66,7 +66,7 @@ def test_ARAYUZ():
     src = UI.kaynak()
     assert "const serbest = acik.filter(k => k.dilekcesiz && !k.notTakable);" in src
     assert "<b>şartları sağlanmadığından bu dönem alınamaz</b>" in src
-    assert "kazanilan_kredi=POL.earned_credits(con, grades))" in src
+    assert "kazanilan_kredi=plan_kredi)" in src
 
 
 def test_ALINABILIR_OLAN_once_ve_baslik(tmp_path):

@@ -26,7 +26,7 @@ def test_STATIK():
     assert '<h2 style="margin-bottom:4px">Tercihler</h2>' in KAYNAK
     assert '<div class="tickliste" style="margin-top:14px">' in KAYNAK
     assert ".tickliste .tickbox{white-space:normal;" in KAYNAK
-    assert "const kademeBitti = (t) => t.courses.length && t.courses.every(c => c.status === \"DONE\");" in KAYNAK
+    assert "const kademeBitti = (t) => t.courses.length && t.courses.every(c => c.status === \"DONE\" && !c.assumed);" in KAYNAK
     # Dar ekranda çizgiler dinlenmede gizli, odakta yalnız zincir.
     assert ".tierlinks path{display:none}" in KAYNAK
     assert ".tierstage.focus .tierlinks path.line.on{display:inline}" in KAYNAK

@@ -3436,3 +3436,16 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
 .yenidonem .ydkatli[open]>summary{margin-bottom:var(--sp-3)}
 
 html:not([data-gorunum="schedSection"]) .yenidonem.bekliyor{display:none}
+
+/* ★ Faz 254 — notu açıklanmamış dersler geçilmiş sayılıyor: varsayım, sonucuna
+   bakılan görünümlerin üstünde tek satır; açılınca ders ders değişiyor. */
+.note.varsayim{border-left:var(--line-accent) solid var(--border-strong);padding:var(--sp-4) var(--sp-6);margin:var(--sp-5) 0;font-size:var(--fs-sm)}
+.yenidonem:not([hidden])~.varsayim{margin-top:0}
+.varsayim summary{cursor:pointer;list-style:none;min-height:var(--hit-min);align-content:center}
+.varsayim summary::-webkit-details-marker{display:none}
+.varsayim .vsac{font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.varsayim .vsliste{border:0;margin:var(--sp-3) 0 0;padding:0;display:grid;gap:var(--sp-2);grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))}
+.varsayim .vsliste legend{font-weight:600;padding:0;margin-bottom:var(--sp-2)}
+.varsayim .vsad{color:var(--ink-3)}
+.varsayim .vsnot{margin:var(--sp-3) 0;color:var(--ink-2)}
+html:not(:is([data-gorunum="schedSection"],[data-gorunum="candSection"],[data-gorunum="blockSection"],[data-gorunum="roadmapSection"],[data-gorunum="tierSection"])) .varsayim{display:none}

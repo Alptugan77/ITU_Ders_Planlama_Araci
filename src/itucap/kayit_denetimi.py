@@ -17,6 +17,8 @@ Sorun türleri (`tur`):
 * ``saat``       — saatler kayıttan sonra değişmiş (yalnız saklı saat varsa)
 * ``dolu``       — kontenjan dolu (veri tarihine göre)
 * ``cakisma``    — güncel saatlerle programdaki başka bir dersle çakışıyor
+* ``onsart``     — önceki dönemin geçilemeyen dersi bunun önşartı (Faz 254;
+  öğrencinin notlarına baktığı için `server._onsart_dusen` ekliyor)
 
 Yerine geçebilecek şube ARAYÜZDE bulunuyor: adayların şubeleri bölüm/program
 kısıtından zaten geçmiş durumda; burada bir kez daha süzmek iki ayrı kural
