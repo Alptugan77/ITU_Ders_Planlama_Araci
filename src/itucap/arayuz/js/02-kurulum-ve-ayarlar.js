@@ -1879,8 +1879,8 @@ function renderLoad(){
    MADDE 17'nin 13–22 bandı "gözetim listesinde bulunmayan" öğrenciler için;
    listedekinin tavanı 18. Araç bu ayrımı hiç yapmıyordu: 1. sınıfta GNO'su
    1.80'in altındaki öğrenciye 22 kredilik program öneriyordu. Sınıf
-   yönetmelikte tanımlı değil; beyan edilen yarıyıldan çıkarılıyor ve bu
-   yazılıyor. Her cümle ayrı öğe: çeviri katmanı cümleyi bütün görüyor. */
+   MADDE 15/1'den, planda tamamlanan krediyle (Faz 258). Her cümle ayrı öğe:
+   çeviri katmanı cümleyi bütün görüyor. */
 function akademikDurumHTML(){
   const S = DATA.standing;
   if(!S) return "";
@@ -1899,7 +1899,10 @@ function akademikDurumHTML(){
   }
   if(S.sonrakiEsik && S.gpa < S.sonrakiEsik) satir.push(
     `<p>${S.sinif + 1}. sınıfta eşik ${f2(S.sonrakiEsik)}; mevcut GNO bunun altındadır.</p>`);
-  satir.push(`<p class="meta">Sınıf, beyan edilen ${S.yariyil}. yarıyıldan çıkarılmıştır. GNO transkriptten hesaplanan tahmindir.</p>`);
+  const K = DATA.sinif;
+  satir.push(S.dayanak === "kredi" && K && K.kredi !== null
+    ? `<p class="meta">Sınıf, planda tamamlanan krediden belirlenir (30, 60 ve 95 kredi); sizin krediniz ${K.kredi}. GNO transkriptten hesaplanan tahmindir.</p>`
+    : `<p class="meta">Sınıf, beyan edilen ${S.yariyil}. yarıyıldan çıkarılmıştır. GNO transkriptten hesaplanan tahmindir.</p>`);
   if(S.source) satir.push(`<p class="meta">${esc(S.source)}</p>`);
   return `<div class="note akademikdurum${S.gozetim ? " gozetimde" : yakin ? " yakin" : ""}"
     id="akademikDurum">${satir.join("")}</div>`;

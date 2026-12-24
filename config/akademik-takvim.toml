@@ -28,6 +28,34 @@ tatil = [
   ["2027-04-23", "2027-04-23", "Ulusal Egemenlik ve Çocuk Bayramı"],
 ]
 
+# 2026-2027 Güz satırları: ÖİDB "Güz Dönemi Lisans Ders Kayıt Takvimi" ve
+# "Lisans/Önlisans Ders Kayıt Duyuruları" (202710), 24.12.2026'da okundu.
+# ÇAP ve UOLP öğrencileri 4. sınıf saatinde kaydoluyor (duyuru madde 10).
+[[kayit]]
+bas = "2026-09-17"
+son = "2026-09-17"
+aciklama = "Güz kaydı: 4. sınıf, ÇAP ve UOLP (10:00–13:00), 3. sınıf (14:00–17:00)"
+
+[[kayit]]
+bas = "2026-09-18"
+son = "2026-09-18"
+aciklama = "Güz kaydı: 2. sınıf (10:00–13:00), 1. sınıf (14:00–17:00)"
+
+[[kayit]]
+bas = "2026-09-19"
+son = "2026-09-19"
+aciklama = "Güz kaydı herkese yeniden açık (12:00–17:00)"
+
+[[kayit]]
+bas = "2026-09-28"
+son = "2026-10-09"
+aciklama = "Güz ekle-bırak"
+
+[[kayit]]
+bas = "2026-10-12"
+son = "2026-10-16"
+aciklama = "Güz dersten çekilme (transkriptte T)"
+
 [[kayit]]
 bas = "2027-01-04"
 son = "2027-01-04"

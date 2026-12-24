@@ -215,9 +215,11 @@ class State:
 
     def _route(self, path: str, b: dict) -> dict | None:
         if path in self.NOT_UCLARI:
-            once = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            from .plans import anadal_plan as _anadal_plan
+            pid = _anadal_plan(self.con, self.settings())              # Faz 258: sınıf
+            once = NS.durum(self.con, self.ucon, self.student_id, self.settings(), pid)
             out = self._route_not(path, b)
-            sonra = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            sonra = NS.durum(self.con, self.ucon, self.student_id, self.settings(), pid)
             return {**out, "notFarki": NS.fark(self.con, once, sonra)}
         return self._route_diger(path, b)
 
