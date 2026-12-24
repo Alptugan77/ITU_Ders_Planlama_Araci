@@ -34,11 +34,12 @@ def test_KALAN_TABAN_ortak_kaynak_ve_TEKRAR(dbs):
     con, ucon, sid = dbs
     for kod in ("GEO 303E", "BLG 212E", "BLG 351E", "SEC 201", "SEC 202", "SEC 203"):
         con.execute("UPDATE course SET credits=3 WHERE code=?", (kod,))
+    con.execute("UPDATE course SET credits=4 WHERE code='SEC 203'")  # Faz 257: hepsi aynı olsa varsayım değil
     con.commit()
     S.add_entries(ucon, sid, [S.make_entry("BLG 212E", "FF")])      # tekrar edilecek
     d = _collect(dbs)
     R = d["gpa"]["remaining"]
-    # anadal: GEO 303E + ITB havuzu (planda kredi yok → 3 varsayıldı);
+    # anadal: GEO 303E + ITB havuzu (planda kredi yok → en sık kredi 3);
     # ÇAP: BLG 212E + BLG 351E.
     assert R["genel"]["credits"] == 12 and R["genel"]["courses"] == 4
     assert R["genel"]["pools"] == 1 and R["genel"]["poolAssumed"] == 1
@@ -59,7 +60,7 @@ def test_ARAYUZ_hesabi_ve_KURALLAR():
     h = _js("gnoHedefleri")
     assert 'krediye çıkması`, "genel", true);' in h
     assert "h0.donemlik = h0.donemlik && donemlik" in h
-    assert "3 kredi varsayılmıştır" in _js("kalanNotu")
+    assert "havuzdaki derslerin en sık kredisiyle sayılmıştır" in _js("kalanNotu")
 
 
 _CANLI = r'''

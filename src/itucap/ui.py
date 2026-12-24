@@ -772,6 +772,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             "byCategory": [{"key": k, "done": v[0], "total": v[1]}
                            for k, v in stats["by_category"].items()],
             "remaining": open_codes,
+            "estimated": stats["estimated"],                             # Faz 257
             "surplus": stats["surplus"],                                 # Faz 256
             "englishRatio": POL.ingilizce_kredi_durumu(
                 con, plan_id, plan["program_code"], grades, equivalences

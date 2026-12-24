@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Iterable, Mapping
+from typing import Iterable, Mapping, NamedTuple
 
 from .prereq import GRADE_POINTS, PASSING_MIN, Node, parse
 from . import istek as IST
@@ -703,6 +704,61 @@ def _plan_yuvalari(con, plan_id, grades, eqs) -> Yuvalar:
     return sonuc
 
 
+# ------------------------------------------------------------ seçmeli yükü
+class HavuzYuku(NamedTuple):
+    """Seçmeli yuvanın kredisi ve AKTS'si; `kesin` değilse seçeneklerin en sık
+    değeri. Hiç bilinmiyorsa None."""
+    kredi: float | None
+    akts: float | None
+    kredi_kesin: bool
+    akts_kesin: bool
+
+
+def havuz_yukleri(con: sqlite3.Connection, plan_id: int | None) -> dict[int, HavuzYuku]:
+    """★★ Faz 257 — planda yazmayan seçmeli kredisi, havuzun kendisinden.
+
+    İTÜ Helper kaynaklı planlar (127 lisans planının 126'sı) seçmeli yuvaların
+    kredisini ve AKTS'sini taşımıyor; yuvalar 0 sayılıyordu. EHB planı 128
+    yerine 80 kredi, 243 yerine 154 AKTS görünüyor, yüzde ve İngilizce kredi
+    oranı yalnız zorunlu derslerden çıkıyordu.
+
+    Değer: seçenekler hep aynıysa o (kesin), değilse EN SIK görülen (≈).
+    Ölçüm (24.12.2026): OBS'nin değeri açıkça yazdığı 2007 kredi ve 1196 AKTS
+    yuvasının HEPSİNDE en sık değer yazılanla aynı. Eşitlikte küçük olan."""
+    return IST.bellek(("havuz_yukleri", id(con), plan_id),
+                      lambda: _havuz_yukleri(con, plan_id))
+
+
+def _en_sik(degerler: list[float]) -> tuple[float | None, bool]:
+    if not degerler:
+        return None, False
+    sayim = Counter(degerler)
+    ust = max(sayim.values())
+    return min(d for d, n in sayim.items() if n == ust), len(sayim) == 1
+
+
+def _havuz_yukleri(con, plan_id) -> dict[int, HavuzYuku]:
+    planda: dict[int, tuple] = {}
+    kredi: dict[int, list[float]] = {}
+    akts: dict[int, list[float]] = {}
+    for sid, pk, pa, ck, ca in con.execute(
+            """SELECT s.id, COALESCE(s.credits, s.credits_min), s.ects, c.credits, c.ects
+               FROM plan_slot s LEFT JOIN pool_option po ON po.slot_id = s.id
+               LEFT JOIN course c ON c.code = po.course_code
+               WHERE s.plan_id IS ? AND s.slot_kind <> 'REQUIRED'""", (plan_id,)):
+        planda[sid] = (pk, pa)
+        if ck:
+            kredi.setdefault(sid, []).append(float(ck))
+        if ca:
+            akts.setdefault(sid, []).append(float(ca))
+    out = {}
+    for sid, (pk, pa) in planda.items():
+        k, kk = (float(pk), True) if pk else _en_sik(kredi.get(sid, []))
+        a, ak = (float(pa), True) if pa else _en_sik(akts.get(sid, []))
+        out[sid] = HavuzYuku(k, a, kk, ak)
+    return out
+
+
 # ------------------------------------------------------------ bulunduğun dönem
 def infer_term(con: sqlite3.Connection, plan_id: int | None,
                grades: Mapping[str, str],
@@ -749,13 +805,27 @@ def plan_progress(con: sqlite3.Connection, plan_id: int, grades: Mapping[str, st
     open_slots: list[int] = []
     open_required = 0
     yuvalar = plan_yuvalari(con, plan_id, grades, equivalences)
+    havuz = havuz_yukleri(con, plan_id)
+    yaklasik = False
 
     for slot in slots:
         ects = slot["ects"] or 0.0
         credits = slot["credits"] or 0.0
+        result = yuvalar[slot[0]]
+        # ★ Faz 257 — planda yazmayan seçmeli: geçilen dersin kendi yükü,
+        # açık yuvada havuzun değeri.
+        yuk = havuz.get(slot[0])
+        if yuk is not None and not (slot["ects"] and slot["credits"]):
+            alinan = con.execute("SELECT ects, credits FROM course WHERE code=?",
+                                 (result.course,)).fetchone() if result.satisfied else None
+            if not slot["ects"]:
+                ects = float((alinan and alinan[0]) or yuk.akts or 0.0)
+                yaklasik |= not (yuk.akts_kesin or (alinan and alinan[0]))
+            if not slot["credits"]:
+                credits = float((alinan and alinan[1]) or yuk.kredi or 0.0)
+                yaklasik |= not (yuk.kredi_kesin or (alinan and alinan[1]))
         ects_total += ects
         cr_total += credits
-        result = yuvalar[slot[0]]
         key = slot[3] or ("ZORUNLU" if slot[1] == "REQUIRED" else "-")
         bucket = by_category.setdefault(key, [0, 0])
         bucket[1] += 1
@@ -789,5 +859,6 @@ def plan_progress(con: sqlite3.Connection, plan_id: int, grades: Mapping[str, st
         "percent_slots": round(100 * done / len(slots), 1) if slots else 0.0,
         "by_category": {k: tuple(v) for k, v in sorted(by_category.items())},
         "open_slots": open_slots,
+        "estimated": yaklasik,                 # Faz 257 — toplamlar ≈
         "surplus": list(yuvalar.fazla),        # Faz 256 — yuvası kalmayan seçmeli
     }
