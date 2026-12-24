@@ -47,8 +47,8 @@ def test_SIMGE_kademeli_bloklar_ve_yuvarlak():
     simge de üreteç de aynı listeyi çiziyor."""
     U = _uretici()
     assert UI.SIMGE_SEKILLER == U.S.sekiller()
-    assert UI.simge_renkleri()["zemin"] == U.SEAL
-    bloklar = [s for s in UI.SIMGE_SEKILLER if s[0] == "rect"]
+    assert UI.simge_renkleri()["zemin"] == U.ZEMIN
+    bloklar = [s for s in U.S.sekiller(ad="bloklar") if s[0] == "rect"]
     # Sütunlarda farklı boy: eşit kare ızgara değil; köşeler yuvarlak.
     assert len({round(s[4]) for s in bloklar}) >= 4
     assert all(s[5] > 0 for s in bloklar)

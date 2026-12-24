@@ -42,6 +42,7 @@ kişisel veri üretmiyor: sızdıracak bir veritabanı yok.
 from __future__ import annotations
 
 import gzip
+import io
 import json
 import re
 import shutil
@@ -385,10 +386,12 @@ def og_karti_uret(hedef: Path) -> Path:
         hedef.write_bytes(_duz_png_bayt(W, H, (30, 30, 34, 255)))
         return hedef
 
-    sys.path.insert(0, str(ROOT / "src"))
-    from itucap import simge_sekli as SS
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import simge_uret as SU
+    finally:
+        sys.path.pop(0)
 
-    renk = SS.renkler()
     kart = Image.new("RGBA", (W, H), "#1E1E22")
     draw = ImageDraw.Draw(kart)
 
@@ -402,34 +405,8 @@ def og_karti_uret(hedef: Path) -> Path:
     draw.rounded_rectangle([36, 36, W - 36, H - 36], radius=24, fill="#24242A", outline="#3B3B44", width=2)
     draw.rectangle([36, 112, 44, H - 112], fill="#9EBBF2")
 
-    # Sol tarafa mevcut Faz 154 simgesini yüksek çözünürlükle çiz
-    olcek = 2
-    s_boy = 248 * olcek
-    kats = s_boy / 512.0
-    simge = Image.new("RGBA", (s_boy, s_boy), (0, 0, 0, 0))
-    s_draw = ImageDraw.Draw(simge)
-    r = int(round(102.4 * kats))
-    s_draw.rounded_rectangle([0, 0, s_boy - 1, s_boy - 1], radius=r, fill=renk["zemin"])
-    for sekil in SS.sekiller():
-        if sekil[0] == "rect":
-            _, x, y, g, h, k, r_ad = sekil
-            s_draw.rounded_rectangle(
-                [x * kats, y * kats, (x + g) * kats, (y + h) * kats],
-                radius=k * kats,
-                fill=renk[r_ad],
-            )
-        elif sekil[0] == "poly":
-            pts = [(px * kats, py * kats) for px, py in sekil[1]]
-            s_draw.polygon(pts, fill=renk[sekil[2]])
-        elif sekil[0] == "cizgi":
-            pts = [(px * kats, py * kats) for px, py in sekil[1]]
-            s_draw.line(pts, fill=renk[sekil[3]], width=max(1, int(round(sekil[2] * kats))))
-        else:
-            _, cx, cy, yar, r_ad = sekil
-            rad = yar * kats
-            s_draw.ellipse([cx * kats - rad, cy * kats - rad, cx * kats + rad, cy * kats + rad],
-                           fill=renk[r_ad])
-    simge_248 = simge.resize((248, 248), Image.Resampling.LANCZOS)
+    # Sol tarafa uygulama simgesi; çizimi üreteçle aynı (Faz 275).
+    simge_248 = Image.open(io.BytesIO(SU.png(248))).convert("RGBA")
     kart.alpha_composite(simge_248, (94, (H - 248) // 2))
 
     # Sağ tipografi alanı

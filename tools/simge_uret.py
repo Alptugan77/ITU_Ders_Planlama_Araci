@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Uygulama simgesi — ana ekrana ekleme, sekme simgesi (Faz 130, 135, 154).
+"""Uygulama simgesi — ana ekrana ekleme, sekme simgesi (Faz 130, 135, 154, 275).
 
     python tools/simge_uret.py          # src/itucap/simge/ altını yeniden yazar
 
-★ Faz 154 — "Bloklar + kep rozeti, ilerleme halkası": lacivert zeminde üç
-gün sütunu (anadal/ÇAP renginde, beyaz ve boş saat blokları); sağ üstte
-beyaz yuvarlak rozette lacivert mezuniyet kepi, çevresinde dörtte üçü dolu
-yeşil halka. Yazı yok: 16 px'te harf okunmuyor, bloklar ve rozet okunuyor.
-Gölge yok, degrade yok.
+★ Faz 275 — "Petek gözünün çevresinde uçan arı": petrol zeminde bal rengi
+arı; yolu bir petek gözü, uçulan kısım düz çizgi, kalanı nokta; içinde üç
+ders bloğu. Yazı yok: 16 px'te harf okunmuyor, arı ve yol okunuyor. Gölge
+yok, degrade yok. (Önceki simge, Faz 154'ün "bloklar"ı, dosya olarak
+üretilmiyor; üst çubukta ui.py çiziyor.)
 
 ★ Tek kaynak: geometri `itucap.simge_sekli`; SVG, PNG'ler ve program
 resminin köşesindeki küçük simge oradan çıkıyor.
@@ -32,14 +32,13 @@ sys.path.insert(0, str(ROOT / "src"))
 from itucap import simge_sekli as S  # noqa: E402
 
 RENK = S.renkler()
-SEAL = RENK["zemin"]                    # Faz 153: ITÜ laciverti
-ANADAL, CAP, BEYAZ, SOLUK = RENK["anadal"], RENK["cap"], RENK["beyaz"], RENK["bos"]
+ZEMIN = RENK["zemin"]
 ZEMIN_KOSE = 0.2                        # yuvarlak karenin köşesi / boy
 
 # Maskable: Android simgeyi daire/damla biçiminde kırpıyor; güvenli bölge
-# merkezdeki %80'lik daire (yarıçap 0,4·boy). `any` ölçeğinde blokların dış
-# köşeleri merkezden 0,5·boy uzakta; 0,78 ile hepsi içeride (test_faz130).
-MASKABLE = 0.78
+# merkezdeki %80'lik daire (yarıçap 0,4·boy). `any` ölçeğinde kanadın ucu
+# merkezden 0,46·boy uzakta; 0,87 ile hepsi içeride (test_faz130).
+MASKABLE = 0.87
 
 
 def _g(v: float) -> str:
@@ -66,7 +65,7 @@ def svg(olcek: float = 1.0, yuvarlak: bool = True) -> str:
             govde.append(f'<circle cx="{_g(s[1])}" cy="{_g(s[2])}" r="{_g(s[3])}" '
                          f'fill="{RENK[s[4]]}"/>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
-            f'<rect width="512" height="512"{rx} fill="{SEAL}"/>{"".join(govde)}</svg>\n')
+            f'<rect width="512" height="512"{rx} fill="{ZEMIN}"/>{"".join(govde)}</svg>\n')
 
 
 def png(boy: int, olcek: float = 1.0, yuvarlak: bool = True) -> bytes:
@@ -77,9 +76,9 @@ def png(boy: int, olcek: float = 1.0, yuvarlak: bool = True) -> bytes:
     im = Image.new("RGBA", (B, B), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if yuvarlak:
-        d.rounded_rectangle([0, 0, B - 1, B - 1], radius=round(B * ZEMIN_KOSE), fill=SEAL)
+        d.rounded_rectangle([0, 0, B - 1, B - 1], radius=round(B * ZEMIN_KOSE), fill=ZEMIN)
     else:
-        d.rectangle([0, 0, B, B], fill=SEAL)
+        d.rectangle([0, 0, B, B], fill=ZEMIN)
     for s in S.sekiller(olcek):
         if s[0] == "rect":
             _, x, y, g, h, kose, r = s
@@ -89,10 +88,10 @@ def png(boy: int, olcek: float = 1.0, yuvarlak: bool = True) -> bytes:
             d.polygon([(x * k, y * k) for x, y in s[1]], fill=RENK[s[2]])
         elif s[0] == "cizgi":
             nok = [(x * k, y * k) for x, y in s[1]]
-            w = s[2] * k
-            d.line(nok, fill=RENK[s[3]], width=round(w), joint="curve")
-            for x, y in nok:                 # yuvarlak uç
-                d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=RENK[s[3]])
+            w = round(s[2] * k)
+            d.line(nok, fill=RENK[s[3]], width=w, joint="curve")
+            for x, y in nok:                 # yuvarlak uç; kutu uçları dahil → −1
+                d.ellipse([x - w / 2, y - w / 2, x + w / 2 - 1, y + w / 2 - 1], fill=RENK[s[3]])
         else:
             _, cx, cy, r, c = s
             d.ellipse([(cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k], fill=RENK[c])

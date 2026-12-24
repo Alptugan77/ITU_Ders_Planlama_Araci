@@ -1547,15 +1547,16 @@ SIMGE_SEKILLER = SIMGE.sekiller()
 
 
 def simge_renkleri() -> dict[str, str]:
-    """Simgenin renkleri — temadan bağımsız (simge her yerde aynı)."""
+    """Uygulama simgesinin renkleri — temadan bağımsız (simge her yerde aynı)."""
     return SIMGE.renkler()
 
 
-def simge_svg_inline() -> str:
-    """Üst çubuk için tek-kaynak gömülü SVG simge (`make ui` dahil dış dosya gerektirmez)."""
-    renk = simge_renkleri()
+def simge_svg_inline(ad: str = "ari") -> str:
+    """Tek-kaynak gömülü SVG simge (`make ui` dahil dış dosya gerektirmez).
+    Sınıfı adı: üst çubuk görünüme göre birini gösteriyor (stil.css `.adsimge`)."""
+    renk = SIMGE.renkler(ad)
     parca = [f'<rect width="512" height="512" rx="102.4" fill="{renk["zemin"]}"/>']
-    for s in SIMGE_SEKILLER:
+    for s in SIMGE.sekiller(ad=ad):
         if s[0] == "rect":
             _, x, y, g, h, k, r = s
             parca.append(f'<rect x="{x:g}" y="{y:g}" width="{g:g}" height="{h:g}" '
@@ -1569,7 +1570,7 @@ def simge_svg_inline() -> str:
                          f'stroke-width="{s[2]:g}" stroke-linecap="round" stroke-linejoin="round"/>')
         else:
             parca.append(f'<circle cx="{s[1]:g}" cy="{s[2]:g}" r="{s[3]:g}" fill="{renk[s[4]]}"/>')
-    return '<svg viewBox="0 0 512 512" aria-hidden="true">' + "".join(parca) + "</svg>"
+    return f'<svg viewBox="0 0 512 512" class="s-{ad}" aria-hidden="true">' + "".join(parca) + "</svg>"
 
 
 def web_manifest() -> dict:
@@ -2773,7 +2774,7 @@ def render(data: dict, *, deferred: bool = False,
                            ("__SIMGE_BLOK__", json.dumps(SIMGE_SEKILLER)),
                            ("__SIMGE_RENK__", json.dumps(simge_renkleri())),
                            ("__SIMGE_ZEMIN__", simge_renkleri()["zemin"]),
-                           ("__SIMGE_SVG__", simge_svg_inline()),
+                           ("__SIMGE_SVG__", "".join(map(simge_svg_inline, SIMGE.ADLAR))),
                            ("__DERS_AILELERI__", json.dumps(
                                {k: {"ad": ad, "n": len(t)} for k, (ad, t)
                                 in TASARIM.DERS_AILELERI.items()}, ensure_ascii=False)),

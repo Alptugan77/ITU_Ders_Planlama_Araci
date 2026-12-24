@@ -10,14 +10,15 @@ K = UI.kaynak()
 
 
 def test_SEKIL_turleri_ve_renkleri_bilinen():
-    renk = S.renkler()
-    for s in S.sekiller():
-        assert s[0] in {"rect", "poly", "cizgi", "daire"}, s[0]
-        assert s[-1] in renk, s[-1]
+    for ad in S.ADLAR:
+        renk = S.renkler(ad)
+        for s in S.sekiller(ad=ad):
+            assert s[0] in {"rect", "poly", "cizgi", "daire"}, s[0]
+            assert s[-1] in renk, (ad, s[-1])
 
 
 def test_SIMGE_bloklar_kep_ve_halka():
-    sek = S.sekiller()
+    sek = S.sekiller(ad="bloklar")
     # Üç gün sütunu, farklı boyda bloklar.
     bloklar = [s for s in sek if s[0] == "rect"]
     assert len({round(s[1]) for s in bloklar}) == 3 and len(bloklar) >= 5
