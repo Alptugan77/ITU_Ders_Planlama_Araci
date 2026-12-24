@@ -67,8 +67,7 @@ function renderModes(){
   /* ★ Faz 259 — birinci yarıyılda seçim yok: planın birinci yarıyıl
      derslerinin tamamı alınır, üst yarıyıl dersine kaydolunmaz (MADDE 15/2,
      ÖİDB 2026-2027 kayıt rehberi). */
-  const ilk = DATA.donem === 1 && DATA.donemSource === "beyan" && !(DATA.sinif && DATA.sinif.kayitNeden === "uolp");
-  $("#modeNote").innerHTML = [M().note, ilk ? M().key === "all"
+  $("#modeNote").innerHTML = [M().note, ilkYariyil() ? M().key === "all"
     ? "Birinci yarıyılda üst yarıyıl derslerine kaydolunmaz; bu liste ileriyi görmek içindir."
     : "Birinci yarıyılda planınızdaki birinci yarıyıl derslerinin tamamını almanız gerekir (Yönetmelik MADDE 15/2)." : ""]
     .filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(" · ");

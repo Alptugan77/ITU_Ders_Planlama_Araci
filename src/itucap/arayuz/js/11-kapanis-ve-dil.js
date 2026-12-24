@@ -600,7 +600,7 @@ function hizliAraDialog(soru = ""){
     <div id="paletSonuc" class="paletlist" role="listbox" aria-label="Arama sonuçları"></div>`);
   const inp = $("#paletAra"), kutu = $("#paletSonuc"), cevapKutu = $("#paletCevap");
   const sorCipleri = () => `<div class="sorular" data-cevirme><span class="meta">${esc(iki("Şunları da sorabilirsiniz:", "You can also ask:"))}</span>
-    ${soruCipleri(SORU_ORNEKLERI.slice(0, 4), "data-sor")}</div>`;
+    ${soruCipleri(soruOnerileri(), "data-sor")}</div>`;
   const cevapCiz = () => {
     const q = (inp.value || "").trim();
     cevap = q ? asistanCevapla(q) : null;

@@ -190,7 +190,7 @@ function krediSayisiCevabi(q){
   const m = / (\d{1,2}) (kredi|credits?)(?= )/.exec(q), L = DATA.load;
   if(!m || !L || !L.bands || !L.bands.length) return null;
   const n = +m[1], git = gorunumeGit("creditSection", "Kredi ve not eşikleri", "Credits and GPA");
-  if(L.noTranscript || L.noGrades) return {bas: iki("Kredi sınırı için harf notlarınız gerekiyor.", "Your credit limit needs letter grades."), satir: [], git: gorunumeGit("setupbar", "Notlarımı gir", "Add my grades")};
+  if(L.noTranscript || L.noGrades) return notsuzKrediCevabi(n);
   if(n <= L.max) return {bas: iki(`Evet, ${n} kredi alabilirsiniz; sınırınız ${L.max}.`, `Yes, you can take ${n} credits; your limit is ${L.max}.`), satir: (L.reasons || []).slice(0, 2).map(x => dilde(x)), git};
   const b = L.bands.filter(x => x.max >= n).sort((a, c) => a.minGpa - c.minGpa)[0], gozetim = DATA.standing && DATA.standing.gozetim;
   return {bas: iki(`Hayır, bu dönem en fazla ${L.max} kredi alabilirsiniz.`, `No, your limit this term is ${L.max} credits.`),
@@ -201,9 +201,9 @@ function gozetimCevabi(){
   const s = DATA.standing, git = gorunumeGit("creditSection", "Kredi ve not eşikleri", "Credits and GPA");
   const kural = iki("Sınır: 1. ve 2. sınıfta 1.80, 3. sınıfta 1.90, 4. sınıfta 2.00 GNO. Listedeyken en çok 18 kredi alınır.", "Limits: a GPA of 1.80 in years 1–2, 1.90 in year 3, 2.00 in year 4. On the list you can take at most 18 credits.");
   if(!s || s.gpa == null || !s.esik) return {bas: iki("Gözetim listesi, GNO'su sınıfının sınırının altında kalan öğrenciler içindir.", "The watch list is for students whose GPA is below the limit for their year."), satir: [kural, YONETMELIK("21")], git};
-  return {bas: s.gozetim ? iki(`GNO'nuz ${sayi2(s.gpa)}; ${s.sinif}. sınıf sınırı olan ${sayi2(s.esik)}'ın altında, yani gözetim listesindesiniz.`, `Your GPA is ${sayi2(s.gpa)}, below the year ${s.sinif} limit of ${sayi2(s.esik)}, so you're on the watch list.`)
+  return {bas: s.gozetim ? iki(`Gözetim listesindesiniz: GNO'nuz ${sayi2(s.gpa)}, ${s.sinif}. sınıf sınırı ${sayi2(s.esik)}.`, `Your GPA is ${sayi2(s.gpa)}, below the year ${s.sinif} limit of ${sayi2(s.esik)}, so you're on the watch list.`)
       : iki(`Gözetim listesinde değilsiniz: GNO'nuz ${sayi2(s.gpa)}, ${s.sinif}. sınıf sınırı ${sayi2(s.esik)}.`, `You're not on the watch list: your GPA is ${sayi2(s.gpa)} and the year ${s.sinif} limit is ${sayi2(s.esik)}.`),
-    satir: [kural, YONETMELIK("21")], git};
+    satir: [kural, s.gozetim ? iki("Listedeyken kaldığınız, şartlı geçtiğiniz ve önşartını sağladığınız dersleri yarıyıl gözetmeden alabilirsiniz. GNO'nuz sınırı geçince listeden çıkarsınız.", "While on it you can take failed courses, conditional passes and any course whose prerequisites you meet, whatever the semester. You come off the list once your GPA is above the limit.") : "", YONETMELIK("21")], git};
 }
 function onurCevabi(){
   const g = DATA.gpa, v = g && g.credits ? g.value : null;
@@ -219,7 +219,7 @@ function gnoDuserMi(q, an, liste){
   const t = gnoTabani(g.credits, g.points, l);
   if(!t.T) return null;
   const x = (g.value * (t.C + t.T) - t.P) / t.T;
-  return {bas: iki(`Bu dönem ortalamanız ${sayi2(Math.max(0, x))}'in altında kalırsa GNO'nuz düşer.`, `Your GPA drops if you average below ${sayi2(Math.max(0, x))} this term.`),
+  return {bas: iki(`Bu dönem ortalamanız en az ${sayi2(Math.max(0, x))} olmazsa GNO'nuz düşer.`, `Your GPA drops if you average below ${sayi2(Math.max(0, x))} this term.`),
     satir: [iki(`Şimdi ${sayi2(g.value)}; bu dönemki ${t.T} kredi üzerinden.`, `It's ${sayi2(g.value)} now; based on ${t.T} credits this term.`)], git: gorunumeGit("creditSection", "Not senaryosu", "Grade scenarios")};
 }
 
@@ -228,17 +228,22 @@ function kolayDersCevabi(q, an, liste){
   const programda = new Set(liste.map(p => p.cand.course));
   const dal = [...new Set((M().candidates || []).map(c => c.course.split(" ")[0]))].find(x => q.includes(` ${x.toLowerCase()} `));
   const secmeli = !!dal || / (secmeli\S*|elective\S*)(?= )/.test(q);
-  const aday = (M().candidates || []).filter(c => !programda.has(c.course) && (!dal || c.course.startsWith(dal + " ")) && (!secmeli || dal || !c.required || c.pool)
-    && (c.sections || []).some(s => (!s.capacity || s.free > 0) && !liste.some(p => clash(p.sec, s))));
+  /* Faz 260: "bu yarıyıl + alttan" listesinde seçmeli yoksa plandaki bütün
+     seçmelilere bakılıyor; önceki düzeyi alınmamış dil dersi önerilmiyor. */
+  const uyar = c => !programda.has(c.course) && (!dal || c.course.startsWith(dal + " ")) && (!secmeli || dal || !c.required || c.pool) && !(c.parts || []).some(p => p.key === "devam");
+  const donemlik = (M().candidates || []).filter(uyar), ileri = secmeli && !dal && !donemlik.length && !ilkYariyil();
+  const aday = (ileri ? (DATA.candidates || []).filter(uyar) : donemlik).filter(c => (c.sections || []).some(s => (!s.capacity || s.free > 0) && !liste.some(p => clash(p.sec, s))));
   const z = c => c.grades && c.grades.difficulty;
   const l = aday.filter(c => z(c) && z(c).passRate != null && !z(c).lowData).sort((a, b) => z(b).passRate - z(a).passRate || z(b).mean - z(a).mean);
   const git = secmeli ? pencere("Programa sığan seçmeliler", "Electives that fit", () => { detayKapat(); gorunumAc("candSection", true); const b = $("#secmeliBul"); if(b) b.click(); })
     : gorunumeGit("candSection", "Alınabilecek dersler", "Available courses");
+  const ileriSatir = ileri ? iki("Bu yarıyılın planında seçmeli yok; bunlar sonraki yarıyıllarınızın seçmelileri.", "Your plan has no electives this semester; these are from later ones.") : "";
+  if(secmeli && !dal && ilkYariyil()) return {...secmeliZamanCevabi(), satir: [iki("Birinci yarıyılda planınızdaki derslerin tamamını alırsınız; seçmeli yok.", "In your first semester you take all of your plan's courses; there are no electives.")]};
   if(!l.length) return aday.length ? {bas: iki(`Yer olan ${aday.length} ders var; hangisinin kolay olduğunu gösterecek not verisi yok.`, `${adet(aday.length, "course")} ${aday.length === 1 ? "has" : "have"} free seats, but there's no grade data to show which is easy.`),
     satir: aday.slice(0, 5).map(c => `${c.course} ${c.name || ""}`), git}
     : {bas: iki(`Yer olan ve programınıza sığan ${secmeli ? "seçmeli " : ""}ders görünmüyor.`, `No ${secmeli ? "elective" : "course"} with free seats fits your timetable.`), satir: [], git};
   return {bas: iki(`Geçmiş notlara göre geçme oranı en yüksek ${secmeli ? "seçmeliler" : "dersler"}:`, `${secmeli ? "Electives" : "Courses"} with the highest past pass rates:`),
-    satir: [...l.slice(0, 5).map(c => `${c.course} ${c.name || ""}: ${yuzde(z(c).passRate)} ${iki("geçti, ortanca", "passed, median")} ${z(c).median}`),
+    satir: [ileriSatir, ...l.slice(0, 5).map(c => `${c.course} ${c.name || ""}: ${yuzde(z(c).passRate)} ${iki("geçti, ortanca", "passed, median")} ${z(c).median}`),
       iki(`Yalnız yer olan${liste.length ? " ve programınıza sığan" : ""} dersler.`, `Only courses with free seats${liste.length ? " that fit your timetable" : ""}.`)], git};
 }
 
@@ -380,7 +385,7 @@ const GENEL_SORULAR_ONCE = [
   [/ (hep\S*|butun\S*|tum\S*|her ders\S*|all|every\S*|straight) .*(aa|ba|bb|cb|cc|dc|dd|ff)s?\+?(?= )/, hepsiHarfCevabi],
   [/ (aa|ba|bb|cb|cc|dc|dd|ff|vf)\+?(?= )/, harfCevabi],
   [/ (yuksek onur\S*|onur\S*|honou?rs?\S*)(?= )/, onurCevabi],
-  [/ (gozetim\S*|watch ?list|probation)(?= )/, gozetimCevabi],
+  [/ (gozetim\S*|sinama\S*|watch ?list|probation)(?= )/, gozetimCevabi],
   [/ (gno|agno|gano|gpa|ortalama)\S*( \S+){0,2} (dus\S*|drop\S*|fall\S*|go down)(?= )/, gnoDuserMi],
   [/ (gno|agno|gano|gpa|ortalama)\S*( \S+){0,2} (nasil hesap\S*|nasil bulun\S*|calculated|worked out)(?= )| how .*(gpa|average) .*calculat\S*(?= )/, () => ({
     bas: iki("GNO = (her dersin kredisi × not puanı) toplamı ÷ toplam kredi.", "GPA = the sum of (credits × grade points) ÷ total credits."),
@@ -388,13 +393,13 @@ const GENEL_SORULAR_ONCE = [
     git: gorunumeGit("creditSection", "Kredi ve not eşikleri", "Credits and GPA")})],
 
   /* — takvim — */
-  [/ yaz (okul\S*|ogretim\S*|donem\S*)(?= )| summer (school|term|semester|courses?|classes)(?= )/, yazOkuluCevabi],
+  [/ yaz (okul\S*|ogretim\S*|donem\S*)(?= )| yazin(?= )| summer (school|term|semester|courses?|classes)(?= )/, yazOkuluCevabi],
   [/ (yariyil|somestr\S*|somestir\S*|kis) tatil\S*(?= )| (winter|semester|mid ?term|term) (break|holiday\S*)(?= )/, yariyilTatiliCevabi],
   [/ (ders program\S*|program\S*|kontenjan\S*|timetable|schedule)( \S+){0,3} (acikla\S*|ilan\S*|yayin\S*|yayim\S*|cikacak|cikar|cikiyor|published|announced|released|come\S* out)(?= )| kontenjan\S* ne zaman(?= )/, programIlanCevabi],
   [/ (ekle ?birak\S*|add ?drop)(?= )| (yeni )?ders\S* ekle(yebilir|mek|sem|nir)\S*(?= )| (can|could) i( still)? add (a |another |new )*(course|class)(?= )/, ekleBirakCevabi],
   [/^ (donem\S* |ders\S* )?(bitmesine |bitimine |sonuna )?kac hafta kaldi $|^ how many weeks( are)? (left|remaining)( in (the )?(term|semester))? $/, kalanHaftaCevabi],
   [/ (kontenjan\S*|quota|seats?)(?= )| (sube\S*|section\S*|crn\S*)( \S+){0,2} (dolarsa|dolu\S*|doldu\S*|full|fills?)(?= )| bos yer\S*(?= )/, kontenjanCevabi],
-  [/ (kayit\S*|kayd\S*|crn\S*)( \S+){0,2} nasil(?= )| nasil( \S+){0,2} (kayit\S*|kayd\S*)(?= )| how .*(regist\S*|enrol\S*|sign up)(?= )/, kayitNasilCevabi],
+  [/ (kayit\S*|kayd\S*|crn\S*|ders secim\S*)( \S+){0,2} nasil(?= )| nasil( \S+){0,2} (kayit\S*|kayd\S*)(?= )| how .*(regist\S*|enrol\S*|sign up)(?= )/, kayitNasilCevabi],
   [/ (dersten cekil\S*|cekilmek|ders\S* birak\S*|withdraw|drop (a|one) (course|class))(?= )/, cekilmeCevabi],
   [/ (okul\S*|donem\S*|yariyil\S*|dersler|school|semester|term|classes) (\S+ ){0,3}(kapan\S*|bit\S*|end\S*|finish\S*|over)(?= )| (donem|yariyil) sonu(?= )| end of (the )?(term|semester)(?= )/, (q, an, liste) =>
     / (kacta|bugun|yarin|today|tomorrow|what time)(?= )/.test(q) ? / (ders\S*|classes)(?= )/.test(q) ? dersSaatiCevabi(true)(q, an, liste) : null : donemSonuCevabi(q, an)],
@@ -431,7 +436,7 @@ const GENEL_SORULAR_ONCE = [
   [/ (gelecek|onumuzdeki|bir sonraki|sonraki|oburu|next) (donem\S*|yariyil\S*|term|semester)(?= )| (bahar\S*|guz\S*|spring|fall)( \S+){0,3} (ders\S*|al\S*|take|courses?)(?= )| (take|courses?|al\S*)( \S+){0,3} (bahar\S*|spring|fall)(?= )/, q =>
     / (kayit\S*|kayd\S*|regist\S*|ekle\S*|cekil\S*|tatil\S*|ne zaman|when)(?= )/.test(q) ? null : sonrakiDonemCevabi(q)],
   [/ hangi (ders\S*|zorunlu\S*)( \S+){0,2} (kaldi\S*|eksik\S*)(?= )| kalan (zorunlu )?ders\S*(?= )| zorunlu ders\S*(?= )| (mezun\S*|bitir\S*)( \S+){0,3} (eksik\S*|kaldi|gerek\S*|lazim)(?= )| (which|what) (required |mandatory )?courses( \S+){0,4} (left|remain\S*|missing)(?= )| (remaining|mandatory|required) courses(?= )/, q =>
-    / (kaldim|kaldigim|kredi\S*|ortalama\S*|gno|agno|gpa)(?= )/.test(q) ? null : kalanDerslerCevabi(q)],
+    / (kaldim|kaldigim|kredi\S*|ortalama\S*|gno|agno|gpa|onsart\S*|prerequisites?)(?= )/.test(q) ? null : kalanDerslerCevabi(q)],
 
   /* — programımdan listeler ve araçlar — */
   [/ crn\S*(?= )/, kayitliSatir("Kaydettiğiniz programın CRN'leri:", "CRNs in your saved timetable:", p => `${p.cand.course}: ${p.sec.crn}`, () => pencere("Kayıt günü listesi", "Registration checklist", () => crnDialog()))],

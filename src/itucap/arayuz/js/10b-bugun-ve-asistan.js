@@ -206,7 +206,8 @@ function bugunSorHTML(liste){
   const o = [];
   const d = liste.find(p => p.cand.role !== "SERBEST");
   if(d) o.push([`${d.cand.course} bırakılırsa ne olur?`, `What if I drop ${d.cand.course}?`], SORU_ORNEKLERI[5]);
-  if(DATA.gpa && DATA.gpa.credits) o.push(SORU_ORNEKLERI[3]);
+  const g = gnoHedefSorusu();
+  if(g) o.push(g);
   if(!d) o.unshift(SORU_ORNEKLERI[2], SORU_ORNEKLERI[6]);
   return `<div class="bgsor" data-cevirme><button type="button" class="bgsoralan" data-bg-sor="">${esc(iki("Bir şey sorun ya da arayın", "Ask or search for anything"))}</button>
     <div class="bgcipler">${soruCipleri(o.slice(0, 3), "data-bg-sor")}</div></div>`;
@@ -271,7 +272,7 @@ function bugunDurumHTML(){
   const acik = kutular.filter(([id]) => gorunumVar(id));
   if(!acik.length) return "";
   return `<section class="bgbolum bgsonra" aria-labelledby="bgDurumBaslik"><h3 id="bgDurumBaslik">Durumunuz</h3>
-    <div class="bgdurum">${acik.map(([id, ad, v]) => `<button type="button" data-bg-git="${id}"><span>${esc(ad)}</span><b>${v}</b></button>`).join("")}</div></section>`;
+    <div class="bgdurum">${acik.map(([id, ad, v]) => `<button type="button" data-bg-git="${id}"><span>${esc(ad)}</span><b>${v}</b></button>`).join("")}</div>${gozetimSatiriHTML()}</section>`;
 }
 
 let BUGUN_ISLER = [];
@@ -617,11 +618,18 @@ function gnoCevabi(q, liste){
     s && s.esik ? (s.gozetim ? iki(`Gözetim sınırının (${s.esik.toFixed(2)}) altında.`, `Below the watch-list limit (${s.esik.toFixed(2)}).`)
       : iki(`Gözetim sınırı ${s.esik.toFixed(2)}; üzerindesiniz.`, `The watch-list limit is ${s.esik.toFixed(2)}; you're above it.`)) : ""], git};
 }
-function mezuniyetCevabi(){
+function mezuniyetCevabi(kalan = false){
   const pr = ((DATA.roadmap && DATA.roadmap.programs) || []).filter(p => p.finish);
-  if(!pr.length) return null;
-  return {bas: iki(`Bu plana göre ${pr[0].finish.label} sonunda bitiriyorsunuz.`, `On this plan you finish at the end of ${dilde(pr[0].finish.label)}.`),
-    satir: pr.map(p => iki(`${dilde(p.label)} (${p.program}): ${p.remaining} ders, ${p.remainingCredits} kredi kaldı; bitiş ${p.finish.label}.`,
+  if(!pr.length){                                    // Faz 260: "–" yerine sebebi
+    const p = (DATA.panels || [])[0], n = p ? (p.open || []).length : 0, U = (DATA.roadmap && DATA.roadmap.unplaced) || [];
+    const ad = U.slice(0, 3).map(x => x.course || dilde(x.pool || x.name || "")).filter(Boolean).join(", ");
+    return p ? {bas: !n ? iki("Planınızda kalan ders görünmüyor.", "No courses are left in your plan.")
+        : ad ? iki(`Bitiş dönemi hesaplanamıyor; bir döneme yerleştirilemeyen ders var: ${ad}.`, `Your finishing term can't be worked out: ${ad} can't be placed in any term.`)
+        : iki("Bitiş dönemi hesaplanamıyor.", "Your finishing term can't be worked out."),
+      satir: n ? [...U.slice(0, 3).map(x => `${x.course || dilde(x.pool || "")}: ${dilde(x.reason || "")}`), iki(`${p.program}: ${n} ders kaldı.`, `${p.program}: ${adet(n, "course")} left.`)] : [], git: gorunumeGit("roadmapSection", "Yol haritası", "Roadmap")} : null;
+  }
+  return {bas: kalan ? iki(`${pr[0].remaining} ders, ${pr[0].remainingCredits} kredi kaldı.`, `${adet(pr[0].remaining, "course")}, ${pr[0].remainingCredits} credits left.`) : iki(`Bu plana göre ${pr[0].finish.label} sonunda bitiriyorsunuz.`, `On this plan you finish at the end of ${dilde(pr[0].finish.label)}.`),
+    satir: kalan && pr.length === 1 ? [iki(`Bu plana göre bitiş: ${pr[0].finish.label}.`, `On this plan you finish in ${dilde(pr[0].finish.label)}.`)] : pr.map(p => iki(`${dilde(p.label)} (${p.program}): ${p.remaining} ders, ${p.remainingCredits} kredi kaldı; bitiş ${p.finish.label}.`,
       `${dilde(p.label)} (${p.program}): ${p.remaining} courses, ${p.remainingCredits} credits left; finishes ${dilde(p.finish.label)}.`)),
     git: gorunumeGit("roadmapSection", "Yol haritası", "Roadmap")};
 }
@@ -641,11 +649,11 @@ const GENEL_SORULAR = [
       satir: l.slice(0, 5).map(d => `${sozcukle(gunYazi(d.tarih))}: ${d.baslik}`), git: l.length ? gorunumeGit("bugunSection", "Bağlantılar Bugün'de", "Open links in Today") : null}; }],
   [/ (bos (sinif|derslik|oda)|empty (class)?room|calisacak yer|study room)/, () => ({bas: iki("Seçtiğiniz saatte dersi olmayan derslikler bulunabilir.", "You can find rooms with no class at a given time."), satir: [],
     git: {ad: iki("Boş derslik bul", "Find an empty classroom"), ac: () => bosDerslikDialog()}})],
-  [/ (final\S* (kac|ne kadar) (al|gerek|lazim|puan)|kac al(mam|mali)|need (on|in) (the |my )?final)/, () => ({bas: iki("Vize ve ödev puanlarınızı girince finalde gereken not hesaplanır.", "Enter your midterm and homework scores to see what you need on the final."), satir: [],
+  [/ (final\S*( not\S*| puan\S*)? (kac|ne kadar) (al|gerek|lazim|puan|olmali)|kac al(mam|mali)|need (on|in) (the |my )?final)/, () => ({bas: iki("Vize ve ödev puanlarınızı girince finalde gereken not hesaplanır.", "Enter your midterm and homework scores to see what you need on the final."), satir: [],
     git: gorunumVar("creditSection") ? {ad: iki("Final hedefini hesapla", "Calculate final target"), ac: () => { detayKapat(); renderDonemPuan("", true); gorunumAc("creditSection", true); }} : null})],
   [/ (kac(inci)? kredi (al|sinir)|kredi (sinir|ust|limit)|en (cok|fazla) kac kredi|(max|credit) (credits?|limit)|how many credits can)/, () => {
     const L = DATA.load;
-    if(!L || L.noTranscript || L.noGrades) return {bas: iki("Kredi sınırı için harf notlarınız gerekiyor.", "Your credit limit needs letter grades."), satir: [], git: gorunumeGit("setupbar", "Notlarımı gir", "Add my grades")};
+    if(!L || L.noTranscript || L.noGrades) return notsuzKrediCevabi();
     return {bas: iki(`Bu dönem en fazla ${DATA.maxLoad} ${DATA.unitLabel} alabilirsiniz.`, `You can take up to ${DATA.maxLoad} ${dilde(DATA.unitLabel)} this term.`),
       satir: (L.reasons || []).map(x => dilde(x)), git: gorunumeGit("creditSection", "Kredi ve not eşikleri", "Credits and GPA")};
   }],
@@ -661,7 +669,7 @@ const GENEL_SORULAR = [
   }],
   [/ (gno|agno|gano|gpa|ortalama|average)/, (q, an, liste) => gnoCevabi(q, liste)],
   [/ (mezun|graduat|bitir|finish)/, q => / (bitirme|capstone)/.test(q) ? bitirmeCevabi() : mezuniyetCevabi()],
-  [/ (kac ders\S* kal|kalan (ders|kredi)|kac kredi\S* kal|remaining (course|credit)|(courses|credits) (left|remaining))/, () => mezuniyetCevabi()],
+  [/ (kac ders\S* kal|kalan (ders|kredi)|kac kredi\S* kal|remaining (course|credit)|(courses|credits) (left|remaining))/, () => mezuniyetCevabi(true)],
   [/ (kac kredi|how many credits)/, () => DATA.credits && DATA.credits.earned ? {bas: iki(`${DATA.credits.earned} kredi tamamladınız.`, `You've completed ${DATA.credits.earned} credits.`),
     satir: (DATA.panels || []).map(p => `${p.program}: ${iki(`%${Math.round(p.percent)} tamamlandı`, `${Math.round(p.percent)}% complete`)}`),
     git: gorunumeGit("panels", "İlerleme durumu", "Progress")} : null],
@@ -689,10 +697,7 @@ const GENEL_SORULAR = [
       satir: [iki("Dini bayramlar ayrıca ilan edilir.", "Religious holidays are announced separately.")]};
   }],
   [/ (kacinci hafta|hangi hafta|which week|what week|donem\S* ne zaman bit|(term|semester) end|dersler ne zaman bit|son ders gunu|(classes|lectures) end)/, (q, an) => ({bas: `${dilde(bugunEvreYazi(an))}.`, satir: []})],
-  [/ (cap|yandal\S*|double major|minor)(?= )/, q => { const y = / (yandal|minor)/.test(q), b = DATA.basvuru && DATA.basvuru[y ? "yandal" : "cap"];
-    const ad = y ? iki("Yandal", "minor") : iki("ÇAP", "double major");
-    return b ? {bas: b.eligible ? iki(`${ad} başvuru koşullarını karşılıyorsunuz.`, `You meet the ${ad} requirements.`) : iki(`${ad} başvurusu için eksik koşullar var.`, `You don't meet every ${ad} requirement yet.`),
-      satir: (b.checks || []).map(c => `${c.ok ? "✓" : c.ok === false ? "✗" : "–"} ${dilde(c.label)}: ${dilde(c.detail)}`), git: gorunumeGit("basvuruSection", "Başvuru", "Applications")} : null; }],
+  [/ (cap|cift ?anadal\S*|yandal\S*|yan dal|double major|minor)(?= )/, q => capYandalCevabi(q)],
   [/ (final|sinav|exam)/, (q, an, liste) => { const g = soruGunu(q, an);
     return !sinavListesi(liste, an.tarih).length ? KAYDET_CEVABI() : g ? gunCevabi(g, an, liste) : finalCevabi(q, an, liste); }],
   [/ (hangi dersleri? al|ne almaliyim|what (courses )?(should|can) i take|alabilecegim ders)/, () => ({
@@ -721,6 +726,16 @@ const GENEL_SORULAR = [
   [/ (ders|class|lecture|program|schedule|ne var|ne yap|bos muyum|free)/, (q, an, liste) => { const g = soruGunu(q, an);
     return g ? (sinavListesi(liste, an.tarih).length ? gunCevabi(g, an, liste) : KAYDET_CEVABI()) : null; }],
 ];
+/** "çap yapabilir miyim", "yandal için kaç ortalama gerekiyor" */
+function capYandalCevabi(q){
+  const y = / (yan ?dal|minor)/.test(q), b = DATA.basvuru && DATA.basvuru[y ? "yandal" : "cap"];
+  const ad = y ? iki("Yandal", "minor") : iki("ÇAP", "double major");
+  const C = (b && b.checks) || [], bilinmeyen = C.filter(c => c.ok !== true && c.ok !== false).length;     // Faz 260: hiçbir koşul ölçülmeden "karşılıyorsunuz" deniyordu
+  return b ? {bas: b.eligible && DATA.load && DATA.load.noTranscript ? iki(`${ad} için notlarınız gerekiyor; koşullar şunlar:`, `We need your grades to check the ${ad} requirements:`)
+        : b.eligible && bilinmeyen ? iki(`${ad} için araçta denetlenebilen koşulları karşılıyorsunuz; ${bilinmeyen} koşulu siz kontrol edin.`, `You meet the ${ad} requirements the tool can check; check the other ${bilinmeyen} yourself.`)
+        : b.eligible ? iki(`${ad} başvuru koşullarını karşılıyorsunuz.`, `You meet the ${ad} requirements.`) : iki(`${ad} başvurusu için eksik koşullar var.`, `You don't meet every ${ad} requirement yet.`),
+      satir: (b.checks || []).map(c => `${c.ok ? "✓" : c.ok === false ? "✗" : "–"} ${dilde(c.label)}: ${dilde(c.detail)}`), git: gorunumeGit("basvuruSection", "Başvuru", "Applications")} : null;
+}
 function bitirmeCevabi(){
   const m = DATA.credits && DATA.credits.milestones;
   if(!m || !m.bitirmeMinCredits) return null;
@@ -742,7 +757,7 @@ function asistanCevapla(soru, an = SIMDI()){
        zaten dersi açıyor. Alınamayan ya da geçilmiş derste durumu yazıyoruz. */
     return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
   }
-  for(const [re, fn] of [...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
+  for(const [re, fn] of [...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
   return null;
 }
 function asistanHTML(c){

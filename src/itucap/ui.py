@@ -345,7 +345,7 @@ def _kilit_bilgisi(declared, havuz: dict) -> list[dict]:
 
 
 def _basvuru_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
-                  student_id: int, settings) -> dict | None:
+                  student_id: int, settings, donem: int = 0) -> dict | None:
     """Başvurulabilirlik taraması — iki tür için de (ÇAP ve yandal).
 
     Kullanıcı ÇAP yapıyor olsa da yandal sorusu ayrı bir soru; ikisini de
@@ -361,7 +361,7 @@ def _basvuru_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
         try:
             return {k: B.to_json(B.survey(con, ucon, student_id, k,
                                           exclude=exclude,
-                                          anadal=settings.anadal_program))
+                                          anadal=settings.anadal_program, donem=donem))
                     for k in ("cap", "yandal")}
         finally:
             con.row_factory = old
@@ -1469,7 +1469,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         ) if donem else [],
         "blockers": blockers,
         # ★ FAZ 12 — "başvurabilir miyim" (yapılacaklar 1.3).
-        "basvuru": _basvuru_info(con, ucon, student_id, settings),
+        "basvuru": _basvuru_info(con, ucon, student_id, settings, donem or 0),
         "yatayGecis": _yatay_gecis_info(
             con, ucon, student_id, settings,
             donem=donem,

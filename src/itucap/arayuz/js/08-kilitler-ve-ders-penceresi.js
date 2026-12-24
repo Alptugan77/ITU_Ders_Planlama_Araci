@@ -2364,6 +2364,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 260, baslik: "Arama kutusu durumunuza göre cevap veriyor",
+   metin: "Hangi dersleri tekrar almalıyım, okulu uzatır mıyım, alttan dersim var mı, azami sürem ne kadar, CRN nedir: arama kutusu bunlara da cevap veriyor. Gözetim listesindeyseniz Bugün ekranında sınırınız ve çıkış yolunuz yazıyor. ÇAP ve yandal koşullarına başvuru yarıyılı eklendi.",
+   ac: "bugunSection"},
   {tarih: "2026-12-24", faz: 259, baslik: "Birinci yarıyıl programı eksiksiz",
    metin: "19 bölümde fizik ve kimya laboratuvarı öneriye girmiyordu; artık giriyor. Önşart dersini geçtiniz ama notunuz yetmiyorsa gereken not yazıyor. Almanca II gibi devam dersleri, önceki düzeyi almadıysanız listede geride.",
    ac: "schedSection"},
