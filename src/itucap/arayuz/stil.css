@@ -3474,7 +3474,7 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
    listesinde ilk ders 717 → 284px, ekrana tam sığan ders 0 → 3.
    Hiçbir denetim silinmedi: ikincil süzgeçler "Filtreler"in arkasında, kip notu
    programın altında. Bütün görünüşlerde (tema) aynı düzen. */
-.bgcubuk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+.bgcubuk{--oran:0%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
   gap:var(--sp-2) var(--sp-5);width:100%;margin-top:var(--sp-5);font-size:var(--fs-md);
   font-variant-numeric:tabular-nums}
 .bgcubuk i{position:relative;display:block;height:var(--sp-3);border-radius:var(--r);
@@ -3482,6 +3482,8 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
 .bgcubuk i b{position:absolute;inset:0 auto 0 0;width:var(--oran);border-radius:var(--r);background:var(--seal)}
 .bgkalan{grid-column:1/-1;font-weight:600}
 .minihafta,.candbar .filtreac{display:none}
+/* Yerleri JS yazıyor (`miniHaftaHTML`); buradakiler başlangıç değeri. */
+.minihafta{--boy:0px;--saat:27px;--t:0px;--h:0px;--kol:1;--sira:0}
 @media screen and (max-width:700px){
   .wrap{padding:0 var(--sp-8) calc(var(--sp-14) + var(--sp-8));gap:var(--sp-8)}
 
@@ -3496,7 +3498,9 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   :root body header .eyebrow{grid-column:1;grid-row:2;margin:0;min-width:0;font-size:var(--fs-sm)}
   :root body header .veriozet{grid-column:2;grid-row:2;justify-self:end}
   :root body header[data-veriacik] .veriozet{grid-column:1/-1;grid-row:3;justify-self:stretch}
-  :root body header .vericip{min-height:var(--hit-min);padding:0;border-color:transparent;background:none}
+  /* Dokunma alanı 34px, satırda 24px yer tutuyor. */
+  :root body header .vericip{min-height:var(--hit-touch-sm);margin-block:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3));
+    padding:0;border-color:transparent;background:none}
 
   /* Kart çerçevesi yok: sayfa zaten tek sütun, içerik 28px genişliyor. */
   .icerik>section.card{padding:0;background:none;border:0;box-shadow:none}
