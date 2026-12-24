@@ -3490,6 +3490,8 @@ __STIL_CSS__</style>
          başlayınca kayboluyor — neyin arandığını hatırlatan tek şeydi. -->
     <input type="search" id="candQ" aria-label="Aday derslerde ara"
       placeholder="Ders arama — kod, ad veya öğretim üyesi (örn. MAT 103E, olasılık)">
+    <!-- ★ Faz 270 — yalnız telefonda: rol, sıralama, hoca, havuz ve katalog. -->
+    <button type="button" class="ghost filtreac" id="candFiltreBtn" aria-expanded="false">Filtreler</button>
     <div class="radios" id="candRole"></div>
     <!-- ★ Faz 139 — iki onay kutusu düz metin satırıydı; telefonda her biri
          ayrı bir satır kaplıyor, süzgeç alanı ekranın üçte birini yiyordu.
