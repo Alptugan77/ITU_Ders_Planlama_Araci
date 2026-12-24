@@ -887,16 +887,30 @@ def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
         (plan_id,),
     ).fetchall()
 
+    havuz = R.havuz_yukleri(con, plan_id)      # Faz 257
+    kredi_harita: dict[str, float] = {}
+    yaklasik = False
     toplam_kredi = 0.0
     ing_tamam = 0.0
     ing_zorunlu_kalan = 0.0
     ing_secmeli_havuz = 0.0
     for sid, kind, code, kr_raw, lang in slots:
         kr = float(kr_raw or 0.0)
+        sonuc = R.slot_satisfied(con, sid, grades, eqs)
+        if kr <= 0 and int(sid) in havuz:
+            # ★ Faz 257 — kredisi planda yazmayan seçmeli 0 sayılıyordu: oranın
+            # paydası yalnız zorunlu derslerdi. Geçilen dersin kendi kredisi,
+            # açık yuvada havuzun değeri (`rules.havuz_yukleri`).
+            if not kredi_harita:
+                kredi_harita = {str(r[0]): float(r[1] or 0) for r in con.execute(
+                    "SELECT code, credits FROM course")}
+            alinan = kredi_harita.get(sonuc.course or "", 0.0) if sonuc.satisfied else 0.0
+            yuk = havuz[int(sid)]
+            kr = alinan or float(yuk.kredi or 0.0)
+            yaklasik |= not (alinan or yuk.kredi_kesin)
         if kr <= 0 or turkce_zorunlu(code):
             continue
         toplam_kredi += kr
-        sonuc = R.slot_satisfied(con, sid, grades, eqs)
         if sonuc.satisfied and sonuc.course:
             d_lang = dil_harita.get(sonuc.course, lang)
             if R.ingilizce_ders_mi(sonuc.course, d_lang):
@@ -924,6 +938,7 @@ def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
         "mode": kip,
         "minRatio": min_oran if kip == "yuzde30" else 1.0,
         "totalCredits": round(toplam_kredi, 1),
+        "estimated": yaklasik,                    # Faz 257 — toplam ≈
         "englishDone": round(ing_tamam, 1),
         "currentRatio": oran,
         "targetCredits": hedef_kredi if kip == "yuzde30" else None,

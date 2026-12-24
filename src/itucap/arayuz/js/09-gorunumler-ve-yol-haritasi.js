@@ -707,6 +707,8 @@ function yhAkts(t){
   return eksik
     ? ` · <span class="aciklamali" title="${eksik} dersin AKTS'si planda ve katalogda yazmadığı için sayılmadı"
         >en az <span class="mono">${t.ects}</span> AKTS</span>`
+    : t.ectsApprox ? ` · <span class="aciklamali" title="Seçmeli yuvaların AKTS'si planda yazmıyor; havuzdaki derslerin en sık değeriyle sayıldı"
+        >yaklaşık <span class="mono">${t.ects}</span> AKTS</span>`
     : ` · <span class="mono">${t.ects}</span> AKTS`;
 }
 function yhZorluk(t){
@@ -1355,7 +1357,7 @@ function renderRoadmap(){
         sıralama yalnızca İTÜ dersleri içindir</div>` : ""}
       <div class="yhalt">${p.remaining ? `tahmini bitiş · ${p.remaining} ders,
         <span class="mono">${p.remainingCredits}</span> kredi${p.remainingEcts > 0
-          ? `, ${p.remainingEctsUnknown ? "en az " : ""}<span class="mono">${p.remainingEcts}</span> AKTS`
+          ? `, ${p.remainingEctsUnknown ? "en az " : p.remainingEctsApprox ? "yaklaşık " : ""}<span class="mono">${p.remainingEcts}</span> AKTS`
           : ""} kaldı` : "kalan ders bulunmamaktadır"}${
         p.unplaced ? ` · <span class="uyari">${p.unplaced} ders yerleşmedi</span>` : ""}${
         p.externalAssumed ? ` · <span class="uyari">${p.externalAssumed} dersin dış önşartı

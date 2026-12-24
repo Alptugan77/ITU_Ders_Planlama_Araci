@@ -2255,7 +2255,7 @@ function ingilizceKrediEsikHTML(info){
       <b>${er.mode === "yuzde30" ? "%30 İngilizce kredi denetimi" : "%100 İngilizce program takibi"}</b> —
       Geçilen İngilizce dersler <span class="mono">${er.englishDone}</span> kr${
         planEn ? ` (+ bu dönem <span class="mono">${planEn}</span> kr = <b class="mono">${yeniEn}</b> kr)` : ""} /
-      toplam plan <span class="mono">${er.totalCredits}</span> kredi.
+      toplam plan <span class="mono">${er.estimated ? "≈" : ""}${er.totalCredits}</span> kredi.
       ${er.mode === "yuzde30" && er.electiveEnglishNeeded > 0
         ? `<div class="meta" style="margin-top:var(--sp-1)">Zorunlu İngilizce dersler dışında seçmeli havuzlardan en az <b class="mono">${er.electiveEnglishNeeded}</b> kredi İngilizce ders seçilmelidir.</div>`
         : ""}
@@ -2461,6 +2461,8 @@ function panelHTML(p, plan){
     ? Math.round(1000 * (p.slotsDone + plan.slots) / p.slotsTotal) / 10 : p.percent;
   const kind = {ANADAL:"Anadal", CAP:"Çift anadal", YANDAL:"Yandal",
               PLAN_DISI:"Plan dışı"}[p.role] || p.role;
+  /* ★ Faz 257 — seçmelinin yükü planda yazmıyorsa havuzun en sık değeri. */
+  const yaklasik = p.estimated ? `<span class="aciklamali" title="Seçmeli yuvaların kredisi ve AKTS'si planda yazmıyor; havuzdaki derslerin en sık değeriyle sayıldı">≈</span>` : "";
   const gain = (a) => a ? ` <span class="gain">+${a}</span>` : "";
   /* ★★ Faz 26 — TRANSKRİPT YOKKEN "%0" BİR ÖLÇÜM DEĞİL.
      Siteye ilk giren, bölümünü seçer seçmez "%0 tamamlandı · kalan zorunlu
@@ -2504,10 +2506,10 @@ function panelHTML(p, plan){
       <span>${bilinmiyor ? "planda slot" : "slot"}
         <b class="mono">${bilinmiyor ? p.slotsTotal
           : p.slotsDone + "/" + p.slotsTotal}</b>${gain(plan.slots)}</span>
-      <span>kredi <b class="mono">${bilinmiyor ? p.creditsTotal
-        : p.creditsDone + "/" + p.creditsTotal}</b>${gain(plan.credits)}</span>
-      <span>akts <b class="mono">${bilinmiyor ? p.ectsTotal
-        : p.ectsDone + "/" + p.ectsTotal}</b>${gain(plan.ects)}</span>
+      <span>kredi <b class="mono">${bilinmiyor ? yaklasik + p.creditsTotal
+        : p.creditsDone + "/" + yaklasik + p.creditsTotal}</b>${gain(plan.credits)}</span>
+      <span>akts <b class="mono">${bilinmiyor ? yaklasik + p.ectsTotal
+        : p.ectsDone + "/" + yaklasik + p.ectsTotal}</b>${gain(plan.ects)}</span>
       <span>${bilinmiyor ? "zorunlu ders" : "kalan zorunlu"}
         <b class="mono">${p.openRequired}</b>${
         plan.required ? ` <span class="arrow">→</span>

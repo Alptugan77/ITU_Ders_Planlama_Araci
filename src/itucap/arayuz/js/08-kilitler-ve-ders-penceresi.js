@@ -2362,6 +2362,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 257, baslik: "İlerleme seçmelileri de sayıyor",
+   metin: "Çoğu bölümün planında seçmeli derslerin kredisi yazmıyor ve 0 sayılıyordu. Artık havuzdaki derslerin en sık kredisi ve AKTS'si alınıyor (≈ işaretli); ilerleme yüzdesi, kalan kredi ve İngilizce kredi oranı buna göre hesaplanıyor.",
+   ac: "panels"},
   {tarih: "2026-12-24", faz: 256, baslik: "Geçilen her seçmeli artık bir kez sayılıyor",
    metin: "Aynı ders planda birkaç seçmeli yuvasında bulunabiliyor. Geçtiğiniz ders artık yalnız birini dolduruyor; ilerleme yüzdeniz düştüyse sebebi bu. Kalan seçmeli yuvaları aday derslerde ve yol haritasında görünüyor.",
    ac: "panels"},

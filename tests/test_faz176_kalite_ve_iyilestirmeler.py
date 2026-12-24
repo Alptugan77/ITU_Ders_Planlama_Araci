@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from itucap import config, db, declared, http, policy as POL, server, student as ST, ui as UI, yolharitasi as YH
+from itucap import config, db, declared, http, policy as POL, rules as R, server, student as ST, ui as UI, yolharitasi as YH
 
 ROOT = Path(__file__).resolve().parents[1]
 _UI_KAYNAK = UI.kaynak()
@@ -54,7 +54,7 @@ def test_yolharitasi_secmeli_havuz_akts_korunur(tmp_path):
     """Tekdüze AKTS'li seçmeli havuz yuvalarının AKTS'si duplicate anahtar yüzünden ezilmemeli."""
     con = _ref_db_olustur(tmp_path / "ref.sqlite3")
     try:
-        assert YH.havuz_aktsleri(con) == {20: 4.0}
+        assert R.havuz_yukleri(con, 10)[20] == (3.0, 4.0, True, True)
         planlar = [{"planId": 10, "role": "ANADAL", "label": "Geomatics", "program": "HTAE"}]
         sonuc = YH.kur(
             con,
