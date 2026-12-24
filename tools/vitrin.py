@@ -26,6 +26,7 @@ Kullanım:
 from __future__ import annotations
 
 import argparse
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -409,11 +410,37 @@ def kur(kok: Path) -> Path:
     return kok
 
 
-def ac(kok: Path | None = None, ertele: bool = False) -> tuple[str, object]:
+def ogrenci_degistir(kok: Path, tur: str) -> None:
+    """★ Faz 261 — örnek öğrencinin yerine başka bir öğrenci (tek anadal).
+
+    `yeni`: birinci yarıyıl, transkript yok. `dusuk`: 8. yarıyıl, dersleri
+    DC ile geçmiş, üçünden kalmış. Birçok metin yalnız bu öğrencilerde çıkıyor."""
+    from itucap import config
+    ayar = kok / "config" / "settings.toml"
+    ayar.write_text("\n".join(
+        "donem = 1" if tur == "yeni" and s.startswith("donem") else
+        "donem = 8" if s.startswith("donem") else s
+        for s in ayar.read_text(encoding="utf-8").splitlines()
+        if not s.startswith(("second_kind", "cap_", "mesgul"))) + "\n", encoding="utf-8")
+    ucon = sqlite3.connect(config.USER_DB)
+    ucon.execute("DELETE FROM student_enrollment WHERE role='CAP'")
+    if tur == "yeni":
+        ucon.execute("DELETE FROM earned_course")
+    else:
+        ucon.execute("UPDATE earned_course SET grade='DC' WHERE grade NOT IN ('FF', 'CC')")
+        ucon.execute("UPDATE earned_course SET grade='FF' WHERE grade='CC'")
+    ucon.commit()
+    ucon.close()
+
+
+def ac(kok: Path | None = None, ertele: bool = False, ogrenci: str = "") -> tuple[str, object]:
     """Kurar ve yerel sunucuyu açar. (adres, sunucu) döner.
 
-    `ertele` (Faz 185): yol haritası etkilerini statik sitedeki gibi ertele."""
+    `ertele` (Faz 185): yol haritası etkilerini statik sitedeki gibi ertele.
+    `ogrenci` (Faz 261): "yeni" ya da "dusuk"; boşsa örnek öğrenci."""
     kok = kur(kok or Path(tempfile.mkdtemp(prefix="vitrin-")))
+    if ogrenci:
+        ogrenci_degistir(kok, ogrenci)
     from itucap import declared, server
     declared.DEFAULT_PATH = kok / "config" / "denklikler.toml"
     st = server.State(label="ben")

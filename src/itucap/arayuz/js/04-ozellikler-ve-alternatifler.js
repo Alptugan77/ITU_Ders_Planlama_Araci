@@ -484,8 +484,7 @@ function kontenjanFarkHesapla(once, simdi, izlenenSet){
 function renderKontenjanFark(){
   const el = $("#kontenjanFark");
   if(!el) return;
-  const izlenen = new Set();
-  (DATA.watch || []).forEach(c => izlenen.add(c));
+  const izlenen = watching();          // Faz 262: `DATA.watch` hiç yoktu, izlenen ders buraya girmiyordu
   ((DATA.savedPicks && DATA.savedPicks.picks) || []).forEach(p => { izlenen.add(p.course); izlenen.add(p.crn); });
   sel.forEach(p => { izlenen.add(p.course); izlenen.add(p.crn); });
   const simdi = {};
@@ -497,22 +496,20 @@ function renderKontenjanFark(){
   let eski = null;
   try{ eski = JSON.parse(localStorage_get("kontenjanAnlik") || "null"); }catch(e){ eski = null; }
   const genAt = (DATA.dataAge && DATA.dataAge.refreshedAt) || veriTarihi();
-  if(!eski || !eski.map){
-    localStorage_set("kontenjanAnlik", JSON.stringify({at: genAt, map: simdi}));
-    el.hidden = true; el.innerHTML = "";
-    return;
-  }
-  const farklar = eski.at !== genAt ? kontenjanFarkHesapla(eski.map, simdi, izlenen) : [];
-  if(eski.at !== genAt && !farklar.length){
+  const ilk = !eski || !eski.map;
+  const farklar = (ilk || eski.at === genAt ? [] : kontenjanFarkHesapla(eski.map, simdi, izlenen))
+    .filter(f => !YER_HABER.some(x => x.crn === f.crn));             // Faz 262 satırıyla tekrar olmasın
+  if(ilk || (eski.at !== genAt && !farklar.length)){
     localStorage_set("kontenjanAnlik", JSON.stringify({at: genAt, map: simdi}));
   }
-  if(!farklar.length){ el.hidden = true; el.innerHTML = ""; return; }
+  if(!farklar.length && !YER_HABER.length){ el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
   el.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)">
-      <b>Kontenjan değişimi (${farklar.length} şube)</b>
+      <b>Kontenjan değişimi (${farklar.length + YER_HABER.length} şube)</b>
       <button type="button" class="ghost mini" id="kfKapat">Tamam</button>
     </div>
+    ${yerHaberHTML()}
     ${farklar.slice(0, 6).map(f => `<div class="devamrisksatir">
       <span><b class="mono">${esc(f.course)}</b> <span class="meta mono">CRN ${esc(f.crn)}</span> · ${
         f.tur === "acildi" ? `<b>+${f.simdi} yer açıldı!</b>`
@@ -522,6 +519,7 @@ function renderKontenjanFark(){
     </div>`).join("")}`;
   $("#kfKapat").addEventListener("click", () => {
     localStorage_set("kontenjanAnlik", JSON.stringify({at: genAt, map: simdi}));
+    YER_HABER = [];
     el.hidden = true; el.innerHTML = "";
   });
   el.querySelectorAll("[data-kf-ders]").forEach(b => b.addEventListener("click", () => {

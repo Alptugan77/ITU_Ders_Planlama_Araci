@@ -1304,7 +1304,7 @@ function checklistDialog(){
       <label class="ckrow ckvia" title="${esc(`${o.via} (${o.viaGrade || ""}) bu dersin İngilizce karşılığıdır; ÇAP/yandal gereksinimini karşılar. Ayrıca işaretlemeniz gerekmez.`)}">
         <input type="checkbox" checked disabled data-via="${esc(o.course)}">
         <span class="mono ckcode">${esc(o.course)}</span>
-        <span class="ckname">${o.name ? esc(o.name.slice(0, 40)) : ""}</span>
+        <span class="ckname">${o.name ? esc(kisaAd(o.name)) : ""}</span>
         <span class="mono ckcr">${o.credits ?? "–"}</span>
         <span class="ckviayazi">✓ ${esc(o.via)} ile karşılandı</span>
       </label>` : `
@@ -1312,7 +1312,7 @@ function checklistDialog(){
         <input type="checkbox" data-course="${esc(o.course)}"${
           state[o.course].taken ? " checked" : ""}>
         <span class="mono ckcode">${esc(o.course)}</span>
-        <span class="ckname">${o.name ? esc(o.name.slice(0, 40))
+        <span class="ckname">${o.name ? esc(kisaAd(o.name))
           : `<span class="uyari">katalogda yok</span>`}</span>
         <span class="mono ckcr"${o.credits === null || o.credits === undefined
           ? ` title="Kredisi katalogda yok."` : ""}>${o.credits ?? "–"}</span>
@@ -1569,7 +1569,7 @@ function courseDialogSetup(){
           <button class="hit" data-code="${esc(c.code)}" data-name="${esc(c.name || "")}"
             data-credits="${c.credits ?? ""}"${have.has(c.code) ? " disabled" : ""}>
             <span><b class="mono">${esc(c.code)}</b>
-              <span class="meta"> ${esc((c.name || "").slice(0, 40))}</span></span>
+              <span class="meta"> ${esc(kisaAd(c.name))}</span></span>
             <span class="meta mono">${have.has(c.code) ? "listede"
               : (c.credits ?? "–") + " kredi"}</span></button>`).join("")
           : `<div class="empty" style="padding:12px">eşleşen ders yok</div>`;
@@ -1840,15 +1840,13 @@ function renderLoad(){
       </div>
       <div style="flex:2;min-width:250px;font-size:var(--fs-md);color:var(--ink-2)">
         ${L.noTranscript ? `<div class="note" style="margin-bottom:8px">
-          <b>GNO bilinmemektedir.</b> Aşağıdaki gerekçelerde yer alan “GNO 0.00”
-          hesaplanmış bir değer <b>değildir</b>; başarılan dersler henüz
-          girilmemiştir. Dersler girildiğinde kredi sınırı değişebilir.
+          <b>GNO bilinmemektedir</b>; başarılan dersler henüz girilmemiştir.
+          Dersler girildiğinde kredi sınırı değişebilir.
           ${LIVE ? `<button class="ghost" data-setup="plan"
             style="margin-left:6px">Dersleri girin</button>` : ""}</div>` : ""}
         ${L.noGrades ? `<div class="note" style="margin-bottom:8px">
           <b>GNO bilinmemektedir.</b> Başarılan dersler girilmiş, ancak hiçbirinin
-          harf notu girilmemiştir; notu bilinmeyen ders ortalamaya katılmaz. Aşağıdaki
-          gerekçelerde yer alan “GNO 0.00” hesaplanmış bir değer <b>değildir</b>. Notlar
+          harf notu girilmemiştir; notu bilinmeyen ders ortalamaya katılmaz. Notlar
           transkript yapıştırılarak girildiğinde kredi sınırı değişebilir.
           ${LIVE || window.__ITUCAP_API__ ? `<button class="ghost" data-setup="dersler"
             style="margin-left:6px">Transkript yapıştır</button>` : ""}</div>` : ""}
@@ -1879,8 +1877,8 @@ function renderLoad(){
    MADDE 17'nin 13–22 bandı "gözetim listesinde bulunmayan" öğrenciler için;
    listedekinin tavanı 18. Araç bu ayrımı hiç yapmıyordu: 1. sınıfta GNO'su
    1.80'in altındaki öğrenciye 22 kredilik program öneriyordu. Sınıf
-   yönetmelikte tanımlı değil; beyan edilen yarıyıldan çıkarılıyor ve bu
-   yazılıyor. Her cümle ayrı öğe: çeviri katmanı cümleyi bütün görüyor. */
+   MADDE 15/1'den, planda tamamlanan krediyle (Faz 258). Her cümle ayrı öğe:
+   çeviri katmanı cümleyi bütün görüyor. */
 function akademikDurumHTML(){
   const S = DATA.standing;
   if(!S) return "";
@@ -1899,7 +1897,10 @@ function akademikDurumHTML(){
   }
   if(S.sonrakiEsik && S.gpa < S.sonrakiEsik) satir.push(
     `<p>${S.sinif + 1}. sınıfta eşik ${f2(S.sonrakiEsik)}; mevcut GNO bunun altındadır.</p>`);
-  satir.push(`<p class="meta">Sınıf, beyan edilen ${S.yariyil}. yarıyıldan çıkarılmıştır. GNO transkriptten hesaplanan tahmindir.</p>`);
+  const K = DATA.sinif;
+  satir.push(S.dayanak === "kredi" && K && K.kredi !== null
+    ? `<p class="meta">Sınıf, planda tamamlanan krediden belirlenir (30, 60 ve 95 kredi); sizin krediniz ${K.kredi}. GNO transkriptten hesaplanan tahmindir.</p>`
+    : `<p class="meta">Sınıf, beyan edilen ${S.yariyil}. yarıyıldan çıkarılmıştır. GNO transkriptten hesaplanan tahmindir.</p>`);
   if(S.source) satir.push(`<p class="meta">${esc(S.source)}</p>`);
   return `<div class="note akademikdurum${S.gozetim ? " gozetimde" : yakin ? " yakin" : ""}"
     id="akademikDurum">${satir.join("")}</div>`;
@@ -1975,9 +1976,9 @@ function renderGpa(){
         esc(t.label)).join(", ")}: yönerge, eşiğin altına bir defaya mahsus
         düşülmesine izin verir; ikinci kez düşülmesi durumunda kayıt silinir. ` : ""}
       ${unverified ? `Eşiklerden <b>${unverified}</b> tanesi mevzuattan
-        <b>doğrulanmamıştır</b> (⚠ işaretli). Teyit edildikten sonra
+        <b>doğrulanmamıştır</b> (⚠ işaretli).${siteMi() ? "" : ` Teyit edildikten sonra
         <span class="mono">config/kurallar.toml</span> dosyasında
-        <span class="mono">dogrulandi = true</span> olarak işaretlenebilir.` : ""}
+        <span class="mono">dogrulandi = true</span> olarak işaretlenebilir.`}` : ""}
     </div>` : ""}`;
 }
 
