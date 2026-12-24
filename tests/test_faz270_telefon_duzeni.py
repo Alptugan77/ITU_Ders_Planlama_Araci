@@ -1,5 +1,6 @@
 """Faz 270 — telefon düzeni: hafta bir bakışta, kısa üst çubuk, "Filtreler"."""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,7 +25,9 @@ def test_yapi():
     assert "gunAtlaHTML(byDay) + miniHaftaHTML(byDay)" in _govde("renderDayList")
     # Liste aynı dersleri tam metinle söylüyor: hafta okuyucuya ve klavyeye kapalı.
     f = _govde("miniHaftaHTML")
-    assert 'class="minihafta" aria-hidden="true"' in f and f.count('tabindex="-1"') == 2
+    assert 'class="telhafta" aria-hidden="true"' in f and f.count('tabindex="-1"') == 2
+    # Karşılaştırma penceresinin küçük haftası (Faz 145) ayrı sınıf: gizlenmesin.
+    assert not re.search(r"(?m)^\s*\.minihafta[^{]*\{[^}]*display:none", CSS)
     # Etkin süzgeç sayısı her çizimde yazılıyor.
     assert "filtreDugmesiYaz();" in _govde("renderCandidates")
     # Kâğıda taşmıyor.
@@ -58,14 +61,14 @@ with sync_playwright() as pw:
     m = ac(1440, 900)
     m.evaluate("gorunumAc('schedSection')")
     m.locator("#tabs .tab", has_text="Öneri 1").click(); m.click("#savePicks"); m.wait_for_timeout(600)
-    out["masa"] = m.evaluate("[document.querySelector('.minihafta').checkVisibility(), document.querySelector('#candFiltreBtn').checkVisibility()]")
+    out["masa"] = m.evaluate("[document.querySelector('.telhafta').checkVisibility(), document.querySelector('#candFiltreBtn').checkVisibility()]")
     t = ac(390, 844)
     out["cubuk"] = t.inner_text(".bgcubuk").split("\n")
     out["ust"] = t.evaluate("Math.round(document.querySelector('header').getBoundingClientRect().bottom)")
     t.evaluate("gorunumAc('schedSection')")
     t.evaluate("(document.querySelector('#sonraki .kapat, #sonraki .kapatx') || {click(){}}).click()"); t.wait_for_timeout(300)
     out["hafta"] = t.evaluate("""() => { const nav = document.querySelector('#secnav').getBoundingClientRect().top;
-        const l = [...document.querySelectorAll('.minihafta .mhblk:not(.mesgul)')], r = l.map(e => e.getBoundingClientRect());
+        const l = [...document.querySelectorAll('.telhafta .mhblk:not(.mesgul)')], r = l.map(e => e.getBoundingClientRect());
         return {n: l.length, liste: document.querySelectorAll('.daylist .row[data-course]').length,
                 gorunen: r.filter(x => x.bottom <= nav).length, ilk: Math.round(Math.min(...r.map(x => x.top))),
                 simdi: document.querySelectorAll('.mhsimdi').length,
@@ -73,7 +76,7 @@ with sync_playwright() as pw:
                 sutun: [1,2,3,4,5].map(g => Math.round(document.querySelector(`.gunatla [data-gun="${g}"]`).getBoundingClientRect().left
                                                        - document.querySelector(`[data-mh-gun="${g}"]`).getBoundingClientRect().left)),
                 tasma: document.documentElement.scrollWidth - innerWidth}; }""")
-    t.locator(".minihafta .mhblk[data-mh-ders='GEO 351E']").tap(); t.wait_for_timeout(200)
+    t.locator(".telhafta .mhblk[data-mh-ders='GEO 351E']").tap(); t.wait_for_timeout(200)
     out["pencere"] = t.evaluate("document.querySelector('#detail').open && document.querySelector('#detail').textContent.includes('GEO 351E')")
     t.evaluate("document.querySelector('#detail').close()")
     # Çakışan iki ders yan yana: biri öbürünü örtmüyor.

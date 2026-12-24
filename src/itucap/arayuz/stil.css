@@ -3481,9 +3481,9 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   background:color-mix(in oklab,currentColor 24%,transparent)}
 .bgcubuk i b{position:absolute;inset:0 auto 0 0;width:var(--oran);border-radius:var(--r);background:var(--seal)}
 .bgkalan{grid-column:1/-1;font-weight:600}
-.minihafta,.candbar .filtreac{display:none}
+.telhafta,.candbar .filtreac{display:none}
 /* Yerleri JS yazıyor (`miniHaftaHTML`); buradakiler başlangıç değeri. */
-.minihafta{--boy:0px;--saat:27px;--t:0px;--h:0px;--kol:1;--sira:0}
+.telhafta{--boy:0px;--saat:27px;--t:0px;--h:0px;--kol:1;--sira:0}
 @media screen and (max-width:700px){
   .wrap{padding:0 var(--sp-8) calc(var(--sp-14) + var(--sp-8));gap:var(--sp-8)}
 
@@ -3521,10 +3521,10 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   .daylist .siradaki{margin-top:var(--sp-4)}
 
   /* Hafta bir bakışta: gün şeridi başlık, altında saatine göre bloklar. */
-  .minihafta,.gunatla{grid-template-columns:20px repeat(5,minmax(0,1fr));gap:0 var(--sp-1);margin:0;padding-inline:0}
+  .telhafta,.gunatla{grid-template-columns:20px repeat(5,minmax(0,1fr));gap:0 var(--sp-1);margin:0;padding-inline:0}
   .gunatla{background:var(--ground);border-bottom:0}
   .gunatla::before{content:""}
-  .minihafta{display:grid;margin-top:calc(-1 * var(--sp-5))}
+  .telhafta{display:grid;margin-top:calc(-1 * var(--sp-5))}
   .mhsaat,.mhgun{position:relative;height:var(--boy)}
   .mhsaat span{position:absolute;left:0;top:var(--t);transform:translateY(-50%);font-size:var(--fs-xs);
     color:var(--ink-3);font-variant-numeric:tabular-nums}

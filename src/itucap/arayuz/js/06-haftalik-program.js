@@ -1252,7 +1252,7 @@ function miniHaftaHTML(byDay){
         yerDurumu(sec).includes("yerdurum dolu") ? '<i class="mhdolu"></i>' : ""}</button>`;
     }).join("")}</div>`;
   }).join("");
-  return `<div class="minihafta" aria-hidden="true"
+  return `<div class="telhafta" aria-hidden="true"
     style="--boy:${miniY(son * 60)};--saat:${MINI_SAAT_PX}px"><div class="mhsaat">${saatler}</div>${gunler}</div>`;
 }
 /** Şu anın noktası: yalnız ders günlerinde ve haftanın saatleri içinde. */
