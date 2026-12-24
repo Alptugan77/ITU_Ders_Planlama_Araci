@@ -100,6 +100,8 @@ with sync_playwright() as pw:
     f = ac(390, 844, "2027-01-05T14:20"); f.evaluate("gorunumAc('schedSection')")
     out["finalde"] = f.evaluate("document.querySelectorAll('.mhsimdi').length")
     e = ac(390, 844, dil="en"); out["en"] = [e.inner_text(".bgkalan"), e.evaluate("document.querySelector('#candFiltreBtn').textContent")]
+    e.evaluate("gorunumAc('schedSection')")
+    out["enSekme"] = e.evaluate("document.querySelector('#tabs').getBoundingClientRect().right - document.querySelector('#karsilastir').getBoundingClientRect().right")
     b.close()
 h.shutdown()
 print(json.dumps({"out": out, "hata": hata}, ensure_ascii=False))
@@ -129,3 +131,4 @@ def test_canli_telefon_duzeni():
     assert o["sayi"] == "Filtreler (2)"
     assert o["finalde"] == 0
     assert o["en"] == ["2 h 9 min left", "Filters"]
+    assert o["enSekme"] >= 0                                 # Compare kaydırmadan bütün görünüyor
