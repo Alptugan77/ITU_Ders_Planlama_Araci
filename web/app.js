@@ -349,16 +349,20 @@ function kullaniciKaydet(dosyalar){
    kullanıcının dosyaları. Üçü de değişmediyse son hesap hâlâ doğru.
 
    Kayıt: {v, kod, katalog, canli, ham, ekler, yama}
-     · kod     — motorun özeti. Değiştiyse kayıt KULLANILMIYOR (biçimi başka
-                 olabilir); yükleme ekranı ve yeni hesap.
-     · katalog — değiştiyse kayıt gösteriliyor, arkada yenisi hesaplanıp
-                 değiştiriliyor.
+     · kod, katalog — biri değiştiyse kayıt yine gösteriliyor, arkada yenisi
+                 hesaplanıp değiştiriliyor.
      · canli   — kontenjan o oturumda canlı alınmıştı; motor yeniden açılınca
                  katalogdaki sayılara dönüyor, o yüzden yine yenileniyor.
      · ham     — motorun cevabı, JSON METNİ olarak (arayüz nesnenin üstüne
                  yazıyor; metin değişmiyor). `ekler` duruma ait olmayan alanlar.
      · yama    — tam durum döndürmeyen yazmaların (/api/kv) değiştirdiği alan.
-   Kullanıcı dosyalarıyla aynı işlemde, aynı depoda; cihazdan çıkmıyor. */
+   Kullanıcı dosyalarıyla aynı işlemde, aynı depoda; cihazdan çıkmıyor.
+
+   ★★ Faz 264 — kod değişince kayıt ATILMIYOR. Atılıyordu ("biçimi başka
+   olabilir"): her yayından sonraki ilk açılış, telefonda ~20 MB'lık yükleme
+   ekranına düşüyordu. Ölçüldü: durumdan alan eksiltince arayüz ya olduğu gibi
+   çiziliyor ya da hemen hata veriyor; hata veren kayıt zaten atılıp motor
+   bekleniyor (`calistir`). Biçim bağdaşmayacak kadar değişirse `v` artar. */
 const DURUM_ANAHTARI = "durum";
 let SON_DURUM = null, DURUM_NO = 0;          // DURUM_NO yalnız TAM durumda artıyor
 function sayfaSurumu(){
@@ -384,8 +388,8 @@ function yasTazele(durum, an){
                    calendarDays: Math.floor(simdi / GUN) - Math.floor(t / GUN), stale: gun > 2};
   return durum;
 }
-function kayittanDurum(kayit, surum){
-  if(!surum || !kayit || kayit.v !== 1 || kayit.kod !== surum.kod || typeof kayit.ham !== "string") return null;
+function kayittanDurum(kayit){
+  if(!kayit || kayit.v !== 1 || typeof kayit.ham !== "string") return null;
   const durum = JSON.parse(kayit.ham);
   for(const k of kayit.ekler || []) delete durum[k];
   Object.assign(durum, kayit.yama || {});
@@ -397,10 +401,10 @@ async function hemenDurum(surum, vardi){
   try{
     if(vardi){
       const kayit = await idbOku(DURUM_ANAHTARI);
-      const durum = kayittanDurum(kayit, surum);
+      const durum = kayittanDurum(kayit);
       if(!durum) return null;
       SON_DURUM = kayit;
-      return {durum, kesin: kayit.katalog === surum.katalog && !kayit.canli};
+      return {durum, kesin: kayit.kod === surum.kod && kayit.katalog === surum.katalog && !kayit.canli};
     }
     const res = await fetch("./ilk-durum.json");
     if(!res.ok) return null;
