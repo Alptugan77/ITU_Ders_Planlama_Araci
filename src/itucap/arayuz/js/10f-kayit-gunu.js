@@ -15,10 +15,10 @@ const KAYIT_KUTU_GUN = 3;
     Dönem başladıysa ya da üç günden uzaksa null. */
 function kayitPenceresi(an){
   if((takvimDurumu(an.tarih) || {}).tur !== "once") return null;
-  const bugun = gunKodu(an.tarih), sinif = DATA.standing && DATA.standing.sinif;
+  const bugun = gunKodu(an.tarih), sinif = (kayitSinifi(an) || {}).no;          // Faz 258
   for(const [iso, son, ad] of KAYIT_TAKVIMI){
     if(son < bugun || !/kaydı/.test(ad)) continue;
-    const saat = sinif ? kayitSaati(ad, Math.min(4, sinif)) : "";
+    const saat = sinif ? kayitSaati(ad, sinif) : "";
     if(sinif && !saat && /\d\. sınıf/.test(ad)) continue;              // başka sınıfların günü
     const dk = [...saat.matchAll(/(\d{1,2}):(\d{2})/g)].map(m => +m[1] * 60 + +m[2]);
     const [bas, bit] = [dk[0] || 0, dk[1] || 1440];
@@ -154,7 +154,8 @@ function ekleBirakCevabi(q, an){
   if(!eb) return kayitCevabi(" ekle birak ", an);
   const git = gorunumeGit("candSection", "Alınabilecek dersler", "Available courses"), surer = b <= eb[1];
   return {bas: surer ? birakmaSuresi(an) : iki("Bu dönemin ekle-bırak süresi bitti.", "This term's add/drop period is over."),
-    satir: [`${iki("Ekle-bırak", "Add/drop")}: ${sozcukle(aralikYazi(eb[0], eb[1]))}`, surer ? "" : birakmaSuresi(an)], git: surer ? git : null};
+    satir: [`${iki("Ekle-bırak", "Add/drop")}: ${sozcukle(aralikYazi(eb[0], eb[1]))}`, surer ? "" : birakmaSuresi(an),
+      surer ? iki("2026 güzünde bırakma 10:00–13:00, ekleme 14:00–17:00 arasındaydı.", "In fall 2026, dropping was open 10:00–13:00 and adding 14:00–17:00.") : ""], git: surer ? git : null};
 }
 /** "kaç hafta kaldı". */
 function kalanHaftaCevabi(q, an){

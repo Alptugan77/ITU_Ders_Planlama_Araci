@@ -17,17 +17,20 @@ import sqlite3
 from . import policy as POL
 from . import rules as R
 from . import student as S
+from .sinif import sinif_no
 
 
 def durum(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
-          settings) -> dict:
+          settings, plan_id: int | None = None) -> dict:
     """Farkı çıkarılacak küçük özet. `collect` ile AYNI kaynaklar ve kurallar:
     GNO `POL.gpa`, kredi `POL.earned_credits`, tavan `POL.load_limit`."""
     notlu = S.graded(ucon, student_id)
     gecen = S.grades(ucon, student_id)
     g = POL.gpa(con, notlu, S.uncertain_grades(ucon, student_id))
     ikinci = "cap" if "cap" in (settings.second_kinds or ()) else settings.second_kind
-    gz = POL.gozetim_durumu(g.value, g.counted, int(settings.donem or 0))
+    donem = int(settings.donem or 0)
+    sinif = sinif_no(con, ucon, notlu, gecen, settings, donem, plan_id)          # Faz 258
+    gz = POL.gozetim_durumu(g.value, g.counted, donem, sinif_no=sinif)
     yuk = (POL.load_limit(g.value, second_kind=ikinci, gozetim=bool(gz and gz["gozetim"]),
                           gozetim_max=(gz or {}).get("maxKredi") or 0)
            if g.counted else None)
@@ -38,6 +41,7 @@ def durum(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "credits": round(POL.earned_credits(con, gecen), 1),
         "maxLoad": yuk.maximum if yuk else None,
         "gozetim": bool(gz and gz["gozetim"]) if gz else None,          # Faz 166
+        "sinif": sinif if g.counted else None,
     }
 
 
@@ -77,10 +81,10 @@ def fark(con: sqlite3.Connection, once: dict, sonra: dict) -> dict | None:
     out = {
         "passed": gecilen, "failed": kalinan, "changed": degisen, "removed": silinen,
         "gpa": cift("gpa"), "credits": cift("credits"), "maxLoad": cift("maxLoad"),
-        "gozetim": cift("gozetim"),
+        "gozetim": cift("gozetim"), "sinif": cift("sinif"),
         "stillTaking": bekleyen,
     }
     if not any(out[k] for k in ("passed", "failed", "changed", "removed",
-                                "gpa", "credits", "maxLoad", "gozetim")):
+                                "gpa", "credits", "maxLoad", "gozetim", "sinif")):
         return None
     return out

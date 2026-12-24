@@ -2192,6 +2192,8 @@ function renderNotSonrasi(){
     <span class="mono">${sayi(f.gpa.old, 2)}</span> → <b class="mono">${sayi(f.gpa.new, 2)}</b></li>`);
   if(f.credits) satirlar.push(`<li><span class="nsetiket">Tamamlanan kredi</span>
     <span class="mono">${sayi(f.credits.old, 1)}</span> → <b class="mono">${sayi(f.credits.new, 1)}</b></li>`);
+  if(f.sinif && f.sinif.old && f.sinif.new) satirlar.push(`<li><span class="nsetiket">Sınıf</span>
+    <span class="mono">${f.sinif.old}</span> → <b class="mono">${f.sinif.new}</b></li>`);     /* Faz 258 */
   if(f.maxLoad) satirlar.push(`<li><span class="nsetiket">Dönem kredi sınırı</span>
     <span class="mono">${sayi(f.maxLoad.old, 0)}</span> → <b class="mono">${sayi(f.maxLoad.new, 0)}</b></li>`);
   if(f.gozetim && f.gozetim.new !== null && f.gozetim.old !== null) satirlar.push(`<li><span class="nsetiket">${
@@ -2362,6 +2364,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 258, baslik: "Sınıfınız artık kredinizden",
+   metin: "Yönetmelikte sınıf, planınızda tamamladığınız krediyle belirleniyor: 30, 60 ve 95 kredi. Gözetim sınırı ve kayıt saatiniz buna göre gösteriliyor. ÇAP ve UOLP öğrencileri 4. sınıf saatinde kaydoluyor. Birinci yarıyılda ve son sınıfta 13 kredilik alt sınır uygulanmıyor.",
+   ac: "creditSection"},
   {tarih: "2026-12-24", faz: 257, baslik: "İlerleme seçmelileri de sayıyor",
    metin: "Çoğu bölümün planında seçmeli derslerin kredisi yazmıyor ve 0 sayılıyordu. Artık havuzdaki derslerin en sık kredisi ve AKTS'si alınıyor (≈ işaretli); ilerleme yüzdesi, kalan kredi ve İngilizce kredi oranı buna göre hesaplanıyor.",
    ac: "panels"},

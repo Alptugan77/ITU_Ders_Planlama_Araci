@@ -231,13 +231,29 @@ kaynak     = "MADDE 20/2-b + MADDE 31/1"
 #     dersleri yarıyıl gözetmeksizin alabilirler. ... ortalamalarını belirtilen
 #     düzeylerin üzerine çıkartan öğrenciler normal statüde devam ederler.
 #
-# ⚠️ Sınıf yönetmelikte tanımlanmıyor; araç beyan edilen yarıyıldan
-#   (yarıyıl 1–2 → 1. sınıf …, 7+ → 4. sınıf) çıkarıyor ve bunu yazıyor.
+# ⚠️ Sınıf burada değil MADDE 15/1'de tanımlı: planda tamamlanan kredi.
+#   Faz 166 "yönetmelik sınıfı tanımlamıyor" deyip beyan edilen yarıyıldan
+#   çıkarıyordu; Faz 258 düzeltti ([sinif]).
 [gozetim]
 esik       = {1 = 1.80, 2 = 1.80, 3 = 1.90, 4 = 2.00}
 max_kredi  = 18
 dogrulandi = true
 kaynak     = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 21"
+
+# ---------------------------------------------------------------------------
+# SINIF — Yönetmelik MADDE 15/1 (Değişik: RG 22/07/2022-31900), Faz 258
+#
+# "a) Öğretim planından en az 30 kredilik dersi tamamlayanlar ikinci sınıf,
+#  b) ... en az 60 krediyi tamamlayanlar üçüncü sınıf,
+#  c) ... en az 95 krediyi tamamlayanlar dördüncü sınıf öğrencisi olarak
+#  tanımlanırlar." Kullanıcının yüklediği yönetmelik PDF'inden okundu.
+#
+# Kullanıldığı yerler: gözetim eşiği (MADDE 21), 13 kredilik alt sınırdan son
+# sınıf muafiyeti (MADDE 17/1), kayıt günü ve saati.
+[sinif]
+esik       = {2 = 30, 3 = 60, 4 = 95}
+dogrulandi = true
+kaynak     = "İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 15/1"
 
 # ---------------------------------------------------------------------------
 # DÖNEM KREDİ YÜKÜ — Yönetmelik MADDE 17

@@ -30,8 +30,8 @@ Araç gözetim listesini hiç bilmiyordu: 1. sınıfta GNO'su 1.80'in altındaki
 ## Değişiklik
 
 * `config/kurallar.toml` `[gozetim]` (eşikler, 18, kaynak, doğrulandı).
-* `policy.load_gozetim`, `policy.sinif` (yarıyıl → sınıf; yönetmelik sınıfı
-  tanımlamıyor, beyan edilen yarıyıldan çıkarılıyor ve arayüz bunu yazıyor),
+* `policy.load_gozetim`, `policy.sinif` (yarıyıl → sınıf; Faz 258: sınıf MADDE
+  15/1'de plan kredisiyle tanımlı, `policy.sinif_durumu` kullanılıyor),
   `policy.gozetim_durumu`.
 * `policy.load_limit(..., gozetim, gozetim_max)`: listedeyse tavan 18, alt
   sınır yok, kaynak MADDE 21/2. `collect`'teki iki çağrı ve

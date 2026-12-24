@@ -53,12 +53,33 @@ function kayitSaati(ad, sinif){
   const m = new RegExp(`(?:^|\\D)${sinif}\\. sınıf[^(\\d]*\\(([^)]*)\\)`).exec(ad || "");
   return m ? m[1] : "";
 }
-/** Öğrencinin sınıfına göre kendi kayıt günü; sınıfı bilinmiyorsa null. */
-function kayitGunum(bugunIso){
-  const sinif = DATA.standing && DATA.standing.sinif;
-  if(!sinif) return null;
-  const x = KAYIT_TAKVIMI.find(([, b, ad]) => b >= bugunIso && kayitSaati(ad, Math.min(4, sinif)));
-  return x ? {iso: x[0], saat: kayitSaati(x[2], Math.min(4, sinif)), sinif: Math.min(4, sinif)} : null;
+/** ★ Faz 258 — kayıt saatinin sınıfı: {no, neden, kosullu}; bilinmiyorsa null.
+    ÇAP ve UOLP öğrencisi 4. sınıf saatinde (ÖİDB duyurusu); ötekilerin sınıfı
+    planda tamamlanan krediden. Dönem sürerken bu dönemin dersleri de
+    sayılıyor: kayıt günü geldiğinde notları girilmiş olacak. */
+function kayitSinifi(an = SIMDI()){
+  const s = DATA.sinif;
+  if(!s || (!s.no && !s.kayitNeden)) return null;
+  if(s.kayitNeden) return {no: 4, neden: s.kayitNeden, kosullu: false};
+  if(s.kredi === null || s.no === 4) return {no: s.no, neden: "", kosullu: false};
+  const gecti = new Set(((DATA.setup && DATA.setup.transcript) || []).filter(x => x.status === "PASSED").map(x => x.course));
+  /* Aktif dönem başladıysa sıradaki kayıt bir sonraki dönemin; başlamadıysa
+     bu dönemin, arada notu bekleyen eski dönem dersleri var (Faz 254). */
+  const suren = (takvimDurumu(an.tarih) || {}).tur !== "once";
+  const ek = suren ? bugunDersleri().filter(p => !gecti.has(p.cand.course)).reduce((a, p) => a + (p.cand.credits || 0), 0)
+    : ((DATA.varsayim && DATA.varsayim.courses) || []).filter(x => x.gecer).reduce((a, x) => a + (x.credits || 0), 0);
+  const no = 1 + s.esik.filter(e => s.kredi + ek + 1e-9 >= e).length;
+  return {no, neden: "", kosullu: no !== s.no};
+}
+/** "4. sınıf", "ÇAP: 4. sınıf saati" ya da "3. sınıf, bu dönemi geçerseniz". */
+const kayitSinifYazi = k => k.neden ? `${k.neden === "cap" ? "ÇAP" : "UOLP"}: 4. sınıf saati`
+  : k.kosullu ? `${k.no}. sınıf, bu dönemi geçerseniz` : `${k.no}. sınıf`;
+/** Öğrencinin kendi kayıt günü; sınıfı bilinmiyorsa null. */
+function kayitGunum(bugunIso, an = SIMDI()){
+  const k = kayitSinifi(an);
+  if(!k) return null;
+  const x = KAYIT_TAKVIMI.find(([, b, ad]) => b >= bugunIso && kayitSaati(ad, k.no));
+  return x ? {iso: x[0], saat: kayitSaati(x[2], k.no), sinif: k.no, yazi: kayitSinifYazi(k), k} : null;
 }
 
 /** Yaklaşanlar: finaller, teslimler, kayıt tarihleri, tatiller tek sırada. */
@@ -71,14 +92,14 @@ function bugunYaklasan(an, liste, gun = BUGUN_YAKLASAN_GUN){
   kisiselTarihler().filter(k => !k.done && k.date >= bugun).forEach(k => out.push({
     tur: "teslim", id: k.id, iso: k.date, son: k.date, saat: k.time || "", kod: k.course || "",
     ad: k.title, yer: k.place || "", git: "takvimSection"}));
-  const kayit = kayitGunum(bugun);
+  const kayit = kayitGunum(bugun, an);
   KAYIT_TAKVIMI.filter(([, b]) => b >= bugun).forEach(([a, b, ad]) => {
     if(/\d\. sınıf/.test(ad)){
       /* Sınıfı bilinen öğrenciye yalnız kendi kayıt saati yazılıyor. */
       if(kayit && a !== kayit.iso) return;
       if(kayit){
         out.push({tur: "kayit", iso: a, son: b, saat: kayit.saat, kod: "", ad: "Ders kaydınız",
-                  yer: `${kayit.sinif}. sınıf`, git: ""});
+                  yer: kayit.yazi, git: ""});
         return;
       }
     }
@@ -173,7 +194,7 @@ function bugunBasHTML(an, liste){
       `${kod(sinav.p.cand.course)} <span>finali</span>`,
       `<span>${esc(tarihYazi(g))}</span> · <span class="mono">${hhmm(sinav.f.start)}–${hhmm(sinav.f.end)}</span> · <span class="yer">${esc(sinav.f.place || "yer bölümce duyurulacak")}</span>`);
   }
-  const kayit = kayitGunum(bugun);
+  const kayit = kayitGunum(bugun, an);
   if(kayit) return kutu(evre ? `<span>${esc(evre.metin || "")}</span>` : "", "Ders kaydınız",
     `<span>${esc(tarihYazi(tarihG(kayit.iso)))}</span> · <span class="mono">${esc(kayit.saat)}</span>`);
   return evre && evre.metin ? kutu("", `<span>${esc(evre.metin)}</span>`, "") : "";
@@ -536,6 +557,16 @@ function finalCevabi(q, an, liste){
     satir: l.slice(0, 8).map(({p, f}) => `${p.cand.course}: ${finalYazi(f)}`),
     git: {ad: iki("Çalışma planı oluştur", "Make a study plan"), ac: () => finalCalismaDialog()}};
 }
+/** Kayıt saatinin gerekçesi, tek cümle. */
+function kayitNedeni(k){
+  const s = DATA.sinif;
+  if(k.neden) return k.neden === "cap" ? iki("ÇAP öğrencileri 4. sınıf saatinde kaydolur.", "Double-major students register in the 4th-year slot.")
+    : iki("UOLP öğrencileri 4. sınıf saatinde kaydolur.", "Dual-diploma (UOLP) students register in the 4th-year slot.");
+  if(k.kosullu) return iki(`Şu an ${s.kredi} plan kredisiyle ${s.no}. sınıfsınız; bu dönemki dersleri geçerseniz ${k.no}. sınıf olursunuz.`,
+    `You're in year ${s.no} now with ${s.kredi} plan credits; if you pass this term's courses you'll be in year ${k.no}.`);
+  return s.kredi === null ? iki(`${k.no}. sınıf öğrencisisiniz.`, `You're a year ${k.no} student.`)
+    : iki(`${k.no}. sınıfsınız: planınızda ${s.kredi} kredi tamam.`, `You're in year ${k.no}: ${s.kredi} credits of your plan are done.`);
+}
 function kayitCevabi(q, an){
   const bugun = gunKodu(an.tarih);
   const satir = x => `${sozcukle(aralikYazi(x[0], x[1]))}: ${dilde(x[2])}`;
@@ -544,10 +575,10 @@ function kayitCevabi(q, an){
     : / (ekle|birak|add|drop)/.test(q) ? gelecek.filter(x => /ekle-bırak/.test(x[2])) : null;
   if(!gelecek.length || (sec && !sec.length)) return {bas: iki("Bir sonraki kayıt tarihleri henüz ilan edilmedi.", "The next registration dates haven't been announced yet."), satir: []};
   if(sec) return {bas: satir(sec[0]), satir: [], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
-  const k = kayitGunum(bugun);
+  const k = kayitGunum(bugun, an);
   return {bas: k ? iki(`Kayıt gününüz ${gunluk(k.iso)}, saat ${k.saat}.`, `Your registration slot is ${gunluk(k.iso)}, ${dilde(k.saat)}.`)
       : iki("Yaklaşan kayıt tarihleri:", "Upcoming registration dates:"),
-    satir: gelecek.filter(x => !k || !/\d\. sınıf/.test(x[2])).slice(0, 4).map(satir),
+    satir: [k ? kayitNedeni(k.k) : "", k && !k.k.neden && DATA.sinif.kredi !== null ? iki("OBS'deki sınıfınız farklıysa o geçerlidir.", "If OBS shows a different year for you, that one counts.") : "", ...gelecek.filter(x => !k || !/\d\. sınıf/.test(x[2])).slice(0, 4).map(satir)],
     git: {ad: iki("Kayıt günü listesi", "Registration checklist"), ac: () => crnDialog()}};
 }
 /** Faz 246 — "bugün yemekte ne var", "yarın akşam yemeği". */

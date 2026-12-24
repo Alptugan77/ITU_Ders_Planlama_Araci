@@ -49,7 +49,7 @@ SORULAR = {
     "geo 351 bırakırsam ne olur": ["24 krediden 21 krediye", "GEO 372E"],
     "geo 351e hocası kim": ["A. Şahin"],
     "geo 351e ne zaman": ["Salı 13:30–16:29, INB D05"],
-    "kayıt günüm ne zaman": ["26 Ocak Salı, saat 14:00–17:00"],
+    "kayıt günüm ne zaman": ["26 Ocak Salı, saat 10:00–13:00", "ÇAP öğrencileri 4. sınıf saatinde"],
     "çekilme son günü": ["15–19 Şubat"],
     "gno kaç": ["2.78", "Gözetim sınırı"],
     "GNO 3.00 için kaç ortalama gerekiyor": ["en az 3.71"],
