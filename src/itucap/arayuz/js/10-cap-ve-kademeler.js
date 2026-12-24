@@ -511,7 +511,7 @@ function donemIleri(kod, n){
   for(let k = 0; k < n; k++){ if(s === "10") s = "20"; else { s = "10"; y++; } }
   return `${y - 1}-${y} ${s === "10" ? "Güz" : "Bahar"}`;
 }
-const kademeBitti = (t) => t.courses.length && t.courses.every(c => c.status === "DONE");
+const kademeBitti = (t) => t.courses.length && t.courses.every(c => c.status === "DONE" && !c.assumed);
 /* ★★ Faz 131 — kademede "bu dönem alınabilir" (READY) yalnız ÖNŞART'a
    bakıyordu (`sequence.plan_sequence`). Kullanıcının verisinde BLG 102E ve
    BLG 202E kehribar "alınabilir" boyanıyordu; "Alınamayan dersler" aynı
@@ -527,7 +527,8 @@ function kademeDurumu(c){
 }
 function renderTierGroup(grup, i){
   const stage = $("#tierStage" + i);
-  const ilkAcik = grup.tiers.findIndex(t => !kademeBitti(t));
+  /* Faz 254: geçilmiş sayılan kademe katlanmıyor ama "bu dönem" sonrakidir. */
+  const ilkAcik = grup.tiers.findIndex(t => !t.courses.every(c => c.status === "DONE"));
   const cols = grup.tiers.map((t, j) => kademeBitti(t) ? `
     <div class="tier bitti">
       <h3>Kademe ${t.tier} · tamamlandı</h3>
@@ -536,7 +537,7 @@ function renderTierGroup(grup, i){
     </div>` : `
     <div class="tier">
       <h3>Kademe ${t.tier} · ${t.courses.reduce((a,c)=>a+c.credits,0)} kredi${
-        ilkAcik >= 0 && DATA.term ? `<span class="tierdonem"
+        ilkAcik >= 0 && j >= ilkAcik && DATA.term ? `<span class="tierdonem"
           title="Her kademe en az bir dönem sürer; dersin açıldığı yarıyıl bu tarihi geciktirebilir">
           ${j === ilkAcik ? "bu dönem" : "en erken " + esc(donemIleri(DATA.term, j - ilkAcik))}</span>` : ""}</h3>
       <ul>${t.courses.map(c => { const kd = kademeDurumu(c); return `<li data-s="${kd.s}" data-c="${esc(c.course)}"
@@ -550,7 +551,8 @@ function renderTierGroup(grup, i){
             ? `<span class="dispre" role="button" tabindex="0" aria-expanded="false"
                  title="Plan dışından önşart (anadalda alınmış olabilir)">+${c.outside.length} dış önşart</span>
                <span class="disout" hidden>plan dışı: <span class="mono">${c.outside.map(esc).join(" · ")}</span></span>` : ""}
-        ${kd.not ? `<span class="tkapali">önşartı tamam · ${esc(kd.not)}</span>` : ""}
+        ${kd.not ? `<span class="tkapali">önşartı tamam · ${esc(kd.not)}</span>` : ""}${
+          c.assumed ? `<span class="tkapali">geçilmiş sayılıyor</span>` : ""}
       </li>`; }).join("")}</ul>
     </div>`).join("");
   stage.innerHTML = `<svg class="tierlinks" id="tierLinks${i}" aria-hidden="true"></svg>` + cols;
@@ -667,7 +669,8 @@ function renderTierDetay(code){
   const z = tierYonluZincir(g.tiers, code), d = z.ders;
   if (!d){ kutu.hidden = true; kutu.innerHTML = ""; return; }
   const kd = kademeDurumu(d);
-  const durumAd = kd.s === "DONE" ? "Tamamlandı"
+  const durumAd = d.assumed ? "Notu bekleniyor · geçilmiş sayılıyor"
+    : kd.s === "DONE" ? "Tamamlandı"
     : kd.s === "READY" ? "Alınabilir"
     : kd.s === "READY_KAPALI" ? `Önşartı tamam · ${kd.not}`
     : "Önşart bekliyor";
@@ -778,6 +781,7 @@ function boot(onceki){
   renderYenilikler();       // Faz 194
   renderNotSonrasi();       // Faz 164
   renderYeniDonem();        // Faz 140
+  renderVarsayim();         // Faz 254
   renderYedekHatir();       // Faz 208 (öbür şeritlerden SONRA: tek bildirim)
   renderBasvuru();
   renderTiers();

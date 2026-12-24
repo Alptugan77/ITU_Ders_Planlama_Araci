@@ -280,6 +280,9 @@ class State:
             if aktif:
                 config.update_settings({"yeni_donem_kapali": aktif})
             return {}
+        if path == "/api/varsayim":
+            # Faz 254 — notu açıklanmamış derslerden geçilmeyecek sayılanlar.
+            return {"kalan": self.save_assumed_fails(b.get("kalan") or [])}
         if path == "/api/crn":
             return {"crn": self.resolve_crns(b.get("crns") or [])}
         if path == "/api/transcript/preview":
@@ -1136,8 +1139,22 @@ class State:
         def ile(kayit):
             sl = kayit.get("slots") or {}
             return [{**p, "slots": sl.get(p["crn"])} for p in kayit.get("picks") or []]
-        return {"main": KD.denetle(self.con, ile(saved)),
+        return {"main": [*KD.denetle(self.con, ile(saved)), *self._onsart_dusen(saved)],
                 "alts": {a["name"]: KD.denetle(self.con, ile(a)) for a in alts}}
+
+    def _onsart_dusen(self, saved: dict) -> list[dict]:
+        """Faz 254 — notlar gelince önşartı düşen kayıtlı dersler (``onsart``)."""
+        aktif = self.kayit_donemi()
+        onceki = S.onceki_program(self.ucon, self.student_id, aktif)
+        crn = {p["course"]: p["crn"] for p in saved.get("picks") or []}
+        if not onceki or not crn:
+            return []
+        dusen = UI.REC.onsart_dusenler(
+            self.con, self.ucon, self.student_id, crn, onceki["courses"],
+            UI._sonucsuz(UI.varsayim_ozeti(self.con, self.ucon, self.student_id,
+                                           self.settings(), aktif)))
+        return [{"tur": "onsart", "course": k, "crn": crn[k], "eksik": v}
+                for k, v in dusen.items()]
 
     def clear_picks(self) -> int:
         return S.clear_picks(self.ucon, self.student_id, self.kayit_donemi())
@@ -1533,6 +1550,17 @@ class State:
             raise ValueError("sabit ders girdisi geçersiz")
         config.update_settings({"yol_sabit": temiz})
         return temiz
+
+    def save_assumed_fails(self, kodlar) -> list[str]:
+        """Faz 254 — önceki dönemin "geçerim" denmeyen dersleri (TAMAMI)."""
+        v = UI.varsayim_ozeti(self.con, self.ucon, self.student_id, self.settings(),
+                              self.kayit_donemi())
+        bilinen = {d["course"] for d in v["courses"]} if v else set()
+        if not isinstance(kodlar, list) or not set(kodlar) <= bilinen:
+            raise ValueError("ders listesi geçersiz")
+        config.update_settings({"gecmez_say": config.sabit_temizle(
+            [f"{k}@{v['term']}" for k in kodlar]) if v else []})
+        return sorted(kodlar)
 
     def save_exchange(self, dersler) -> list[str]:
         """Faz 169 — değişim dersleri `[{donem, akts, hedef, ad}]`. Bir girdi

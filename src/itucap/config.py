@@ -341,6 +341,11 @@ class Settings:
     donem_donemi: str = ""
     # Faz 140 — "Yeni dönem" kartı bu dönem için kapatıldı ("202720").
     yeni_donem_kapali: str = ""
+    # ★★ Faz 254 — önceki dönemin notu açıklanmamış derslerinden "geçerim" DENMEYENLER:
+    # "BLG 223E@202710" (ders@o dönem). Listede olmayanlar öneri, aday ve yol
+    # haritasında geçilmiş varsayılıyor (`ui.varsayim_ozeti`); not girilince
+    # varsayım kendiliğinden kalkıyor.
+    gecmez_say: list[str] = field(default_factory=list)
     # ★ İKİNCİ ANADALA BAŞLADIĞIN yarıyıl (3 ya da 5) — bulunduğun değil.
     # Yönerge yarıyıl tabanını buna bağlıyor: 3'te başlayan her yarıyıl en az
     # 6, 5'te başlayan en az 9 kredi ikinci anadaldan almak zorunda.
@@ -500,6 +505,7 @@ class Settings:
                                    if len(str(k)) == 6 and str(k).isdigit()
                                    and str(k)[4:] in ("10", "20")})[:6]
         obj.yol_sabit = sabit_temizle(obj.yol_sabit or [])
+        obj.gecmez_say = sabit_temizle(obj.gecmez_say or [])                # Faz 254
         obj.degisim_dersleri = degisim_temizle(obj.degisim_dersleri or [])
         # ⚠️ Buradaki "beyan yoksa kendi kodlarına düş" satırı KALDIRILDI:
         # türetme artık `allowed_programs`'ta, her seferinde. Alanı doldurmak,
@@ -636,7 +642,7 @@ class Settings:
 _EDITABLE = {
     "anadal_program", "anadal_plan_id", "second_kind",
     "cap_program", "cap_plan_id", "yandal_program", "yandal_plan_id",
-    "donem", "donem_donemi", "yeni_donem_kapali", "term", "unit", "max_load", "max_load_auto", "program_codes", "watch_courses",
+    "donem", "donem_donemi", "yeni_donem_kapali", "gecmez_say", "term", "unit", "max_load", "max_load_auto", "program_codes", "watch_courses",
     "cap_baslangic_yariyili", "mesgul", "kilitli", "yol_onceligi", "yol_yuk", "bos_donemler", "yol_sabit",
     "degisim_dersleri",
     "tercih_en_erken", "tercih_bos_gunler", "tercih_kampus_degisimi",

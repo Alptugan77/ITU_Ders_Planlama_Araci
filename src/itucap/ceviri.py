@@ -477,10 +477,6 @@ KALIPLAR = [
     (r"^(\d{4}-\d{4} \S+) için kaydedilen programdaki$", "In the timetable saved for $1,"),
     (r"^(\d{4}-\d{4} \S+) döneminde$", "In $1 you were recorded as"),
     (r"^olarak kaydedilmiştir\. (.+) için bu değer$", ". For $1 this should be"),
-    (r"^Finallerin son günü (\d{1,2}) (\S+); notlar açıklanınca transkriptinizi yükleyiniz \(PDF ya da metin\)\. "
-     r"Notlar girilene kadar bu dersler “alınmamış” sayılır\.$",
-     "Finals end on $2 $1; upload your transcript (PDF or text) once grades are out. "
-     "Until grades are entered these courses count as not taken."),
     (r"^Sonra: (.+) için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir\.$",
      "Next: build your $1 timetable; registration dates are under Registration day."),
     (r"^Notlar ve dönem tamam\. (.+) için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir\.$",
@@ -913,10 +909,6 @@ TAM.update({
     "Geçen dönemin notları": "Last term's grades",
     "Bulunulan dönem": "Current semester",
     "(tamamlandı)": "(done)",
-    "dersin sonucu girilmemiştir. Sonucu girilmeyen ders alınmamış sayılır ve yeniden önerilir.":
-        "courses have no result yet. A course without a result counts as not taken and is suggested again.",
-    "dersin sonucu girilmemiştir. Sonucu girilmeyen ders alınmamış sayılır ve yeniden önerilir; “devam ediyor” işaretli ders ise hiç önerilmez ve sayılmaz.":
-        "courses have no result yet. A course without a result counts as not taken and is suggested again; a course marked “in progress” is neither suggested nor counted.",
     "sonuç seçiniz": "choose a result",
     "Notları kaydet": "Save grades",
     "Transkripti yükle (PDF ya da metin)": "Upload transcript (PDF or text)",

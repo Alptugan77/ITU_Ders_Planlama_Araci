@@ -305,6 +305,9 @@ function kalanDerslerCevabi(q){
     satir: [...l.filter(x => x.o.length).map(({p, o}) => `${p.program} (${yuzde(p.percent)}): ${o.slice(0, 14).map(x => dilde(x.label || x.code)).join(", ")}${o.length > 14 ? iki(` ve ${o.length - 14} ders daha`, ` and ${o.length - 14} more`) : ""}`)],
     git: pencere("Mezuniyet denetimi", "Graduation check", () => { void mezuniyetDialog(); })};
 }
+/** Faz 254: cevap, notu girilmemiş dersler geçilmiş sayılarak çıktıysa söylüyor. */
+const varsayimSatiri = () => { const n = varsayilanlar(true).length;
+  return n ? iki(`Notu girilmeyen ${n} ders geçilmiş sayıldı.`, `This assumes you pass the ${adet(n, "course")} still waiting for a grade.`) : ""; };
 /** "gelecek dönem ne almalıyım": yol haritasının sıradaki dönemi. */
 function sonrakiDonemCevabi(q){
   /* Faz 253: aktif dönem henüz başlamadıysa "gelecek dönem" odur. */
@@ -315,7 +318,7 @@ function sonrakiDonemCevabi(q){
   if(!t) return null;
   const l = t.items.filter(i => i.course);
   return {bas: iki(`Yol haritanıza göre ${t.label}: ${t.items.length} ders, ${t.credits} kredi.`, `On your roadmap, ${dilde(t.label)}: ${adet(t.items.length, "course")}, ${t.credits} credits.`),
-    satir: [...l.slice(0, 9).map(i => `${i.course}${i.name ? ` ${i.name}` : ""}`), iki("Bu dönemki notlarınız ve açılacak şubeler listeyi değiştirebilir.", "This term's grades and the sections that open can change this list.")],
+    satir: [...l.slice(0, 9).map(i => `${i.course}${i.name ? ` ${i.name}` : ""}`), varsayimSatiri() || iki("Bu dönemki notlarınız ve açılacak şubeler listeyi değiştirebilir.", "This term's grades and the sections that open can change this list.")],
     git: gorunumeGit("roadmapSection", "Yol haritası", "Roadmap")};
 }
 /** "BLG 311E hangi dönem açılıyor": geçmiş dönemler ve yol haritasındaki yeri. */

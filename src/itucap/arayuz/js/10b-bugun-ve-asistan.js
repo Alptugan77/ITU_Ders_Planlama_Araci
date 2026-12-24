@@ -402,9 +402,14 @@ function dersAlinirMi(d, liste){
       satir: [iki(`${sube.length} şube, ${bos.length} tanesinde yer var.`, `${sube.length} sections, ${bos.length} with free seats.`),
         !liste.length || programda || !bos.length ? "" : uyan.length ? iki(`${uyan.length} şube kaydettiğiniz programla çakışmıyor.`, `${uyan.length} of them fit your saved timetable.`)
           : iki("Yer olan şubeler kaydettiğiniz programla çakışıyor.", "The open sections clash with your saved timetable."),
+        (c.assumes || []).length ? iki(`Önşartı ${c.assumes.join(", ")}: notu henüz girilmedi, geçilmiş sayıldı.`, `It needs ${c.assumes.join(", ")}, which has no grade yet; this assumes you pass it.`) : "",
         gecmis && gecmis.status !== "PASSED" && gecmis.grade ? iki(`Notunuz ${gecmis.grade}; dersi tekrar almanız gerekiyor.`, `Your grade is ${gecmis.grade}; you need to retake it.`) : ""],
       git: {ad: iki("Şubeleri gör", "See sections"), ac: () => { sel.some(x => x.course === d.kod) ? courseDialog(d.kod) : addDialog(d.kod); }}};
   }
+  if(varsayilanlar(true).some(x => x.course === d.kod))
+    return {kod: d.kod, bas: iki(`${d.kod} notu henüz girilmedi; önerilerde geçilmiş sayılıyor.`, `${d.kod} has no grade yet; suggestions assume you pass it.`),
+      satir: [iki("Kalabileceğinizi düşünüyorsanız aday listesinin üstündeki “Değiştir” ile yeniden önerilmesini sağlayabilirsiniz.", "If you may fail it, use “Change” above the course list to have it suggested again.")],
+      git: gorunumeGit("candSection", "Alınabilecek dersler", "Available courses")};
   const b = (DATA.blockers || []).find(x => x.course === d.kod);
   if(b) return {kod: d.kod, bas: iki(`Hayır, ${d.kod} şu an alınamıyor.`, `No, you can't take ${d.kod} right now.`),
     satir: [dilde((LABELS[b.reason] || [b.reason])[0]) + (b.detail ? `: ${dilde(b.detail)}` : "")],
@@ -655,7 +660,7 @@ const GENEL_SORULAR = [
     return !sinavListesi(liste, an.tarih).length ? KAYDET_CEVABI() : g ? gunCevabi(g, an, liste) : finalCevabi(q, an, liste); }],
   [/ (hangi dersleri? al|ne almaliyim|what (courses )?(should|can) i take|alabilecegim ders)/, () => ({
     bas: iki(`Bu dönem alabileceğiniz ${(DATA.candidates || []).length} ders var.`, `${(DATA.candidates || []).length} courses are open to you this term.`),
-    satir: M().schedules[0] ? [iki("İlk öneri: ", "Top suggestion: ") + M().schedules[0].picks.map(p => p.course).join(", ")] : [],
+    satir: [M().schedules[0] ? iki("İlk öneri: ", "Top suggestion: ") + M().schedules[0].picks.map(p => p.course).join(", ") : "", varsayimSatiri()],
     git: gorunumeGit("candSection", "Alınabilecek dersler", "Available courses")})],
   [/ (kaldigim|kalinan|basarisiz|failed|did i fail|ff )/, () => { const l = ((DATA.setup && DATA.setup.transcript) || []).filter(x => x.status !== "PASSED" && x.grade);
     return {bas: l.length ? iki(`Tekrar almanız gereken ${l.length} ders var.`, `You have ${adet(l.length, "course")} to retake.`) : iki("Kaldığınız ders görünmüyor.", "No failed courses on record."),

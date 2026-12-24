@@ -1329,6 +1329,7 @@ function kayitSorunMetni(x){
   if(x.tur === "saat") return `saati değişti: ${saatListesi(x.eski)} → ${saatListesi(x.yeni)}`;
   if(x.tur === "dolu") return `kontenjan dolu (${x.enrolled}/${x.capacity})`;
   if(x.tur === "cakisma") return `${x.ile} ile çakışıyor`;
+  if(x.tur === "onsart") return `önşartı eksik: ${x.eksik.join(", ")}; bu dönem alınamaz`;   // Faz 254
   return "";
 }
 /** Kaydedilen programda `course`un yerine geçebilecek şubeler (en çok 3). */
@@ -1372,16 +1373,22 @@ function kayitDenetimKapaliMi(sorunlar){
 function renderKayitDenetim(){
   const el = $("#kayitDenetim");
   if(!el) return;
-  const sorunlar = kayitSorunlari();
-  if(!sorunlar.length || !LIVE || kayitDenetimKapaliMi(sorunlar)){
+  const tumu = kayitSorunlari();
+  if(!tumu.length || !LIVE || kayitDenetimKapaliMi(tumu)){
     el.hidden = true; el.innerHTML = ""; return;
   }
   el.hidden = false;
+  /* Faz 254: önşartı düşen derste şube saati, kontenjanı konuşmanın anlamı yok. */
+  const dusen = tumu.filter(x => x.tur === "onsart");
+  const sorunlar = [...dusen, ...tumu.filter(x => !dusen.some(y => y.course === x.course))];
   const dersler = [...new Set(sorunlar.map(x => x.course))];
-  el.innerHTML = `<div class="kdust"><h2 class="kdbaslik" id="kdBaslik">Kaydedilen programda ${dersler.length === 1
-      ? "1 ders" : dersler.length + " ders"} değişti</h2>
+  const yalnizOnsart = dusen.length === sorunlar.length;
+  el.innerHTML = `<div class="kdust"><h2 class="kdbaslik" id="kdBaslik">${yalnizOnsart
+      ? `Kaydedilen programda ${dersler.length} dersin önşartı eksik kaldı` : `Kaydedilen programda ${dersler.length === 1
+      ? "1 ders" : dersler.length + " ders"} değişti`}</h2>
       <button type="button" class="kapatx" id="kdKapat" aria-label="Uyarıyı kapat" title="Kapat"><span aria-hidden="true">×</span></button></div>
-    <p class="kdmetin">Veri kaydettiğiniz tarihten bu yana tazelendi. Kayıttan önce bu dersleri gözden geçiriniz.</p>
+    <p class="kdmetin">${yalnizOnsart ? "Geçen dönemin sonucu bu dersleri etkiledi. Programı yeniden kurup kaydediniz."
+      : "Veri kaydettiğiniz tarihten bu yana tazelendi. Kayıttan önce bu dersleri gözden geçiriniz."}</p>
     <ul class="kdliste">${dersler.map(course => {
       const ilk = sorunlar.find(x => x.course === course);
       const yer = ["yok", "baska_ders", "dolu", "cakisma", "saat"].some(t =>
@@ -1401,7 +1408,7 @@ function renderKayitDenetim(){
     kayitDegistir(b.dataset.kdders, b.dataset.kdeski, b.dataset.kdyeni, b)));
   const kapat = $("#kdKapat");
   if(kapat) kapat.addEventListener("click", () => {
-    localStorage_set("kayitDenetimKapali", kayitDenetimImza(sorunlar));
+    localStorage_set("kayitDenetimKapali", kayitDenetimImza(tumu));
     renderSaved();
   });
 }
