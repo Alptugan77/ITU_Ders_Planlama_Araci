@@ -10,10 +10,7 @@ TAM = {
         "Defter: squared paper, handwritten headings and a highlighter; a blackboard at night. Choose one under “Theme”.",
     # İlerleme kartında İngilizcede Türkçe kalan parçalar.
     "slot (": "slots (",
-    "AKTS) dolarsa": "ECTS) passed:",
-    "slot dolarsa": "slots passed:",
-    "akts": "ects",
-    "yuva": "slot(s)",
+    "slot dolarsa": "slots are filled",
 }
 KALIPLAR = [
     # Üst çubukta program adı artık kendi parçası (Hat'ta rozet).
