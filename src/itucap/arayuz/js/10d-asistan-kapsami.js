@@ -121,6 +121,10 @@ const resmiTakvim = () => { const u = haritaAdresi("akademikTakvim");
   return u ? pencere("İTÜ akademik takvimi ↗", "ITU academic calendar ↗", () => window.open(u, "_blank", "noopener,noreferrer")) : null; };
 function donemBasiCevabi(q, an){
   const k = gunKodu(an.tarih), x = siradakiDonem(k);
+  const suren = Object.entries(AKADEMIK_TAKVIM).find(([kod, t]) => t.bas <= k && k <= t.son && !(/ (guz|fall) /.test(q) && kod.slice(4) !== "10")
+    && !(/ (bahar\S*|spring) /.test(q) && kod.slice(4) !== "20"));      // Faz 255: ilk gün "takvimde yok" diyordu
+  if(suren && !x) return {bas: iki(`${donemAdi(suren[0])} dönemi dersleri ${gunluk(suren[1].bas)} başladı.`, `${donemAdi(suren[0])} classes started on ${gunluk(suren[1].bas)}.`),
+    satir: [iki(`Son ders günü ${gunluk(suren[1].son)}.`, `The last day of classes is ${gunluk(suren[1].son)}.`)], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
   if(!x || (/ (guz|fall) /.test(q) && x[0].slice(4) !== "10") || (/ (bahar\S*|spring) /.test(q) && x[0].slice(4) !== "20")) return YOK_TAKVIM();
   return {bas: iki(`${donemAdi(x[0])} dönemi dersleri ${gunluk(x[1].bas)} başlıyor.`, `${donemAdi(x[0])} classes start on ${gunluk(x[1].bas)}.`),
     satir: [iki(`Son ders günü ${gunluk(x[1].son)}.`, `The last day of classes is ${gunluk(x[1].son)}.`)], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
@@ -342,6 +346,7 @@ const yonlendir = (tr, en, git) => () => { const g = git(); return g ? {bas: iki
 /* Ders kodu geçen, DERS_SORULARI'ndan önce bakılan sorular. */
 /** @type {[RegExp, Function][]} */
 const DERS_SORULARI_ONCE = [
+  [/ (yerine|alternatif\S*|instead|alternatives?|yede[gk]\S*|backup)(?= )/, (d, liste) => yerineCevabi(d, liste)],
   [/ (aa|ba|bb|cb|cc|dc|dd|ff|vf)\+? .*(al\S*|gel\S*|ol\S*|get|got|if|fail)(?= )| (get|got|fail) (an? )?(aa|ba|bb|cb|cc|dc|dd|ff|vf)?\+?(?= )| (kalirsam|if i fail)(?= )/, (d, liste, q) => {
     const h = soruHarfi(q) || "FF", c = TUM_CAND()[d.kod], s = c && harfleGno(h, [{cand: c}]);
     if(!s) return null;
@@ -386,6 +391,10 @@ const GENEL_SORULAR_ONCE = [
   [/ yaz (okul\S*|ogretim\S*|donem\S*)(?= )| summer (school|term|semester|courses?|classes)(?= )/, yazOkuluCevabi],
   [/ (yariyil|somestr\S*|somestir\S*|kis) tatil\S*(?= )| (winter|semester|mid ?term|term) (break|holiday\S*)(?= )/, yariyilTatiliCevabi],
   [/ (ders program\S*|program\S*|kontenjan\S*|timetable|schedule)( \S+){0,3} (acikla\S*|ilan\S*|yayin\S*|yayim\S*|cikacak|cikar|cikiyor|published|announced|released|come\S* out)(?= )| kontenjan\S* ne zaman(?= )/, programIlanCevabi],
+  [/ (ekle ?birak\S*|add ?drop)(?= )| (yeni )?ders\S* ekle(yebilir|mek|sem|nir)\S*(?= )| (can|could) i( still)? add (a |another |new )*(course|class)(?= )/, ekleBirakCevabi],
+  [/^ (donem\S* |ders\S* )?(bitmesine |bitimine |sonuna )?kac hafta kaldi $|^ how many weeks( are)? (left|remaining)( in (the )?(term|semester))? $/, kalanHaftaCevabi],
+  [/ (kontenjan\S*|quota|seats?)(?= )| (sube\S*|section\S*|crn\S*)( \S+){0,2} (dolarsa|dolu\S*|doldu\S*|full|fills?)(?= )| bos yer\S*(?= )/, kontenjanCevabi],
+  [/ (kayit\S*|kayd\S*|crn\S*)( \S+){0,2} nasil(?= )| nasil( \S+){0,2} (kayit\S*|kayd\S*)(?= )| how .*(regist\S*|enrol\S*|sign up)(?= )/, kayitNasilCevabi],
   [/ (dersten cekil\S*|cekilmek|ders\S* birak\S*|withdraw|drop (a|one) (course|class))(?= )/, cekilmeCevabi],
   [/ (okul\S*|donem\S*|yariyil\S*|dersler|school|semester|term|classes) (\S+ ){0,3}(kapan\S*|bit\S*|end\S*|finish\S*|over)(?= )| (donem|yariyil) sonu(?= )| end of (the )?(term|semester)(?= )/, (q, an, liste) =>
     / (kacta|bugun|yarin|today|tomorrow|what time)(?= )/.test(q) ? / (ders\S*|classes)(?= )/.test(q) ? dersSaatiCevabi(true)(q, an, liste) : null : donemSonuCevabi(q, an)],

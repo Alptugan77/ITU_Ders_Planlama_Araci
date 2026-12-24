@@ -181,10 +181,10 @@ def test_ILK_GORUNUM_haftalik_program(dbs):
     artı düzenlenebilirlik. Kayıt ayrıca rayda, sayısıyla duruyor.
 
     ⚠️ FAZ 243 — listenin ilki artık "Bugün", ama açılış listenin ilki
-    DEĞİL, `acilisGorunumu()`: kaydedilmiş programı olmayan (ya da kayıt
-    haftasında olan) kullanıcı hâlâ haftalık programla açıyor. Yukarıdaki
-    gerekçe o kullanıcı içindi; kaydı olan için Bugün, kaydın kendisini
-    günün işiyle birlikte gösteriyor.
+    DEĞİL, `acilisGorunumu()`: kaydedilmiş programı olmayan kullanıcı
+    hâlâ haftalık programla açıyor. Yukarıdaki gerekçe o kullanıcı içindi;
+    kaydı olan için Bugün, kaydın kendisini günün işiyle birlikte
+    gösteriyor (Faz 255: kayıt haftasında da; girilecek CRN'ler orada).
     """
     html = UI.render(_collect(dbs))
     m = re.search(r"const SECTIONS = \[(.*?)\];", html, re.S).group(1)

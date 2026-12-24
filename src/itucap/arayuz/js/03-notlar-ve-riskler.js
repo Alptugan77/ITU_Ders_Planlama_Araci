@@ -1316,8 +1316,12 @@ function modeIndexFor(picks){
 const GUN_KISA = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 const saatListesi = sl => (sl || []).map(([d, b, e]) =>
   `${GUN_KISA[d - 1] || "?"} ${hhmm(b)}–${hhmm(e)}`).join(", ") || "saat yok";
+/* Faz 255: kaydolduğunuz şubenin dolması sorun değil (içindekilerden biri
+   sizsiniz). Dersler başlayınca ya da "kayıt oldu" işaretlenince söylenmiyor. */
 function kayitSorunlari(){
-  return ((DATA.savedCheck && DATA.savedCheck.main) || []);
+  const basladi = (takvimDurumu(SIMDI().tarih) || {tur: "once"}).tur !== "once";
+  return ((DATA.savedCheck && DATA.savedCheck.main) || [])
+    .filter(x => x.tur !== "dolu" || !(basladi || kayitKontrolAl(x.crn)));
 }
 function altSaatDegisen(ad){
   const a = DATA.savedCheck && DATA.savedCheck.alts && DATA.savedCheck.alts[ad];

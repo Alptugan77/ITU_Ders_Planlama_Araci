@@ -240,9 +240,9 @@ with sync_playwright() as pw:
                         ("masa", {"width": 1440, "height": 900}, False)):
         c = b.new_context(viewport=vp, is_mobile=mob, has_touch=mob); pg = c.new_page()
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
-        # Finaller bitti: kartın tamamı açık (finaller sürerken katlı, Faz 253).
         pg.clock.set_fixed_time(dt.datetime(2027, 1, 20, 9, tzinfo=dt.timezone.utc))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
+        pg.click("#yeniDonem .ydkatli > summary")          # notlar elle: katlı (Faz 255)
         olc = pg.evaluate("""() => { const k = document.querySelector('#yeniDonem');
           const r = k.getBoundingClientRect(), w = document.documentElement.clientWidth;
           return {gorunur: !k.hidden && r.height > 0, tasma: r.right > w + 1,

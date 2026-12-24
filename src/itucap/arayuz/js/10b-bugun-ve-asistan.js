@@ -117,12 +117,14 @@ function bugunIsleri(an, liste){
   if(sinav && gunFarki(sinav.f.date, bugun) <= 21)
     out.push({metin: "Finaller yaklaşıyor: günlük çalışma planı çıkarın", dugme: "Plan oluştur", ac: () => finalCalismaDialog()});
   const kayit = KAYIT_TAKVIMI.find(([a, b, ad]) => /kaydı/.test(ad) && b >= bugun);
+  out.push(...ekleBirakIsi(an), ...donemIsleri());                                 // Faz 255
   if(kayit && gunFarki(kayit[0], bugun) <= 21){
-    /* Katalog yeni döneme geçtiyse CRN listesi; geçmediyse yol haritasındaki plan. */
+    /* Katalog yeni döneme geçtiyse program; geçmediyse yol haritasındaki plan.
+       Program kaydedilmişse belirlenecek bir şey yok (Faz 255). */
     const yeni = (takvimDurumu(an.tarih) || {}).tur === "once";
-    out.push({metin: "Kayıt yaklaşıyor: gelecek dönemin derslerini belirleyin",
-              dugme: !yeni ? "Yol haritası" : kayitli.length ? "Kayıt günü listesi" : "Programı kur",
-              ac: !yeni ? git("roadmapSection") : kayitli.length ? () => crnDialog() : git("schedSection")});
+    if(!(yeni && kayitli.length) && !kayitGundemi(an, kayitli))
+      out.push({metin: "Kayıt yaklaşıyor: gelecek dönemin derslerini belirleyin",
+                dugme: yeni ? "Programı kur" : "Yol haritası", ac: git(yeni ? "schedSection" : "roadmapSection")});
   }
   const kart = Object.values(calismaKartlarOku()).reduce((a, l) => a + (Array.isArray(l) ? kartVadesiGelen(l, bugun).length : 0), 0);
   if(kart && gorunumVar("calismaSection"))
@@ -226,10 +228,10 @@ function bugunYaklasanHTML(an, liste){
   if(!hepsi.length) return "";
   return `<section class="bgbolum" aria-labelledby="bgYakBaslik"><h3 id="bgYakBaslik">Yaklaşanlar</h3>
     <ol class="bgyak">${hepsi.slice(0, BUGUN_YAKLASAN_SAYI).map(x => {
-      const g = tarihG(x.iso), surer = x.iso < bugun;
+      const surer = x.iso < bugun, g = tarihG(surer ? x.son : x.iso);      // süren pencerede önemli olan son gün
       return `<li data-tur="${x.tur}"><span class="bgtarih"><b class="mono">${g.getDate()}</b><span data-cevirme>${esc(ayKisa(g.getMonth()))}</span></span>
         <span class="bgne"><span>${x.kod ? `<b class="mono">${esc(x.kod)}</b> ` : ""}<span>${esc(x.ad)}</span></span>
-          <span class="bgayr">${[surer ? `<span>${esc(gunYazi(x.son))} gününe kadar</span>` : `<span>${esc(kacGun(x.iso, bugun))}</span>`,
+          <span class="bgayr">${[surer ? `<span>${x.son === bugun ? "bugün son gün" : `${esc(gunYazi(x.son))} gününe kadar`}</span>` : `<span>${esc(kacGun(x.iso, bugun))}</span>`,
             x.saat ? `<span class="mono">${esc(x.saat)}</span>` : "", x.yer ? `<span>${esc(x.yer)}</span>` : ""].filter(Boolean).join(" · ")}</span></span>${
         x.tur === "teslim" ? `<label class="bgtamam"><input type="checkbox" data-bg-tamam="${esc(x.id)}"><span>bitti</span></label>` : ""}</li>`;
     }).join("")}</ol>
@@ -259,12 +261,15 @@ function renderBugun(){
   $("#bugunTarih").textContent = tarihYazi(an.tarih);
   $("#bugunEvre").textContent = bugunEvreYazi(an);
   BUGUN_ISLER = bugunIsleri(an, hepsi);
+  const gundem = kayitGundemi(an, liste);                                        // Faz 255
+  const denetim = $("#kayitDenetim");             // yalnız "dolu" diyorsa CRN listesi zaten söylüyor
+  if(denetim) denetim.classList.toggle("bgdevir", !!(gundem && liste.length) && kayitSorunlari().every(x => x.tur === "dolu"));
   /* Kayıtlı program yoksa ders uydurulmuyor; ne işe yaradığı ve tek adım. */
-  const bas = hepsi.length ? bugunBasHTML(an, hepsi)
+  const bas = gundem ? kayitKutuHTML(gundem, liste) : hepsi.length ? bugunBasHTML(an, hepsi)
     : `<div class="bgsimdi bos"><strong class="bgana">Programınızı kaydedin</strong>
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
-        <button type="button" class="primary" data-bg-git="schedSection">Haftalık programa git</button></div>`;
-  const sol = bugunListeHTML(an, liste) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
+        <button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button></div>`;
+  const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, liste)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
   const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
   kok.innerHTML = bas + bugunSorHTML(liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
 }
@@ -302,10 +307,11 @@ function bugunTazele(){
 setInterval(bugunTazele, 60000);
 document.addEventListener("visibilitychange", bugunTazele);
 
-/** Açılış görünümü: kayıtlı programı olan öğrenci Bugün'le, kayıt haftasında
-    ve kayıtlı programı yokken herkes haftalık programla karşılaşıyor. */
+/** Açılış görünümü: kayıtlı programı olan öğrenci Bugün'le, olmayan haftalık
+    programla karşılaşıyor. Kayıt günleri de Bugün'de (Faz 255): kayıt saati ve
+    CRN'ler orada; ekle-bırak haftalarında dersler başlamış oluyor. */
 function acilisGorunumu(){
-  return bugunHazir() && !kayitHaftasiMi(SIMDI().tarih) ? "bugunSection" : "schedSection";
+  return bugunHazir() ? "bugunSection" : "schedSection";
 }
 
 /* ★★ FAZ 244 — SORUYA CEVAP (kullanıcı 22.12.2026: "all in one easy to use
@@ -441,7 +447,7 @@ const DERS_SORULARI = [
     return {bas: iki(`${d.kod} bırakılırsa ${s.eskiKredi} krediden ${s.yeniKredi} krediye düşersiniz.`, `Dropping ${d.kod} takes you from ${s.eskiKredi} to ${s.yeniKredi} credits.`),
       satir: [s.tumTorunlar.length ? iki(`${s.tumTorunlar.length} dersi geciktirir: ${s.tumTorunlar.slice(0, 5).join(", ")}`, `It delays ${s.tumTorunlar.length} later course${s.tumTorunlar.length > 1 ? "s" : ""}: ${s.tumTorunlar.slice(0, 5).join(", ")}`)
         : iki("Arkasında bekleyen bir ders yok.", "No later course depends on it."),
-        s.tabanRisk && s.tabanRisk.bozulur ? iki(`İkinci program için gereken en az ${s.tabanRisk.min} kredinin altında kalırsınız.`, `You'd fall below the ${s.tabanRisk.min}-credit minimum for your second program.`) : ""],
+        s.tabanRisk && s.tabanRisk.bozulur ? iki(`İkinci program için gereken en az ${s.tabanRisk.min} kredinin altında kalırsınız.`, `You'd fall below the ${s.tabanRisk.min}-credit minimum for your second program.`) : "", birakmaSuresi(SIMDI())],
       git: {ad: iki("Ayrıntılı hesap", "Full simulation"), ac: () => cekilmeDialog(d.kod)}};
   }],
   [/ (devamsiz|absen|yoklama|attendance)/, (d, liste) => {

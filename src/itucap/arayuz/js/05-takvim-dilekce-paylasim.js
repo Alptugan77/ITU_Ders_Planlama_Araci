@@ -1899,6 +1899,17 @@ function keplerYedekZinciri(list, altHarita){
   return {oncelikSirasi, sekmeSatiri, oncelikSatiri, havuzYedek, planB: planB.join(" "), degisiklik};
 }
 
+/** Metni panoya kopyalar; düğme bir an ✓ gösterir. */
+const kopyalaMetin = (txt, btn) => {
+  const done = () => { if(btn){ const e = btn.textContent; btn.textContent = "✓"; setTimeout(() => { btn.textContent = e; }, 1200); } };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(done);
+  }else{
+    const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select();
+    try{ document.execCommand("copy"); }catch(e){} t.remove(); done();
+  }
+};
+
 function crnDialog(){
   const ps = picks();
   if(!ps.length){ openDialog(`<div class="empty">Programda ders bulunmamaktadır.</div>`); return; }
@@ -2020,15 +2031,6 @@ function crnDialog(){
           <input type="text" class="mono" readonly value="${esc(a.picks.map(p => p.crn).join(" "))}"></div>`;
       }).join("")}</details>` : ""}
     ${watchYapilandirmaHTML(list.map(p => p.cand.course))}`);
-  const kopyalaMetin = (txt, btn) => {
-    const done = () => { if(btn){ const e = btn.textContent; btn.textContent = "✓"; setTimeout(() => { btn.textContent = e; }, 1200); } };
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(done).catch(done);
-    }else{
-      const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select();
-      try{ document.execCommand("copy"); }catch(e){} t.remove(); done();
-    }
-  };
   const oncBtn = $("#kgOncelikKopyala");
   if(oncBtn) oncBtn.addEventListener("click", () => {
     kopyalaMetin(savas.oncelikSatiri, oncBtn);
@@ -2074,6 +2076,7 @@ function crnDialog(){
     const n = list.filter(p => kayitKontrolAl(p.sec.crn)).length;
     const il = $("#kgIlerleme");
     if(il) il.textContent = `${n} / ${list.length} kayıtlı`;
+    renderBugun();                                                  // Faz 255: ortak işaret
   }));
   $("#detailBody").querySelectorAll("[data-kg-kopyala]").forEach(b => b.addEventListener("click", () => {
     kopyalaMetin(b.dataset.kgKopyala, b);

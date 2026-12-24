@@ -28,7 +28,7 @@ def _govde(ad):
 def test_yalniz_kayitli_program():
     assert 'd.kaynak === "kayitli" ? d.liste : []' in _govde("bugunDersleri")
     acilis = _govde("acilisGorunumu")
-    assert "kayitHaftasiMi" in acilis and "bugunHazir()" in acilis
+    assert "bugunHazir()" in acilis and "kayitHaftasiMi" not in acilis      # Faz 255: kayıt günü de Bugün
 
 
 def test_telefonda_en_cok_dort_sekme_ve_daha():
@@ -127,6 +127,6 @@ def test_CANLI_bugun():
     assert "Odev 5" in r["teslim"] and "2 gün sonra" in r["teslim"]
     assert r["bitti"] == [True, 0]
     assert "finali" in r["final"] and "2 gün sonra" in r["final"] and r["finalDers"] == 0
-    assert r["kayitGunu"] == "schedSection"
+    assert r["kayitGunu"] == "bugunSection"       # Faz 255
     assert "Ders kaydınız" in r["kayit"] and "14:00–17:00" in r["kayit"]
     assert "Your course registration" in r["en"] and "Jan" in r["en"] and "Durumunuz" not in r["en"]

@@ -2232,6 +2232,18 @@ function renderNotSonrasi(){
   });
 }
 
+/** Finaller sürüyor ve geçen dönemin notları girilmemiş: not beklemek normal. */
+function notlarBekleniyorMu(yd){
+  const tk = yd.onceki && AKADEMIK_TAKVIM[yd.onceki.term], son = tk && tk.final && tk.final[1];
+  return !!((yd.eksik || []).length && son && gunKodu(SIMDI().tarih) <= son);
+}
+/** Faz 181 — ders penceresi doğrudan transkript alanında: PDF düğmesi görünür ve odakta. */
+function transkriptAc(){
+  courseDialogSetup();
+  const pdf = $("#trPdfBtn");
+  if(pdf) pdf.focus();                 // odak düğmeyi kendisi görünür kılar (Faz 48)
+}
+
 function renderYeniDonem(){
   const el = $("#yeniDonem");
   if(!el) return;
@@ -2254,15 +2266,13 @@ function renderYeniDonem(){
     {ad: "Bulunulan dönem", tamam: !d},
     {ad: `${esc(yd.termLabel)} programı`, tamam: false},
   ];
-  const tk = onceki && AKADEMIK_TAKVIM[onceki.term];
-  const finalSonu = tk && tk.final && tk.final[1];
-  const notBekleniyor = !!(eksik.length && finalSonu && gunKodu(SIMDI().tarih) <= finalSonu);
+  const notBekleniyor = notlarBekleniyorMu(yd);
+  const finalSonu = notBekleniyor ? AKADEMIK_TAKVIM[onceki.term].final[1] : "";
   /* ★ Faz 253 — finaller sürerken not girmek sıradaki iş değil: 1. adım
      bekliyor, not listesi katlı (telefonda sekiz satır bir ekran tutuyordu). */
   const siradaki = adimlar.findIndex((a, i) => !a.tamam && !(i === 0 && notBekleniyor));
-  /* Finaller sürerken kart yalnız haftalık programda: Bugün'de sınavın
-     önüne geçiyordu (Faz 253, stil.css `.bekliyor`). */
-  el.classList.toggle("bekliyor", notBekleniyor);
+  /* Kart yalnız haftalık programda (stil.css): Bugün'de aynı işler tek
+     satırlık (`donemIsleri`), öbür görünümlerde içeriğin önüne geçiyordu. */
   el.innerHTML = `
     <h2 class="ydbaslik" id="ydBaslik">Yeni dönem: ${esc(yd.termLabel)}</h2>
     <ol class="ydadimlar" aria-label="Yeni döneme geçiş adımları">${adimlar.map((a, i) => `
@@ -2272,10 +2282,11 @@ function renderYeniDonem(){
           : i === 0 && notBekleniyor ? '<span class="sr-only"> (bekleniyor)</span>' : ""}</span></li>`).join("")}</ol>
     ${notBekleniyor ? `<p class="ydmetin ydbekle">Finallerin son günü ${esc(gunYazi(finalSonu))};
       notlar açıklanınca transkriptinizi yükleyiniz (PDF ya da metin).</p>` : ""}
-    ${eksik.length && onceki ? `${notBekleniyor ? `<details class="ydkatli"><summary>Açıklanan notları gir</summary>` : ""}<div class="ydblok">
-      <p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
+    ${eksik.length && onceki ? `${notBekleniyor ? "" : `<p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
         <b>${eksik.length}</b> dersin sonucu girilmemiştir. GNO, ilerleme ve
-        öneriler ancak notlar girilince kesinleşir.</p>
+        öneriler ancak notlar girilince kesinleşir.</p>`}
+      <div class="ydeylem"><button class="ghost${notBekleniyor ? "" : " primary"}" id="ydTranskript">Transkripti yükle (PDF ya da metin)</button></div>
+      <details class="ydkatli"><summary>Notları elle gir</summary><div class="ydblok">
       <div class="ydliste">${eksik.map(e => `
         <label class="ydsatir"><span class="ydders"><b class="mono">${esc(e.course)}</b>${
           e.title ? ` <span class="ydad">${esc(e.title)}</span>` : ""}</span>
@@ -2284,9 +2295,8 @@ function renderYeniDonem(){
             ${notlar.map(g => `<option>${esc(g)}</option>`).join("")}
           </select></label>`).join("")}</div>
       <div class="ydeylem">
-        <button class="ghost${notBekleniyor ? "" : " primary"}" id="ydNotKaydet">Notları kaydet</button>
-        <button class="ghost" id="ydTranskript">Transkripti yükle (PDF ya da metin)</button>
-      </div></div>${notBekleniyor ? "</details>" : ""}` : ""}
+        <button class="ghost" id="ydNotKaydet">Notları kaydet</button>
+      </div></div></details>` : ""}
     ${d ? `<div class="ydblok ydsatirdonem">
       <p class="ydmetin">${esc(d.beyanDonemiAdi)} döneminde <b>${d.simdi}. dönem</b>
         olarak kaydedilmiştir. ${esc(yd.termLabel)} için bu değer
@@ -2325,12 +2335,7 @@ function renderYeniDonem(){
            `${items.length} dersin sonucu kaydedildi`);
   });
   const tr = el.querySelector("#ydTranskript");
-  if(tr) tr.addEventListener("click", () => {
-    courseDialogSetup();
-    /* Faz 181 — doğrudan transkript alanına: PDF düğmesi görünür ve odakta. */
-    const pdf = $("#trPdfBtn");
-    if(pdf) pdf.focus();               // odak düğmeyi kendisi görünür kılar (Faz 48)
-  });
+  if(tr) tr.addEventListener("click", transkriptAc);
   const yp = el.querySelector("#ydProgram");
   if(yp) yp.addEventListener("click", () => gorunumAc("schedSection", true));
   const yh = el.querySelector("#ydHarita");
@@ -2357,6 +2362,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 255, baslik: "Kayıt günü ilk ekranda",
+   metin: "Kayda üç gün kala Bugün, kayıt saatinizi, girilecek CRN'leri ve dolu şubeleri gösteriyor. Girdiğiniz dersi işaretleyin; dolanın yanında yedekleri var.",
+   ac: "bugunSection"},
   {tarih: "2026-12-24", faz: 254, baslik: "Notlar açıklanmadan baharı planlayın",
    metin: "Bahar programı açıklandığında güz notlarınız henüz yok. Güz dersleriniz artık geçilmiş sayılıyor: aynı dersler yeniden önerilmiyor, onlara bağlı bahar dersleri de listede. Kalabileceğinizi düşündüğünüz dersi “Değiştir” ile ayırın.",
    ac: "candSection"},
