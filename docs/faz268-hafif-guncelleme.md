@@ -48,3 +48,12 @@ kataloğuyla açılıyor.
 
 Bu yayına geçişte eski çevrimdışı katman bir kez daha her şeyi indiriyor
 (ölçüldü: 5,1 MB). Sonraki yayından itibaren hafif.
+
+## Pencere baştan açılıyor
+
+CI'da `test_faz263_telefon_pencereleri` düştü: telefonda "Yenilikler" 475 px
+kaymış açılıyordu. Tarayıcı `showModal()` ile ilk düğmeye odaklanıp ona
+kaydırıyor; üstteki girişlerin "Aç" düğmesi olmayınca ilk düğme aşağıda
+kalıyor ve en yeni haberler görünmüyordu. `openDialog` artık kaymış açılan
+pencerede odağı başlığa alıyor ve başa dönüyor. Kaymayan pencerelerde odak
+değişmedi.
