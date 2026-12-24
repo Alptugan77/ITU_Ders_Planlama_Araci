@@ -128,5 +128,5 @@ def test_CANLI_bugun():
     assert r["bitti"] == [True, 0]
     assert "finali" in r["final"] and "2 gün sonra" in r["final"] and r["finalDers"] == 0
     assert r["kayitGunu"] == "bugunSection"       # Faz 255
-    assert "Ders kaydınız" in r["kayit"] and "14:00–17:00" in r["kayit"]
+    assert "Ders kaydınız" in r["kayit"] and "10:00–13:00" in r["kayit"]
     assert "Your course registration" in r["en"] and "Jan" in r["en"] and "Durumunuz" not in r["en"]

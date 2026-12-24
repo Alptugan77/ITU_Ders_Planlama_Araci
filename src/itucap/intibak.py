@@ -363,14 +363,18 @@ def plan_satirlari(con, plan_id: int) -> list[dict]:
 def plan_toplam_kredi(con, plan_id: int) -> float:
     """md. 6/11 paydası: planın bütün dersleri, seçmeli havuzlar en düşük
     kredileriyle (aralıklı havuzda alt sınır: muaf oranı olduğundan büyük
-    görünmesin diye değil, sınırı temkinli tutmak için)."""
+    görünmesin diye değil, sınırı temkinli tutmak için). Kredisi planda
+    yazmayan havuz `rules.havuz_yukleri`nden (Faz 257): 0 sayılınca payda
+    küçülüyor, muaf oranı ve yerleşilecek sınıf olduğundan yüksek çıkıyordu."""
+    from . import rules as R
+    havuz = R.havuz_yukleri(con, plan_id)
     toplam = 0.0
-    for kind, kod, kr, kmin in con.execute(
-            "SELECT slot_kind, course_code, credits, credits_min FROM plan_slot WHERE plan_id=?",
+    for sid, kind, kod, kr, kmin in con.execute(
+            "SELECT id, slot_kind, course_code, credits, credits_min FROM plan_slot WHERE plan_id=?",
             (plan_id,)):
         if kind == "REQUIRED" and kod:
             r = con.execute("SELECT credits FROM course WHERE code=?", (kod,)).fetchone()
             toplam += (r[0] if r and r[0] else 0) or 0
         else:
-            toplam += kr or kmin or 0
+            toplam += kr or kmin or (havuz[sid].kredi if sid in havuz else 0) or 0
     return round(toplam, 2)

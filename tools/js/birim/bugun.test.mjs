@@ -41,17 +41,19 @@ test("kayıt günü öğrencinin sınıfına göre", () => {
   assert.equal(w.kayitSaati(ad, 4), "10:00–13:00");
   assert.equal(w.kayitSaati(ad, 3), "14:00–17:00");
   assert.equal(w.kayitSaati(ad, 2), "");
-  w.eval("DATA.standing = {sinif: 1}");
-  assert.deepEqual(duz(w.kayitGunum("2026-12-22")), { iso: "2027-01-27", saat: "14:00'ten itibaren", sinif: 1 });
-  w.eval("DATA.standing = null");
+  const gun = (s) => { w.eval(`DATA.sinif = ${JSON.stringify(s)}`); const x = duz(w.kayitGunum("2026-12-22", an("2026-12-22T10:00"))); return x && [x.iso, x.saat, x.yazi]; };
+  const s = { no: 1, kredi: 12, esik: [30, 60, 95], kayitNeden: "" };          // Faz 258: plan kredisi
+  assert.deepEqual(gun(s), ["2027-01-27", "14:00'ten itibaren", "1. sınıf"]);
+  assert.deepEqual(gun({ ...s, kayitNeden: "cap" }), ["2027-01-26", "10:00–13:00", "ÇAP: 4. sınıf saati"]);
+  w.eval("DATA.sinif = null");
   assert.equal(w.kayitGunum("2026-12-22"), null);
 });
 
 test("yaklaşanlar: başkasının kayıt günü yazılmıyor, sınıf bilinmiyorsa hepsi", () => {
   const kayit = () => duz(w.bugunYaklasan(an("2027-01-20T10:00"), [], 20).filter((x) => x.tur === "kayit").map((x) => x.ad));
-  w.eval("DATA.standing = {sinif: 3}");
+  w.eval('DATA.sinif = {no: 3, kredi: 70, esik: [30, 60, 95], kayitNeden: ""}');
   assert.equal(kayit()[0], "Ders kaydınız");
   assert.equal(kayit().filter((x) => /sınıf/.test(x)).length, 0);
-  w.eval("DATA.standing = null");
+  w.eval("DATA.sinif = null");
   assert.equal(kayit().filter((x) => /sınıf/.test(x)).length, 2);
 });

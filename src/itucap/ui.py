@@ -35,6 +35,7 @@ from . import prereq as PRQ
 from . import recommend as REC
 from . import rules as R
 from . import sequence as SEQ
+from . import sinif as SN
 from . import student as S
 from . import takvim_kapsami as TAKVIM
 from . import tasarim as TASARIM
@@ -344,7 +345,7 @@ def _kilit_bilgisi(declared, havuz: dict) -> list[dict]:
 
 
 def _basvuru_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
-                  student_id: int, settings) -> dict | None:
+                  student_id: int, settings, donem: int = 0) -> dict | None:
     """Başvurulabilirlik taraması — iki tür için de (ÇAP ve yandal).
 
     Kullanıcı ÇAP yapıyor olsa da yandal sorusu ayrı bir soru; ikisini de
@@ -360,7 +361,7 @@ def _basvuru_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
         try:
             return {k: B.to_json(B.survey(con, ucon, student_id, k,
                                           exclude=exclude,
-                                          anadal=settings.anadal_program))
+                                          anadal=settings.anadal_program, donem=donem))
                     for k in ("cap", "yandal")}
         finally:
             con.row_factory = old
@@ -772,6 +773,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             "byCategory": [{"key": k, "done": v[0], "total": v[1]}
                            for k, v in stats["by_category"].items()],
             "remaining": open_codes,
+            "estimated": stats["estimated"],                             # Faz 257
+            "surplus": stats["surplus"],                                 # Faz 256
             "englishRatio": POL.ingilizce_kredi_durumu(
                 con, plan_id, plan["program_code"], grades, equivalences
             ),
@@ -786,6 +789,9 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     if not donem:
         donem = R.infer_term(con, anadal_id, grades, equivalences)
         term_source = "tahmin"
+    # ★ Faz 258 — sınıf: anadal planında tamamlanan kredi (MADDE 15/1).
+    sinif = SN.ogrenci_sinifi(con, S.graded(ucon, student_id), settings, donem,
+                              next((p["creditsDone"] for p in panels if p["role"] == "ANADAL"), None))
     # ★ Kredi tavanı GNO'dan (MADDE 17/2-a) — kullanıcı isteği 23.08.2026.
     # Elle yazılan tavan GNO değiştiğinde eskiyor ve kimse güncellemiyor;
     # motor da kayıtta reddedilecek bir program öneriyordu.
@@ -803,7 +809,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                            S.uncertain_grades(ucon, student_id))
         # ★ MADDE 17/1 muafiyeti ÇAP öğrencisine ait. İki program birden
         # varsa muafiyet yine geçerli — belirleyici olan ÇAP'ın varlığı.
-        _gz = POL.gozetim_durumu(_gpa_now.value, _gpa_now.counted, donem)   # Faz 166
+        _gz = POL.gozetim_durumu(_gpa_now.value, _gpa_now.counted, donem,   # Faz 166
+                                 sinif_no=(sinif or {}).get("no"))
         _rule = POL.load_limit(_gpa_now.value,
                                second_kind=("cap" if "cap" in settings.second_kinds
                                             else settings.second_kind),
@@ -1174,10 +1181,16 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # ★ Yönetmelik MADDE 17 — dönem kredi yükü. Beyan edilen tavan ile
     # yönetmelik hesabı ÇELİŞEBİLİR; sessizce ezmiyoruz, ikisini de gösteriyoruz.
     # ★ Faz 166 — akademik durum (gözetim listesi, MADDE 21).
-    gozetim = POL.gozetim_durumu(gpa.value, gpa.counted, donem)
-    load_rule = POL.load_limit(gpa.value,
+    gozetim = POL.gozetim_durumu(gpa.value, gpa.counted, donem,
+                                 sinif_no=(sinif or {}).get("no"))
+    # ★ Faz 258 — 13 kredilik alt sınırın iki muafı daha (MADDE 17/1): birinci
+    # yarıyıl ve son sınıf. Kural Faz 13'ten beri okunuyordu, hiçbir çağıran
+    # bu iki bilgiyi geçirmiyordu.
+    load_rule = POL.load_limit(gpa.value, gno_var=bool(gpa.counted),
                                second_kind=("cap" if "cap" in settings.second_kinds
                                             else settings.second_kind),
+                               first_term=donem == 1,
+                               final_year=bool(sinif and sinif["no"] == 4),
                                gozetim=bool(gozetim and gozetim["gozetim"]),
                                gozetim_max=(gozetim or {}).get("maxKredi") or 0)
     load_info = None
@@ -1419,6 +1432,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "credits": credit_info,
         "gpa": gpa_info,
         "standing": gozetim,                                         # Faz 166
+        "sinif": sinif,                                              # Faz 258
         "load": load_info,
         "secondFloor": floor_info,
         # Ders konulamayacak saatler — ızgarada gösteriliyor ve motor
@@ -1455,7 +1469,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         ) if donem else [],
         "blockers": blockers,
         # ★ FAZ 12 — "başvurabilir miyim" (yapılacaklar 1.3).
-        "basvuru": _basvuru_info(con, ucon, student_id, settings),
+        "basvuru": _basvuru_info(con, ucon, student_id, settings, donem or 0),
         "yatayGecis": _yatay_gecis_info(
             con, ucon, student_id, settings,
             donem=donem,
@@ -1754,7 +1768,10 @@ def _sonucsuz_dersler(con: sqlite3.Connection, ucon: sqlite3.Connection,
     yer = ",".join("?" * len(onceki["courses"]))
     adlar = {r[0]: r[1] for r in con.execute(
         f"SELECT code, name FROM course WHERE code IN ({yer})", onceki["courses"])}
-    return onceki, [{"course": kod, "title": adlar.get(kod) or "", "inProgress": kod in devam}
+    kredi = {r[0]: r[1] or 0 for r in con.execute(
+        f"SELECT code, credits FROM course WHERE code IN ({yer})", onceki["courses"])}
+    return onceki, [{"course": kod, "title": adlar.get(kod) or "", "inProgress": kod in devam,
+                     "credits": kredi.get(kod, 0)}
                     for kod in onceki["courses"] if kod not in notlu or kod in devam]
 
 
@@ -1774,7 +1791,7 @@ def varsayim_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
     kalan = set(settings.gecmez_say or [])
     return {"term": onceki["term"],
             "label": config.donem_adi(onceki["term"]) or onceki["term"],
-            "courses": [{"course": d["course"], "title": d["title"],
+            "courses": [{"course": d["course"], "title": d["title"], "credits": d["credits"],
                          "gecer": f"{d['course']}@{onceki['term']}" not in kalan}
                         for d in dersler]}
 

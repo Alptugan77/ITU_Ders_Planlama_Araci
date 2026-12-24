@@ -37,6 +37,8 @@ document.addEventListener("keydown", (e) => {
     if(h){ h.hidden = true; a.setAttribute("aria-expanded", "false"); e.stopPropagation(); }
   }
 });
+/** Uzun ders adı: 40 harfte "…" ile kesilir (Faz 261; eskiden iz bırakmadan kesiliyordu). */
+const kisaAd = (s) => { const a = String(s || ""); return a.length > 40 ? a.slice(0, 39).trimEnd() + "…" : a; };
 const hhmm = (m) => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 /* ★ Faz 111 — saati olmayan şubenin yazısı. Ek/sınırsız sınav şubesi (OBS
    öğretim yöntemi) bir ders değil, azami süreyi dolduranın sınav hakkı
@@ -581,6 +583,12 @@ function tarihYaz(ham){
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(ham || ""));
   return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : String(ham || "");
 }
+/** Şu an, bu cihazın saatiyle. `toISOString` UTC veriyor: danışman özeti ve
+    program resmi üç saat geriyi yazıyordu (Faz 263). */
+function simdiYazi(t = new Date()){
+  const i = n => String(n).padStart(2, "0");
+  return `${i(t.getDate())}.${i(t.getMonth() + 1)}.${t.getFullYear()} ${i(t.getHours())}:${i(t.getMinutes())}`;
+}
 /* ★★ FAZ 148 — YARIM KALAN TAZELEME (denetim I8). Bir kaynak son
    tazelemede alınamadıysa şeritte yazıyor: hangisi, eski verisi ne zamandan.
    Eskiden şube tarihi "bugün" derken öğretim planları haftalarca eski
@@ -717,8 +725,11 @@ async function canliKontenjanCek(){
   if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
   const psv = await res.text();
   await bekleBoyansin();
-  const r = await api("/api/kontenjan/canli", {psv});
-  applyState(r);
+  const r = await api("/api/kontenjan/canli", {psv, crn: picks().map(p => String(p.sec.crn))});
+  /* Faz 262 — `koru`: yalnız kontenjan değişti. Onsuz ızgara 1. öneriye
+     dönüyor, kaydedilmemiş değişiklikler siliniyordu (bildirimler açıkken
+     beş dakikada bir). */
+  applyState(r, {koru: true});
   return r.canliKontenjan || {};
 }
 async function canliKontenjanAl(btn){
@@ -737,9 +748,11 @@ async function canliKontenjanAl(btn){
     }
     const acilan = (k.acilan || []).filter(c => benim.has(c)).map(c => benim.get(c));
     const dolan = (k.dolan || []).filter(c => benim.has(c)).map(c => benim.get(c));
+    const izli = yerHaberIsle(k).filter(x => !benim.has(x.crn)).map(x => x.course);     // Faz 262
     const parca = [`Kontenjan güncellendi: ${k.degisen} şube değişti`];
     if(acilan.length) parca.push(`programınızda yer açıldı: ${acilan.join(", ")}`);
     if(dolan.length) parca.push(`programınızda dolan: ${dolan.join(", ")}`);
+    if(izli.length) parca.push(`izlediğiniz derste yer açıldı: ${[...new Set(izli)].join(", ")}`);
     say2(parca.join("; "));
   }catch(err){
     say2("Güncel kontenjan alınamadı: " + (err.message || String(err)));

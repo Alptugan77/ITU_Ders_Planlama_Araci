@@ -215,9 +215,11 @@ class State:
 
     def _route(self, path: str, b: dict) -> dict | None:
         if path in self.NOT_UCLARI:
-            once = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            from .plans import anadal_plan as _anadal_plan
+            pid = _anadal_plan(self.con, self.settings())              # Faz 258: sınıf
+            once = NS.durum(self.con, self.ucon, self.student_id, self.settings(), pid)
             out = self._route_not(path, b)
-            sonra = NS.durum(self.con, self.ucon, self.student_id, self.settings())
+            sonra = NS.durum(self.con, self.ucon, self.student_id, self.settings(), pid)
             return {**out, "notFarki": NS.fark(self.con, once, sonra)}
         return self._route_diger(path, b)
 
@@ -381,7 +383,10 @@ class State:
             metin = b.get("psv")
             if not isinstance(metin, str) or len(metin) > 8_000_000:
                 raise ValueError("kontenjan dosyası okunamadı")
-            self.canli_kontenjan = CK.uygula(self.con, metin)
+            ayar = self.settings()
+            self.canli_kontenjan = CK.uygula(                     # Faz 262: izlenenler
+                self.con, metin, crnler=[str(c) for c in (b.get("crn") or [])][:60],
+                dersler=ayar.watch_courses or (), programlar=sorted(ayar.allowed_programs))
             return {"canliKontenjan": self.canli_kontenjan}
         if path == "/api/yoletki":
             # Faz 185 — ertelenen "bu dönem alırsan" / yaz okulu hesabı.
@@ -1935,6 +1940,12 @@ def build(state: State, host: str = "127.0.0.1", port: int = 8770) -> ThreadingH
 def serve(port: int = 8770, label: str = "ben", n_schedules: int = 3,
           max_load: float | None = None, open_browser: bool = True) -> int:
     state = State(label=label, n_schedules=n_schedules, max_load=max_load)
+    from .normalize import ders_adlarini_duzelt
+    # Faz 261 — "Cebirve" → "Cebir ve": eski katalogla açılan yerel araç da düzgün ad görsün.
+    try:
+        ders_adlarini_duzelt(state.con)
+    except Exception as exc:                                    # noqa: BLE001
+        print(f"⚠️  ders adları düzeltilemedi: {exc}", file=sys.stderr)
     # ⚠️ 127.0.0.1 — ağdaki başka makine erişemesin. '0.0.0.0' YAPMA.
     # ★ Port doluysa (çoğu zaman kendi eski `make app`'in) sonrakini dene.
     # Traceback basıp çıkmak, kullanıcıya çözemeyeceği bir hata göstermekti.

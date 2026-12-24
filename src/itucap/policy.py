@@ -178,7 +178,7 @@ class CatalogRule:
 
 DEFAULT_CATALOG_RULE = CatalogRule(
     enabled=True, verified=False,
-    source="itu-helper courses.psv — 'Sınıf Kısıtı' sütunu",
+    source="İTÜ Helper ders kataloğu, “Sınıf Kısıtı” sütunu",
     note="Katalog bu ders için asgari kredi ilan etmiş.",
 )
 
@@ -577,34 +577,78 @@ def load_gozetim(path: Path | None = None) -> Gozetim | None:
 
 
 def sinif(yariyil: int) -> int:
-    """Beyan edilen yarıyıldan sınıf: 1–2 → 1, 3–4 → 2, 5–6 → 3, 7+ → 4."""
+    """Beyan edilen yarıyıldan sınıf: 1–2 → 1, 3–4 → 2, 5–6 → 3, 7+ → 4.
+
+    ⚠️ Yalnız YEDEK (Faz 258): yönetmelikte sınıf yarıyılla değil, planda
+    tamamlanan krediyle tanımlı (`sinif_durumu`)."""
     return max(1, min(4, (int(yariyil or 0) + 1) // 2))
 
 
-def gozetim_durumu(gpa_value: float, counted: float, yariyil: int,
-                   path: Path | None = None) -> dict | None:
-    """★ Faz 166 — akademik durum (MADDE 21). Not girilmemişse ya da
-    yarıyıl bilinmiyorsa None: GNO 0.00 bir ölçüm değil."""
-    g = load_gozetim(path)
-    if g is None or not counted or not yariyil:
+# ------------------------------------------------- sınıf (MADDE 15/1), Faz 258
+def load_sinif(path: Path | None = None) -> tuple[list[float], bool, str]:
+    """`[sinif]` — ([2., 3., 4. sınıfın kredi eşiği], doğrulandı, kaynak).
+    Beyan edilmemişse boş liste."""
+    path = DEFAULT_PATH if path is None else path
+    b = (_toml_oku(path).get("sinif") or {}) if path.exists() else {}
+    try:
+        esik = [float(b["esik"][str(n)]) for n in (2, 3, 4)]
+    except (KeyError, TypeError, ValueError):
+        return [], False, ""
+    return esik, bool(b.get("dogrulandi")), str(b.get("kaynak") or "")
+
+
+def sinif_durumu(plan_kredisi: float | None, yariyil: int,
+                 path: Path | None = None) -> dict | None:
+    """★ Faz 258 — öğrencinin sınıfı, öğretim planından tamamladığı krediyle.
+
+    `plan_kredisi` None = transkript girilmemiş. O zaman yalnız ilk iki
+    yarıyıl için söylenebilir (30 krediyi tamamlamış olamaz); sonrası
+    bilinmiyor ve None dönüyor — yarıyıldan tahmin edilmiyor."""
+    esik, _, kaynak = load_sinif(path)
+    if not esik:
         return None
-    s = sinif(yariyil)
+    if plan_kredisi is None:
+        if int(yariyil or 0) not in (1, 2):
+            return None
+        return {"no": 1, "kredi": None, "esik": esik, "sonraki": esik[0],
+                "dayanak": "yariyil", "source": kaynak}
+    no = 1 + sum(plan_kredisi + 1e-9 >= e for e in esik)
+    return {"no": no, "kredi": round(plan_kredisi, 1), "esik": esik,
+            "sonraki": esik[no - 1] if no < 4 else None,
+            "dayanak": "kredi", "source": kaynak}
+
+
+def gozetim_durumu(gpa_value: float, counted: float, yariyil: int,
+                   path: Path | None = None, sinif_no: int | None = None) -> dict | None:
+    """★ Faz 166 — akademik durum (MADDE 21). Not girilmemişse ya da
+    yarıyıl bilinmiyorsa None: GNO 0.00 bir ölçüm değil.
+
+    `sinif_no` verilirse (krediden bulunan sınıf, Faz 258) eşik ondan;
+    verilmezse beyan edilen yarıyıldan."""
+    g = load_gozetim(path)
+    if g is None or not counted or not (yariyil or sinif_no):
+        return None
+    s = sinif_no or sinif(yariyil)
     esik = g.esik.get(s, max(g.esik.values()))
     sonraki = g.esik.get(s + 1)
     return {
-        "sinif": s, "yariyil": int(yariyil), "esik": esik, "gpa": round(gpa_value, 2),
+        "sinif": s, "yariyil": int(yariyil or 0), "esik": esik, "gpa": round(gpa_value, 2),
         "gozetim": gpa_value + 1e-9 < esik,
         "pay": round(gpa_value - esik, 2),
         "sonrakiEsik": sonraki if sonraki is not None and sonraki != esik else None,
         "maxKredi": g.max_kredi, "verified": g.verified, "source": g.source,
+        "dayanak": "kredi" if sinif_no else "yariyil",
     }
 
 
 def load_limit(gpa_value: float, second_kind: str = "cap",
                first_term: bool = False, final_year: bool = False,
                path: Path | None = None, gozetim: bool = False,
-               gozetim_max: float = 0) -> LoadLimit | None:
+               gozetim_max: float = 0, gno_var: bool = True) -> LoadLimit | None:
     """Yönetmeliğe göre bu dönem alabileceğin en az / en çok kredi.
+
+    `gno_var=False` (Faz 261): harf notu yok. Sayı aynı (en düşük bant), gerekçe
+    "GNO 0.00 → …" demiyor; ekran bunu bir dipnotla düzeltiyordu.
 
     `None` dönerse kural beyan edilmemiş demektir — arayüz hiçbir şey iddia
     etmez. Sessizce bir sayı uydurmaktan iyidir.
@@ -624,7 +668,8 @@ def load_limit(gpa_value: float, second_kind: str = "cap",
     if bands and allowed:
         hit = max((b for b in bands if b.max_credits == allowed),
                   key=lambda b: b.min_gpa)
-        reasons.append(f"GNO {gpa_value:.2f} → en fazla {allowed:g} kredi"
+        reasons.append((f"GNO {gpa_value:.2f} → en fazla {allowed:g} kredi" if gno_var
+                        else f"GNO bilinmediğinden en fazla {allowed:g} kredi")
                        + (f" ({hit.label})" if hit.label else ""))
     if nxt:
         reasons.append(f"{nxt.max_credits:g} krediye çıkmak için GNO ≥ "
@@ -887,16 +932,30 @@ def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
         (plan_id,),
     ).fetchall()
 
+    havuz = R.havuz_yukleri(con, plan_id)      # Faz 257
+    kredi_harita: dict[str, float] = {}
+    yaklasik = False
     toplam_kredi = 0.0
     ing_tamam = 0.0
     ing_zorunlu_kalan = 0.0
     ing_secmeli_havuz = 0.0
     for sid, kind, code, kr_raw, lang in slots:
         kr = float(kr_raw or 0.0)
+        sonuc = R.slot_satisfied(con, sid, grades, eqs)
+        if kr <= 0 and int(sid) in havuz:
+            # ★ Faz 257 — kredisi planda yazmayan seçmeli 0 sayılıyordu: oranın
+            # paydası yalnız zorunlu derslerdi. Geçilen dersin kendi kredisi,
+            # açık yuvada havuzun değeri (`rules.havuz_yukleri`).
+            if not kredi_harita:
+                kredi_harita = {str(r[0]): float(r[1] or 0) for r in con.execute(
+                    "SELECT code, credits FROM course")}
+            alinan = kredi_harita.get(sonuc.course or "", 0.0) if sonuc.satisfied else 0.0
+            yuk = havuz[int(sid)]
+            kr = alinan or float(yuk.kredi or 0.0)
+            yaklasik |= not (alinan or yuk.kredi_kesin)
         if kr <= 0 or turkce_zorunlu(code):
             continue
         toplam_kredi += kr
-        sonuc = R.slot_satisfied(con, sid, grades, eqs)
         if sonuc.satisfied and sonuc.course:
             d_lang = dil_harita.get(sonuc.course, lang)
             if R.ingilizce_ders_mi(sonuc.course, d_lang):
@@ -924,6 +983,7 @@ def ingilizce_kredi_durumu(con: sqlite3.Connection, plan_id: int | None,
         "mode": kip,
         "minRatio": min_oran if kip == "yuzde30" else 1.0,
         "totalCredits": round(toplam_kredi, 1),
+        "estimated": yaklasik,                    # Faz 257 — toplam ≈
         "englishDone": round(ing_tamam, 1),
         "currentRatio": oran,
         "targetCredits": hedef_kredi if kip == "yuzde30" else None,

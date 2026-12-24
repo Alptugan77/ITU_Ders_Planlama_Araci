@@ -15,6 +15,7 @@ from .. import config, db
 from ..http import download
 from ..normalize import (
     day_to_index,
+    ders_adi_duzelt,
     normalize_course_code,
     normalize_pool_label,
     obs_code_to_program,
@@ -80,7 +81,7 @@ def load_courses(con: sqlite3.Connection, src: Path) -> int:
         r = r + [""] * (8 - len(r))
         payload.append((
             # itu-helper ham HTML'den geldiği için '&amp;' gibi kaçışlar taşıyor
-            normalize_course_code(r[0]), html.unescape(r[1]) if r[1] else None, r[2] or None,
+            normalize_course_code(r[0]), ders_adi_duzelt(html.unescape(r[1])) if r[1] else None, r[2] or None,
             _num(r[3]), _num(r[4]),
             r[5] or None,          # prereq_raw: HAM saklanır (WP1.6)
             r[6] or None,
