@@ -2826,6 +2826,12 @@ _FONT_YUZLERI = (
     ("Gabarito-latin-ext.woff2", "Gabarito", "400 900", _LATIN_EK),
     ("Figtree-latin.woff2", "Figtree", "300 900", _LATIN),
     ("Figtree-latin-ext.woff2", "Figtree", "300 900", _LATIN_EK),
+    # Overpass'ta "·" (U+00B7) çift aralığı iki yanındaki boşluğu yutuyor:
+    # o harf sistem yazı tipinden geliyor.
+    ("Overpass-latin.woff2", "Overpass", "100 900", _LATIN.replace("U+0000-00FF", "U+0000-00B6,U+00B8-00FF")),
+    ("Overpass-latin-ext.woff2", "Overpass", "100 900", _LATIN_EK),
+    # Okul el yazısı; "TR" sürümü yok, PL bütün Türkçe harfleri taşıyor.
+    ("PlaywritePL.woff2", "Playwrite PL", "100 400", ""),
 )
 
 

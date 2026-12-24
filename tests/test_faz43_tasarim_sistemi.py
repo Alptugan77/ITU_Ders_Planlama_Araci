@@ -166,7 +166,16 @@ def test_TAKLIT_KALIN_yok():
     assert {("Geist", "100 900"), ("Geist Mono", "100 900")} <= gomulu, gomulu
     for aile, w in gomulu:
         az, cok = (int(x) for x in w.split())
+        if aile == "Playwrite PL":      # Faz 272: Defter'in el yazısı, 400'den kalını yok
+            assert az <= 400 <= cok
+            continue
         assert az <= 400 and cok >= 800, f"{aile} {w}"
+    # El yazısını kullanan her kural ağırlığını kendi söylüyor; miras kalan 700 taklit kalın olurdu.
+    defter = UI.font_dizini().parent / "arayuz" / "tema" / "defter.css"
+    kurallar = re.findall(r"\{([^{}]*var\(--font-el\)[^{}]*)\}", defter.read_text(encoding="utf-8"))
+    assert kurallar
+    for kural in kurallar:
+        assert re.search(r"font-weight:[1-4]00\b", kural), kural
     assert "b,strong{font-weight:700}" in KAYNAK, "`<b>` 900'e tırmanabilir"
     assert "b.mono,.mono b,.mono strong{font-weight:600}" in KAYNAK
     # Alt başlık artık Chivo'nun en ince GERÇEK yüzünü istiyor.
