@@ -207,7 +207,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { const as = applyState; applyState = (n, s) => as({...n, canRefresh: false}, s); DATA.canRefresh = false; }""")
     sor = lambda q: pg.evaluate("q => { const c = asistanCevapla(q); return c && [c.bas, c.git && c.git.ad]; }", q)
     print("ONCE:" + json.dumps([sor(q) for q in ("BLG 336E'de yer açılınca haber ver", "BLG 336E izle", "hangi dersleri izliyorum",
-        "bildirimleri nasıl açarım", "BLG 223E izlencesi", "film izle")], ensure_ascii=False))
+        "bildirimleri nasıl açarım", "BLG 223E izlencesi", "film izle", "am I on the watch list")], ensure_ascii=False))
     pg.evaluate("hizliAraDialog('BLG 336E izle')"); pg.wait_for_timeout(200)
     pg.click("[data-as-git]"); pg.wait_for_function("() => watching().size === 1", timeout=15000)
     print("SONRA:" + json.dumps([sor("hangi dersleri izliyorum"), sor("BLG 336E kontenjanını izle")], ensure_ascii=False))
@@ -224,9 +224,10 @@ def test_CANLI_arama_kutusundan_izleme(tmp_path):
         pytest.skip("tarayıcı başlatılamadı")
     assert r.returncode == 0, r.stderr[-2500:]
     c = {k: json.loads(v) for k, v in (s.split(":", 1) for s in r.stdout.splitlines() if re.match(r"[A-Z]+:", s))}
-    haber, izle, liste, bildirim, izlence, film = c["ONCE"]
+    haber, izle, liste, bildirim, izlence, film, gozetim = c["ONCE"]
     assert haber[1] == izle[1] == "BLG 336E dersini izle"
     assert liste[0].startswith("İzlediğiniz ders yok") and "10 dakika önce" in bildirim[0]
+    assert "gözetim" in gozetim[0].lower()                  # "watch list" gözetim listesi (MADDE 21)
     assert izlence is None and film is None                 # "izlence" (syllabus) izlemek değil
     assert c["SONRA"][0][0] == "1 dersi izliyorsunuz: BLG 336E." and "zaten izleniyor" in c["SONRA"][1][0]
     assert c["HATA"] == []
