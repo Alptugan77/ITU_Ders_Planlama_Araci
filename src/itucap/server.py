@@ -92,7 +92,7 @@ READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
                              "/api/bosderslik", "/api/yazdenetle", "/api/intibak",
                              "/api/yataytahmin", "/api/gecmishoca",
                              "/api/konudizin", "/api/konubilgi", "/api/konutema", "/api/kontenjangecmis",
-                             "/api/gno-kurtarma", "/api/mezuniyet"})
+                             "/api/gno-kurtarma", "/api/mezuniyet", "/api/aktarim"})
 
 
 class State:
@@ -246,6 +246,13 @@ class State:
     def _route_diger(self, path: str, b: dict) -> dict | None:
         if path == "/api/programs":
             self.save_programs(b)
+            return {}
+        if path == "/api/aktarim":
+            # Faz 267 — şifreli aktarımın paketi (kullanıcının bütün kaydı).
+            from . import aktarim as AK
+            return {"paket": AK.topla(self.ucon, self.student_id)}
+        if path == "/api/aktarim/uygula":
+            self.apply_transfer(b.get("paket"))
             return {}
         if path == "/api/refresh":
             return self.refresh(bool(b.get("skipObs")))
@@ -865,6 +872,21 @@ class State:
         config.update_settings(values)
         self._reenroll()
         return values
+
+    def apply_transfer(self, paket) -> None:
+        """Faz 267 — başka cihazdan gelen kayıt bu cihazdakinin YERİNE geçer.
+
+        Bütün denetimler yazmadan önce: program burada yoksa (eski katalog)
+        ya da paket bozuksa bu cihazın kaydına dokunulmuyor."""
+        from . import aktarim as AK
+        temiz = AK.dogrula(paket)
+        for alan, rol in (("anadal_program", "anadal"), ("cap_program", "ÇAP"),
+                          ("yandal_program", "yandal")):
+            if temiz["ayar"].get(alan):
+                self._dogrula_program(temiz["ayar"][alan], rol)
+        self._backup(True)
+        AK.uygula(self.ucon, self.student_id, temiz)
+        self._reenroll()
 
     # ---- dil eşi önerisi ---------------------------------------------
     def _dil_esleri(self) -> dict:

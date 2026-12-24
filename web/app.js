@@ -892,8 +892,10 @@ async function calistir(){
      katalogla hesaplanmışsa yeniden hesap yok. */
   const baskaSekmeyiAl = async () => {
     if(document.visibilityState !== "visible" || !EKRAN_ACIK) return;
-    const {durum: kayit, nesil} = await kullaniciOku();
+    const {dosyalar, durum: kayit, nesil} = await kullaniciOku();
     if(nesil.d === EKRAN_NESLI) return;
+    /* Öbür sekmede veriler silinmiş (Faz 267): ekranda da kalmasın. */
+    if(!Object.keys(dosyalar).length){ location.replace(location.pathname); return; }
     const eski = kayittanDurum(SON_DURUM) || {};
     let yeni = null;
     if(kayit && surum && kayit.kod === surum.kod && kayit.katalog === surum.katalog){
@@ -934,6 +936,7 @@ async function calistir(){
     "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
     "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
     "calismaKartlar", "calismaSure",
+    "intibak", "yatayTahmin", "yazPlan", "ringDurak", "bosDerslik",
     "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
   ];
   const yerelTopla = () => {
@@ -1097,8 +1100,9 @@ async function calistir(){
       if(bilinmeyen.length) throw new Error("yedekte beklenmeyen dosya var: " + bilinmeyen.join(", "));
       if(yedek.yerel != null){
         if(!yedekTip(yedek.yerel)) throw new Error("yedekteki tarayıcı verisi bozuk");
-        const bYerel = Object.keys(yedek.yerel).filter(k => !YEDEK_YEREL_ANAHTARLAR.includes(k));
-        if(bYerel.length) throw new Error("yedekte beklenmeyen alan var: " + bYerel.join(", "));
+        /* Bilinmeyen alan daha yeni bir sürümden: atlanıyor, `uygula` yalnız
+           listedekileri yazıyor. Durdurmak, yeni yedeği eski sürüme (telefonda
+           önbellekten açılan sayfaya) yükletmiyordu (Faz 267). */
         for(const k of Object.keys(yedek.yerel)){
           if(typeof yedek.yerel[k] !== "string") throw new Error("yedekteki tarayıcı verisi bozuk");
         }
@@ -1152,6 +1156,20 @@ async function calistir(){
         await matTemizleVeYaz(yedek.materyal);
       }
       location.reload();
+    },
+    /** ★ Faz 267 — bu cihazdaki BÜTÜN kullanıcı verisini sil (okulun ya da
+        bir arkadaşın bilgisayarı). Uygulamanın kendi dosyaları kalıyor. */
+    async sil(){
+      await yazKilidi(async () => {
+        for(const yol of [...KULLANICI_DOSYALARI, DURUM_ANAHTARI]) await idbSil(yol);
+        const n = Date.now() + Math.random();    // açık kalan öbür sekme de boşalsın
+        await idbYaz(NESIL_ANAHTARI, {n, d: n});
+        if(KANAL) KANAL.postMessage("yazildi");
+      });
+      await matTemizleVeYaz([]);
+      for(const depo of [localStorage, sessionStorage])
+        for(const k of Object.keys(depo)) if(k.startsWith("itucap.")) depo.removeItem(k);
+      location.replace(location.pathname);
     },
     async depoBilgisi(aktifIdler){
       const aktif = Array.isArray(aktifIdler) ? new Set(aktifIdler.map(String)) : null;

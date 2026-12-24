@@ -537,7 +537,7 @@ with sync_playwright() as p:
     depo = pg.evaluate("() => JSON.stringify(Object.assign({}, localStorage))")
     print("SIZINTI:" + str(("Gizlitest" in depo) or ("150299887" in depo) or any("Gizlitest" in k or "150299887" in k for k in kv)))
     pg.evaluate("() => document.querySelector('#detail').close()")
-    kod = pg.evaluate("async () => await sifreliPaketUret(aktifDurumPaketiTopla(), 'parola123')")
+    kod = pg.evaluate("async () => await sifreliPaketUret(await aktifDurumPaketiTopla(), 'parola123')")
     pg.goto("about:blank")
     pg.goto(adres + "#sync=" + kod, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
     print("SYNC:" + str(pg.evaluate("() => !!document.querySelector('#syncGelenKod') && document.querySelector('#detail').open")))

@@ -65,6 +65,26 @@ function yedekDugmesiBagla(kok){
     }catch(e){ hataBildir(b, e); }
   });
 }
+/** "Bu cihazdaki verileri sil…": ne silineceğini söyle, yedeği öner, onay al. */
+function veriSilSor(kutu){
+  const Y = window.__ITUCAP_YEDEK__;
+  kutu.innerHTML = `<b>Bölümünüz, dersleriniz, notlarınız, programlarınız, takvimleriniz ve çalışma dosyalarınız bu tarayıcıdan silinecek.</b>
+    <p class="meta">Geri alınamaz; ortak bir bilgisayardaysanız işiniz bitince silin.</p>
+    <div class="veridugmeler">
+      ${tasinacakVeri() ? `<button type="button" class="ghost" data-sil="once">Önce mevcut verileri indir</button>` : ""}
+      <button type="button" class="ghost" data-sil="evet">Hepsini sil</button>
+      <button type="button" class="ghost" data-sil="vazgec">Vazgeç</button></div>`;
+  kutu.onclick = async e => {
+    const b = e.target.closest("[data-sil]"), is = b && b.dataset.sil;
+    if(is === "once") void Y.indir({materyalDahil: true});
+    if(is === "vazgec"){ kutu.textContent = ""; kutu.onclick = null; }
+    if(is === "evet"){
+      b.disabled = true;
+      try{ await Y.sil(); }catch(err){ hataBildir(b, err); }
+    }
+  };
+  kutu.querySelector('[data-sil="vazgec"]').focus();
+}
 const YEDEK_DUGMESI = `<button type="button" class="ghost primary" data-yedek-al>Yedeği kaydet</button>
   <span class="meta" data-yedek-durum role="status" aria-live="polite"></span>`;
 /** "Ana ekrana ekle" penceresinin iPhone/iPad gövdesi. */
@@ -107,6 +127,10 @@ function veriYedekCevabi(q){
   return siteMi() ? {bas: iki("Tam yedek bir dosyadır: bölüm, dersler, notlar, program ve takvimleriniz içindedir.", "A full backup is one file with your programme, courses, grades, timetable and calendars."),
     satir: [iki("Ayar’da “Tam yedek indir”; geri yüklemek için “Yedekten yükle”.", "In Settings: “Download full backup”, and “Restore from backup” to load it again."), ayriVeriSatiri()], git: veriGit()} : null;
 }
+function veriSilCevabi(){
+  return siteMi() ? {bas: iki("Verilerinizi Ayar’daki “Bu cihazdaki verileri sil…” düğmesiyle silebilirsiniz.", "You can delete your data with “Delete the data on this device…” in Settings."),
+    satir: [iki("Yalnız bu tarayıcıdaki kayıt silinir ve geri alınamaz; gerekirse önce tam yedek alın.", "Only the data in this browser is deleted, and it can't be undone. Save a full backup first if you may need it.")], git: veriGit()} : null;
+}
 function veriTasiCevabi(){
   return siteMi() ? {bas: iki("Verilerinizi başka cihaza iki yolla taşıyabilirsiniz.", "There are two ways to move your data to another device."),
     satir: [iki("Tam yedek: dosyayı kaydedin, öbür cihazda “Yedekten yükle” deyin.", "Full backup: save the file, then choose “Restore from backup” on the other device."),
@@ -134,6 +158,7 @@ const VERI_SORULARI = [
   [/ (simge|ikon|icon|logo)\S*( \S+){0,4} (degis\S*|yeni\S*|eski\S*|guncel\S*|old|new|change\S*|update\S*)(?= )| (yeni|eski|new|old) (simge|ikon|icon|logo)\S*(?= )/, simgeCevabi],
   [/ (app store|play store|google play|mobil uygulama\S*|uygulamayi (indir|yukle|kur)\S*|(iphone|ios|android|telefon) uygulama\S*|ana ekran\S*|home ?screen)(?= )| (is there an?|install( the)?|download( the)?) app(?= )/, uygulamaCevabi],
   [/ (veri|bilgi|ders|not|program)(ler|lar)?(im|imin|lerim|larim)?( \S+){0,2} (gitti|gitmis|silindi|silinmis|kayboldu|kaybolmus|sifirlandi|yok oldu)(?= )| her sey(im)? (gitti|silindi|sifirlandi|kayboldu)(?= )| (my|all|everything)( \S+){0,3} (is|are|was|got|has) (all )?(gone|lost|deleted|disappeared)(?= )| lost my (data|courses|grades|timetable)(?= )/, veriKayipCevabi],
+  [/ (veri|bilgi|kayit)\S*( \S+){0,3} (sil|silmek|sileyim|silebilir\S*|silerim|silinir|sifirla\S*|temizle\S*)(?= )| (araci|siteyi|uygulamayi|her seyi) (sifirla\S*|temizle\S*|bastan)(?= )| (delete|erase|clear|wipe|reset|remove)( \S+){0,2} (data|everything|information)(?= )| reset (the )?(app|site|tool)(?= )/, veriSilCevabi],
   [/ (yedek|yedegi\S*|yedekle\S*|yedekten|back ?ups?|restore)(?= )/, veriYedekCevabi],
   [/ (baska|yeni|diger|obur|other|another|new) (telefon|cihaz|bilgisayar|tablet|ipad|iphone|phone|device|computer|laptop)\S*(?= )| (telefon|cihaz|bilgisayar|tablet)\S*( \S+){0,3} (degistir\S*|aktar\S*|tasi\S*|esitle\S*)(?= )| (senkron\S*|sync\S*)(?= )/, veriTasiCevabi],
   [/ (hesabim|hesap (ac\S*|gerek\S*|lazim)|uye ol\S*|uyelik\S*|giris yap\S*|oturum ac\S*|sign ?(in|up)|log ?in|account|gizlilik|kvkk|privacy)(?= )| (guvenli|guvende) mi(?= )| (veri|bilgi|not)\S*( \S+){0,3} (nerede (sakla\S*|tutul\S*|dur\S*)|kim\S* gor\S*|sakla\S*|paylasil\S*)(?= )| who can see( \S+){0,2} (data|grades|courses)(?= )| where( \S+){0,2} (data|grades)( \S+)? (stored|kept|saved)(?= )/, veriGizlilikCevabi],

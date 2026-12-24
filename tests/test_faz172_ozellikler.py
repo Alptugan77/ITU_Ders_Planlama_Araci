@@ -169,7 +169,7 @@ def test_YEREL_YEDEK_dogrulama_bilinmeyen_alani_reddeder():
         try{
           yerelVeriOku(JSON.stringify({
             tur: "itucap-tarayici-yedek", surum: 1,
-            yerel: {saldiri: "1"},
+            yerel: {devam: "{}", gelecekAlan: 1},
           }));
         }catch(e){ kotuHata = e.message; }
         console.log(JSON.stringify({ozet: iyi.ozet, kotuHata}));
@@ -180,7 +180,7 @@ def test_YEREL_YEDEK_dogrulama_bilinmeyen_alani_reddeder():
     assert d["ozet"]["devamSayi"] == 1
     assert d["ozet"]["takvimSayi"] == 1
     assert d["ozet"]["puanSayi"] == 1
-    assert "beklenmeyen alan" in d["kotuHata"]
+    assert "bozuk" in d["kotuHata"]             # Faz 267: bilinmeyen alan değil, bozuk değer durduruyor
 
 
 # ===================================================== 4. Sıkı / Rahat ızgara görünümü

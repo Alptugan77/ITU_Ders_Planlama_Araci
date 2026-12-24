@@ -177,6 +177,7 @@ const YEDEK_YEREL_ANAHTARLAR = [
   "kayitKontrol", "dersNotlari", "secmeliIstek", "mesgulTurleri",
   "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
   "calismaKartlar", "calismaSure",
+  "intibak", "yatayTahmin", "yazPlan", "ringDurak", "bosDerslik",
   "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
 ];
 function yerelVeriOzet(yerel){
@@ -233,34 +234,39 @@ function yerelVeriOku(metin){
     throw new Error("geçerli bir tarayıcı verisi yedeği değil");
   if(yedek.tur !== "itucap-tarayici-yedek" && yedek.tur !== "itucap-yedek")
     throw new Error("bu dosya uyumlu bir yedek değil");
-  const bilinmeyen = Object.keys(yedek.yerel).filter(k => !YEDEK_YEREL_ANAHTARLAR.includes(k));
-  if(bilinmeyen.length) throw new Error("yedekte beklenmeyen alan var: " + bilinmeyen.join(", "));
+  /* Bilinmeyen alan (daha yeni bir sürümün yedeği) yüklemeyi durdurmuyor:
+     yazarken yalnız listedekiler alınıyor (Faz 267). */
   for(const k of Object.keys(yedek.yerel)){
     if(typeof yedek.yerel[k] !== "string") throw new Error("yedekteki tarayıcı verisi bozuk");
   }
   return {yedek, ozet: {...yerelVeriOzet(yedek.yerel), tarih: yedek.tarih || ""}};
 }
-async function yerelVeriUygula(yedek){
+/** Tarayıcı kayıtlarının YERİNE `yerel`dekileri koyar (olmayan siliniyor).
+    Döner: `/api/kv`ye gidecek nesne. */
+function yerelVeriYaz(yerel){
   const yazilacak = {};
   YEDEK_YEREL_ANAHTARLAR.forEach(k => {
+    const v = yerel && typeof yerel[k] === "string" ? yerel[k] : null;
     try{
-      if(typeof yedek.yerel[k] === "string"){
-        localStorage.setItem("itucap." + k, yedek.yerel[k]);
-        yazilacak[k] = yedek.yerel[k];
-      }else{
-        localStorage.removeItem("itucap." + k);
-        yazilacak[k] = null;
-      }
+      if(v === null) localStorage.removeItem("itucap." + k);
+      else localStorage.setItem("itucap." + k, v);
     }catch(e){ /* gizli sekme */ }
+    YEREL_IZ[k] = v;
+    yazilacak[k] = v;
   });
+  return yazilacak;
+}
+async function yerelVeriUygula(yedek){
+  const yazilacak = yerelVeriYaz(yedek.yerel);
   if(LIVE){
     try{ await api("/api/kv", {items: yazilacak}); }catch(e){ /* sessiz */ }
   }
   location.reload();
 }
-function calismaAktifDosyaIdleri(){
+/** Çalışma notlarına bağlı dosyaların kimlikleri (`yerel` verilirse o kayıttan). */
+function calismaAktifDosyaIdleri(yerel){
   try{
-    const meta = JSON.parse(localStorage_get("haftalikCalisma") || "{}");
+    const meta = JSON.parse((yerel ? yerel.haftalikCalisma : localStorage_get("haftalikCalisma")) || "{}");
     /** @type {string[]} */
     const idler = [];
     Object.values(meta || {}).forEach(haftalar => {
@@ -386,6 +392,7 @@ function veriKutusu(){
       <button class="ghost" id="yedekSec">Yedekten yükle…</button>
       <button class="ghost" id="siteSifreliBtn" type="button">Şifreli QR / bağlantı</button>
       <button class="ghost mini" id="veriYetimTemizle" type="button" hidden>Yetim dosyaları temizle</button>
+      <button class="ghost mini" id="veriSilBtn" type="button">Bu cihazdaki verileri sil…</button>
     </div>
     <div class="verikalici" id="veriKalici"></div>
     <div class="veriyedek" id="veriDepoBilgi"></div>
@@ -416,11 +423,12 @@ function yedekDosyaSec(durum){
     /* ⚠️ Uygulamadan ÖNCE ne olacağı söyleniyor: yedek şimdiki verinin
        YERİNE geçiyor. Önce şimdikini indirmek tek tık. */
     const O = sonuc.ozet, simdi = SETUP ? SETUP.transcript.length : 0;
-    const matMetin = O.materyalSayi ? ` · <b>${Number(O.materyalSayi)}</b> çalışma dosyası` : "";
+    const say = (n, ad) => Number(n) > 0 ? `${Number(n)} ${ad}` : "";
+    const ne = [O.anadal || "bölüm yok", `${Number(O.ders) || 0} ders`, say(O.devamSayi, "devam kaydı"), say(O.takvimSayi, "takvim öğesi"),
+      say(O.puanSayi, "puan tablosu"), say(O.materyalSayi, "çalışma dosyası")].filter(Boolean);
     durum.innerHTML = `<b>Bu yedek, mevcut verilerin yerine geçecektir.</b>
-      Yedek: ${esc((O.tarih || "").slice(0, 10))} · ${esc(O.anadal || "bölüm yok")} ·
-      <b>${Number(O.ders) || 0}</b> ders${yerelOzetParcalari(O)}${matMetin}. Mevcut: ${esc((SETUP && SETUP.anadalProgram) || "bölüm yok")} ·
-      <b>${simdi}</b> ders.
+      <ul class="syncliste">${ne.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="meta">Yedeğin tarihi: ${esc((O.tarih || "").slice(0, 10))}. Bu cihazda şu an: ${esc((SETUP && SETUP.anadalProgram) || "bölüm yok")}, ${simdi} ders.</p>
       <div class="veridugmeler">
         ${simdi || (SETUP && SETUP.anadalProgram)
           ? `<button class="ghost" data-yedek="once">Önce mevcut verileri indir</button>` : ""}
@@ -453,6 +461,7 @@ async function wireVeriKutusu(){
   $("#yedekSec").addEventListener("click", () => yedekDosyaSec(durum));
   const sb = $("#siteSifreliBtn");
   if(sb) sb.addEventListener("click", () => sifreliAktarimDialog());
+  $("#veriSilBtn").addEventListener("click", () => veriSilSor(durum));
   const depoEl = $("#veriDepoBilgi"), yetimBtn = $("#veriYetimTemizle");
   const depoYenile = async () => {
     if(!Y.depoBilgisi || !depoEl) return;
