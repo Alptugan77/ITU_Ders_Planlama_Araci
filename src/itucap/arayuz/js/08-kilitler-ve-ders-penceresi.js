@@ -2389,6 +2389,8 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 268, baslik: "Güncellemeler artık çok daha az veri harcıyor",
+   metin: "Site her güncellendiğinde telefon yaklaşık 12 MB’ı yeniden indiriyordu; artık yalnız değişen dosyalar iniyor, çoğu zaman yarım MB. Bağlantı yavaşken site kayıtlı sürümle hemen açılıyor, yenisi hazır olunca “Yenile” düğmesi çıkıyor."},
   {tarih: "2026-12-24", faz: 267, baslik: "Başka cihaza taşırken hiçbir şey kaybolmuyor",
    metin: "Şifreli QR ve bağlantı artık kilitleri, tercihleri, meşgul saatleri, alternatif programları, denklikleri de taşıyor; QR kod çok dersi olanlarda da çıkıyor. Ayar’a “Bu cihazdaki verileri sil…” eklendi."},
   {tarih: "2026-12-24", faz: 266, baslik: "İki sekme birbirinin kaydını silmiyor",

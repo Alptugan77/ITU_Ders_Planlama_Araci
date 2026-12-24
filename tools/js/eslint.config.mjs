@@ -59,7 +59,7 @@ export default [
   {
     files: ["web/sw.js"],
     languageOptions: {ecmaVersion: 2022, sourceType: "script",
-                      globals: {...globals.serviceworker, __DOSYALAR__: "readonly"}},
+                      globals: {...globals.serviceworker, __DOSYALAR__: "readonly", __OZETLER__: "readonly"}},
     rules: hatalar,
   },
 ];

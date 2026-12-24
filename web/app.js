@@ -38,6 +38,14 @@ const KULLANICI_DOSYALARI = [
   "/app/config/denklikler.toml",
 ];
 
+/* ★ Faz 268 — `manifest.json`un içeriği; kurulum (`site_kur.surumle`) buraya
+   yazıyor. Dosyaların içerik özetleri de içinde: sayfa hep KENDİ yayınının
+   motoruyla ve kataloğuyla açılıyor. Kurulmamış sitede (test) ağdan okunuyor. */
+/** @type {any} */
+const GOMULU = null;
+const MOTOR_YOLU = "./motor.js" + (GOMULU ? "?v=" + GOMULU.ozet["motor.js"] : "");
+const BU_BETIK = (/** @type {HTMLScriptElement|null} */ (document.currentScript) || {src: ""}).src;
+
 const el = (id) => document.getElementById(id);
 
 /* ==================================================================
@@ -560,7 +568,7 @@ function cipHata(err){
    tarayıcı, engelleyen eklenti) AYNI motor sayfanın içinde kuruluyor. */
 function isciMotoru(haber){
   return new Promise((ok, hata) => {
-    const isci = new Worker("./motor.js", {type: "module", name: "itucap-motor"});
+    const isci = new Worker(MOTOR_YOLU, {type: "module", name: "itucap-motor"});
     const bekleyen = new Map();
     let no = 0, burada = false;
     const iste = (is, veri) => new Promise((o, h) => {
@@ -596,7 +604,7 @@ async function motoruAc(haber){
     try{ return await isciMotoru(haber); }
     catch(e){ console.warn("[itucap] arka plan motoru açılamadı, sayfada çalışıyor:", e); }
   }
-  const {motorKur} = await import("./motor.js");
+  const {motorKur} = await import(MOTOR_YOLU);
   return motorKur(haber);
 }
 
@@ -645,10 +653,48 @@ function guncellemeBildir(){
   bar.append(txt, btn, kapat);
   document.body.appendChild(bar);
 }
+/* ★ Faz 268 — sayfa kendi yayınının dosyalarıyla açılıyor (GOMULU); ağdaki
+   yayının hangisi olduğunu ayrıca soruyor. Üç cevap: aynı (kontenjan notu
+   varsa kalkıyor), yeni bir yayın var, ya da ağ yok (sayfa söylüyor). */
+let YAYIN_SOZU = null, YAYIN_ANI = 0;
+async function yeniYayinVarMi(){
+  YAYIN_ANI = Date.now();
+  let yeni = false, kopya = true;
+  try{
+    const res = await fetch("./manifest.json", {cache: "no-cache"});
+    kopya = !!res.headers.get("X-Itucap-Onbellek");
+    if(res.ok && !kopya) yeni = (await res.json()).yayin !== GOMULU.yayin;
+  }catch(e){ /* ağ yok */ }
+  if(kopya !== !!window.__ITUCAP_ONBELLEK__){
+    window.__ITUCAP_ONBELLEK__ = kopya;
+    if(EKRAN_ACIK && window.cevrimdisiDurumu) window.cevrimdisiDurumu();
+  }
+  return yeni;
+}
+/** Yeni yayın varsa dosyaları inene kadar bekle, sonra "Yenile" çubuğu. */
+async function yayiniIzle(reg, soz){
+  /* Tarayıcı bunu açılışta kendisi de yapıyor ama geciktirebiliyor. */
+  await reg.update().catch(() => {});
+  if(await soz){
+    const isci = reg.installing;
+    if(isci) await new Promise(ok => isci.addEventListener("statechange", ok, {once: true}));
+    if(!isci || isci.state !== "redundant") guncellemeBildir();      // yarım kaldıysa sonraki sefere
+  }else if(navigator.serviceWorker.controller)
+    navigator.serviceWorker.controller.postMessage({eskileriSil: BU_BETIK});
+}
 function cevrimdisiKatmanKur(){
   if(!("serviceWorker" in navigator) || !window.isSecureContext) return;
   const oncekiKontrol = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("./sw.js").then((reg) => {
+    if(GOMULU){
+      yayiniIzle(reg, YAYIN_SOZU);
+      /* Ana ekrandaki uygulama günlerce açık kalıyor: öne gelince de bak. */
+      document.addEventListener("visibilitychange", () => {
+        if(document.visibilityState === "visible" && Date.now() - YAYIN_ANI > 3600e3)
+          yayiniIzle(reg, yeniYayinVarMi());
+      });
+      return;
+    }
     reg.addEventListener("updatefound", () => {
       const yeni = reg.installing;
       if(!yeni) return;
@@ -836,7 +882,8 @@ async function calistir(){
   const t0 = performance.now();
   const surum = sayfaSurumu();
   // Hepsi birden: tanım, kayıtlı veri ve motorun kendisi birbirini beklemesin.
-  const manifestSozu = fetch("./manifest.json").then(r => r.json());
+  const manifestSozu = GOMULU ? Promise.resolve(GOMULU) : fetch("./manifest.json").then(r => r.json());
+  if(GOMULU) YAYIN_SOZU = yeniYayinVarMi();
   const motorSozu = motoruAc(motorHaberi);
   manifestSozu.catch(() => {});                  // hataları aşağıda, beklenince çıkıyor
   motorSozu.catch(() => {});

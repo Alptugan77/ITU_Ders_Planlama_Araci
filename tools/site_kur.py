@@ -529,6 +529,7 @@ def build(pyodide_dir: Path | None = None) -> Path:
         print(f"   ⚠️  pyodide paketlenmedi — çalışma anında CDN'den "
               f"({PYODIDE_VERSION}) indirilecek.")
         print("      Yayında bunu yapma: her ziyaretçi üçüncü tarafa istek atar.")
+    surumle(SITE)
     # Faz 60 — çevrimdışı katman EN SONDA: dosya listesi ve sürüm özeti
     # sitede gerçekten olanlardan (Pyodide dahil) çıkarılıyor.
     cevrimdisi_katman(SITE)
@@ -588,6 +589,46 @@ def surum_yaz(html: str, kod: str, katalog: str) -> str:
     if not 0 <= html.find(im) < html.index("<style>"):
         raise SystemExit("❌ sayfanın başında charset satırı yok; sürüm yazılamadı")
     return html.replace(im, f'{im}\n<meta name="itucap-surum" content="{kod}.{katalog}">', 1)
+
+
+def icerik_ozeti(bayt: bytes) -> str:
+    """Dosyanın sürümlü adresindeki özet (`?v=`); `web/sw.js` aynısını hesaplıyor."""
+    import hashlib
+    return hashlib.sha256(bayt).hexdigest()[:16]
+
+
+def surumle(site: Path) -> None:
+    """★ Faz 268 — yayından yayına DEĞİŞMEYEN dosya yeniden inmesin.
+
+    GitHub Pages'in ETag'i dosyanın içeriğine değil yayın anına bağlı: tek
+    satırlık bir düzeltmeden sonra tarayıcı motoru, kataloğu ve Pyodide'i baştan
+    indiriyordu. Artık adres içeriği söylüyor (`katalog.sqlite3.gz?v=…`).
+
+    Zincir sayfadan başlıyor: `index.html` → `app.js?v=` → içine gömülü
+    manifest → motor, katalog. Ağdan bir tek sayfa taze isteniyor.
+    `yayin`: bütün sitenin özeti; açık sayfa kendi yayınını onunla tanıyor."""
+    yol = site / "manifest.json"
+    m = json.loads(yol.read_text(encoding="utf-8"))
+    m["ozet"] = {p: icerik_ozeti((site / p).read_bytes()) for p in (
+        m["catalog"]["file"], "motor.js", *(f"itucap/{f}.py" for f in m["engine"]),
+        *(f"itucap/{f}" for f in m["schema"]), *(f"config/{f}" for f in m["config"]))}
+    m["yayin"] = icerik_ozeti("".join(
+        f"{p.relative_to(site).as_posix()}\0{icerik_ozeti(p.read_bytes())}\n"
+        for p in sorted(site.rglob("*"))
+        if p.is_file() and p.name not in ("sw.js", "manifest.json") and "pyodide" not in p.parts
+    ).encode() + m["pyodide"]["version"].encode())
+    yol.write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    app, bos = site / "app.js", "const GOMULU = null;"
+    metin = app.read_text(encoding="utf-8")
+    sayfa = (site / "index.html").read_text(encoding="utf-8")
+    etiket = '<script src="./app.js" async></script>'
+    if metin.count(bos) != 1 or sayfa.count(etiket) != 1:
+        raise SystemExit("❌ app.js ya da sayfadaki etiketi beklenen biçimde değil; site sürümlenemedi")
+    app.write_text(metin.replace(bos, f"const GOMULU = {json.dumps(m, ensure_ascii=False, separators=(',', ':'))};"),
+                   encoding="utf-8")
+    (site / "index.html").write_text(
+        sayfa.replace(etiket, etiket.replace("app.js", f"app.js?v={icerik_ozeti(app.read_bytes())}")), encoding="utf-8")
 
 
 DERS_ICERIK_DIZIN = "ders-icerik"
@@ -692,10 +733,19 @@ def cevrimdisi_katman(site: Path) -> Path:
       da motor değişince önbellek adı değişiyor, eski kopya siliniyor — eski
       kataloğu yeni sürüm sanmak olmasın.
     * `__PYODIDE__`: sürüm; Pyodide önbelleği ancak sürüm değişince yenileniyor.
-    * `__DOSYALAR__`: önbelleğe alınacak dosyalar — sitede GERÇEKTEN olanlar.
+    * `__DOSYALAR__`: önbelleğe alınacak dosyalar — sitede GERÇEKTEN olanlar;
+      sürümlenmişler (`surumle`) sürümlü adresiyle.
+    * `__SAYFA_IZI__`: bu sürümün sayfasındaki app.js adresi. Kurulum, başka bir
+      yayının sayfasını bu sürümün dosyalarıyla eşleştirmesin.
     """
     import hashlib
-    dosyalar, ozet = ["./"], hashlib.sha256()
+    metin = (ROOT / "web" / "sw.js").read_text(encoding="utf-8")
+    dosyalar, ozetler, ozet = ["./"], {}, hashlib.sha256(metin.encode())
+    tanim, sayfa = site / "manifest.json", site / "index.html"
+    surumler = json.loads(tanim.read_text(encoding="utf-8")).get("ozet", {}) if tanim.exists() else {}
+    iz = re.search(r"app\.js\?v=([0-9a-f]{16})", sayfa.read_text(encoding="utf-8")) if sayfa.exists() else None
+    if iz:
+        surumler["app.js"] = iz[1]
     for yol in sorted(p for p in site.rglob("*") if p.is_file()):
         goreli = yol.relative_to(site).as_posix()
         if goreli in ("sw.js", ".nojekyll"):
@@ -703,16 +753,21 @@ def cevrimdisi_katman(site: Path) -> Path:
         # ★ Faz 196 / Faz 232 — isteğe bağlı yüklenen JSON dosyaları ilk
         # kurulumda topluca indirilmez (`ders-icerik/`, `gecmis-hoca/`,
         # `kontenjan-gecmis.json`); telefon yalnız açtığı dersi ister.
-        if not goreli.startswith(DERS_ICERIK_DIZIN + "/") and not (
+        # Faz 268 — sayfa "./" olarak zaten listede (iki kez iniyordu); kart
+        # yalnız paylaşım önizlemesinde görünüyor.
+        if not goreli.startswith(DERS_ICERIK_DIZIN + "/") and goreli not in ("index.html", "og-card.png") and not (
                 goreli.startswith(GECMIS_HOCA_DIZIN + "/")
                 or goreli == KONTENJAN_GECMIS_DOSYASI
                 or (goreli.startswith("fonts/") and goreli[6:] not in varsayilan_yuzler())):
-            dosyalar.append(goreli)
+            dosyalar.append(goreli + (f"?v={surumler[goreli]}" if goreli in surumler else ""))
+            if goreli not in surumler and not goreli.startswith(("pyodide/", "fonts/")):
+                ozetler[goreli] = icerik_ozeti(yol.read_bytes())
         if not goreli.startswith("pyodide/"):
             ozet.update(goreli.encode() + b"\0" + yol.read_bytes())
-    metin = (ROOT / "web" / "sw.js").read_text(encoding="utf-8")
     metin = (metin.replace("__SURUM__", ozet.hexdigest()[:12])
                   .replace("__PYODIDE__", PYODIDE_VERSION)
+                  .replace("__SAYFA_IZI__", iz[0] if iz else "")
+                  .replace("__OZETLER__", json.dumps(ozetler, ensure_ascii=False))
                   .replace("__DOSYALAR__", json.dumps(dosyalar, ensure_ascii=False)))
     hedef = site / "sw.js"
     hedef.write_text(metin, encoding="utf-8")
