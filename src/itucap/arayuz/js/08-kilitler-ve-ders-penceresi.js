@@ -2362,6 +2362,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 256, baslik: "Geçilen her seçmeli artık bir kez sayılıyor",
+   metin: "Aynı ders planda birkaç seçmeli yuvasında bulunabiliyor. Geçtiğiniz ders artık yalnız birini dolduruyor; ilerleme yüzdeniz düştüyse sebebi bu. Kalan seçmeli yuvaları aday derslerde ve yol haritasında görünüyor.",
+   ac: "panels"},
   {tarih: "2026-12-24", faz: 255, baslik: "Kayıt günü ilk ekranda",
    metin: "Kayda üç gün kala Bugün, kayıt saatinizi, girilecek CRN'leri ve dolu şubeleri gösteriyor. Girdiğiniz dersi işaretleyin; dolanın yanında yedekleri var.",
    ac: "bugunSection"},

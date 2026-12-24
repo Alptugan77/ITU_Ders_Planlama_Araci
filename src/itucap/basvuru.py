@@ -698,9 +698,8 @@ def yatay_survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
             })
 
     official_eq = R.load_equivalences(con, include_cap=False, ucon=None)
-    expanded, _ = R.expand_with_equivalences(
-        {c: g for c, g in graded.items() if R.passed(g)}, official_eq
-    )
+    gecilen = {c: g for c, g in graded.items() if R.passed(g)}
+    expanded, _ = R.expand_with_equivalences(gecilen, official_eq)
     passed_codes = {c for c, g in expanded.items() if R.passed(g)}
     passed_codes |= {
         es for c in list(passed_codes)
@@ -746,7 +745,9 @@ def yatay_survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
                         matched_credits += float(srow["kr"] or course_credits.get(sc, 0.0) or 0.0)
                         break
             else:
-                res = R.slot_satisfied(con, srow["id"], expanded, official_eq)
+                # ★ Faz 256 — kendi notlarıyla: genişletilmiş sözlükte dersin
+                # iki yazımı iki ders gibi iki yuva doldururdu.
+                res = R.slot_satisfied(con, srow["id"], gecilen, official_eq)
                 if res.satisfied and res.course:
                     already.append(res.course)
                     matched_credits += float(srow["kr"] or course_credits.get(res.course, 0.0) or 0.0)

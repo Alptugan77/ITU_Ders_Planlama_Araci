@@ -2523,6 +2523,10 @@ function panelHTML(p, plan){
         esc(c.key === "OTHER" ? "KATEGORİSİZ" : c.key)} ${
         bilinmiyor ? c.total : c.done + "/" + c.total}</span>`
     ).join("")}</div>
+    ${/* ★ Faz 256 — bir ders bir yuvaya sayılıyor; fazlası sessizce
+         kaybolmasın. */
+      (p.surplus || []).length ? `<p class="hint">Bu planda sayılmayan seçmeli (yuvası dolu):
+      <b class="mono">${p.surplus.map(esc).join(", ")}</b></p>` : ""}
     ${bilinmiyor ? "" : donemHTML(p)}
   </article>`;
 }
