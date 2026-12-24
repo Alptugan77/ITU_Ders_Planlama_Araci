@@ -2806,7 +2806,9 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   background:var(--surface-2);display:grid;gap:var(--sp-2)}
 .kgsatir.tamam{border-color:var(--ok);background:var(--ok-soft)}
 .kgust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
-.kgsol{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+/* Faz 263 — `wrap`: 360–390 px'te satır sütunlara sıkışıyor, pencere yana kayıyordu. */
+.kgsol{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);min-width:0}
+.kgsol>b{white-space:nowrap}
 .kgsol input[type="checkbox"]{width:20px;height:20px;margin:0;cursor:pointer}
 .kgyedek{padding:var(--sp-2) var(--sp-3);border-top:var(--line-hair) solid var(--border);
   display:grid;gap:var(--sp-2)}
@@ -2816,6 +2818,16 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   border-left:var(--line-accent) solid var(--warn);border-radius:var(--r-sm);background:var(--warn-soft);
   font-size:var(--fs-sm);display:grid;gap:var(--sp-2)}
 .tkyogunsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+/* Faz 263 — danışman özetinin yedi sütunu telefonda satır satır (baskı hep tablo). */
+.dozetkr{display:none}
+@media screen and (max-width:700px){
+  .dozet thead{display:none}
+  .dozet tr{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);padding:var(--sp-2) 0;
+    border-bottom:var(--line-hair) solid var(--border)}
+  .dozet td{border:0;padding:0}
+  .dozet td:nth-child(2){flex:1 1 60%}
+  .dozetkr{display:inline}
+}
 /* Faz 199 — geçiş intibakı. */
 #ibMetin{width:100%;font-family:var(--font-mono);font-size:var(--fs-sm)}
 .ibayar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-2) 0 var(--sp-3)}

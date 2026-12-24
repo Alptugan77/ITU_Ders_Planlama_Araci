@@ -29,8 +29,8 @@ def test_pencere_arayuz_takvimiyle_ayni():
     js = UI.uygulama_js()
     assert "const KAYIT_TAKVIMI = __KAYIT_TAKVIMI__;" in js
     _, satir = TK.yukle()
-    ilk_kayit = min(a for a, b, ad in satir if "kaydı" in ad)
-    ekle_birak = max(b for a, b, ad in satir if "ekle-bırak" in ad)
+    ilk_kayit = min(a for a, b, ad in satir if ad.startswith("Bahar kaydı"))      # Faz 258: güz satırları da var
+    ekle_birak = max(b for a, b, ad in satir if ad == "Bahar ekle-bırak")
     assert ("202720", ilk_kayit, ekle_birak) in KA.PENCERELER
 
 

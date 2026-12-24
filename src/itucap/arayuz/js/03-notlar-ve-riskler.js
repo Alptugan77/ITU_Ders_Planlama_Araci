@@ -997,8 +997,8 @@ function kalanNotu(g){
     <b class="mono">${R.courses}</b> dersin (${R.pools ? `<b class="mono">${R.pools}</b>
     seçmeli havuz dahil; ` : ""}bu dönemin programı dahil) mezuniyet anındaki ortalamasını
     gösterir${R.retake.length ? `; daha önce başarılamayan
-    <span class="mono">${R.retake.map(esc).join(", ")}</span> tekrar sayılmıştır` : ""}${
-    R.poolAssumed ? `; kredisi planda yazmayan ${R.poolAssumed} havuz 3 kredi varsayılmıştır` : ""}.
+    <span class="mono">${R.retake.map(esc).join(", ")}</span> tekrar sayılmıştır` : ""}.${
+    R.poolAssumed ? ` <span>Kredisi planda yazmayan <b class="mono">${R.poolAssumed}</b> seçmeli, havuzdaki derslerin en sık kredisiyle sayılmıştır.</span>` : ""}
     ÇAP'a devam ve başvuru eşikleri ise her dönem ve başvuru anında ayrıca sağlanmalıdır.`;
 }
 
@@ -1252,7 +1252,7 @@ function renderSuggestions(){
       <button class="ghost primary" id="eqAll">Yüksek güvenli ${high.length}
         eşleşmenin tümünü uygula</button></div>`;
   }
-  html += `<div class="modenote" style="margin-top:10px">Uygulanan denklikler
+  if(!siteMi()) html += `<div class="modenote" style="margin-top:10px">Uygulanan denklikler
     <span class="mono">config/denklikler.toml</span> dosyasına yazılır; bu
     dosyada görüntülenebilir ve silinebilir.</div>`;
   $("#suggestBody").innerHTML = html + appliedHTML();

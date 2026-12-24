@@ -172,6 +172,9 @@ class Candidate:
     # kendi dersi.
     denk_of: str = ""
     coreq_requires: list[str] = field(default_factory=list)
+    # ★ Faz 259 — eşzamanlı dersin yerine geçen dil eşi: {"FIZ 101": "FIZ 101E"}.
+    coreq_es: dict[str, str] = field(default_factory=dict)
+    onceki_duzey: str = ""    # "ALM 201 German III": ALM 202'den önce alınması gereken
     # ★ Faz 254 — önşartı ancak bu, notu bekleyen dersler geçilirse tamam.
     assumes: list[str] = field(default_factory=list)
     section_finals: dict[str, list[dict]] = field(default_factory=dict)
@@ -586,13 +589,27 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
         (r[0] for r in _tum_dersler),
         {r[0]: r[1] for r in _tum_dersler if r[1]},
     )
+    seri = duzey_serileri(con.execute(                                     # Faz 259
+        "SELECT code, name FROM course ORDER BY code IN (SELECT course_code FROM lesson) DESC, code"))
     for kod, cand in unique.items():
         cand.slot_ids = tuple(dict.fromkeys([cand.slot_id, *yuvalari[kod]]))
+        if not cand.required and trees.get(kod) is None:
+            cand.onceki_duzey = _onceki_duzey(kod, cand.name, seri, expanded)
         reqs = _cmap.get(kod)
         if reqs:
-            cand.coreq_requires = [
-                rq for rq in reqs if not R.passed(expanded.get(rq))
-            ]
+            # ★★ Faz 259 — "FIZ 101EL" ile "FIZ 101E" isteniyordu; 19 bölümün planı
+            # ise FIZ 101 (Türkçe) + FIZ 101EL (İngilizce laboratuvar). Birinci
+            # yarıyıl önerisinde laboratuvar hiç çıkmıyordu. Dil eşi de sayılıyor;
+            # ekranda öğrencinin planındaki kod yazılıyor.
+            for rq in reqs:
+                es = R.dil_esi(con, rq)
+                if R.passed(expanded.get(rq)) or (es and R.passed(expanded.get(es))):
+                    continue
+                kodlar = [k for k in (rq, es) if k]
+                kodlar.sort(key=lambda k: (k not in unique, bool(k in unique and unique[k].denk_of)))
+                cand.coreq_requires.append(kodlar[0])
+                if len(kodlar) > 1:
+                    cand.coreq_es[kodlar[0]] = kodlar[1]
         if _finaller:
             sf = {s.crn: _finaller[s.crn] for s in cand.sections if s.crn in _finaller}
             if sf:
@@ -608,6 +625,38 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
     return score_all(list(unique.values()), oncelik)
 
 
+_DUZEY = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII")
+_DUZEY_RE = re.compile(r"^(.*\S)\s+(I|II|III|IV|V|VI|VII|VIII)$")
+
+
+def duzey_serileri(satirlar) -> dict[tuple[str, str, int], list[str]]:
+    """(bölüm, ad, düzey) → kodlar. "ALM 201 German III" → ("ALM", "german", 3).
+    Aynı adın eski kodu da listede (Türk Dili I: TUR 121 ve TUR 101)."""
+    out: dict[tuple[str, str, int], list[str]] = {}
+    for kod, ad in satirlar:
+        m = _DUZEY_RE.match((ad or "").strip())
+        if m:
+            out.setdefault((kod.split(" ")[0], m[1].casefold(), _DUZEY.index(m[2]) + 1), []).append(kod)
+    return out
+
+
+def _onceki_duzey(kod: str, ad: str, seri: Mapping, notlar: Mapping[str, str]) -> str:
+    """★ Faz 259 — önşartı yazılmamış devam dersinin alınmamış bir önceki düzeyi.
+
+    Almanca hiç almamış birinci sınıf öğrencisine "German IV" öneriliyordu:
+    katalogda önşart yok, tek şube olduğundan puanı da yüksekti. Ders
+    listeden çıkmıyor (dili bilen alabilir), geriye düşüyor ve satırında yazıyor."""
+    m = _DUZEY_RE.match((ad or "").strip())
+    if not m:
+        return ""
+    bolum, taban, duzey = kod.split(" ")[0], m[1].casefold(), _DUZEY.index(m[2]) + 1
+    if any(R.passed(notlar.get(k)) or R.passed(notlar.get(k[:-1] if k.endswith("E") else k + "E"))
+           for d in range(duzey - 1, 9) for k in seri.get((bolum, taban, d), ())):
+        return ""
+    onceki = seri.get((bolum, taban, duzey - 1))
+    return f"{onceki[0]} {ad.strip()[:m.end(1)]} {_DUZEY[duzey - 2]}" if onceki else ""
+
+
 # ----------------------------------------------------------------- puanlama
 WEIGHTS = {
     "critical": 100,     # ÇAP'ın süresini belirleyen zincirde
@@ -619,6 +668,7 @@ WEIGHTS = {
     "deferrable": -20,   # ★ her dönem açılan ders ertelenebilir
     "full": -5,          # ★★ Faz 90 — bütün şubeleri dolu (aşağıya bak)
     "denk": -40,         # ★ Faz 117 — plandaki ders de açıkken denk ders
+    "devam": -45,        # ★ Faz 259 — devam dersi, önceki düzeyi alınmamış
 }
 # ★ Ağırlık gerekçeleri (ölçüme dayalı, 20.08.2026):
 #
@@ -977,6 +1027,9 @@ def score_all(cands: list[Candidate], oncelik: str = "birlikte") -> list[Candida
         if max_tier:
             kat("early_tier", WEIGHTS["early_tier"] * (max_tier - c.tier) / max_tier,
                 "zincirin başında")
+        if c.onceki_duzey:                             # ★ Faz 259
+            kat("devam", WEIGHTS["devam"], f"devam dersi — {c.onceki_duzey} alınmamış",
+                f"{c.onceki_duzey} dersinin devamı")
         durum = kontenjan_durumu(c.sections)          # ★★ Faz 90
         if durum == "kritik":
             kat("scarcity", WEIGHTS["scarcity"], "kontenjan kritik",
@@ -1022,6 +1075,13 @@ class Pick:
     section: Section
 
 
+def coreq_eksik(cand, secili) -> list[str]:
+    """Eşzamanlı alınması gerekip `secili` kodlarda olmayanlar (dil eşi de sayılır)."""
+    es = getattr(cand, "coreq_es", None) or {}
+    return [r for r in getattr(cand, "coreq_requires", ()) or ()
+            if r not in secili and es.get(r) not in secili]
+
+
 @dataclass
 class Schedule:
     picks: list[Pick]
@@ -1035,8 +1095,7 @@ class Schedule:
             secili = {p.candidate.course for p in self.picks}
             uyarilar: list[str] = []
             for p in self.picks:
-                eksik = [r for r in getattr(p.candidate, "coreq_requires", ())
-                         if r not in secili]
+                eksik = coreq_eksik(p.candidate, secili)
                 if eksik:
                     uyarilar.append(
                         f"{p.candidate.course} ile eşzamanlı "
@@ -1338,8 +1397,9 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
             deps: list[list[int]] = [[] for _ in range(n)]
             has_edge = False
             for i, c in enumerate(liste):
+                es = getattr(c, "coreq_es", None) or {}
                 for rq in getattr(c, "coreq_requires", ()) or ():
-                    for j in idx_of.get(rq, ()):
+                    for j in (*idx_of.get(rq, ()), *idx_of.get(es.get(rq), ())):
                         if j != i:
                             deps[j].append(i)
                             indeg[i] += 1
@@ -1440,8 +1500,7 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
         if index < len(cands):
             _cand = cands[index]
             if _cand.course not in _pinned_set and getattr(_cand, "coreq_requires", None):
-                _chosen_codes = {p.candidate.course for p in chosen}
-                if any(req not in _chosen_codes for req in _cand.coreq_requires):
+                if coreq_eksik(_cand, {p.candidate.course for p in chosen}):
                     search(index + 1, chosen, load)
                     return
         if index >= len(cands):
@@ -1707,6 +1766,11 @@ def _onsart_ayikla(eksik: set[str], katalog: set[str],
 
     Dönüş: (metin, hepsi_hayalet_mi).
     """
+    # ★ Faz 261 — dersin Türkçe ve İngilizce kodu tek ders: "MIM 304, MIM 304E,
+    # MIM 306, MIM 306E +24" yarısı tekrar bir listeydi. İkisi de varsa katalogda
+    # olan, ikisi de aynı durumdaysa Türkçe kod kalıyor.
+    for kod in [k for k in eksik if k.endswith("E") and k[:-1] in eksik]:
+        eksik = eksik - {kod[:-1] if kod in katalog and kod[:-1] not in katalog else kod}
     alinabilir = sorted(c for c in eksik if c in katalog)
     hayalet = sorted(c for c in eksik if c not in katalog)
     # Alınabilirler ÖNCE — kesme hepsini yutmasın.
@@ -1725,9 +1789,16 @@ def _onsart_ayikla(eksik: set[str], katalog: set[str],
         parca += f" +{kalan}"
     n_hayalet = sum(1 for c in gosterilen if c not in katalog)
     if n_hayalet:
-        parca += (f" (⚠ {n_hayalet}'i katalogda yok — eski kod olabilir)"
+        parca += (f" (⚠ {n_hayalet} kod katalogda yok; eski kod olabilir)"
                   if alinabilir else " — hiçbiri katalogda yok")
     return parca, not alinabilir
+
+
+def _dusuk_notlar(eksik, notlar: Mapping[str, str]) -> str:
+    """Geçilmiş ama asgari notun altında kalmış önşartlar, tek cümle; yoksa ""."""
+    gecen = {k: (en_az, notlar[k]) for k, en_az in eksik if R.passed(notlar.get(k))}
+    return "; ".join(f"{k} en az {en_az} ile geçilmiş olmalıdır; notunuz {n}"
+                     for k, (en_az, n) in sorted(gecen.items()))
 
 
 def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
@@ -1881,6 +1952,17 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
         if verdict.status is R.Status.BLOCKED:
             metin, hepsi_hayalet = _onsart_ayikla(
                 {m[0] for m in verdict.missing}, katalog_kodlari)
+            # ★ Faz 259 — ders geçilmiş, ama notu yetmiyor: "eksik: INS 4901"
+            # yanıltıcıydı (INS 4902, INS 4901'den en az BB istiyor).
+            dusuk = _dusuk_notlar(verdict.missing, prereq_grades)
+            if dusuk:
+                yeter = R.can_take_tree(trees.get(code), {**prereq_grades, **{
+                    m[0]: "AA" for m in verdict.missing if R.passed(prereq_grades.get(m[0]))}})
+                if yeter.status is R.Status.BLOCKED:
+                    dusuk += "; ayrıca eksik: " + _onsart_ayikla(
+                        {m[0] for m in yeter.missing}, katalog_kodlari)[0]
+                out.append(Blocker(row["course_code"], "ONSART", dusuk))
+                continue
             if hepsi_hayalet:
                 # ⚠️ Bu ders katalogdaki HİÇBİR dersle açılamıyor. "eksik:
                 # ELH 332" demek, öğrenciyi var olmayan bir dersi aramaya

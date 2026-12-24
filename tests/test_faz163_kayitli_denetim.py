@@ -142,7 +142,14 @@ with sync_playwright() as p:
     yeni = btn.get_attribute("data-kdyeni") if btn.count() else None
     print("YENI:" + json.dumps(yeni))
     if yeni:
-        btn.click(); pg.wait_for_timeout(1500)
+        btn.click()
+        # Sabit 1,5 sn yüklü CI makinesinde yetmedi; kaydın kendisi bekleniyor.
+        try:
+            pg.wait_for_function("y => DATA.savedPicks.picks.some(p => p.course === 'GEO 321E' && p.crn === y)",
+                                 arg=yeni, timeout=20000)
+        except Exception as e:
+            print("BEKLEME:" + json.dumps(str(e)[:200]))
+        pg.wait_for_timeout(200)
         print("SONRA:" + json.dumps(pg.evaluate("DATA.savedPicks.picks.filter(p => p.course === 'GEO 321E').map(p => p.crn)")))
         print("KALAN:" + json.dumps(pg.evaluate("kayitSorunlari().map(x => x.tur + ' ' + x.course)")))
     pg.click("#dilBtn"); pg.wait_for_timeout(500)

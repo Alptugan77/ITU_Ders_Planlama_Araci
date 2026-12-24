@@ -64,7 +64,13 @@ function renderModes(){
   ).join("");
   $("#modes").querySelectorAll(".modebtn").forEach(b =>
     b.addEventListener("click", () => useMode(+b.dataset.i)));
-  $("#modeNote").textContent = M().note || "";
+  /* ★ Faz 259 — birinci yarıyılda seçim yok: planın birinci yarıyıl
+     derslerinin tamamı alınır, üst yarıyıl dersine kaydolunmaz (MADDE 15/2,
+     ÖİDB 2026-2027 kayıt rehberi). */
+  $("#modeNote").innerHTML = [M().note, ilkYariyil() ? M().key === "all"
+    ? "Birinci yarıyılda üst yarıyıl derslerine kaydolunmaz; bu liste ileriyi görmek içindir."
+    : "Birinci yarıyılda planınızdaki birinci yarıyıl derslerinin tamamını almanız gerekir (Yönetmelik MADDE 15/2)." : ""]
+    .filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(" · ");
 }
 
 const sectionOf = (course, crn) => (candOf(course)?.sections || []).find(s => s.crn === crn);
@@ -194,7 +200,7 @@ function renderPrintCrn(){
       <tbody>${ps.map(p => `<tr>
         <td class="mono">${esc(p.sec.crn)}</td>
         <td class="mono">${esc(p.cand.course)}</td>
-        <td>${esc((p.cand.name || "").slice(0, 40))}</td>
+        <td>${esc(kisaAd(p.cand.name))}</td>
         <td>${p.sec.meetings.length
           ? p.sec.meetings.map(m =>
               `${DAYS[m.day-1]} ${hhmm(m.start)}–${hhmm(m.end)} · ${
@@ -657,7 +663,7 @@ function oneriFarki(s, i){
     const enErkenBitis = Math.min(...hepsi.map(x => gec(x) ?? Infinity));
     if(gec(s) === enErkenBitis
         && hepsi.some(x => (gec(x) ?? Infinity) >= enErkenBitis + 30))
-      return ` · <b>${hhmm(gec(s))}'de bitiyor</b>`;
+      return ` · <b>${saatte(gec(s))} bitiyor</b>`;
   }
   return "";
 }
@@ -1461,7 +1467,8 @@ function essartEksikleri(secili, adaylar){
   kodlar.forEach(kod => {
     const c = adayMap.get(kod);
     const reqs = (c && Array.isArray(c.coreqRequires)) ? c.coreqRequires : [];
-    const missing = reqs.filter(r => !kodlar.has(r));
+    /* Faz 259: "FIZ 101EL" planda FIZ 101 (Türkçe) ile de alınıyor. */
+    const missing = reqs.filter(r => !kodlar.has(r) && !kodlar.has(r.endsWith("E") ? r.slice(0, -1) : r + "E"));
     if(missing.length) out.push({course: kod, missing});
   });
   return out;

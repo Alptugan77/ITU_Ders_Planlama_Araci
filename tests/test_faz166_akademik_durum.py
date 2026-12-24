@@ -67,7 +67,7 @@ with sync_playwright() as p:
     r = {"once": pg.evaluate("[DATA.standing.gozetim, DATA.load.max]")}
     pg.evaluate("gorunumAc('creditSection')"); pg.wait_for_timeout(300)
     r["normal"] = pg.locator("#akademikDurum").inner_text()
-    kod = pg.evaluate("DATA.candidates.slice(0,12).map(c => c.course)")
+    kod = pg.evaluate("DATA.candidates.slice(0,20).map(c => c.course)")
     pg.evaluate("async () => applyState(await api('/api/donem', {donem: 7}), {varsayilanKip: true})")
     pg.evaluate('''async k => applyState(await api('/api/transcript', {items: k.map(c => ({course: c, grade: 'FF'})),
       replace: false}), {varsayilanKip: true})''', kod)
@@ -106,7 +106,8 @@ def test_UCTAN_UCA_gozetim():
     assert r["toplam"] <= 18, r["toplam"]
     assert "Gözetim listesine girildi" in r["not"], r["not"]
     g = r["gozetim"]
-    assert "Gözetim listesindesiniz" in g and "4. sınıf için gözetim eşiği 2.00" in g
+    # Faz 258: yarıyıl 7 oldu ama sınıf plan kredisinden, hâlâ 3.
+    assert "Gözetim listesindesiniz" in g and "3. sınıf için gözetim eşiği 1.90" in g
     assert "en çok 18 kredidir" in g
     en = r["en"]
     assert "You are on the academic watch list" in en and "at most 18 credits" in en, en

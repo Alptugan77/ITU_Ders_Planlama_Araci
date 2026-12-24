@@ -32,7 +32,7 @@ def test_soru_cihazdan_cikmiyor():
 def test_OZEL_sorular_GENELDEN_once():
     """Sıra ters olursa "yarıyıl tatili" yine bahar tatiliyle cevaplanır."""
     assert "[...DERS_SORULARI_ONCE, ...DERS_SORULARI]" in JS
-    assert "[...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]" in JS
+    assert "[...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]" in JS
 
 
 def test_ONERI_dugmesi_kendiliginden_gondermiyor():
@@ -74,7 +74,7 @@ SORULAR = {
     "BLG 223E'den FF alırsam gnom kaç olur": ["2.78 yerine 2.67"],
     "MAT 210'dan CC alırsam ortalamam": ["eski notunuz hesaptan düştü"],
     "hepsi BB gelirse ortalamam": ["2.83", "24 kredi"],
-    "gno'm düşer mi": ["2.78'in altında kalırsa"],
+    "gno'm düşer mi": ["en az 2.78 olmazsa GNO'nuz düşer"],
     "gno nasıl hesaplanır": ["÷ toplam kredi", "AA 4.00"],
     "onur belgesi için ortalama kaç olmalı": ["3.00", "3.50", "0.22 eksik"],
     "gözetim listesine girer miyim": ["listesinde değilsiniz", "1.90", "madde 21"],
