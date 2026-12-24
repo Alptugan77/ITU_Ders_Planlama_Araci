@@ -3,9 +3,7 @@
 Faz 154'ün "bloklar" simgesi öteki görünümlerin üst çubuğunda duruyor.
 Bkz. docs/faz275-ari-simge.md.
 """
-import io
 import re
-import sys
 
 import pytest
 
@@ -56,22 +54,18 @@ def test_RENKLER_zeminden_ayriliyor():
     assert _kontrast(r["goz"], r["bal"]) >= 7
 
 
-def test_SEKME_boyunda_ari_ve_yol_secilir():
-    """16 px'te arının balı ve yolun beyazı hâlâ kendi renginde pikseller."""
+def test_SEKME_dosyasinda_ari_ve_yol_secilir():
+    """Sekmenin PNG'sinde (32 px) arının balı ve yolun beyazı kendi renginde:
+    kenar yumuşatması ikisini de zemine karıştırıp eritmesin."""
     Image = pytest.importorskip("PIL.Image")
-    sys.path.insert(0, str(UI.SIMGE_DIZINI.parents[2] / "tools"))
-    try:
-        import simge_uret as U
-    finally:
-        sys.path.pop(0)
-    im = Image.open(io.BytesIO(U.png(16))).convert("RGB")
-    pik = [im.getpixel((x, y)) for x in range(16) for y in range(16)]
+    im = Image.open(UI.SIMGE_DIZINI / "favicon-32.png").convert("RGB")
+    pik = [im.getpixel((x, y)) for x in range(32) for y in range(32)]
 
-    def yakin(h: str) -> int:
+    def pay(h: str) -> float:
         c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
-        return sum(max(abs(a - b) for a, b in zip(p, c)) < 60 for p in pik)
+        return sum(max(abs(a - b) for a, b in zip(p, c)) < 60 for p in pik) / len(pik)
     r = S.renkler()
-    assert yakin(r["bal"]) >= 12 and yakin(r["beyaz"]) >= 8
+    assert pay(r["bal"]) >= 0.04 and pay(r["beyaz"]) >= 0.04, (pay(r["bal"]), pay(r["beyaz"]))
 
 
 def test_UST_CUBUK_gorunume_gore_tek_simge():
