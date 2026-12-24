@@ -2369,6 +2369,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 263, baslik: "Kayıt günü listesi telefona sığıyor",
+   metin: "CRN listesinin satırları küçük telefonlarda sıkışıyor ve pencere yana kayıyordu. Danışman özeti de baştan açılıyor ve dersleri satır satır gösteriyor.",
+   ac: "crnDialog"},
   {tarih: "2026-12-24", faz: 262, baslik: "“Kontenjanı izle” artık sitede çalışıyor",
    metin: "Dolu ya da açılmamış bir dersi izleyin: yer açılınca veya yeni şube eklenince site haber verir. Kontenjanı yenilemek artık kaydetmediğiniz programı da silmiyor.",
    ac: "bildirimDialog"},

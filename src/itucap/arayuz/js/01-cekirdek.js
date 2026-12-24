@@ -579,6 +579,12 @@ function tarihYaz(ham){
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(ham || ""));
   return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : String(ham || "");
 }
+/** Şu an, bu cihazın saatiyle. `toISOString` UTC veriyor: danışman özeti ve
+    program resmi üç saat geriyi yazıyordu (Faz 263). */
+function simdiYazi(t = new Date()){
+  const i = n => String(n).padStart(2, "0");
+  return `${i(t.getDate())}.${i(t.getMonth() + 1)}.${t.getFullYear()} ${i(t.getHours())}:${i(t.getMinutes())}`;
+}
 /* ★★ FAZ 148 — YARIM KALAN TAZELEME (denetim I8). Bir kaynak son
    tazelemede alınamadıysa şeritte yazıyor: hangisi, eski verisi ne zamandan.
    Eskiden şube tarihi "bugün" derken öğretim planları haftalarca eski

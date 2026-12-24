@@ -675,7 +675,7 @@ function danismanOzeti(){
     `${DAYS[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ") : "saat yok";
   const satirlar = picks().map(p => `<tr><td class="mono"><b>${esc(p.cand.course)}</b></td>
     <td>${esc(p.cand.name)}</td><td>${esc(p.cand.role === "PLAN_DISI" ? "plan dışı" : p.cand.role)}</td>
-    <td class="mono">${p.cand.credits}</td><td class="mono">${esc(p.sec.crn)}${
+    <td class="mono">${p.cand.credits}<span class="dozetkr"> kredi</span></td><td class="mono">${esc(p.sec.crn)}${
       p.sec.capacity && yerSayisi(p.sec) === 0 ? ` <span class="uyari">dolu</span>${
         (b => b ? `<div class="meta">boş şube: ${esc(b.crn)}</div>` : "")(bosSube(p.cand.course))}` : ""}</td>
     <td>${saat(p)}</td><td>${(z => z ? `${esc(z.label)} <span class="mono">${zp(z.score)}</span>`
@@ -703,10 +703,10 @@ function danismanOzeti(){
   const sorular = danismanSorulari();
   return `<div class="dozet">
     <div class="eyebrow">Danışman görüşmesi · ${esc(DATA.termLabel || "")}</div>
-    <h2>Danışman özeti</h2>
+    <h2 tabindex="-1" autofocus>Danışman özeti</h2>
     <div class="meta">Anadal <b>${esc(DATA.anadal || "")}</b>${ikinci ? " · " + ikinci : ""}${
       DATA.donem ? ` · <b>${DATA.donem}.</b> yarıyıl` : ""} · hazırlandı
-      ${esc(tarihYaz(new Date().toISOString()))}</div>
+      ${esc(simdiYazi())}</div>
     <h3>Bu dönemin programı</h3>
     ${satirlar ? `<table><thead><tr><th>Ders</th><th>Ad</th><th>Program</th><th>Kr</th>
       <th>CRN</th><th>Saat</th><th>Tahmini zorluk</th></tr></thead><tbody>${satirlar}</tbody></table>`
@@ -1065,7 +1065,7 @@ async function resimIndir(opt = {}){
     yaz("meşgul saat", lx + 15, ay, `500 12px ${SANS}`, j("ink-2"));
   }
   ay += 22;
-  yaz(`Oluşturuldu: ${tarihYaz(new Date().toISOString())} · kontenjan ve saatler değişebilir`,
+  yaz(`Oluşturuldu: ${simdiYazi()} · kontenjan ve saatler değişebilir`,
       PAY, ay, `400 11px ${SANS}`, j("ink-3"), G - 2 * PAY);
   if(opt.onizleme) return tuval;
   const blob = await new Promise(r => tuval.toBlob(r, "image/png"));
