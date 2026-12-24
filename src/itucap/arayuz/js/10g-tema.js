@@ -34,6 +34,10 @@ function koyuMu(){
    resim eskimesin. */
 const TEMA_IMZA = {
   ari: r => ["anadal", "vurgu", "hucre"].map((k, i) => petekGozu(76 + i * 17.4, 33, 9, r[k], r["border-strong"])).join(""),
+  hat: r => `<path d="M74 33H112" stroke="${r.anadal}" stroke-width="4"/>${[74, 93, 112].map((x, i) =>
+    `<circle cx="${x}" cy="33" r="${i === 1 ? 6 : 4.5}" fill="${i === 1 ? r.nokta : r.ground}" stroke="${i === 1 ? r.ink : r.anadal}" stroke-width="2.5"/>`).join("")}`,
+  defter: r => `<rect x="11" y="25" width="34" height="10" rx="2" fill="${r.vurgu}"/><rect x="14" y="28" width="26" height="4" rx="2" fill="${r["vurgu-ink"]}"/>${
+    [78, 85, 92, 99].map(x => `<path d="M${x} 24l1 18" stroke="${r.anadal}" stroke-width="2.4" stroke-linecap="round"/>`).join("")}<path d="M73 39l33-13" stroke="${r.anadal}" stroke-width="2.4" stroke-linecap="round"/>`,
   klasik: r => `<rect x="72" y="30" width="40" height="4" rx="2" fill="${r["border-strong"]}"/><rect x="72" y="30" width="24" height="4" rx="2" fill="${r.anadal}"/>`,
 };
 function petekGozu(x, y, b, dolgu, cizgi){
@@ -41,11 +45,13 @@ function petekGozu(x, y, b, dolgu, cizgi){
   return `<polygon points="${n.join(" ")}" fill="${dolgu}" stroke="${cizgi}" stroke-width=".6"/>`;
 }
 function temaResmi(t){
-  const r = koyuMu() ? t.gece : t.gunduz, kose = t.id === "klasik" ? 3 : 6;
-  return `<svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect width="120" height="76" fill="${r.ground}"/>
-    <rect width="120" height="15" fill="${r.ust}"/><rect x="8" y="6" width="30" height="4" rx="2" fill="${r.ink}" opacity=".75"/>
+  const r = koyuMu() ? t.gece : t.gunduz, kose = t.id === "ari" ? 6 : t.id === "defter" ? 1.5 : 3;
+  const kareli = t.id === "defter" ? `<path d="${[20, 30, 40, 50, 60, 70].map(y => `M0 ${y}.5H120`).join("")}${
+    Array.from({length: 12}, (_, i) => `M${i * 10 + 5}.5 15V76`).join("")}" stroke="${r.desen}"/>` : "";
+  return `<svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect width="120" height="76" fill="${r.ground}"/>${kareli}
+    <rect width="120" height="15" fill="${r.ust}"/><rect x="8" y="6" width="30" height="4" rx="2" fill="${r["ust-ink"]}" opacity=".85"/>
     <rect x="8" y="22" width="56" height="22" rx="${kose}" fill="${r.levha}" stroke="${r["border-strong"]}" stroke-width=".5"/>
-    <rect x="14" y="28" width="26" height="4" rx="2" fill="${r.ink}" opacity=".75"/>
+    <rect x="14" y="28" width="26" height="4" rx="2" fill="${r["levha-ink"]}" opacity=".85"/>
     ${(TEMA_IMZA[t.id] || (() => ""))(r)}
     <rect x="8" y="51" width="50" height="17" rx="${kose}" fill="${r["anadal-soft"]}"/><rect x="62" y="51" width="50" height="17" rx="${kose}" fill="${r["cap-soft"]}"/>
     <rect x="14" y="57" width="20" height="4" rx="2" fill="${r.anadal}"/><rect x="68" y="57" width="20" height="4" rx="2" fill="${r.cap}"/></svg>`;
@@ -77,6 +83,8 @@ function temaPenceresi(){
   ciz();
   pencereAdiVer(dlg);
   dlg.showModal();
+  const secili = /** @type {any} */ ($('#temaKartlar [aria-pressed="true"]'));
+  if(secili) secili.focus({preventScroll: true});   // klavye seçili temadan başlasın, ilk karttan değil
 }
 
 /* ---------- ilerleme çizimi ----------
@@ -97,6 +105,33 @@ const ILERLEME_CIZIM = {
     }
     const satir = Math.ceil(hepsi / kol);
     return [Math.ceil(Math.min(hepsi, kol) * en + (satir > 1 ? en / 2 : 0) + 2), Math.ceil(b * 2 + (satir - 1) * b * 1.5 + 2), s];
+  },
+  /* Hat: her yuva bir durak. Dönemleri belli planda hattı dönem şeridi çiziyor
+     (`.dnmler`), aynı şeyi iki kez göstermeyelim. */
+  hat(tamam, bu, hepsi, p){
+    if((p.terms || []).length || hepsi < 2) return null;
+    const W = matchMedia("(min-width:701px)").matches ? 440 : 310, a = 12, ara = (W - 2 * a) / (hepsi - 1);
+    const x = i => (a + i * ara).toFixed(1), yol = (sinif, n) => n > 1 ? `<path class="${sinif}" d="M${a} 14H${x(n - 1)}"/>` : "";
+    let s = yol("yol-kalan", hepsi) + yol("yol-bu", tamam + bu) + yol("yol-tamam", tamam);
+    for(let i = 0; i < hepsi; i++)
+      s += `<circle class="${cizimSinifi(i, tamam, bu)}" cx="${x(i)}" cy="14" r="${Math.min(9, ara * .36).toFixed(1)}"/>`;
+    return [W, 28, s];
+  },
+  /* Defter: beşer beşer çetele. Eğrilik sıra numarasından: her çizimde aynı. */
+  defter(tamam, bu, hepsi){
+    const W = matchMedia("(min-width:701px)").matches ? 440 : 320, H = 34, ad = 11;
+    let s = "", x0 = 6, y = 6;
+    for(let i = 0; i < hepsi; i += 5){
+      const en = 5 * ad;
+      if(x0 + en > W){ x0 = 6; y += H + 16; }
+      for(let k = 0; k < Math.min(5, hepsi - i); k++){
+        const sinif = cizimSinifi(i + k, tamam, bu), e = ((i * 7 + k * 5) % 5) - 2;
+        s += k < 4 ? `<path class="${sinif}" d="M${x0 + k * ad + 2} ${(y + 1 + e * .4).toFixed(1)}q${(e * .7).toFixed(1)} ${H / 2} ${(-e * .5).toFixed(1)} ${(H - e * .6).toFixed(1)}"/>`
+                   : `<path class="${sinif}" d="M${x0 - 4} ${y + H - 5}q${2.2 * ad} ${(-H * .42).toFixed(1)} ${4.4 * ad} ${(-H * .72).toFixed(1)}"/>`;
+      }
+      x0 += en + 10;
+    }
+    return [W, y + H + 6, s];
   },
 };
 function ilerlemeCizimi(p, plan){

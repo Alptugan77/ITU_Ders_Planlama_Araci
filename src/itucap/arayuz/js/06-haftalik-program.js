@@ -1390,7 +1390,7 @@ function renderDayList(){
     out += `<section id="gun${d}"><h3>${DAYS[d-1]}${d === SIMDI().gun ? ` <span class="bugun">bugün</span>` : ""}</h3>`;
     out += items.length ? items.map((it,i) => it.busy
       ? `<button class="row mesgul${clash.has(i) ? " clash" : ""}"
-           data-busy="${esc(it.busy.raw)}" title="Kaldırmak için dokununuz">
+           data-busy="${esc(it.busy.raw)}" data-bas="${hhmm(it.m.start)}" data-bit="${hhmm(it.m.end)}" title="Kaldırmak için dokununuz">
            <span><b>${esc(it.busy.label || "meşgul")}</b>
              <small class="mono">${hhmm(it.m.start)}–${hhmm(it.m.end)} · ders yerleştirilmez</small></span>
            ${clash.has(i) ? '<span class="warn">çakışıyor</span>' : ""}
@@ -1399,7 +1399,7 @@ function renderDayList(){
          it.p.sec.online ? " online" : ""}${
          kilitliMi(it.p.cand.course, it.p.sec.crn) ? " kilit" : ""}"
          data-role="${it.p.cand.role}"
-         data-course="${esc(it.p.cand.course)}"
+         data-course="${esc(it.p.cand.course)}" data-bas="${hhmm(it.m.start)}" data-bit="${hhmm(it.m.end)}"
          style="${tonStil(it.p.cand.course, it.p.cand.role)}" ${drOz(it.p.cand.course, it.p.cand.role)}>
          <span><b class="mono">${esc(it.p.cand.course)}</b>
            ${kilitliMi(it.p.cand.course, it.p.sec.crn)
@@ -1408,8 +1408,8 @@ function renderDayList(){
                   style="position:static;display:inline-block;
                   vertical-align:-1px;margin-left:4px">${KILIT_SVG}</span>` : ""}
            ${it.p.cand.name ? `<span class="blkad">${esc(it.p.cand.name)}</span>` : ""}
-           <small class="mono">${hhmm(it.m.start)}–${hhmm(it.m.end)}
-             ${it.p.sec.online ? "çevrimiçi ⌂"
+           <small class="mono"><span class="rsaat">${hhmm(it.m.start)}–${hhmm(it.m.end)} </span>${
+             it.p.sec.online ? "çevrimiçi ⌂"
                : `<span class="yer" title="${esc(yerBaslik(it.m))}">${
                     esc(yerYazi(it.m))}</span>`}
              · ${esc(it.p.sec.crn)}${yerDurumu(it.p.sec)}${gecisNotu(it.p, it.m)}</small></span>

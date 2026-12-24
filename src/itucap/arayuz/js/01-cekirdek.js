@@ -410,9 +410,13 @@ document.addEventListener("click", ev => {
 function renderHeader(){
   LBL = DATA.secondLabel || "ÇAP";
   const ikili = SECONDS().length > 1;
-  $("#eyebrow").textContent = [[DATA.anadal,
-      ...SECONDS().map(s => `${s.program} ${s.label}`)].filter(Boolean).join(" + "),
-    donemYazi()].filter(Boolean).join(" · ");
+  /* Faz 272 — parçalar ayrı `span`: Hat temasında her program kendi hattının
+     renginde bir rozet. Metin eskisiyle aynı ("HTAE + BLG ÇAP · 2026-2027 Güz"). */
+  const programlar = [DATA.anadal ? ["ANADAL", DATA.anadal] : null,
+    ...SECONDS().map(s => [s.role, `${s.program} ${s.label}`])].filter(Boolean);
+  $("#eyebrow").innerHTML = [
+    programlar.map(([rol, ad]) => `<span class="prg" data-role="${esc(rol)}">${esc(ad)}</span>`).join(`<span class="prgara"> + </span>`),
+    donemYazi() ? `<span>${esc(donemYazi())}</span>` : ""].filter(Boolean).join(`<span class="prgara"> · </span>`);
   if(DATA.termLabel) $("#eyebrow").title = "OBS dönem kodu: " + DATA.term;
   /* ★ Başlıkta program adı YOK (kullanıcı isteği 23.08.2026): araç ÇAP'a
      özel değil, yandalda ve ÇAP'sız kullanımda da aynı araç. Hangi programa
