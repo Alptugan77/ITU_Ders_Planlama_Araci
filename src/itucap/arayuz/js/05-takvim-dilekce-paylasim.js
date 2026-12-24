@@ -1828,6 +1828,8 @@ function dolmaGecmisiHTML(ders, crn){
 function watchYapilandirmaHTML(dersler){
   const liste = [...new Set((dersler || []).filter(Boolean).map(String))].slice(0, 12);
   if(!liste.length) return "";
+  /* Faz 262 — sitede terminal ve settings.toml yok; düğme sitede çalışıyor. */
+  if(typeof siteMi === "function" && siteMi()) return izlemeKutusuHTML();
   const toml = `izleme = [${liste.map(c => `"${c}"`).join(", ")}]`;
   const komut = `make watch ARGS="--kayit"`;
   return `<details class="field kgwatchkutu">
@@ -2353,9 +2355,9 @@ function renderCredits(){
     + ingilizceKrediEsikHTML(info)
     + stajBitirmeHTML(info)
     + `<div class="mezuniyetbar"><button type="button" class="ghost mini" id="mezuniyetBtn">Mezuniyet denetimi</button></div>`
-    + `<div class="modenote" style="margin-top:8px">Kural
+    + (siteMi() ? "" : `<div class="modenote" style="margin-top:8px">Kural
        <span class="mono">config/kurallar.toml</span> dosyasında tanımlanır; mevzuat
-       değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.</div>`;
+       değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.</div>`);
   const mBtn = $("#mezuniyetBtn");
   if(mBtn) mBtn.addEventListener("click", () => { void mezuniyetDialog(); });
   const hInp = /** @type {HTMLInputElement | null} */ ($("#stajHedefGun"));

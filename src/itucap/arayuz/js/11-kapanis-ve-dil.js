@@ -717,7 +717,7 @@ function kisayolAc(){
    açık kaldıkça dakikada bir bakılıyor. (1) Programdaki bir ders 10 dakika
    içinde başlıyorsa (tatil/sınav haftasında değil). (2) Yalnız statik sitede:
    5 dakikada bir itu-helper kontenjanı alınıyor; programınızdaki ya da
-   izlediğiniz bir dersin şubesinde yer açıldıysa. Ayar ve gönderilenler
+   izlediğiniz bir dersin şubesinde yer açıldıysa (10i-izleme.js). Ayar ve gönderilenler
    yalnız bu tarayıcıda (localStorage). */
 const BILDIRIM_ANAHTAR = "itucap.bildirim";
 const BILDIRIM_GIDEN = "itucap.bildirimGiden";
@@ -760,17 +760,6 @@ function dersHatirlatmalari(dersler, an, once){
   return dersler.filter(x => x.m.day === an.gun && x.m.start - an.dk > 0 && x.m.start - an.dk <= once)
     .map(x => ({...x, fark: x.m.start - an.dk, anahtar: `ders:${x.p.cand.course}:${x.m.start}`}));
 }
-/** Kontenjanı izlenen CRN → ders: programdaki şubeler + izleme listesindeki
-    derslerin bütün şubeleri. */
-function bildirimKontenjanHedefleri(){
-  const h = new Map(picks().map(p => [String(p.sec.crn), p.cand.course]));
-  const tum = TUM_CAND();
-  (DATA.watch || []).forEach(k => {
-    const c = tum[k];
-    if(c) (c.sections || []).forEach(s => { if(s.crn && !h.has(String(s.crn))) h.set(String(s.crn), c.course); });
-  });
-  return h;
-}
 function bugunKodu(t){
   const d = t || new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -790,32 +779,14 @@ function bildirimDersTuru(an){
   return n;
 }
 let BILDIRIM_KONTENJAN_SON = 0;
-async function bildirimKontenjanTuru(simdi){
-  if(!siteMi() || !DATA.liveSeatsSource || simdi - BILDIRIM_KONTENJAN_SON < BILDIRIM_KONTENJAN_MS) return 0;
-  BILDIRIM_KONTENJAN_SON = simdi;
-  const hedef = bildirimKontenjanHedefleri();
-  if(!hedef.size) return 0;
-  let k;
-  try{ k = await canliKontenjanCek(); }catch(e){ return 0; }
-  if(!k || k.durum !== "tamam") return 0;
-  const gun = bugunKodu();
-  let n = 0;
-  (k.acilan || []).map(String).filter(c => hedef.has(c)).forEach(crn => {
-    if(bildirimGittiMi(`yer:${crn}:${k.zaman || ""}`, gun)) return;
-    bildirimGonder(dilde("Şubede yer açıldı"), `${hedef.get(crn)} · CRN ${crn}`, `yer:${crn}`);
-    n++;
-  });
-  return n;
-}
 function bildirimTuru(){
-  if(!bildirimIzinli()) return;
-  const a = bildirimAyar();
-  try{ if(a.ders) bildirimDersTuru(SIMDI()); }catch(e){ /* önemli değil */ }
-  if(a.kontenjan) bildirimKontenjanTuru(Date.now()).catch(() => 0);
+  try{ if(bildirimIzinli() && bildirimAyar().ders) bildirimDersTuru(SIMDI()); }catch(e){ /* önemli değil */ }
+  bildirimKontenjanTuru(Date.now()).catch(() => 0);          // 10i: izlenen ders varsa izin gerekmez
 }
 setInterval(bildirimTuru, 60000);
-function bildirimDialog(){
-  const a = bildirimAyar();
+/** `onceden`: kutusu işaretli gelecek seçenekler (izleme düğmesi: {kontenjan: true}). */
+function bildirimDialog(onceden){
+  const a = {...bildirimAyar(), ...onceden};
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !uygulamaOlarakAcik();
   const izin = bildirimDestekli() ? Notification.permission : "yok";
   const durum = izin === "yok"
@@ -827,15 +798,17 @@ function bildirimDialog(){
     <div class="eyebrow">Araçlar</div>
     <h2>Bildirimler</h2>
     <p>${esc(durum)}</p>
-    <label class="tickbox"><input type="checkbox" id="bdlDers"${a.ders ? " checked" : ""}>
+    <label class="tickbox" style="white-space:normal"><input type="checkbox" id="bdlDers"${a.ders ? " checked" : ""}>
       <span>Dersten 10 dakika önce (yer ve saatle)</span></label>
-    ${siteMi() ? `<label class="tickbox"><input type="checkbox" id="bdlKont"${a.kontenjan ? " checked" : ""}>
+    ${siteMi() ? `<label class="tickbox" style="white-space:normal"><input type="checkbox" id="bdlKont"${a.kontenjan ? " checked" : ""}>
       <span>Programımdaki ya da izlediğim bir derste yer açılınca</span></label>
-    <p class="hint">Kontenjan 5 dakikada bir itu-helper'dan alınır; yalnız bu dosya indirilir.</p>` : ""}
+    <p class="hint">Kontenjan 5 dakikada bir itu-helper'dan alınır; yalnız bu dosya indirilir.</p>
+    <div id="izlemeListe">${izlemeListesiHTML()}</div>` : ""}
     <p class="hint">Bildirimler yalnız site bir sekmede açıkken gelir; site kapalıyken bildirim gelmez. Hiçbir sunucuya kayıt yapılmaz.</p>
     ${izin === "yok" && ios ? `<button type="button" class="ghost" id="bdlAnaEkran">Ana ekrana ekle</button>` : ""}
-    ${izin !== "yok" && izin !== "denied" ? `<button type="button" id="bdlKaydet">Kaydet</button>` : ""}
+    ${izin !== "yok" && izin !== "denied" ? `<button type="button" class="ghost primary" id="bdlKaydet">Kaydet</button>` : ""}
     <p class="meta" id="bdlSonuc" aria-live="polite"></p>`);
+  izlemeListesiBagla($("#detailBody"));                       // Faz 262
   const ae = document.getElementById("bdlAnaEkran");
   if(ae) ae.addEventListener("click", () => anaEkranDialog());
   const kb = document.getElementById("bdlKaydet");

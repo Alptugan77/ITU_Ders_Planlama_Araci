@@ -715,8 +715,11 @@ async function canliKontenjanCek(){
   if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
   const psv = await res.text();
   await bekleBoyansin();
-  const r = await api("/api/kontenjan/canli", {psv});
-  applyState(r);
+  const r = await api("/api/kontenjan/canli", {psv, crn: picks().map(p => String(p.sec.crn))});
+  /* Faz 262 — `koru`: yalnız kontenjan değişti. Onsuz ızgara 1. öneriye
+     dönüyor, kaydedilmemiş değişiklikler siliniyordu (bildirimler açıkken
+     beş dakikada bir). */
+  applyState(r, {koru: true});
   return r.canliKontenjan || {};
 }
 async function canliKontenjanAl(btn){
@@ -735,9 +738,11 @@ async function canliKontenjanAl(btn){
     }
     const acilan = (k.acilan || []).filter(c => benim.has(c)).map(c => benim.get(c));
     const dolan = (k.dolan || []).filter(c => benim.has(c)).map(c => benim.get(c));
+    const izli = yerHaberIsle(k).filter(x => !benim.has(x.crn)).map(x => x.course);     // Faz 262
     const parca = [`Kontenjan güncellendi: ${k.degisen} şube değişti`];
     if(acilan.length) parca.push(`programınızda yer açıldı: ${acilan.join(", ")}`);
     if(dolan.length) parca.push(`programınızda dolan: ${dolan.join(", ")}`);
+    if(izli.length) parca.push(`izlediğiniz derste yer açıldı: ${[...new Set(izli)].join(", ")}`);
     say2(parca.join("; "));
   }catch(err){
     say2("Güncel kontenjan alınamadı: " + (err.message || String(err)));

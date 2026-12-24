@@ -1240,6 +1240,7 @@ function watchButton(course){
 function watchNote(course){
   if(!DATA.live) return "";
   const list = watching();
+  if(siteMi()) return izlemeNotuHTML(list.has(course));          // Faz 262
   if(list.has(course))
     return `<div class="why" style="margin-top:8px">İzlenenler:
       <span class="mono">${[...list].map(esc).join(", ")}</span>.
@@ -1263,6 +1264,7 @@ function wireWatch(){
       const r = await api("/api/watch", {course: b.dataset.course});
       applyState(r, {koru: true});
       $("#detail").close();
+      izlemeSonrasi(b.dataset.course, true);
     }catch(err){ hataBildir(b, err); }
   });
 }
@@ -1999,10 +2001,12 @@ function addDialog(course){
     ${pool ? `<div class="note" style="margin-top:8px">Aynı havuzdan
       <b class="mono">${esc(pool.cand.course)}</b> seçilidir; bu ders eklendiğinde o ders çıkarılır.</div>` : ""}
     <div class="optlist">${rows.map(r => r[1]).join("")}</div>
+    ${DATA.live ? `<div class="dlgeylem">${watchButton(cand.course)}</div>${watchNote(cand.course)}` : ""}
     ${zorlukKutusu(cand)}
     ${gecmisDonemNotu(cand)}
     <div id="gecmisHocaKutu" class="gecmishocakutu"></div>
     ${dersNotuBolumuHTML(cand.course)}`);
+  wireWatch();                                      // Faz 262
   dersNotuBagla(cand.course);
   gecmisHocaYukle(cand, $("#gecmisHocaKutu"));      // Faz 222
 }
@@ -2365,6 +2369,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 262, baslik: "“Kontenjanı izle” artık sitede çalışıyor",
+   metin: "Dolu ya da açılmamış bir dersi izleyin: yer açılınca veya yeni şube eklenince site haber verir. Kontenjanı yenilemek artık kaydetmediğiniz programı da silmiyor.",
+   ac: "bildirimDialog"},
   {tarih: "2026-12-24", faz: 261, baslik: "İngilizce arayüz her öğrenci için tamamlandı, ders adları düzeldi",
    metin: "Birinci yarıyıl, notu düşük ve son sınıf öğrencilerinin gördüğü yaklaşık 300 metin İngilizce ekranda da Türkçe kalıyordu. Katalogda bitişik yazılan 715 ders adı da düzeltildi: \"Lineer Cebirve Uygulamaları\" artık \"Lineer Cebir ve Uygulamaları\".",
    ac: "candSection"},

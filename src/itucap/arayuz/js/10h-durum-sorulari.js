@@ -242,6 +242,7 @@ function ilkYariyilCevabi(q){
 /* 10d'nin tablolarından önce bakılan satırlar. Sıra önemli: özel olan üstte. */
 /** @type {[RegExp, Function][]} */
 const DURUM_SORULARI = [
+  [/ (izledigim|izliyorum|izleme listem\S*|watching)(?= )| (yer|kontenjan\S*|sube\S*|dolu)( \S+){0,4} (haber|bildirim\S*|izle(?!nce)\S*|takib\S*|takip)(?= )| bildirim\S*( \S+){0,3} (ac\S*|gel\S*|al\S*|nasil)(?= )| notifications?(?= )| watch( \S+){0,2} (quota|seats?|courses?)(?= )| (tell|let|notify|alert) me( \S+){0,5} (seats?|spots?)(?= )/, izlemeCevabi],
   [/ (birak\S*|cekil\S*|withdr\S*|dropped)( \S+){0,4} (tekrar|yeniden|again|retake|repeat)(?= )/, birakilanCevabi],
   [/ (hazirlik\S*|prep)( \S+){0,4} (gno\S*|agno\S*|ortalama\S*|gpa|average)(?= )/, hazirlikNotuCevabi],
   [/ (nedir|ne demek\S*|ne anlama\S*|fark\S* ne(dir)?|what is( an?)?|what are|what does|what s( an?)?|means?|meaning)(?= )(?!.* (my|benim) )/, terimCevabi],

@@ -1976,9 +1976,9 @@ function renderGpa(){
         esc(t.label)).join(", ")}: yönerge, eşiğin altına bir defaya mahsus
         düşülmesine izin verir; ikinci kez düşülmesi durumunda kayıt silinir. ` : ""}
       ${unverified ? `Eşiklerden <b>${unverified}</b> tanesi mevzuattan
-        <b>doğrulanmamıştır</b> (⚠ işaretli). Teyit edildikten sonra
+        <b>doğrulanmamıştır</b> (⚠ işaretli).${siteMi() ? "" : ` Teyit edildikten sonra
         <span class="mono">config/kurallar.toml</span> dosyasında
-        <span class="mono">dogrulandi = true</span> olarak işaretlenebilir.` : ""}
+        <span class="mono">dogrulandi = true</span> olarak işaretlenebilir.`}` : ""}
     </div>` : ""}`;
 }
 
