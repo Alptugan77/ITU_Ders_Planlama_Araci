@@ -1274,8 +1274,8 @@ KALIPLAR[:0] = [
     (r"^(\d+(?:[.,]\d+)?) kredi ·$", "$1 credits ·"),
     (r"^/ (\d+) kredi$", "/ $1 credits"),
     (r"^/ (\d+) kredi ·$", "/ $1 credits ·"),
-    (r"^(\d+) AKTS$", "$1 ECTS"),
-    (r"^(\d+) kredi / (\d+) AKTS$", "$1 credits / $2 ECTS"),
+    (r"^([\d.]+) AKTS$", "$1 ECTS"),
+    (r"^([\d.]+) kredi / ([\d.]+) AKTS$", "$1 credits / $2 ECTS"),
     (r"^puan (\d+(?:\.\d+)?)$", "score $1"),
     (r"^çıkarılır: (\S+ \S+) \(aynı havuz\)$", "removes: $1 (same pool)"),
     (r"^çıkarılır: (\S+ \S+)$", "removes: $1"),
@@ -1301,7 +1301,7 @@ KALIPLAR[:0] = [
     (r"^— (.+?)'(?:da|de|ta|te) açıldı \($", "— offered in $1 ("),
     (r"^Hesaplama varsayımları \((\d+)\)$", "Calculation assumptions ($1)"),
     (r"^AKTS · açılıştaki öneri (\d+) \((\d+) ders\)$", "ECTS · suggestion $1 on opening ($2 courses)"),
-    (r"^/ 10 \((çok kolay|kolay|orta|zor|çok zor); (\d+) ders, (\d+) AKTS; geçmiş not dağılımından\) · ders ortalaması$",
+    (r"^/ 10 \((çok kolay|kolay|orta|zor|çok zor); (\d+) ders, ([\d.]+) AKTS; geçmiş not dağılımından\) · ders ortalaması$",
      "/ 10 ($1; $2 courses, $3 ECTS; from past grade distributions) · course average"),
     (r"^(\d\d\.\d\d\.\d{4} \d\d:\d\d) itibarıyla; güncel doluluk bilgisi OBS'dedir$", "as of $1; current numbers are on OBS"),
     (r"^(\d+) ders plan içinden bir önşarta bağlıdır$", "$1 courses depend on a prerequisite within the plan"),
@@ -1328,9 +1328,9 @@ _Z_BAS = (r"^Tahmini zorluk: 10 üzerinden ([\d.]+) \((çok kolay|kolay|orta|zor
 _Z_EN = ("Estimated difficulty: $1 out of 10 ($2). Passing difficulty $3/10 (pass rate $4%, "
          "VF included); high-grade difficulty $5/10 (average $6). ")
 for _is, _is_en in [
-        (r"İş yükü (\d+) AKTS \(tipik ders 5\): genel puanı değiştirmez\. ",
+        (r"İş yükü ([\d.]+) AKTS \(tipik ders 5\): genel puanı değiştirmez\. ",
          "Workload $7 ECTS (typical course 5): doesn't change the overall score. "),
-        (r"İş yükü (\d+) AKTS \(tipik ders 5\): ([+−±][\d.]+)\. ",
+        (r"İş yükü ([\d.]+) AKTS \(tipik ders 5\): ([+−±][\d.]+)\. ",
          "Workload $7 ECTS (typical course 5): $8. "),
         (r"AKTS bilinmediğinden iş yükü hesaba katılmadı\. ()",
          "ECTS unknown, so workload wasn't considered. "),
@@ -1392,8 +1392,16 @@ KALIPLAR[:0] = [
      "credit limit follow the roadmap's rules. Fail rates come from the regular terms of OBS grade "
      "distributions; this is not a personal prediction. For the GPA effect use the grade scenario under "
      "\"Credits and grades\"."),
-    (r"^Taban: programdaki (\d+) dersin geçildiği varsayımı — anadal (.+?)\. (Kalınan ders.+)$",
-     "Baseline: assuming the timetable's $1 courses are passed — major $2. $3"),
+    *[(rf"^Taban: programdaki (\d+) dersin geçildiği varsayımı — anadal (.+?){_p}\. Kalınan ders "      # Faz 261
+       r"sonraki uygun döneme yerleştirilmiştir; önşart zinciri, dersin açıldığı yarıyıl ve dönem kredi "
+       r"sınırı yol haritasındaki kurallarla hesaplanmıştır\. Kalma oranı OBS not dağılımının olağan "
+       r'dönemlerinden alınmıştır; kişisel bir tahmin değildir\. GNO etkisi için "Kredi ve not" '
+       r"bölümündeki not senaryosu kullanılabilir\.$",
+       f"Baseline: assuming the timetable's $1 courses are passed — major $2{_pe}. A failed "
+       "course is placed in the next suitable term; prerequisite chains, offering semesters and the term "
+       "credit limit follow the roadmap's rules. Fail rates come from the regular terms of OBS grade "
+       "distributions; this is not a personal prediction. For the GPA effect use the grade scenario under "
+       "\"Credits and grades\".") for _p, _pe in ((", yandal (.+?)", ", minor $3"), ("", ""))],
     (r"^gecikir \((.+)\), ancak anadal bitişini aşmadığından iki programın birlikte tamamlanacağı dönem değişmez$",
      "is delayed ($1), but since it doesn't pass the major's finish, the term both programs finish together doesn't change"),
     (r"^gecikir \((.+)\)$", "is delayed ($1)"),
@@ -1737,7 +1745,6 @@ TAM.update({
     "Puanınız": "Your score",
     "taban": "cut-off",
     "Geçmiş sonuç yok": "No past results",
-    "zor": "unlikely",
     "veri yok": "no data",
     "hesaplanamaz": "can't calculate",
     "başvurulamaz": "not allowed",

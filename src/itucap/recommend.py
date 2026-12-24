@@ -1766,6 +1766,11 @@ def _onsart_ayikla(eksik: set[str], katalog: set[str],
 
     Dönüş: (metin, hepsi_hayalet_mi).
     """
+    # ★ Faz 261 — dersin Türkçe ve İngilizce kodu tek ders: "MIM 304, MIM 304E,
+    # MIM 306, MIM 306E +24" yarısı tekrar bir listeydi. İkisi de varsa katalogda
+    # olan, ikisi de aynı durumdaysa Türkçe kod kalıyor.
+    for kod in [k for k in eksik if k.endswith("E") and k[:-1] in eksik]:
+        eksik = eksik - {kod[:-1] if kod in katalog and kod[:-1] not in katalog else kod}
     alinabilir = sorted(c for c in eksik if c in katalog)
     hayalet = sorted(c for c in eksik if c not in katalog)
     # Alınabilirler ÖNCE — kesme hepsini yutmasın.
@@ -1784,7 +1789,7 @@ def _onsart_ayikla(eksik: set[str], katalog: set[str],
         parca += f" +{kalan}"
     n_hayalet = sum(1 for c in gosterilen if c not in katalog)
     if n_hayalet:
-        parca += (f" (⚠ {n_hayalet}'i katalogda yok — eski kod olabilir)"
+        parca += (f" (⚠ {n_hayalet} kod katalogda yok; eski kod olabilir)"
                   if alinabilir else " — hiçbiri katalogda yok")
     return parca, not alinabilir
 

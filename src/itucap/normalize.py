@@ -290,3 +290,55 @@ def format_busy(day: int, start: int, end: int, label: str = "") -> str:
     return (f"{DAY_CODES.get(day, str(day))} "
             f"{start // 60:02d}:{start % 60:02d}-"
             f"{end // 60:02d}:{end % 60:02d}{ad}")
+
+
+# ---------------------------------------------------------------- ders adları (Faz 261)
+# itu-helper'ın ders listesi "ve" bağlacının önündeki boşluğu yutuyor: "Lineer Cebirve
+# Uygulamaları", "Bilg. Müh. Girişve Etik" (katalogda 400'e yakın ad). Aynı işlem
+# İngilizce adlarda "and" yerine "ve" koymuş ("Fashion Artve Design"). "ve" ile biten
+# gerçek sözcükler (Microwave, Creative, Rölöve) bölünmüyor.
+_VE_BITEN = frozenset("""
+    above achieve active adaptive additive administrative affirmative alternative archive automotive cave
+    cognitive collaborative collective communicative comparative competitive comprehensive conductive
+    conservative constructive cooperative corrective creative curve decisive derivative descriptive
+    destructive digestive distinctive dive drive effective elective evolve executive exclusive expressive
+    extensive extractive five formative generative give have improve inclusive inductive informative
+    initiative innovative inquisitive integrative intensive interactive involve legislative live locomotive
+    love massive microwave motive move narrative native negative nerve normative objective observe operative
+    oppressive passive perspective positive predictive prescriptive preserve preventive productive
+    progressive protective qualitative quantitative radioactive reactive reflective regenerative relative
+    reproductive reserve resolve responsive retrospective save selective sensitive serve solve
+    speculative subjective subtractive successive transformative valve wave
+    çerçeve kahve konserve kuve meyve otomotive rölöve şive zirve""".split())
+_VE_YAPISIK = re.compile(r"(?P<once>\S*[^\s&/(])ve(?=\s+\S|[A-ZÇĞİÖŞÜ])")
+_VE_KOK = re.compile(r"[^\W\d_]+$")
+_INGILIZCE_AD = re.compile(
+    r"(?<!\w)(?:of|to|the|its|for|Applied|Business|College|Digital|European|Fashion|History|Knitwear|"
+    r"Physics|Scientific|Theory)(?!\w)")
+
+
+def ders_adi_duzelt(ad: str | None) -> str | None:
+    """'Lineer Cebirve Uygulamaları' → 'Lineer Cebir ve Uygulamaları'; başka ada dokunmaz."""
+    if not ad:
+        return ad
+
+    def ayir(m: re.Match) -> str:
+        son = _VE_KOK.search(m["once"] + "ve")
+        if son and son.group(0).lower() in _VE_BITEN:
+            return m.group(0)
+        bosluk = "" if m.string[m.end():m.end() + 1].isspace() else " "
+        return f"{m['once']} \0{bosluk}"
+
+    yeni = _VE_YAPISIK.sub(ayir, ad)
+    yeni = yeni.replace("\0", "and" if _INGILIZCE_AD.search(yeni) else "ve")
+    return re.sub(r"(?<=[\w.])& (?=\S)", " & ", yeni)          # "Structural Analysis& Design"
+
+
+def ders_adlarini_duzelt(con) -> int:
+    """Katalogdaki adları düzeltir (kaynak yeniden indirilene kadar). Dönen: değişen satır."""
+    degisen = [(yeni, kod) for kod, ad in con.execute("SELECT code, name FROM course WHERE name IS NOT NULL").fetchall()
+               if (yeni := ders_adi_duzelt(ad)) != ad]
+    if degisen:
+        con.executemany("UPDATE course SET name=? WHERE code=?", degisen)
+        con.commit()
+    return len(degisen)

@@ -1937,6 +1937,12 @@ def build(state: State, host: str = "127.0.0.1", port: int = 8770) -> ThreadingH
 def serve(port: int = 8770, label: str = "ben", n_schedules: int = 3,
           max_load: float | None = None, open_browser: bool = True) -> int:
     state = State(label=label, n_schedules=n_schedules, max_load=max_load)
+    from .normalize import ders_adlarini_duzelt
+    # Faz 261 — "Cebirve" → "Cebir ve": eski katalogla açılan yerel araç da düzgün ad görsün.
+    try:
+        ders_adlarini_duzelt(state.con)
+    except Exception as exc:                                    # noqa: BLE001
+        print(f"⚠️  ders adları düzeltilemedi: {exc}", file=sys.stderr)
     # ⚠️ 127.0.0.1 — ağdaki başka makine erişemesin. '0.0.0.0' YAPMA.
     # ★ Port doluysa (çoğu zaman kendi eski `make app`'in) sonrakini dene.
     # Traceback basıp çıkmak, kullanıcıya çözemeyeceği bir hata göstermekti.

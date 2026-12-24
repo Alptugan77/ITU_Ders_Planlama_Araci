@@ -1186,7 +1186,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # ★ Faz 258 — 13 kredilik alt sınırın iki muafı daha (MADDE 17/1): birinci
     # yarıyıl ve son sınıf. Kural Faz 13'ten beri okunuyordu, hiçbir çağıran
     # bu iki bilgiyi geçirmiyordu.
-    load_rule = POL.load_limit(gpa.value,
+    load_rule = POL.load_limit(gpa.value, gno_var=bool(gpa.counted),
                                second_kind=("cap" if "cap" in settings.second_kinds
                                             else settings.second_kind),
                                first_term=donem == 1,

@@ -100,11 +100,11 @@ const CEVIRI_AYRAC = /( · | — |; |, )/u;
 const CEVIRI_TR = /[çğıöşüÇĞİÖŞÜ]|(?<![\p{L}'’])(ve|ile|bu|için|yok|var|dönem|ders|dersi|dersin|kredi|olarak|bir|veya|gibi|kalan|şube|yarıyıl|önşart|değil|kadar|sonra|önce|yalnız|yalnızca|alınamaz|alınabilir)(?![\p{L}])/iu;
 /* Çevrilmeyen özel adlar (kurum, yerleşke, sistem): Türkçe harf taşısalar da
    cümleyi "Türkçe" yapmıyorlar. */
-const CEVIRI_OZEL = /(?<![\p{L}])(İTÜ|ÇAP|Ayazağa|Maçka|Gümüşsuyu|Taşkışla|Tuzla|Kepler|OBS|Ders Kayıt İşlemleri|e-Devlet|ÖİDB)(?![\p{L}])/gu;
+const CEVIRI_OZEL = /(?<![\p{L}])(İTÜ|ÇAP|Ayazağa|Maçka|Gümüşsuyu|Taşkışla|Tuzla|Kepler|OBS|Ders Kayıt İşlemleri|e-Devlet|ÖİDB|ÖSYM|YÖK)(?![\p{L}])/gu;
 const turkceMi = s => CEVIRI_TR.test(s.replace(CEVIRI_OZEL, ""));
 /* Özel ad: bütün sözcükler büyük harfle (ya da harf dışıyla) başlıyor; ders
    adlarındaki bağlaçlar ("Atatürk İlkeleri ve İnkılap Tarihi") sayılmıyor. */
-const OZEL_BAGLAC = new Set(["ve", "ile", "and", "of", "the", "for", "to", "in", "de", "da"]);
+const OZEL_BAGLAC = new Set(["ve", "ile", "için", "and", "of", "the", "for", "to", "in", "de", "da"]);
 const ozelAd = s => s.split(/\s+/).every(w => OZEL_BAGLAC.has(w) || /^[^\p{Ll}]/u.test(w));
 /** Ölçüm (tools/ceviri_olcumu.py) için: bu metin İngilizce ekranda TÜRKÇE mi kalıyor?
     Bileşik metinde parçalardan biri Türkçe ve özel ad değilse evet. */

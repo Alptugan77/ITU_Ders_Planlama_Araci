@@ -1050,7 +1050,7 @@ const YT_DURUM = {
   guclu: ["güçlü", "ok", "Geçmiş yılların hepsinde bu puan yeterdi."],
   olasi: ["olası", "", "Bazı yıllarda yeterdi, bazılarında yetmezdi."],
   yerlesen_yok: ["boş kaldı", "", "Kontenjan açıldı ama kimse yerleşmedi; şartları sağlayan başvuru yeterli olabilir."],
-  zayif: ["zor", "dusuk", "Geçmiş yılların hiçbirinde bu puan yetmezdi."],
+  zayif: ["zayıf", "dusuk", "Geçmiş yılların hiçbirinde bu puan yetmezdi."],
   veri_yok: ["veri yok", "", "Geçmiş yıllarda bu yarıyıl için kontenjan açılmadı ya da sonuç bulunamadı."],
   hesaplanamaz: ["hesaplanamaz", "", "Bu programın puan türünde puanınız ya da sınav yılınızın taban puanı yok."],
   yapamaz: ["başvurulamaz", "dusuk", ""],
@@ -1497,10 +1497,10 @@ function renderRoadmap(){
             >${i.season ? `yalnız ${i.season === "10" ? "Güz'de" : "Bahar'da"} açılıyor` : "iki yarıyılda da açılıyor"} (şubelerden)</span>` : ""}
           ${i.alsoSeasonSource === "onceki" ? `<span class="yhad"
             title="Plan farklı bir yarıyıl belirtmektedir; geçen yıl bu yarıyılda da şubesi vardı"
-            >geçen yıl ${i.alsoSeason === "10" ? "Güz'de" : "Bahar'da"} da açıldı</span>` : ""}
+            >geçen yıl ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} açıldı</span>` : ""}
           ${i.alsoSeasonSource === "gecmis" ? `<span class="yhad"
             title="Plan farklı bir yarıyıl belirtmektedir; ders geçmişte bu yarıyılda da açılmıştır"
-            >geçmişte ${i.alsoSeason === "10" ? "Güz'de" : "Bahar'da"} da verildi</span>` : ""}
+            >geçmişte ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} verildi</span>` : ""}
           ${i.unparsed ? `<span class="yhad uyari">önşartı okunamadı; danışmanınıza danışınız</span>` : ""}
           ${(i.externalPrereq || []).length ? `<span class="yhad uyari"
             title="Bu dersin önşartı planlarda bulunmamaktadır; önşartın sağlandığı veya muafiyet olduğu varsayıldı"

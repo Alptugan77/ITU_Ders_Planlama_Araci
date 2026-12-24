@@ -37,6 +37,8 @@ document.addEventListener("keydown", (e) => {
     if(h){ h.hidden = true; a.setAttribute("aria-expanded", "false"); e.stopPropagation(); }
   }
 });
+/** Uzun ders adı: 40 harfte "…" ile kesilir (Faz 261; eskiden iz bırakmadan kesiliyordu). */
+const kisaAd = (s) => { const a = String(s || ""); return a.length > 40 ? a.slice(0, 39).trimEnd() + "…" : a; };
 const hhmm = (m) => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 /* ★ Faz 111 — saati olmayan şubenin yazısı. Ek/sınırsız sınav şubesi (OBS
    öğretim yöntemi) bir ders değil, azami süreyi dolduranın sınav hakkı

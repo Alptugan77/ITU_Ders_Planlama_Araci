@@ -178,7 +178,7 @@ class CatalogRule:
 
 DEFAULT_CATALOG_RULE = CatalogRule(
     enabled=True, verified=False,
-    source="itu-helper courses.psv — 'Sınıf Kısıtı' sütunu",
+    source="İTÜ Helper ders kataloğu, “Sınıf Kısıtı” sütunu",
     note="Katalog bu ders için asgari kredi ilan etmiş.",
 )
 
@@ -644,8 +644,11 @@ def gozetim_durumu(gpa_value: float, counted: float, yariyil: int,
 def load_limit(gpa_value: float, second_kind: str = "cap",
                first_term: bool = False, final_year: bool = False,
                path: Path | None = None, gozetim: bool = False,
-               gozetim_max: float = 0) -> LoadLimit | None:
+               gozetim_max: float = 0, gno_var: bool = True) -> LoadLimit | None:
     """Yönetmeliğe göre bu dönem alabileceğin en az / en çok kredi.
+
+    `gno_var=False` (Faz 261): harf notu yok. Sayı aynı (en düşük bant), gerekçe
+    "GNO 0.00 → …" demiyor; ekran bunu bir dipnotla düzeltiyordu.
 
     `None` dönerse kural beyan edilmemiş demektir — arayüz hiçbir şey iddia
     etmez. Sessizce bir sayı uydurmaktan iyidir.
@@ -665,7 +668,8 @@ def load_limit(gpa_value: float, second_kind: str = "cap",
     if bands and allowed:
         hit = max((b for b in bands if b.max_credits == allowed),
                   key=lambda b: b.min_gpa)
-        reasons.append(f"GNO {gpa_value:.2f} → en fazla {allowed:g} kredi"
+        reasons.append((f"GNO {gpa_value:.2f} → en fazla {allowed:g} kredi" if gno_var
+                        else f"GNO bilinmediğinden en fazla {allowed:g} kredi")
                        + (f" ({hit.label})" if hit.label else ""))
     if nxt:
         reasons.append(f"{nxt.max_credits:g} krediye çıkmak için GNO ≥ "
