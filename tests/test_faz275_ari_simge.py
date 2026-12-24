@@ -63,7 +63,7 @@ def test_SEKME_dosyasinda_ari_ve_yol_secilir():
 
     def pay(h: str) -> float:
         c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
-        return sum(max(abs(a - b) for a, b in zip(p, c)) < 60 for p in pik) / len(pik)
+        return sum(max(abs(a - b) for a, b in zip(p, c, strict=True)) < 60 for p in pik) / len(pik)
     r = S.renkler()
     assert pay(r["bal"]) >= 0.04 and pay(r["beyaz"]) >= 0.04, (pay(r["bal"]), pay(r["beyaz"]))
 

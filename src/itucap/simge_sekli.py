@@ -122,7 +122,7 @@ def _altigen_yol() -> list[tuple]:
 
 def _yolda(yol: list[tuple], pay: float) -> tuple[int, tuple]:
     """Yolun `pay` kadarındaki nokta ve o noktadan önceki köşe sayısı."""
-    uzun = [math.dist(a, b) for a, b in zip(yol, yol[1:])]
+    uzun = [math.dist(a, b) for a, b in zip(yol, yol[1:], strict=False)]
     kalan = pay * sum(uzun)
     for i, u in enumerate(uzun):
         if kalan <= u:
