@@ -3513,7 +3513,7 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   .prgbaslik{gap:var(--sp-4)}
   .prgbaslik h2{flex:1}
   .prgbaslik .tabs{order:2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .prgbaslik .tab{flex:0 0 auto}
+  .prgbaslik .tab{flex:1 0 auto;justify-content:center;padding-inline:var(--sp-3)}
   /* "Suggestion 1 · 24 credits" uzun: Karşılaştır'ın yalnız 23px'i görünüyordu. */
   :root[lang="en"] .prgbaslik .tabfark{display:none}
   .prgbaslik .modes{order:3;flex:1 1 100%}
