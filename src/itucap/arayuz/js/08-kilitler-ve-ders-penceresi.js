@@ -1760,7 +1760,17 @@ function listeKenarSolmasi(){
   w.onscroll = () => requestAnimationFrame(guncelle);
 }
 
+/* ★ Faz 270 — telefonda ikincil süzgeçler "Filtreler"in arkasında. Kapalıyken
+   seçili bir süzgeç listeyi sessizce kısaltmasın: düğme kaç tanesinin etkin
+   olduğunu yazıyor. */
+function filtreDugmesiYaz(){
+  const b = $("#candFiltreBtn");
+  if(!b) return;
+  const n = ["role", "pool", "tema", "hoca", "sort"].filter(k => FILT[k]).length;
+  b.textContent = n ? `Filtreler (${n})` : "Filtreler";
+}
 function renderCandidates(){
+  filtreDugmesiYaz();
   const chosen = new Set(sel.map(x => x.course));
   const hepsi = siralanmis(filteredCandidates());
   /* ★ Arama yapılmışken kesme YOK: aradığın ders 40. sıradaysa da gelmeli. */
@@ -1881,6 +1891,10 @@ function renderCandidates(){
   listeKenarSolmasi();
 }
 
+$("#candFiltreBtn").addEventListener("click", (e) => {
+  const b = e.currentTarget;
+  b.setAttribute("aria-expanded", b.closest(".candbar").toggleAttribute("data-acik") ? "true" : "false");
+});
 $("#candQ").addEventListener("input", (e) => {
   FILT.q = e.target.value; renderCandidates();
 });
@@ -2369,6 +2383,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 270, baslik: "Telefonda haftanız tek ekranda",
+   metin: "Haftalık program telefonda küçük bir haftayla açılıyor: her ders kendi saatinde, kaydırmadan görünüyor. Aday derslerde ikincil süzgeçler “Filtreler” düğmesinde; Bugün, süren dersin ne kadar kaldığını gösteriyor.",
+   ac: "schedSection"},
   {tarih: "2026-12-24", faz: 263, baslik: "Kayıt günü listesi telefona sığıyor",
    metin: "CRN listesinin satırları küçük telefonlarda sıkışıyor ve pencere yana kayıyordu. Danışman özeti de baştan açılıyor ve dersleri satır satır gösteriyor.",
    ac: "crnDialog"},

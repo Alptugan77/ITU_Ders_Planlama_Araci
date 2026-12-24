@@ -168,11 +168,18 @@ const kacGun = (iso, bugunIso) => { const n = gunFarki(iso, bugunIso);
 const ayKisa = i => { const k = AYLAR[i].slice(0, 3); return DIL === "en" ? (CEVIRI.aylar[k] || k) : k; };
 const yerParcasi = (sec, m) => sec.online ? "çevrimiçi" : yerYazi(m);
 
+/** ★ Faz 270 — süren dersin neresindeyiz: başlangıç, bitiş, kalan süre. */
+function dersCubuguHTML(m, dk){
+  const oran = Math.round((dk - m.start) / (m.end - m.start) * 100);
+  return `<span class="bgcubuk" style="--oran:${oran}%"><span class="mono">${hhmm(m.start)}</span><i aria-hidden="true"><b></b></i
+    ><span class="mono">${hhmm(m.end)}</span><span class="bgkalan">${esc(sureYazi(m.end - dk))} kaldı</span></span>`;
+}
+
 /** Ekranın ilk satırı: şimdi / sıradaki ne. */
 function bugunBasHTML(an, liste){
   const bugun = gunKodu(an.tarih);
-  const kutu = (ust, ana, alt) => `<div class="bgsimdi"><span class="bgust">${ust}</span>
-    <strong class="bgana">${ana}</strong>${alt ? `<span class="bgalt">${alt}</span>` : ""}</div>`;
+  const kutu = (ust, ana, alt, cubuk = "") => `<div class="bgsimdi${cubuk ? " suruyor" : ""}"><span class="bgust">${ust}</span>
+    <strong class="bgana">${ana}</strong>${alt ? `<span class="bgalt">${alt}</span>` : ""}${cubuk}</div>`;
   const kod = k => `<span class="mono">${esc(k)}</span>`;
   const evre = donemEvresi(an.tarih);
   const s = siradakiDers(an, liste);
@@ -181,7 +188,7 @@ function bugunBasHTML(an, liste){
   if(s && !sinavda){
     const yer = `<span class="yer">${esc(yerParcasi(s.p.sec, s.m))}</span>${s.p.sec.online ? "" : haritaLinkHTML(s.m)}`;
     if(s.suruyor) return kutu("Şu an derstesiniz", kod(s.p.cand.course),
-      `<span>bitiş ${hhmm(s.m.end)}</span> · ${yer}`);
+      `<span>bitiş ${hhmm(s.m.end)}</span> · ${yer}`, dersCubuguHTML(s.m, an.dk));
     if(s.gun === 0) return kutu(`<span>${esc(sureYazi(s.m.start - an.dk))} sonra</span>`,
       `<span class="mono">${hhmm(s.m.start)}</span> ${kod(s.p.cand.course)}`, yer);
     const vardi = gununDersleri(an.tarih, liste).length;

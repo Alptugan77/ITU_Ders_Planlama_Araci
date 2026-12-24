@@ -3479,3 +3479,99 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   :root body header .veriyasi:has(#veriCanli){flex-wrap:wrap}
   :root body header .veriyasi:has(#veriCanli) .veriyazi{flex:1 1 100%}
 }
+
+/* ★★ FAZ 270 — TELEFON DÜZENİ (kullanıcı 24.12.2026: tema önerisiyle birlikte).
+   390×844'te ölçüldü, önce → sonra: üst çubuk 126 → 88px; haftalık programda
+   ilk ders 576 → 307px, kaydırmadan görünen ders 2 → 9 (haftanın hepsi); aday
+   listesinde ilk ders 717 → 284px, ekrana tam sığan ders 0 → 3.
+   Hiçbir denetim silinmedi: ikincil süzgeçler "Filtreler"in arkasında, kip notu
+   programın altında. Bütün görünüşlerde (tema) aynı düzen. */
+.bgcubuk{--oran:0%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:var(--sp-2) var(--sp-5);width:100%;margin-top:var(--sp-5);font-size:var(--fs-md);
+  font-variant-numeric:tabular-nums}
+.bgcubuk i{position:relative;display:block;height:var(--sp-3);border-radius:var(--r);
+  background:color-mix(in oklab,currentColor 24%,transparent)}
+.bgcubuk i b{position:absolute;inset:0 auto 0 0;width:var(--oran);border-radius:var(--r);background:var(--seal)}
+.bgkalan{grid-column:1/-1;font-weight:600}
+.telhafta,.candbar .filtreac{display:none}
+/* Yerleri JS yazıyor (`miniHaftaHTML`); buradakiler başlangıç değeri. */
+.telhafta{--boy:0px;--saat:27px;--t:0px;--h:0px;--kol:1;--sira:0}
+@media screen and (max-width:700px){
+  .wrap{padding:0 var(--sp-8) calc(var(--sp-14) + var(--sp-8));gap:var(--sp-8)}
+
+  /* Üst çubuk iki satır: ad ve düğmeler; program ve veri tarihi. Üç sütun:
+     düğmeler ikinci satırda program adının yerini daraltmasın. */
+  :root body header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0;
+    align-items:center;padding:var(--sp-5) 0}
+  :root body header .masthead>div:first-child{display:contents}
+  :root body header .adkutu{grid-column:1;grid-row:1}
+  :root body header .basdugme{grid-column:2/-1;grid-row:1;gap:0;margin:0}
+  :root body header .basdugme .ghost{border-color:transparent;background:none}
+  :root body header[data-ustmenu] :is(#theme,#dilBtn,#yenilikBtn){background:var(--surface);border-color:var(--border)}
+  :root body header .eyebrow{grid-column:1/3;grid-row:2;margin:0 var(--sp-4) 0 0;min-width:0;font-size:var(--fs-sm)}
+  :root body header .veriozet{grid-column:3;grid-row:2;justify-self:end}
+  :root body header[data-veriacik] .veriozet{grid-column:1/-1;grid-row:3;justify-self:stretch}
+  /* Dokunma alanı 34px, satırda 24px yer tutuyor. */
+  :root body header .vericip{min-height:var(--hit-touch-sm);margin-block:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3));
+    padding:0;border-color:transparent;background:none}
+
+  /* Kart çerçevesi yok: sayfa zaten tek sütun, içerik 28px genişliyor. */
+  .icerik>section.card{padding:0;background:none;border:0;box-shadow:none}
+  #schedSection>.sechead,#candSection>.sechead{display:none}
+
+  /* Haftalık program: başlık, öneriler, kip; sonra hafta. */
+  #schedSection:not([hidden]){display:flex;flex-direction:column}
+  #schedSection>#modeNote{order:1;margin-top:var(--sp-8)}
+  .prgbaslik{gap:var(--sp-4)}
+  .prgbaslik h2{flex:1}
+  .prgbaslik .tabs{order:2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .prgbaslik .tab{flex:1 0 auto;justify-content:center;padding-inline:var(--sp-3)}
+  /* "Suggestion 1 · 24 credits" uzun: Karşılaştır'ın yalnız 23px'i görünüyordu. */
+  :root[lang="en"] .prgbaslik .tabfark{display:none}
+  .prgbaslik .modes{order:3;flex:1 1 100%}
+  .modes:has(.modealt) .modealt{display:none}
+  .modes:has(.modealt) .modebtn{justify-items:center;padding-inline:var(--sp-3)}
+  .prgduzen{margin-top:var(--sp-5)}
+  .daylist .siradaki{margin-top:var(--sp-4)}
+
+  /* Hafta bir bakışta: gün şeridi başlık, altında saatine göre bloklar. */
+  .telhafta,.gunatla{grid-template-columns:20px repeat(5,minmax(0,1fr));gap:0 var(--sp-1);margin:0;padding-inline:0}
+  .gunatla{background:var(--ground);border-bottom:0}
+  .gunatla::before{content:""}
+  .telhafta{display:grid;margin-top:calc(-1 * var(--sp-5))}
+  .mhsaat,.mhgun{position:relative;height:var(--boy)}
+  .mhsaat span{position:absolute;left:0;top:var(--t);transform:translateY(-50%);font-size:var(--fs-xs);
+    color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .mhgun{background:repeating-linear-gradient(to bottom,var(--border) 0 1px,transparent 1px var(--saat))}
+  .mhblk{position:absolute;top:var(--t);height:var(--h);left:calc(var(--sira) * 100% / var(--kol));
+    width:calc(100% / var(--kol));overflow:hidden;padding:var(--sp-2) var(--sp-1) 0 var(--sp-2);text-align:left;
+    font-family:var(--font-sans);font-size:var(--fs-sm);font-weight:600;line-height:var(--lh-tight);
+    color:var(--accent-ink);background:var(--soft);border:0;border-left:var(--line-accent) solid var(--accent);
+    border-radius:var(--r-sm)}
+  .mhblk[data-role="ANADAL"]{--accent:var(--anadal);--soft:var(--anadal-soft);--accent-ink:var(--anadal-ink)}
+  .mhblk[data-role="CAP"]{--accent:var(--cap);--soft:var(--cap-soft);--accent-ink:var(--cap-ink)}
+  .mhblk[data-role="YANDAL"]{--accent:var(--yandal);--soft:var(--yandal-soft);--accent-ink:var(--yandal-ink)}
+  .mhblk[data-role="PLAN_DISI"]{--accent:var(--ink-3);--soft:var(--surface-2);--accent-ink:var(--ink-2)}
+  .mhblk[data-role][style*="--tonhedef"]{background:color-mix(in oklab,var(--soft),var(--tonhedef) var(--tonoran))}
+  .mhblk small{display:block;margin-top:var(--sp-1);font-size:var(--fs-xs);font-weight:400;white-space:nowrap}
+  .mhblk.kisa{padding-block:0;font-size:var(--fs-xs)}
+  .mhblk.kisa small{display:none}
+  .mhblk.online{background:none;outline:var(--line-hair) dashed var(--accent);outline-offset:-1px}
+  .mhblk.mesgul{color:var(--ink-2);border-left-color:var(--border-strong);
+    background:repeating-linear-gradient(135deg,var(--surface-2) 0 5px,transparent 5px 10px)}
+  .mhdolu,.mhsimdi{position:absolute;width:var(--sp-4);height:var(--sp-4);border-radius:var(--r-round);background:var(--danger)}
+  .mhdolu{right:var(--sp-1);bottom:var(--sp-1)}
+  .mhsimdi{left:calc(-1 * var(--sp-2));top:var(--t);translate:0 -50%;z-index:var(--z-lift);box-shadow:0 0 0 2px var(--ground)}
+
+  /* Aday dersler: arama, "Filtreler" ve üç hızlı süzgeç; gerisi istenince. */
+  .candbar{padding:0;border:0;background:none;gap:var(--sp-4);margin-top:var(--sp-5)}
+  .candbar input[type=search]{flex:1 1 calc(100% - var(--hit-touch) * 3);min-width:0;order:0}
+  .candbar .filtreac{display:inline-flex;order:1;flex:0 0 auto}
+  .candbar .tickbox.secim{order:2;flex:1 1 auto;padding:0 var(--sp-2);font-size:var(--fs-sm);position:relative}
+  .candbar .tickbox.secim input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+  .candbar .tickbox.secim:has(input:focus-visible){outline:var(--line-rule) solid var(--seal);outline-offset:var(--sp-1)}
+  .candbar>:is(#candRole,.tickbox:not(.secim),#secmeliBul,#katalogBtn,.secmelibar){order:3}
+  .candbar:not([data-acik])>:is(#candRole,.tickbox:not(.secim),#secmeliBul,#katalogBtn,.secmelibar){display:none}
+  .candbar .candcount{order:4;flex:1 1 100%;margin:0;text-align:left}
+  #cands .why{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+}
