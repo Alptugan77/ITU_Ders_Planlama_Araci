@@ -214,11 +214,7 @@ function yerelVeriIndir(){
   const yedek = {tur: "itucap-tarayici-yedek", surum: 1,
                  tarih: new Date().toISOString(), yerel};
   const blob = new Blob([JSON.stringify(yedek)], {type: "application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `itucap-tarayici-yedek-${yedek.tarih.slice(0, 10)}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  void dosyaKaydet(blob, `itucap-tarayici-yedek-${yedek.tarih.slice(0, 10)}.json`);
   return Object.keys(yerel).length;
 }
 function yerelVeriOku(metin){
@@ -375,6 +371,7 @@ function veriKutusu(){
     bu tarayıcının deposunda tutulur; hiçbir sunucuya gönderilmez. Tarayıcı verileri
     silindiğinde, başka bir cihaza geçildiğinde veya tarayıcı yer açmak için
     temizlik yaptığında bu veriler <b>kaybolur</b>.
+    ${veriYeriNotu() ? `<p class="modenote veriyeri">${veriYeriNotu()}</p>` : ""}
     <label class="tickbox" style="margin-top:8px"><input type="checkbox" id="yedekMateryalDahil"> Çalışma dosyalarını (görsel/PDF) dahil et</label>
     <div class="veridugmeler">
       <button class="ghost" id="yedekIndir">Tam yedek indir</button>
@@ -441,6 +438,7 @@ async function wireVeriKutusu(){
     try{
       const materyalDahil = !!($("#yedekMateryalDahil") && $("#yedekMateryalDahil").checked);
       const n = await Y.indir({materyalDahil});
+      if(n == null){ durum.textContent = "Yedek kaydedilmedi."; return; }      // paylaşım kapatıldı (Faz 265)
       durum.textContent = `Tam yedek indirildi (${n} dosya + tarayıcı kayıtları${materyalDahil ? " + çalışma dosyaları" : ""}). Dosya notlarınızı içerdiğinden güvenli bir yerde saklayınız.`;
     }catch(e){ hataBildir($("#yedekIndir"), e); }
   });

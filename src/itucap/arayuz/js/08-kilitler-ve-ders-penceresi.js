@@ -2136,6 +2136,12 @@ function renderHero(){
         <button class="ghost primary big" data-act="${sonraki.action}">${esc(sonraki.cta)}</button>
         <span class="meta">${esc(sonraki.sure)}</span>
       </div>` : ""}
+    ${/* ★ Faz 265 — iPhone uygulaması boş başlar: Safari'deki veri burada yok. */ ""}
+    ${siteMi() && window.__ITUCAP_YEDEK__ && iosUygulama() ? `<div class="heroyedek uygulama">
+        <p>Aracı Safari’de kullandıysanız bilgileriniz orada kaldı. Safari’de “Ana ekrana ekle” penceresinden yedeği kaydedin, sonra burada seçin.</p>
+        <button class="ghost" id="heroYedek">Yedekten devam et…</button>
+        <div class="veriyedek" id="heroYedekDurum" role="status" aria-live="polite"></div>
+      </div>` : ""}
     ${heroNelerHTML(istege)}
     <div class="herofoot">
       Seçilebilecek <b class="mono">${O.planCount}</b> bölüm ve
@@ -2146,7 +2152,7 @@ function renderHero(){
         : "Girilen bilgiler bu bilgisayarda saklanır (<span class=\"mono\">data/</span>)."}</div>
       ${/* ★ Faz 54: YENİ CİHAZDA yedekten devam — Ayar görünümü kurulum
             bitmeden gizli, yedeği yüklemenin tek yolu burası. */ ""}
-      ${siteMi() && window.__ITUCAP_YEDEK__ ? `<div class="heroyedek">Başka bir
+      ${siteMi() && window.__ITUCAP_YEDEK__ && !iosUygulama() ? `<div class="heroyedek">Başka bir
         tarayıcıda çalışılmışsa:
         <button class="ghost mini" id="heroYedek">yedekten devam et…</button>
         <div class="veriyedek" id="heroYedekDurum" role="status" aria-live="polite"></div>
@@ -2383,6 +2389,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 265, baslik: "iPhone’da ana ekrana eklerken verileriniz kaybolmasın",
+   metin: "Ana ekrandaki uygulama verilerini Safari’den ayrı tutar. “Ana ekrana ekle” penceresi artık önce yedeği kaydettiriyor, sonra uygulamada geri yüklemeyi gösteriyor. Arama kutusu da “verilerim nerede”, “simge neden eski” gibi soruları yanıtlıyor.",
+   ac: "anaEkranDialog"},
   {tarih: "2026-12-24", faz: 264, baslik: "Güncellemeden sonra da programınız hemen açılıyor",
    metin: "Yeni bir sürüm yayımlandığında ilk açılış yükleme ekranında bekletiyordu. Artık son programınız hemen görünüyor, hesaplayıcı arkada güncelleniyor."},
   {tarih: "2026-12-24", faz: 272, baslik: "İki tema daha: Hat ve Defter",
@@ -2650,7 +2659,7 @@ function renderYedekHatir(){
     : d.neden === "degisti" ? "Son yedekten sonra dersleriniz değişti"
     : `Son yedek ${d.gun} gün önce`;
   el.innerHTML = `<b id="yhBaslik">${esc(baslik)}</b>
-    <span class="ynilk">Verileriniz yalnızca bu tarayıcıda; tarayıcı verisi silinirse kaybolur.</span>
+    <span class="ynilk">${veriYeriNotu() || "Verileriniz yalnızca bu tarayıcıda; tarayıcı verisi silinirse kaybolur."}</span>
     <span class="ynbtn">
       <button type="button" class="ghost mini" data-yh="indir">Yedek indir</button>
       <button type="button" class="ghost mini kapat" data-yh="sonra">Sonra hatırlat</button>
@@ -2658,7 +2667,7 @@ function renderYedekHatir(){
   el.querySelector('[data-yh="indir"]').addEventListener("click", async (ev) => {
     const b = /** @type {HTMLButtonElement} */ (ev.currentTarget);
     try{
-      await Y.indir();
+      if(await Y.indir() == null) return;        // paylaşım kapatıldı (Faz 265)
       say2("Tam yedek indirildi. Dosyayı güvenli bir yerde saklayınız.");
     }catch(e){ hataBildir(b, e); }
   });

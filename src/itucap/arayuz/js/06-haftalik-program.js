@@ -1612,11 +1612,7 @@ function finalCalismaIcsIndir(plan){
   });
   lines.push("END:VCALENDAR");
   const blob = new Blob([lines.join("\r\n") + "\r\n"], {type: "text/calendar;charset=utf-8"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "final-calisma-plani.ics";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  void dosyaKaydet(blob, "final-calisma-plani.ics");
 }
 
 function finalCalismaDialog(){

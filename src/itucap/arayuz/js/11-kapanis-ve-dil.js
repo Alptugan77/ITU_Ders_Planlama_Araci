@@ -790,7 +790,7 @@ setInterval(bildirimTuru, 60000);
 /** `onceden`: kutusu işaretli gelecek seçenekler (izleme düğmesi: {kontenjan: true}). */
 function bildirimDialog(onceden){
   const a = {...bildirimAyar(), ...onceden};
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !uygulamaOlarakAcik();
+  const ios = iosCihaz() && !uygulamaOlarakAcik();
   const izin = bildirimDestekli() ? Notification.permission : "yok";
   const durum = izin === "yok"
     ? (ios ? "iPhone'da bildirim yalnız ana ekrana eklenmiş siteden gösterilir. Önce siteyi ana ekrana ekleyin, sonra oradan açın."
@@ -846,22 +846,21 @@ function uygulamaOlarakAcik(){
   return matchMedia("(display-mode: standalone)").matches || /** @type {any} */ (navigator).standalone === true;
 }
 function anaEkranDialog(){
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  const govde = uygulamaOlarakAcik()
+  const ios = iosCihaz();
+  const govde = ios ? iosAnaEkranGovdesi() : uygulamaOlarakAcik()
     ? `<p>Site zaten ana ekrandan, uygulama olarak açık. Simgeye basılı tutunca
         Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>`
     : KURULUM_ISTEMI
     ? `<p>Ana ekrana eklenince site adres çubuğu olmadan, uygulama gibi açılır;
         simgeye basılı tutunca Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>
        <p><button type="button" class="primary" id="anaEkranKur">Ana ekrana ekle</button></p>`
-    : ios
-    ? `<p>Safari'de alttaki Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokunun.
-        Site adres çubuğu olmadan, uygulama gibi açılır.</p>`
     : `<p>Tarayıcının menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle” seçeneğini seçin.
         Simgeye basılı tutunca Bugün, Ara ve Kayıt günü kısayolları çıkar.</p>`;
+  /* Android'de uygulama tarayıcının deposunu kullanıyor; iPhone'da ayrı (Faz 265). */
   openDialog(`<div class="eyebrow">Telefon</div><h2>Ana ekrana ekle</h2>${govde}
-    <p class="modenote">Verileriniz yine yalnız bu tarayıcıda kalır; ana ekran
-      simgesi aynı siteyi açar.</p>`);
+    ${ios ? "" : `<p class="modenote">Verileriniz yine yalnız bu tarayıcıda kalır; ana ekran
+      simgesi aynı siteyi açar.</p>`}`);
+  yedekDugmesiBagla($("#detailBody"));
   const b = document.getElementById("anaEkranKur");
   if(b) b.addEventListener("click", async () => {
     const istem = KURULUM_ISTEMI;
@@ -891,7 +890,9 @@ function anaEkranIpucuGoster(simdi){
   bar.id = "anaEkranIpucu";
   bar.className = "anaekranipucu";
   bar.setAttribute("role", "status");
-  bar.innerHTML = `<span>Siteyi ana ekrana ekleyin: uygulama gibi açılır.</span>
+  bar.innerHTML = `<span>${safariSekmesi() && iosCihaz()
+      ? "Siteyi ana ekrana ekleyin: Safari 7 gün dokunulmayan sitenin verilerini siler, uygulamanınkini silmez."
+      : "Siteyi ana ekrana ekleyin: uygulama gibi açılır."}</span>
     <button type="button" class="ghost mini" data-ae="nasil">Nasıl?</button>
     <button type="button" class="ghost mini" data-ae="kapat" aria-label="Kapat">×</button>`;
   bar.querySelector('[data-ae="nasil"]').addEventListener("click", () => { bar.remove(); anaEkranDialog(); });
