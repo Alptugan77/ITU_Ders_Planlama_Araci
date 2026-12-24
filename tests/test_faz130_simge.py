@@ -62,10 +62,13 @@ def test_PNG_uretecin_ciktisiyla_ayni():
 
 
 def test_RENKLER_tasarim_sisteminden():
+    """Faz 275: uygulama simgesi Arı renklerinde; "bloklar" tasarım sisteminden."""
     U = _uretici()
     renk = {ad: (g, d) for ad, g, d, _ in T.RENKLER}
-    assert U.SEAL == renk["seal"][1]
-    assert U.ANADAL == renk["anadal"][0] and U.CAP == renk["cap"][0]
+    eski = U.S.renkler("bloklar")
+    assert eski["zemin"] == renk["seal"][1]
+    assert eski["anadal"] == renk["anadal"][0] and eski["cap"] == renk["cap"][0]
+    assert U.ZEMIN == U.S.renkler()["zemin"]
     assert UI.tema_renkleri() == {"gece": renk["ground"][0], "gunduz": renk["ground"][1]}
 
 
@@ -74,7 +77,7 @@ def _noktalar(sekiller):
     dairenin kalınlığı dahil uç noktaları). Zemin renkli şekiller görünmüyor
     (rozetin çevresindeki boşluk) — sayılmıyor."""
     for s in sekiller:
-        if s[-1] == "zemin" and s[0] == "daire":
+        if s[-1] == "zemin":
             continue
         if s[0] == "rect":
             _, x, y, g, h, *_ = s
@@ -95,10 +98,11 @@ def test_MASKABLE_icerik_guvenli_bolgede():
     U = _uretici()
     for kx, ky in _noktalar(U.S.sekiller(U.MASKABLE)):
         assert ((kx - 256) ** 2 + (ky - 256) ** 2) ** 0.5 <= 0.4 * 512, (kx, ky)
-    # `any` simge kırpılmıyor ama içerik yine de kenara yapışık değil.
+    # `any` simge kırpılmıyor ama içerik yine de kenara yapışık değil. Kanatların
+    # yalnız sivri ucu kenara yaklaşıyor (Faz 275); alt ve üstte pay daha geniş.
     n = list(_noktalar(U.S.sekiller()))
-    assert min(min(x, y) for x, y in n) >= 0.13 * 512
-    assert max(max(x, y) for x, y in n) <= 0.87 * 512
+    assert min(x for x, _ in n) >= 0.07 * 512 and max(x for x, _ in n) <= 0.93 * 512
+    assert min(y for _, y in n) >= 0.13 * 512 and max(y for _, y in n) <= 0.87 * 512
 
 
 def test_MANIFEST():

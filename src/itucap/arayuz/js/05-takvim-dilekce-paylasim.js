@@ -956,7 +956,7 @@ async function resimIndir(opt = {}){
       `400 11px ${SANS}`, j("ink-3"), G - 2 * PAY);
   if(!dar){
     /* Uygulama simgesi, küçük: geometri itucap/simge_sekli.py'de (üreteçle
-       aynı liste). Zemin her temada simgenin kendi lacivert mürekkebi. */
+       aynı liste). Zemin her temada simgenin kendi rengi. */
     const ix = G - PAY - 32, iy = 16, k = 32 / 512;
     const P = ([x, y]) => /** @type {[number, number]} */ ([ix + x * k, iy + y * k]);
     c.fillStyle = "__SIMGE_ZEMIN__"; yuvarlak(ix, iy, 32, 32, 7); c.fill();

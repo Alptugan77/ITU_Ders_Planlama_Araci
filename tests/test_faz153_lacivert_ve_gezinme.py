@@ -50,7 +50,8 @@ def test_KONTRAST_ve_MERDIVEN_tabanlari():
 
 
 def test_SIMGE_laciverte_uretildi():
-    svg = (KOK / "src" / "itucap" / "simge" / "favicon.svg").read_text()
+    """Faz 275'ten beri lacivert olan üst çubuktaki "bloklar" simgesi."""
+    svg = UI.simge_svg_inline("bloklar")
     assert 'fill="#1D4A8C"' in svg and "#26262B" not in svg
 
 

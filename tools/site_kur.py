@@ -399,7 +399,7 @@ def og_karti_uret(hedef: Path) -> Path:
     draw.rounded_rectangle([36, 36, W - 36, H - 36], radius=24, fill="#24242A", outline="#3B3B44", width=2)
     draw.rectangle([36, 112, 44, H - 112], fill="#9EBBF2")
 
-    # Sol tarafa mevcut Faz 154 simgesini yüksek çözünürlükle çiz
+    # Sol tarafa uygulama simgesini yüksek çözünürlükle çiz
     olcek = 2
     s_boy = 248 * olcek
     kats = s_boy / 512.0
