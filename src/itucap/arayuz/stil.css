@@ -3435,7 +3435,7 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
 .yenidonem .ydkatli>summary{cursor:pointer;font-size:var(--fs-sm);font-weight:600;min-height:var(--hit-min);align-content:center}
 .yenidonem .ydkatli[open]>summary{margin-bottom:var(--sp-3)}
 
-html:not([data-gorunum="schedSection"]) .yenidonem.bekliyor{display:none}
+html:not([data-gorunum="schedSection"]) .yenidonem{display:none}
 
 /* ★ Faz 254 — notu açıklanmamış dersler geçilmiş sayılıyor: varsayım, sonucuna
    bakılan görünümlerin üstünde tek satır; açılınca ders ders değişiyor. */
@@ -3449,3 +3449,14 @@ html:not([data-gorunum="schedSection"]) .yenidonem.bekliyor{display:none}
 .varsayim .vsad{color:var(--ink-3)}
 .varsayim .vsnot{margin:var(--sp-3) 0;color:var(--ink-2)}
 html:not(:is([data-gorunum="schedSection"],[data-gorunum="candSection"],[data-gorunum="blockSection"],[data-gorunum="roadmapSection"],[data-gorunum="tierSection"])) .varsayim{display:none}
+
+/* ★ Faz 255 — kayıt günü Bugün'de: kutu düğmeleri ve girilecek CRN'ler. */
+.bgkayitdugme{display:flex;flex-wrap:wrap;gap:var(--sp-3);margin-top:var(--sp-4)}
+.bgkayitdugme button{min-height:var(--hit-touch);padding-inline:var(--sp-6)}
+.bgkayit .over,.bgcrn .over{color:var(--danger)}
+.bgcrn label{display:flex;align-items:center;gap:var(--sp-4);flex:1 1 auto;min-width:0;min-height:var(--hit-touch-sm);cursor:pointer}
+.bgcrn input{width:20px;height:20px;flex:0 0 auto}
+.bgcrn label b.mono{font-size:var(--fs-lg)}
+.bgcrnalt{display:block;color:var(--ink-2);font-size:var(--fs-sm)}
+.bgcrn.tamam label .mono{color:var(--ink-3);text-decoration:line-through}
+html[data-gorunum="bugunSection"] .bgdevir{display:none}

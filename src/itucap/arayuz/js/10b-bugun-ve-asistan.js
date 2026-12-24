@@ -117,12 +117,14 @@ function bugunIsleri(an, liste){
   if(sinav && gunFarki(sinav.f.date, bugun) <= 21)
     out.push({metin: "Finaller yaklaşıyor: günlük çalışma planı çıkarın", dugme: "Plan oluştur", ac: () => finalCalismaDialog()});
   const kayit = KAYIT_TAKVIMI.find(([a, b, ad]) => /kaydı/.test(ad) && b >= bugun);
+  out.push(...donemIsleri());                                                      // Faz 255
   if(kayit && gunFarki(kayit[0], bugun) <= 21){
-    /* Katalog yeni döneme geçtiyse CRN listesi; geçmediyse yol haritasındaki plan. */
+    /* Katalog yeni döneme geçtiyse program; geçmediyse yol haritasındaki plan.
+       Program kaydedilmişse belirlenecek bir şey yok (Faz 255). */
     const yeni = (takvimDurumu(an.tarih) || {}).tur === "once";
-    out.push({metin: "Kayıt yaklaşıyor: gelecek dönemin derslerini belirleyin",
-              dugme: !yeni ? "Yol haritası" : kayitli.length ? "Kayıt günü listesi" : "Programı kur",
-              ac: !yeni ? git("roadmapSection") : kayitli.length ? () => crnDialog() : git("schedSection")});
+    if(!(yeni && kayitli.length) && !kayitGundemi(an, kayitli))
+      out.push({metin: "Kayıt yaklaşıyor: gelecek dönemin derslerini belirleyin",
+                dugme: yeni ? "Programı kur" : "Yol haritası", ac: git(yeni ? "schedSection" : "roadmapSection")});
   }
   const kart = Object.values(calismaKartlarOku()).reduce((a, l) => a + (Array.isArray(l) ? kartVadesiGelen(l, bugun).length : 0), 0);
   if(kart && gorunumVar("calismaSection"))
@@ -259,12 +261,15 @@ function renderBugun(){
   $("#bugunTarih").textContent = tarihYazi(an.tarih);
   $("#bugunEvre").textContent = bugunEvreYazi(an);
   BUGUN_ISLER = bugunIsleri(an, hepsi);
+  const gundem = kayitGundemi(an, liste);                                        // Faz 255
+  const denetim = $("#kayitDenetim");             // yalnız "dolu" diyorsa CRN listesi zaten söylüyor
+  if(denetim) denetim.classList.toggle("bgdevir", !!(gundem && liste.length) && kayitSorunlari().every(x => x.tur === "dolu"));
   /* Kayıtlı program yoksa ders uydurulmuyor; ne işe yaradığı ve tek adım. */
-  const bas = hepsi.length ? bugunBasHTML(an, hepsi)
+  const bas = gundem ? kayitKutuHTML(gundem, liste) : hepsi.length ? bugunBasHTML(an, hepsi)
     : `<div class="bgsimdi bos"><strong class="bgana">Programınızı kaydedin</strong>
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
-        <button type="button" class="primary" data-bg-git="schedSection">Haftalık programa git</button></div>`;
-  const sol = bugunListeHTML(an, liste) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
+        <button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button></div>`;
+  const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, liste)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
   const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
   kok.innerHTML = bas + bugunSorHTML(liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
 }
@@ -302,10 +307,11 @@ function bugunTazele(){
 setInterval(bugunTazele, 60000);
 document.addEventListener("visibilitychange", bugunTazele);
 
-/** Açılış görünümü: kayıtlı programı olan öğrenci Bugün'le, kayıt haftasında
-    ve kayıtlı programı yokken herkes haftalık programla karşılaşıyor. */
+/** Açılış görünümü: kayıtlı programı olan öğrenci Bugün'le, olmayan haftalık
+    programla karşılaşıyor. Kayıt günleri de Bugün'de (Faz 255): kayıt saati ve
+    CRN'ler orada; ekle-bırak haftalarında dersler başlamış oluyor. */
 function acilisGorunumu(){
-  return bugunHazir() && !kayitHaftasiMi(SIMDI().tarih) ? "bugunSection" : "schedSection";
+  return bugunHazir() ? "bugunSection" : "schedSection";
 }
 
 /* ★★ FAZ 244 — SORUYA CEVAP (kullanıcı 22.12.2026: "all in one easy to use

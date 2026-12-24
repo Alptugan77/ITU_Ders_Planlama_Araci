@@ -807,7 +807,11 @@ function veriCipCiz(){
   const uyari = !!(DATA.dataAge && DATA.dataAge.stale) || dusenKaynaklar().length > 0 || !!DATA.termGraded;
   c.classList.toggle("stale", uyari);
   if(u) u.hidden = !uyari;
-  if(!VERI_ACIK_KAYIT && siteMi() && kayitHaftasiMi()){ VERI_ACIK_KAYIT = true; veriPanelAc(true); }
+  if(!VERI_ACIK_KAYIT && siteMi() && kayitHaftasiMi()){
+    VERI_ACIK_KAYIT = true;
+    const liste = bugunDersleri();                                 // Faz 255: aynı düğme Bugün'deki kayıt kutusunda
+    if(!(liste.length && kayitGundemi(SIMDI(), liste))) veriPanelAc(true);
+  }
 }
 document.addEventListener("click", ev => {
   const t = /** @type {any} */ (ev.target);

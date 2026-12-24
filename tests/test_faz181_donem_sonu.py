@@ -24,9 +24,10 @@ def test_KAYNAK_adimlar_ve_baglantilar():
     i = _HTML.index("function renderYeniDonem(){")
     govde = _HTML[i:_HTML.index("function renderSonraki(){", i)]
     for parca in ('class="ydadimlar"', 'aria-current="step"', "notBekleniyor",
-                  "AKADEMIK_TAKVIM[onceki.term]", '#trPdfBtn', 'id="ydProgram"',
+                  "AKADEMIK_TAKVIM[onceki.term]", '"click", transkriptAc', 'id="ydProgram"',
                   'gorunumAc("schedSection", true)', "Transkripti yükle (PDF ya da metin)"):
         assert parca in govde, parca
+    assert '$("#trPdfBtn")' in _HTML[_HTML.index("function transkriptAc("):][:200]
     assert "scrollIntoView" not in govde                  # Faz 48 kuralı
 
 
@@ -73,6 +74,7 @@ with sync_playwright() as pw:
     pg.add_init_script("localStorage.setItem('itucap.dil', 'en')")
     pg.add_init_script(SAAT % 20)          # finaller bitti: kartın tamamı (Faz 253)
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1200)
+    pg.click("#yeniDonem .ydkatli > summary")          # Faz 255
     print("EN:" + json.dumps(pg.evaluate("() => document.querySelector('#yeniDonem').hidden ? '' : document.querySelector('#yeniDonem').innerText")))
     c.close()
     c = b.new_context(viewport={"width": 1440, "height": 900}); pg = c.new_page()
@@ -129,6 +131,6 @@ def test_UCTAN_UCA_adimlar(tmp_path, monkeypatch):
     assert json.loads(c["SONRA"]) is None          # iki adım bitti → kart kalkıyor
     en = json.loads(c["EN"])
     assert "New term" in en and "Save grades" in en and "Open timetable" in en, en
-    for tr in ("Yeni dönem", "Notları kaydet", "kaydedilen programdaki", "Bulunulan dönem",
+    for tr in ("Yeni dönem", "Notları kaydet", "elle gir", "kaydedilen programdaki", "Bulunulan dönem",
                "döneme geç", "programı kurunuz"):
         assert tr not in en, (tr, en)
