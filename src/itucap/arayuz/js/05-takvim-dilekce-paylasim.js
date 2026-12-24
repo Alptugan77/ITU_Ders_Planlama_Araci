@@ -2185,9 +2185,7 @@ function catalogCreditHtml(info){
       fazla > 0 ? `<li>… ve ${fazla} ders daha</li>` : ""}</ul>
     <div style="margin-top:6px;color:var(--ink-3)">
       Kaynak: ${esc(c.source)}${c.verified ? ""
-        : " · ⚠ bu alanın kaynaktaki adı “Sınıf Kısıtı”dır; kredi tabanı olarak"
-          + " yorumlanmaktadır. Devre dışı bırakmak için"
-          + " <span class=\"mono\">kurallar.toml → [katalog_kredi_kosulu] kullan = false</span>."}
+        : " · ⚠ sütundaki değerler (30, 60, 95) kredi koşulu olarak yorumlanmıştır; danışmanınızla doğrulayınız."}
     </div></div>`;
 }
 
@@ -2518,8 +2516,7 @@ function panelHTML(p, plan){
     ${bilinmiyor ? "" : ingilizcePanelSatirHTML(p)}
     <div class="cats">${p.byCategory.map(c =>
       `<span class="cat${(bilinmiyor || c.done) ? "" : " zero"}"${
-        c.key === "OTHER" ? ` title="Kaynakta bu havuzun kategorisi yazmıyor` +
-        ` (bkz. Faz 23) — kategori uydurmuyoruz."` : ""}>${
+        c.key === "OTHER" ? ` title="Bu havuzun kategorisi (MT, TM, ITB…) kaynakta yazmamaktadır"` : ""}>${
         /* ★ Faz 37 — 'OTHER' motorun iç etiketi; kullanıcıya bir şey
            anlatmıyordu. Yandal kartında tek görünen chip oydu. */
         esc(c.key === "OTHER" ? "KATEGORİSİZ" : c.key)} ${

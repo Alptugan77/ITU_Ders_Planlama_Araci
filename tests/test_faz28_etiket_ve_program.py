@@ -21,13 +21,14 @@ def _oneriFarki_kaynagi() -> str:
     metin = UI.kaynak()      # Faz 187 — JS arayuz/uygulama.js'te
     govde = re.search(r"function oneriFarki\(s, i\)\{.*?\n\}", metin, re.S)
     assert govde, "oneriFarki bulunamadı"
+    saatte = re.search(r"function saatte\(dk\)\{.*?\n\}", metin, re.S)       # Faz 261
     return (
         'const hhmm = (m) => String(Math.floor(m/60)).padStart(2,"0")+":"'
         '+String(m%60).padStart(2,"0");\n'
         'const GUNAD = ["Pzt","Sal","Çar","Per","Cum"];\n'
         "let ONERILER = [];\n"
         "const M = () => ({schedules: ONERILER});\n"
-        + govde.group(0) + "\n"
+        + saatte.group(0) + "\n" + govde.group(0) + "\n"
     )
 
 
@@ -103,7 +104,7 @@ def test_bekleme_farki_KUCUKSE_etiket_YOK():
 
 def test_EN_ERKEN_BITEN():
     e = _etiketler([_oneri(latest=1080), _oneri(latest=960)])
-    assert e[1] == "16:00'de bitiyor"
+    assert e[1] == "16:00'da bitiyor"
 
 
 def test_bitis_farki_kucukse_etiket_yok():

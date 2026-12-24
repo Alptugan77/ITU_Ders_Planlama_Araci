@@ -226,6 +226,9 @@ def prune(src: Path, dst: Path) -> dict:
         con.execute("UPDATE equivalence SET source_url=NULL WHERE source_url LIKE '/%'")
     except sqlite3.OperationalError:
         pass
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap.normalize import ders_adlarini_duzelt
+    stats["ders_adi_duzeltildi"] = ders_adlarini_duzelt(con)                # Faz 261
     con.commit()
     con.execute("VACUUM")
     # ★ Faz 38 — not dağılımı yayınlanan katalogu BÜYÜTÜYOR. 176 ders ~0,5 MB

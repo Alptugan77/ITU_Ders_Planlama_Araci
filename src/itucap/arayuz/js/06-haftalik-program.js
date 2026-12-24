@@ -200,7 +200,7 @@ function renderPrintCrn(){
       <tbody>${ps.map(p => `<tr>
         <td class="mono">${esc(p.sec.crn)}</td>
         <td class="mono">${esc(p.cand.course)}</td>
-        <td>${esc((p.cand.name || "").slice(0, 40))}</td>
+        <td>${esc(kisaAd(p.cand.name))}</td>
         <td>${p.sec.meetings.length
           ? p.sec.meetings.map(m =>
               `${DAYS[m.day-1]} ${hhmm(m.start)}–${hhmm(m.end)} · ${
@@ -663,7 +663,7 @@ function oneriFarki(s, i){
     const enErkenBitis = Math.min(...hepsi.map(x => gec(x) ?? Infinity));
     if(gec(s) === enErkenBitis
         && hepsi.some(x => (gec(x) ?? Infinity) >= enErkenBitis + 30))
-      return ` · <b>${hhmm(gec(s))}'de bitiyor</b>`;
+      return ` · <b>${saatte(gec(s))} bitiyor</b>`;
   }
   return "";
 }

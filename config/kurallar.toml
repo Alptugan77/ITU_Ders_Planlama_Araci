@@ -77,7 +77,7 @@ aciklama  = "Bitirme çalışmasına başlamak için en az 95 kredi tamamlanmı�
 [katalog_kredi_kosulu]
 kullan     = true
 dogrulandi = false        # sayı kaynakta; "kredi tabanı" yorumu bizim
-kaynak     = "itu-helper courses.psv — 'Sınıf Kısıtı' sütunu"
+kaynak     = "İTÜ Helper ders kataloğu, “Sınıf Kısıtı” sütunu"
 aciklama   = "Katalog bu ders için asgari kredi ilan etmiş."
 
 # ---------------------------------------------------------------------------

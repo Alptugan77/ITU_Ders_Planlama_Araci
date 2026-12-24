@@ -1324,7 +1324,8 @@ function slotDialog(day, min){
       }
       if(!pick) continue;
       const drop = conflictsWith(pick, null).map(p => p.cand.course);
-      if(pool) drop.push(pool.cand.course + " (aynı havuz)");
+      /* Faz 261 — havuz dersi saat yüzünden zaten çıkıyorsa bir kez yazılır. */
+      if(pool && !drop.includes(pool.cand.course)) drop.push(pool.cand.course + " (aynı havuz)");
       /* ⚠️ Aktif kipin dışındaki ders "üst dönem" diye SÖYLENİYOR: gizlemek
          "bu saatte ders yok" sanılmasına, susup eklemek de kipin sözünü
          bozmasına yol açardı. Kullanıcı bilerek ekliyor. */
@@ -2364,6 +2365,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 261, baslik: "İngilizce arayüz her öğrenci için tamamlandı, ders adları düzeldi",
+   metin: "Birinci yarıyıl, notu düşük ve son sınıf öğrencilerinin gördüğü yaklaşık 300 metin İngilizce ekranda da Türkçe kalıyordu. Katalogda bitişik yazılan 715 ders adı da düzeltildi: \"Lineer Cebirve Uygulamaları\" artık \"Lineer Cebir ve Uygulamaları\".",
+   ac: "candSection"},
   {tarih: "2026-12-24", faz: 260, baslik: "Arama kutusu durumunuza göre cevap veriyor",
    metin: "Hangi dersleri tekrar almalıyım, okulu uzatır mıyım, alttan dersim var mı, azami sürem ne kadar, CRN nedir: arama kutusu bunlara da cevap veriyor. Gözetim listesindeyseniz Bugün ekranında sınırınız ve çıkış yolunuz yazıyor. ÇAP ve yandal koşullarına başvuru yarıyılı eklendi.",
    ac: "bugunSection"},
