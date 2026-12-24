@@ -3,8 +3,10 @@
 İki simge var, ikisi de aynı dört şekille çiziliyor:
 
 * **"ari"** — uygulama simgesi (Faz 275). Kullanıcı (24.12.2026): *"can you
-  also create arı themed logos too"*. Petekten yapılmış arı: gövde ve iki
-  kanat aynı altıgen göz; gövdedeki şeritler zeminin görünen aralığı. Ana
+  also create arı themed logos too"*, sonra *"the name and main function is
+  ders planlama aracı so design accordingly"*; dört turdan **"petek gözünün
+  çevresinde uçan arı"**yı seçti. Yol bir petek gözü: uçulan kısım düz çizgi,
+  kalanı nokta (mezuniyete ilerleme); içinde haftanın üç ders bloğu. Ana
   ekran, sekme simgesi, program resminin köşesi ve Arı görünümünün üst çubuğu.
 * **"bloklar"** — Faz 154'ün simgesi: üç gün sütununda ders blokları, sağ
   üstte kepli rozet, çevresinde dörtte üçü dolu halka. Öteki görünümlerin üst
@@ -20,7 +22,7 @@ resminin köşesi (tuval) aynı listeyi çiziyor.
     ("poly",   [(x, y), ...], renk)
     ("cizgi",  [(x, y), ...], kalınlık, renk)   # yuvarlak uç ve dönüş
     ("daire",  cx, cy, r, renk)
-Eğriler (altıgenin yuvarlak köşesi, kepin alt kenarı, halka yayı) nokta
+Eğriler (arının gövdesi, altıgenin köşesi, kepin alt kenarı) nokta
 dizisine açılıyor; böylece üç çizici de (SVG, Pillow, tuval) yalnız bu dört
 şekli biliyor. Renk bir AD (`renkler()` anahtarı). `zemin` renkli şekiller
 boşluk açıyor: zeminle aynı, görünmüyor.
@@ -79,58 +81,130 @@ def _ham_bloklar() -> list[tuple]:
 
 
 # --- "ari" (Faz 275) -------------------------------------------------------
-# Gövde: düz tepeli altıgen, üç şerit; kanatlar aynı altıgenin küçüğü.
-_AX, _AY, _AR = 256, 308, 135.8
-_ARALIK = 24.2                                       # şeritlerin arası
-_KANAT = (139.5, 115.3, 80)                          # gövdeden dx, dy; yarıçap
+# Yol: sivri tepeli altıgen; alt köşenin solundan başlayıp saat yönünde.
+_YX, _YY, _YR, _YKOSE = 250, 300, 178, 40
+UCULAN = 0.575                                       # düz çizginin payı
+_KALAN = (0.722, 0.788, 0.853, 0.913)                # noktaların yoldaki yeri
+# İçindeki ders blokları: x, üst, alt, renk.
+_DERSLER = [(166, 284, 378, "anadal"), (222, 306, 410, "cap"), (278, 306, 362, "beyaz")]
+# Arı: merkez, ölçek, eğim (derece); gövde birim çizimde 300 uzun.
+_ARI = (318, 190, 0.80, 10)
+_ARA = 18                                            # arının çevresindeki boşluk
 
 
-def _altigen(cx: float, cy: float, r: float) -> list[tuple]:
-    h = r * math.sqrt(3) / 2
-    return [(cx + r, cy), (cx + r / 2, cy + h), (cx - r / 2, cy + h),
-            (cx - r, cy), (cx - r / 2, cy - h), (cx + r / 2, cy - h)]
+def _don(nok: list[tuple], cx: float, cy: float, k: float, derece: float) -> list[tuple]:
+    t = math.radians(derece)
+    c, s = math.cos(t), math.sin(t)
+    return [(cx + k * (x * c - y * s), cy + k * (x * s + y * c)) for x, y in nok]
 
 
-def _yuvarla(nok: list[tuple], yaricap: list[float], adim: int = 4) -> list[tuple]:
-    """Çokgenin köşelerini yuvarlatır; `yaricap` köşe başına."""
+def _elips(cx: float, cy: float, a: float, b: float, derece: float, n: int = 32) -> list[tuple]:
+    return _don([(a * math.cos(2 * math.pi * i / n), b * math.sin(2 * math.pi * i / n))
+                 for i in range(n)], cx, cy, 1, derece)
+
+
+def _altigen_yol() -> list[tuple]:
+    """Köşeleri yuvarlak altıgen, alt köşeden başlayan kapalı yol."""
+    kose = [(_YX + _YR * math.sin(a), _YY - _YR * math.cos(a))
+            for a in (math.pi * i / 3 for i in range(3, 9))]
     out = []
-    for i, ((x, y), r) in enumerate(zip(nok, yaricap)):
-        a, b = nok[i - 1], nok[(i + 1) % len(nok)]
-        la, lb = math.dist(a, (x, y)), math.dist(b, (x, y))
-        ua, ub = ((a[0] - x) / la, (a[1] - y) / la), ((b[0] - x) / lb, (b[1] - y) / lb)
-        yarim = math.acos(max(-1.0, min(1.0, ua[0] * ub[0] + ua[1] * ub[1]))) / 2
-        t = min(r / math.tan(yarim), la / 2, lb / 2)
-        p, q = (x + ua[0] * t, y + ua[1] * t), (x + ub[0] * t, y + ub[1] * t)
-        for k in range(adim + 1):
-            s = k / adim
-            out.append(tuple((1 - s) ** 2 * p[e] + 2 * s * (1 - s) * (x, y)[e] + s * s * q[e]
+    for i, (x, y) in enumerate(kose):
+        uc = []
+        for kx, ky in (kose[i - 1], kose[(i + 1) % 6]):
+            t = _YKOSE / math.tan(math.pi / 3) / math.dist((kx, ky), (x, y))
+            uc.append((x + (kx - x) * t, y + (ky - y) * t))
+        for a in (0, .25, .5, .75, 1):
+            out.append(tuple((1 - a) ** 2 * uc[0][e] + 2 * a * (1 - a) * (x, y)[e] + a * a * uc[1][e]
                              for e in (0, 1)))
-    return out
+    # Alt köşenin yayı ikiye bölünüyor: yol yayın bitiminde başlasın.
+    return out[4:] + out[:5]
+
+
+def _yolda(yol: list[tuple], pay: float) -> tuple[int, tuple]:
+    """Yolun `pay` kadarındaki nokta ve o noktadan önceki köşe sayısı."""
+    uzun = [math.dist(a, b) for a, b in zip(yol, yol[1:])]
+    kalan = pay * sum(uzun)
+    for i, u in enumerate(uzun):
+        if kalan <= u:
+            a, b = yol[i], yol[i + 1]
+            return i + 1, tuple(a[e] + (b[e] - a[e]) * kalan / u for e in (0, 1))
+        kalan -= u
+    return len(yol), yol[-1]
+
+
+def _yari_boy(x: float) -> float:
+    """Gövdenin x'teki yarı kalınlığı (−150 kuyruk .. 150 baş): kuyruğa
+    doğru sivrilen yumurta."""
+    if abs(x) >= 150:
+        return 0.0
+    return 104 * math.sqrt(1 - (x / 150) ** 2) * (1 - 0.26 * (1 - (x + 150) / 300) ** 1.6)
+
+
+def _serit(sol: float, sag: float, bombe: float = 30, n: int = 14) -> list[tuple]:
+    """Gövdenin `sol`..`sag` arasındaki şeridi; kenarları başa doğru bombeli.
+    Kenar x = k + bombe·(1 − (y/tepe)²); gövdenin dışına taşan yer kenara iner."""
+    tepe = max(_yari_boy(x) for x in range(-150, 151))
+
+    def kenar(k: float) -> list[tuple]:
+        nok = []
+        for i in range(n + 1):
+            v = -1 + 2 * i / n                       # −1 üst .. 1 alt
+            # Kenarın gövdeyle kesiştiği yükseklik (üst ve alt simetrik).
+            y0, y1 = 0.0, tepe
+            for _ in range(30):
+                y = (y0 + y1) / 2
+                x = k + bombe * (1 - (y / tepe) ** 2)
+                y0, y1 = (y, y1) if y < _yari_boy(x) else (y0, y)
+            y = v * y0
+            nok.append((k + bombe * (1 - (y / tepe) ** 2), y))
+        return nok
+
+    def cevre(x0: float, x1: float, yon: int) -> list[tuple]:
+        # Başın ucunda gövde dik iniyor: orada noktalar sıklaşıyor.
+        return [(x, yon * _yari_boy(x)) for x in
+                (x0 + (x1 - x0) * math.sin(math.pi / 2 * i / n) for i in range(1, n))]
+
+    if sol <= -150:                                  # kuyruk
+        s = kenar(sag)
+        ust = cevre(s[0][0], -150, -1)
+        return s[::-1] + ust + [(-150, 0)] + [(x, -y) for x, y in reversed(ust)]
+    a = kenar(sol)
+    if sag >= 150:                                   # baş
+        ust = cevre(a[0][0], 150, -1)
+        return a[::-1] + ust + [(150, 0)] + [(x, -y) for x, y in reversed(ust)]
+    b = kenar(sag)
+    ara = [(x, -_yari_boy(x)) for x in
+           (a[0][0] + (b[0][0] - a[0][0]) * i / 4 for i in range(1, 4))]
+    return a[::-1] + ara + b + [(x, -y) for x, y in reversed(ara)]
 
 
 def _ham_ari() -> list[tuple]:
-    sek: list[tuple] = []
-    dx, dy, kr = _KANAT
-    for yon in (-1, 1):
-        sek.append(("poly", _yuvarla(_altigen(_AX + yon * dx, _AY - dy, kr), [16.7] * 6), "kanat"))
-        # Duyarga: gövdenin altından çıkıyor, iki kırıkla dışa dönüyor.
-        sek.append(("cizgi", [(_AX + yon * u, _AY - v)
-                              for u, v in ((27.9, 111.6), (35.3, 165.5), (57.7, 191.6))], 14.9, "bal"))
-        sek.append(("daire", _AX + yon * 59.5, _AY - 193.4, 15.8, "bal"))
-    sek.append(("poly", _yuvarla(_altigen(_AX, _AY, _AR + 18.6), [22.3] * 6), "zemin"))
-    h = _AR * math.sqrt(3) / 2
-    kalin = (2 * h - 2 * _ARALIK) / 3
-    ust, alt = kalin / 2, h - kalin                  # orta ve dış şeridin kenarı (merkezden)
+    yol = _altigen_yol()
+    i, uc = _yolda(yol, UCULAN)
+    sek: list[tuple] = [("cizgi", yol[:i] + [uc], 36, "beyaz")]
+    sek += [("daire", *_yolda(yol, pay)[1], 14.5, "beyaz") for pay in _KALAN]
+    sek += [("rect", x, u, 44, a - u, 13, r) for x, u, a, r in _DERSLER]
 
-    def en(v: float) -> float:                       # altıgenin yarı eni, merkezden v uzakta
-        return _AR - abs(v) / math.sqrt(3)
-
-    dis = [(en(h), h), (en(alt), alt), (-en(alt), alt), (-en(h), h)]
-    orta = [(_AR, 0), (en(ust), ust), (-en(ust), ust), (-_AR, 0), (-en(ust), -ust), (en(ust), -ust)]
-    for nok, kose in (([(x, -y) for x, y in dis], [22.3, 4, 4, 22.3]),
-                      (orta, [22.3, 4, 4, 22.3, 4, 4]), (dis, [22.3, 4, 4, 22.3])):
-        sek.append(("poly", _yuvarla([(_AX + x, _AY + y) for x, y in nok], kose), "bal"))
-    return sek
+    def T(nok):
+        return _don(nok, *_ARI)
+    k = _ARI[2]
+    sek += [("poly", T(_elips(-82, -112, 40, 74, -46)), "arkakanat"),
+            ("poly", T(_elips(-12, -134, 50, 84, -16)), "beyaz")]
+    # Gövdenin çevresindeki boşluk, kanatlardan ve yoldan ayırıyor.
+    n = 24
+    ust = [(-x, -_yari_boy(x)) for x in (150 * math.cos(math.pi * j / n) for j in range(n + 1))]
+    ust = [(-x, y) for x, y in ust]
+    sek.append(("poly", T([(x * (1 + _ARA / 150), y * (1 + _ARA / 110))
+                           for x, y in ust + [(x, -y) for x, y in reversed(ust[1:-1])]]), "zemin"))
+    # Duyargalar: birer karesel eğri, ucunda top.
+    for a, b, c in (((84, -84), (92, -138), (132, -146)), ((116, -62), (134, -104), (178, -104))):
+        egri = [tuple((1 - t) ** 2 * a[e] + 2 * t * (1 - t) * b[e] + t * t * c[e] for e in (0, 1))
+                for t in (j / 8 for j in range(9))]
+        sek += [("cizgi", T(egri), 13 * k, "bal"), ("daire", *T([c])[0], 14 * k, "bal")]
+    sek += [("poly", T(_serit(-190, -116, 26)), "bal"), ("poly", T(_serit(-82, -34)), "bal"),
+            ("poly", T(_serit(-4, 200)), "bal"), ("daire", *T([(92, -14)])[0], 17 * k, "goz")]
+    # Kanat ucu ile yolun alt ucu, duyarga ile yolun sol kenarı ortalanıyor.
+    return [_tasi(s, 0.93, -12, 5) for s in sek]
 
 
 def _tasi(s: tuple, k: float, dx: float, dy: float) -> tuple:
@@ -146,29 +220,31 @@ def _tasi(s: tuple, k: float, dx: float, dy: float) -> tuple:
     return ("daire", *p(s[1], s[2]), s[3] * k, s[4])
 
 
-def _yuvarlak_sayi(v):
+def _yuvarlat(v, basamak: int):
     if isinstance(v, (int, float)):
-        return round(v, 2)
-    return [(round(x, 2), round(y, 2)) for x, y in v] if isinstance(v, list) else v
+        return round(v, basamak)
+    return [(round(x, basamak), round(y, basamak)) for x, y in v] if isinstance(v, list) else v
 
 
 def sekiller(olcek: float = 1.0, ad: str = "ari") -> list[tuple]:
     """Şekiller, 512 tabanında, görünür içerik merkezde. `olcek` < 1 içeriği
-    merkeze doğru küçültür (maskable simgenin güvenli dairesi için)."""
-    ham = {"ari": _ham_ari, "bloklar": _ham_bloklar}[ad]()
-    return [tuple(_yuvarlak_sayi(v) for v in _tasi(s, olcek, 0, 0)) for s in ham]
+    merkeze doğru küçültür (maskable simgenin güvenli dairesi için).
+    "ari" eğri dolu: onda bir birim yetiyor, sayfada daha az yer tutuyor."""
+    ham, basamak = {"ari": (_ham_ari, 1), "bloklar": (_ham_bloklar, 2)}[ad]
+    return [tuple(_yuvarlat(v, basamak) for v in _tasi(s, olcek, 0, 0)) for s in ham()]
 
 
 def renkler(ad: str = "ari") -> dict[str, str]:
     """Simgenin renkleri — görünümden bağımsız (simge her yerde aynı).
 
-    "ari": Arı görünümünün balı ve koyu kahvesi; iki rengin arası 10:1,
-    16 px'te de ayrılıyor.
+    "ari": Arı görünümünün balı, koyu kahvesi ve gündüz anadal petrolü; ders
+    blokları o görünümün gece tonları.
     "bloklar": zemin gündüz lacivert; veri renkleri gece tonları (koyu
     zeminde gündüz tonları kararıyor). `bos` beyazın lacivert üstünde %15'i —
     boş saat ve halkanın izi; `kepgolge` kepin gövdesi (laciverdin açığı)."""
     if ad == "ari":
-        return {"zemin": "#241B08", "bal": "#FFBF1F", "kanat": "#FFFFFF"}
+        return {"zemin": "#00707A", "bal": "#FFBF1F", "goz": "#241B08", "beyaz": "#FFFFFF",
+                "arkakanat": "#CFE9EA", "anadal": "#6CD3DA", "cap": "#FF9DBD"}
     r = {ad_: (g, d) for ad_, g, d, _ in TASARIM.RENKLER}
     return {"zemin": r["seal"][1], "anadal": r["anadal"][0], "cap": r["cap"][0],
             "beyaz": "#FFFFFF", "bos": "#3F659D", "kepgolge": "#5A7DB3"}

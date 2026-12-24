@@ -98,11 +98,11 @@ def test_MASKABLE_icerik_guvenli_bolgede():
     U = _uretici()
     for kx, ky in _noktalar(U.S.sekiller(U.MASKABLE)):
         assert ((kx - 256) ** 2 + (ky - 256) ** 2) ** 0.5 <= 0.4 * 512, (kx, ky)
-    # `any` simge kırpılmıyor ama içerik yine de kenara yapışık değil. Kanatların
-    # yalnız sivri ucu kenara yaklaşıyor (Faz 275); alt ve üstte pay daha geniş.
+    # `any` simge kırpılmıyor ama içerik yine de kenara yapışık değil. Kenara
+    # yalnız kanadın ve yolun ucu yaklaşıyor (Faz 275).
     n = list(_noktalar(U.S.sekiller()))
-    assert min(x for x, _ in n) >= 0.07 * 512 and max(x for x, _ in n) <= 0.93 * 512
-    assert min(y for _, y in n) >= 0.13 * 512 and max(y for _, y in n) <= 0.87 * 512
+    assert min(min(x, y) for x, y in n) >= 0.07 * 512
+    assert max(max(x, y) for x, y in n) <= 0.93 * 512
 
 
 def test_MANIFEST():

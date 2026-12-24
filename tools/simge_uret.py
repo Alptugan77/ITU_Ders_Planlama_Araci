@@ -3,10 +3,11 @@
 
     python tools/simge_uret.py          # src/itucap/simge/ altını yeniden yazar
 
-★ Faz 275 — "Petek arı": koyu kahve zeminde bal rengi, üç şeritli altıgen
-gövde ve iki beyaz altıgen kanat. Yazı yok: 16 px'te harf okunmuyor, şeritler
-ve kanatlar okunuyor. Gölge yok, degrade yok. (Önceki simge, Faz 154'ün
-"bloklar"ı, dosya olarak üretilmiyor; üst çubukta ui.py çiziyor.)
+★ Faz 275 — "Petek gözünün çevresinde uçan arı": petrol zeminde bal rengi
+arı; yolu bir petek gözü, uçulan kısım düz çizgi, kalanı nokta; içinde üç
+ders bloğu. Yazı yok: 16 px'te harf okunmuyor, arı ve yol okunuyor. Gölge
+yok, degrade yok. (Önceki simge, Faz 154'ün "bloklar"ı, dosya olarak
+üretilmiyor; üst çubukta ui.py çiziyor.)
 
 ★ Tek kaynak: geometri `itucap.simge_sekli`; SVG, PNG'ler ve program
 resminin köşesindeki küçük simge oradan çıkıyor.
@@ -35,9 +36,9 @@ ZEMIN = RENK["zemin"]
 ZEMIN_KOSE = 0.2                        # yuvarlak karenin köşesi / boy
 
 # Maskable: Android simgeyi daire/damla biçiminde kırpıyor; güvenli bölge
-# merkezdeki %80'lik daire (yarıçap 0,4·boy). `any` ölçeğinde kanatların ucu
-# merkezden 0,45·boy uzakta; 0,88 ile hepsi içeride (test_faz130).
-MASKABLE = 0.88
+# merkezdeki %80'lik daire (yarıçap 0,4·boy). `any` ölçeğinde kanadın ucu
+# merkezden 0,46·boy uzakta; 0,87 ile hepsi içeride (test_faz130).
+MASKABLE = 0.87
 
 
 def _g(v: float) -> str:
@@ -87,10 +88,10 @@ def png(boy: int, olcek: float = 1.0, yuvarlak: bool = True) -> bytes:
             d.polygon([(x * k, y * k) for x, y in s[1]], fill=RENK[s[2]])
         elif s[0] == "cizgi":
             nok = [(x * k, y * k) for x, y in s[1]]
-            w = s[2] * k
-            d.line(nok, fill=RENK[s[3]], width=round(w), joint="curve")
-            for x, y in nok:                 # yuvarlak uç
-                d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=RENK[s[3]])
+            w = round(s[2] * k)
+            d.line(nok, fill=RENK[s[3]], width=w, joint="curve")
+            for x, y in nok:                 # yuvarlak uç; kutu uçları dahil → −1
+                d.ellipse([x - w / 2, y - w / 2, x + w / 2 - 1, y + w / 2 - 1], fill=RENK[s[3]])
         else:
             _, cx, cy, r, c = s
             d.ellipse([(cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k], fill=RENK[c])

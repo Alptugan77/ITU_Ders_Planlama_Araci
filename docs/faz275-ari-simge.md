@@ -1,21 +1,29 @@
-# Faz 275 — Arı simgesi: petekten yapılmış arı
+# Faz 275 — Arı simgesi: petek gözünün çevresinde uçan arı
 
 Kullanıcı (24.12.2026): *"can you also create arı themed logos too"*. Aynı gün
 Arı görünümü sitenin varsayılanı seçildi (*"arı should be the default"*).
 
-## Seçim
+## Seçim süreci
 
-Altı taslak çizildi, dördü gösterildi (proje dosyalarında
-`redesign/ari-logo/`): petek arı, kepli uçan arı, üstten kepli arı, kepli
-petek gözü. Ders renklerinde petek ve bugünkü simgenin bal rengi hali
-gösterilmedi: 16 px'te okunmuyorlardı.
+Dört tur, yirmi çizim (proje dosyalarında `redesign/ari-logo/`):
+
+1. Arılar ve petek gözü.
+2. *"the name and main function is ders planlama aracı so design
+   accordingly"* → ders programı ile arıyı birleştiren altı çizim.
+3. *"more ideas"* → ajanda, saat, çiçek, tik, okul çantası, rota.
+4. *"improve upon bee on a planned route"* → rotanın dört hali. Seçilen:
+   *"bee circling a comb cell is good do it"*.
 
 ## Simge
 
-Koyu kahve zeminde (`#241B08`) bal rengi (`#FFBF1F`) altıgen gövde, iki beyaz
-altıgen kanat, iki duyarga. Gövde ve kanatlar aynı gözün iki boyu; şeritler
-ayrı bir renk değil, zeminin görünen aralığı. İTÜ'nün resmi amblemi
-kullanılmadı.
+Petrol zeminde (`#00707A`) bal rengi (`#FFBF1F`) arı. Yolu bir petek gözü:
+uçulan kısım düz beyaz çizgi, kalanı dört nokta, yani mezuniyete ilerleme
+(Faz 154'teki halkanın yerini tutuyor). İçinde haftanın üç ders bloğu:
+anadal, ÇAP, beyaz. İTÜ'nün resmi amblemi kullanılmadı.
+
+Zemin rengi: kullanıcı petrol ile koyu kahve arasında seçim yapmadı; ona
+gösterilen büyük çizim petroldü. Koyu kahve için yalnız `renkler("ari")`
+içindeki `zemin` değişir.
 
 ## Teknik
 
@@ -25,6 +33,12 @@ kullanılmadı.
 * Ana ekran, sekme, yükleme ekranı, paylaşım kartı ve program resminin köşesi:
   `"ari"`.
 * Üst çubukta iki SVG de var, `stil.css` görünüme göre birini gösteriyor:
-  `data-tasarim="ari"` ise arı, değilse bloklar.
+  `data-tasarim="ari"` ise arı, değilse bloklar. Bu nitelik Faz 271'in
+  görünüm seçicisiyle geliyor; o birleşene kadar üst çubukta bloklar görünür.
+* Paylaşım kartı simgeyi artık üreteçten alıyor; kendi çizimi çizgi köşelerini
+  tırtıklı bırakıyordu.
+* Eğriler onda bir birime yuvarlanıyor: gömülü SVG 4 KB.
+* Android simgeyi daireye kırpıyor; maskable ölçeği 0,87 ile kanat ucu da
+  güvenli bölgede.
 * iPhone ana ekrana eklenmiş simgeyi kendiliğinden yenilemiyor; siteyi yeniden
   eklemek gerekiyor.
