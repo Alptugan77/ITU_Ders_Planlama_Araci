@@ -117,7 +117,7 @@ function bugunIsleri(an, liste){
   if(sinav && gunFarki(sinav.f.date, bugun) <= 21)
     out.push({metin: "Finaller yaklaşıyor: günlük çalışma planı çıkarın", dugme: "Plan oluştur", ac: () => finalCalismaDialog()});
   const kayit = KAYIT_TAKVIMI.find(([a, b, ad]) => /kaydı/.test(ad) && b >= bugun);
-  out.push(...donemIsleri());                                                      // Faz 255
+  out.push(...ekleBirakIsi(an), ...donemIsleri());                                 // Faz 255
   if(kayit && gunFarki(kayit[0], bugun) <= 21){
     /* Katalog yeni döneme geçtiyse program; geçmediyse yol haritasındaki plan.
        Program kaydedilmişse belirlenecek bir şey yok (Faz 255). */
@@ -228,10 +228,10 @@ function bugunYaklasanHTML(an, liste){
   if(!hepsi.length) return "";
   return `<section class="bgbolum" aria-labelledby="bgYakBaslik"><h3 id="bgYakBaslik">Yaklaşanlar</h3>
     <ol class="bgyak">${hepsi.slice(0, BUGUN_YAKLASAN_SAYI).map(x => {
-      const g = tarihG(x.iso), surer = x.iso < bugun;
+      const surer = x.iso < bugun, g = tarihG(surer ? x.son : x.iso);      // süren pencerede önemli olan son gün
       return `<li data-tur="${x.tur}"><span class="bgtarih"><b class="mono">${g.getDate()}</b><span data-cevirme>${esc(ayKisa(g.getMonth()))}</span></span>
         <span class="bgne"><span>${x.kod ? `<b class="mono">${esc(x.kod)}</b> ` : ""}<span>${esc(x.ad)}</span></span>
-          <span class="bgayr">${[surer ? `<span>${esc(gunYazi(x.son))} gününe kadar</span>` : `<span>${esc(kacGun(x.iso, bugun))}</span>`,
+          <span class="bgayr">${[surer ? `<span>${x.son === bugun ? "bugün son gün" : `${esc(gunYazi(x.son))} gününe kadar`}</span>` : `<span>${esc(kacGun(x.iso, bugun))}</span>`,
             x.saat ? `<span class="mono">${esc(x.saat)}</span>` : "", x.yer ? `<span>${esc(x.yer)}</span>` : ""].filter(Boolean).join(" · ")}</span></span>${
         x.tur === "teslim" ? `<label class="bgtamam"><input type="checkbox" data-bg-tamam="${esc(x.id)}"><span>bitti</span></label>` : ""}</li>`;
     }).join("")}</ol>
@@ -447,7 +447,7 @@ const DERS_SORULARI = [
     return {bas: iki(`${d.kod} bırakılırsa ${s.eskiKredi} krediden ${s.yeniKredi} krediye düşersiniz.`, `Dropping ${d.kod} takes you from ${s.eskiKredi} to ${s.yeniKredi} credits.`),
       satir: [s.tumTorunlar.length ? iki(`${s.tumTorunlar.length} dersi geciktirir: ${s.tumTorunlar.slice(0, 5).join(", ")}`, `It delays ${s.tumTorunlar.length} later course${s.tumTorunlar.length > 1 ? "s" : ""}: ${s.tumTorunlar.slice(0, 5).join(", ")}`)
         : iki("Arkasında bekleyen bir ders yok.", "No later course depends on it."),
-        s.tabanRisk && s.tabanRisk.bozulur ? iki(`İkinci program için gereken en az ${s.tabanRisk.min} kredinin altında kalırsınız.`, `You'd fall below the ${s.tabanRisk.min}-credit minimum for your second program.`) : ""],
+        s.tabanRisk && s.tabanRisk.bozulur ? iki(`İkinci program için gereken en az ${s.tabanRisk.min} kredinin altında kalırsınız.`, `You'd fall below the ${s.tabanRisk.min}-credit minimum for your second program.`) : "", birakmaSuresi(SIMDI())],
       git: {ad: iki("Ayrıntılı hesap", "Full simulation"), ac: () => cekilmeDialog(d.kod)}};
   }],
   [/ (devamsiz|absen|yoklama|attendance)/, (d, liste) => {

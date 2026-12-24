@@ -391,6 +391,8 @@ const GENEL_SORULAR_ONCE = [
   [/ yaz (okul\S*|ogretim\S*|donem\S*)(?= )| summer (school|term|semester|courses?|classes)(?= )/, yazOkuluCevabi],
   [/ (yariyil|somestr\S*|somestir\S*|kis) tatil\S*(?= )| (winter|semester|mid ?term|term) (break|holiday\S*)(?= )/, yariyilTatiliCevabi],
   [/ (ders program\S*|program\S*|kontenjan\S*|timetable|schedule)( \S+){0,3} (acikla\S*|ilan\S*|yayin\S*|yayim\S*|cikacak|cikar|cikiyor|published|announced|released|come\S* out)(?= )| kontenjan\S* ne zaman(?= )/, programIlanCevabi],
+  [/ (ekle ?birak\S*|add ?drop)(?= )| (yeni )?ders\S* ekle(yebilir|mek|sem|nir)\S*(?= )| (can|could) i( still)? add (a |another |new )*(course|class)(?= )/, ekleBirakCevabi],
+  [/^ (donem\S* |ders\S* )?(bitmesine |bitimine |sonuna )?kac hafta kaldi $|^ how many weeks( are)? (left|remaining)( in (the )?(term|semester))? $/, kalanHaftaCevabi],
   [/ (kontenjan\S*|quota|seats?)(?= )| (sube\S*|section\S*|crn\S*)( \S+){0,2} (dolarsa|dolu\S*|doldu\S*|full|fills?)(?= )| bos yer\S*(?= )/, kontenjanCevabi],
   [/ (kayit\S*|kayd\S*|crn\S*)( \S+){0,2} nasil(?= )| nasil( \S+){0,2} (kayit\S*|kayd\S*)(?= )| how .*(regist\S*|enrol\S*|sign up)(?= )/, kayitNasilCevabi],
   [/ (dersten cekil\S*|cekilmek|ders\S* birak\S*|withdraw|drop (a|one) (course|class))(?= )/, cekilmeCevabi],

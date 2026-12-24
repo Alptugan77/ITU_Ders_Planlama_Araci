@@ -102,6 +102,11 @@ with sync_playwright() as pw:
     out["bitti"] = [odak, pg.inner_text("#bugunBody .bgsimdi")]
     pg = ac("2027-02-01T09:00")
     out["ders"] = [pg.evaluate("GORUNUM"), pg.inner_text("#bugunBody .bgsimdi"), pg.evaluate(CEVAP, "dersler ne zaman başlıyor"), pg.evaluate(CEVAP, "bahar dönemi ne zaman bitiyor")]
+    pg = ac("2027-02-12T09:00")
+    out["ekle"] = [pg.inner_text("#bugunBody .bgisler li >> nth=0"), pg.inner_text("#bugunBody .bgyak li >> nth=0"),
+                   {q: pg.evaluate(CEVAP, q) for q in ("ekle bırak ne zaman bitiyor", "ders ekleyebilir miyim", "GEO 341E bırakabilir miyim", "kaç hafta kaldı", "mezuniyete kaç hafta kaldı")},
+                   pg.evaluate("""() => ['2027-02-04', '2027-02-13', '2027-02-17', '2027-03-01', '2026-12-24'].map(g => {
+                     const [y, a, d] = g.split('-').map(Number); return birakmaSuresi({tarih: new Date(y, a - 1, d), dk: 600}); })""")]
     b.close()
 h.shutdown()
 print(json.dumps({"o": out, "hata": hata}))
@@ -143,6 +148,13 @@ def test_CANLI():
     assert o["bitti"][0] == ["kutu", "H2"] and "GEO 341E" in o["bitti"][1] and "Ders kaydınız" not in o["bitti"][1]
     gor, bas, basladi, bitis = o["ders"]
     assert gor == "bugunSection" and "GEO 341E" in bas and "1 Şubat" in basladi and "başladı" in basladi and "30 Nisan" in bitis
+    isi, yak, sor, sure = o["ekle"]
+    assert "Ekle-bırak bugün bitiyor" in isi and "12" in yak and "bugün son gün" in yak
+    assert "bugün son gün" in sor["ekle bırak ne zaman bitiyor"] and "bugün son gün" in sor["ders ekleyebilir miyim"]
+    assert "bugün son gün" in sor["GEO 341E bırakabilir miyim"] and "11 hafta" in sor["kaç hafta kaldı"]
+    assert "Derslerin bitmesine" not in sor["mezuniyete kaç hafta kaldı"]
+    assert sure == ["Ekle-bırak 12 Şubat Cuma günü bitiyor.", "Dersten çekilme: 15–19 Şubat.", "Dersten çekilme 19 Şubat Cuma günü bitiyor.",
+                    "Bu dönemin ekle-bırak ve dersten çekilme tarihleri geçti.", ""]          # güz tarihleri takvimde yok: susuyor
     for s in ("Open now", "Registration open to everyone", "CRNs to enter", "25 free seats", "2 courses have no grade yet", "Refresh seats"):
         assert s in o["en"], (s, o["en"])
     for tr in ("ders,", "kredi", "dolu", "boş yer", "girilmedi", "yarıyıl", "Kopyala"):

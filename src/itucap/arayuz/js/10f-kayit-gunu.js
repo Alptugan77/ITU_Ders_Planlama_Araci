@@ -130,3 +130,43 @@ function yerineCevabi(d, liste){
 function kayitNasilCevabi(){ return {
   bas: iki("Kaydı siz, Kepler'deki “Ders Kayıt İşlemleri” ekranına CRN girerek yaparsınız.", "You register yourself, by entering CRNs on the course registration screen in Kepler."),
   satir: [iki("Bu araç sizin adınıza kayıt yapmaz; CRN'leri, yedekleri ve denetimi hazırlar.", "This tool doesn't register for you. It prepares your CRNs, backups and checks.")], git: kayitListesiAc()}; }
+
+/* — ekle-bırak ve dersten çekilme haftaları — */
+/** Süren dönemin ekle-bırak ve çekilme pencereleri: [bas, son, ad]. Takvimde yoksa []. */
+function birakmaPencereleri(an){
+  const b = gunKodu(an.tarih), tk = AKADEMIK_TAKVIM[surenDonem(an.tarih)];
+  return !tk || b < tk.bas || b > tk.son ? []
+    : KAYIT_TAKVIMI.filter(([a, , ad]) => a >= tk.bas && a <= tk.son && /ekle-bırak|çekilme/.test(ad));
+}
+/** "Bugün bırakabilir miyim": süren ya da sıradaki pencere, tek cümle. Bilinmiyorsa "". */
+function birakmaSuresi(an){
+  const b = gunKodu(an.tarih), hepsi = birakmaPencereleri(an), x = hepsi.find(([, son]) => son >= b);
+  if(!hepsi.length) return "";
+  if(!x) return iki("Bu dönemin ekle-bırak ve dersten çekilme tarihleri geçti.", "This term's add/drop and withdrawal dates have passed.");
+  const ad = /çekilme/.test(x[2]) ? iki("Dersten çekilme", "Course withdrawal") : iki("Ekle-bırak", "Add/drop");
+  return x[0] > b ? `${ad}: ${sozcukle(aralikYazi(x[0], x[1]))}.`
+    : x[1] === b ? iki(`${ad} için bugün son gün.`, `Today is the last day for ${ad.toLowerCase()}.`)
+    : iki(`${ad} ${gunluk(x[1])} günü bitiyor.`, `${ad} ends on ${gunluk(x[1])}.`);
+}
+/** "ekle bırak ne zaman bitiyor", "ders ekleyebilir miyim". */
+function ekleBirakCevabi(q, an){
+  const b = gunKodu(an.tarih), eb = birakmaPencereleri(an).find(x => /ekle-bırak/.test(x[2]));
+  if(!eb) return kayitCevabi(" ekle birak ", an);
+  const git = gorunumeGit("candSection", "Alınabilecek dersler", "Available courses"), surer = b <= eb[1];
+  return {bas: surer ? birakmaSuresi(an) : iki("Bu dönemin ekle-bırak süresi bitti.", "This term's add/drop period is over."),
+    satir: [`${iki("Ekle-bırak", "Add/drop")}: ${sozcukle(aralikYazi(eb[0], eb[1]))}`, surer ? "" : birakmaSuresi(an)], git: surer ? git : null};
+}
+/** "kaç hafta kaldı". */
+function kalanHaftaCevabi(q, an){
+  const b = gunKodu(an.tarih), tk = AKADEMIK_TAKVIM[surenDonem(an.tarih)];
+  if(!tk || b < tk.bas || b > tk.son) return null;
+  const n = Math.max(1, Math.ceil(gunFarki(tk.son, b) / 7));
+  return {bas: iki(`Derslerin bitmesine ${n} hafta kaldı.`, `${adet(n, "week")} of classes left.`),
+    satir: [`${dilde(bugunEvreYazi(an))}.`], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
+}
+/** Ekle-bırak bugün ya da yarın bitiyorsa yapılacak iş. */
+function ekleBirakIsi(an){
+  const x = birakmaPencereleri(an).find(y => /ekle-bırak/.test(y[2])), n = x ? gunFarki(x[1], gunKodu(an.tarih)) : -1;
+  return n === 0 || n === 1 ? [{acil: true, metin: `Ekle-bırak ${n ? "yarın" : "bugün"} bitiyor`, dugme: "Programa bak",
+    ac: () => gorunumAc("schedSection", true)}] : [];
+}

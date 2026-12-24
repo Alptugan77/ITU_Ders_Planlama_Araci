@@ -35,8 +35,15 @@ günlerine götürülüp öğrenci gibi kullanıldı (yöntem: Faz 253). Üçün
 * Yalnız "dolu" uyarısı varsa kayıt denetimi şeridi Bugün'de gizli: aynı şeyi
   CRN listesi söylüyor.
 
+* **Ekle-bırak (1–12 Şubat).** Son iki gün Bugün'de "Ekle-bırak yarın/bugün
+  bitiyor"; Yaklaşanlar süren pencerenin başını değil son gününü yazıyor.
+  "GEO 341E bırakabilir miyim" cevabı hangi pencerede olduğunuzu da söylüyor;
+  "ders ekleyebilir miyim" ve "kaç hafta kaldı" artık cevaplı.
+
 ## Sınırlar
 
+* 2026-2027 Güz ekle-bırak ve çekilme tarihleri takvim dosyasında yok; o
+  dönem için bir şey söylenmiyor.
 * Araç kayıt yapmıyor ve kaydın yapıldığını bilemez; işareti öğrenci koyuyor.
 * Harç ve danışman onayı için veri yok; bu sorular cevapsız kalıyor.
 
