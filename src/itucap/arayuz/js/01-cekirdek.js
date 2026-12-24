@@ -700,7 +700,7 @@ function canliKontenjanParcasi(){
   const kayit = kayitHaftasiMi();
   const etiket = L && L.durum === "tamam" ? "kontenjanı yenile"
     : (kayit ? "Kayıt haftası: güncel kontenjanı al" : "güncel kontenjanı al");
-  return not + `<button class="${kayit ? "" : "ghost "}mini" id="veriCanli"
+  return not + `<button class="ghost ${kayit ? "primary " : ""}mini" id="veriCanli"
     title="Kontenjan, itu-helper'ın 5 dakikada bir OBS'den tazelediği dosyadan alınır.
 Yalnız bu dosya indirilir; notlarınız ve planınız hiçbir yere gönderilmez.">${etiket}</button>`;
 }
@@ -809,8 +809,8 @@ function veriCipCiz(){
   if(u) u.hidden = !uyari;
   if(!VERI_ACIK_KAYIT && siteMi() && kayitHaftasiMi()){
     VERI_ACIK_KAYIT = true;
-    const liste = bugunDersleri();                                 // Faz 255: aynı düğme Bugün'deki kayıt kutusunda
-    if(!(liste.length && kayitGundemi(SIMDI(), liste))) veriPanelAc(true);
+    /* Faz 255: kaydı olan Bugün'le açıyor; kontenjan düğmesi oradaki kayıt kutusunda. */
+    if(acilisGorunumu() === "schedSection") veriPanelAc(true);
   }
 }
 document.addEventListener("click", ev => {

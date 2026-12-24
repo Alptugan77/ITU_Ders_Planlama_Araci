@@ -102,6 +102,7 @@ with sync_playwright() as pw:
     out["bitti"] = [odak, pg.inner_text("#bugunBody .bgsimdi")]
     pg = ac("2027-02-01T09:00")
     out["ders"] = [pg.evaluate("GORUNUM"), pg.inner_text("#bugunBody .bgsimdi"), pg.evaluate(CEVAP, "dersler ne zaman başlıyor"), pg.evaluate(CEVAP, "bahar dönemi ne zaman bitiyor")]
+    out["denetim"] = [pg.evaluate("DATA.savedCheck.main.map(x => x.tur)"), pg.evaluate("kayitSorunlari().length")]
     pg = ac("2027-02-12T09:00")
     out["ekle"] = [pg.inner_text("#bugunBody .bgisler li >> nth=0"), pg.inner_text("#bugunBody .bgyak li >> nth=0"),
                    {q: pg.evaluate(CEVAP, q) for q in ("ekle bırak ne zaman bitiyor", "ders ekleyebilir miyim", "GEO 341E bırakabilir miyim", "kaç hafta kaldı", "mezuniyete kaç hafta kaldı")},
@@ -148,6 +149,8 @@ def test_CANLI():
     assert o["bitti"][0] == ["kutu", "H2"] and "GEO 341E" in o["bitti"][1] and "Ders kaydınız" not in o["bitti"][1]
     gor, bas, basladi, bitis = o["ders"]
     assert gor == "bugunSection" and "GEO 341E" in bas and "1 Şubat" in basladi and "başladı" in basladi and "30 Nisan" in bitis
+    # Dersler başlayınca kendi şubenizin dolu olması uyarı değil.
+    assert o["denetim"] == [["dolu"], 0]
     isi, yak, sor, sure = o["ekle"]
     assert "Ekle-bırak bugün bitiyor" in isi and "12" in yak and "bugün son gün" in yak
     assert "bugün son gün" in sor["ekle bırak ne zaman bitiyor"] and "bugün son gün" in sor["ders ekleyebilir miyim"]

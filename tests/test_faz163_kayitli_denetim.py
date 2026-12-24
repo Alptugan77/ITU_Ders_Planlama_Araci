@@ -132,6 +132,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1280, "height": 900})
     hata = []; pg.on("pageerror", lambda e: hata.append(str(e)))
+    pg.clock.set_fixed_time("2026-09-21T09:00:00+03:00")      # kayıt haftası: dersler başlayınca "dolu" söylenmiyor (Faz 255)
     pg.goto(f"http://127.0.0.1:{h.server_address[1]}/", wait_until="networkidle"); pg.wait_for_timeout(800)
     kd = pg.locator("#kayitDenetim")
     print("GORUNUR:" + json.dumps(kd.is_visible()))

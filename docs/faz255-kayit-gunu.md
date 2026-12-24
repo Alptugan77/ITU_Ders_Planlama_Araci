@@ -26,8 +26,10 @@ günlerine götürülüp öğrenci gibi kullanıldı (yöntem: Faz 253). Üçün
 * **Kutu ve CRN listesi.** Sıra, dolu şube ve yedekler kayıt günü listesindeki
   hesapla aynı (`keplerYedekZinciri`); girildi işareti ortak
   (`itucap.kayitKontrol`). Hepsi işaretlenince Bugün ilk ders gününe dönüyor.
-* **Sitede** "Kontenjanı yenile" kutunun içinde; veri paneli o zaman
-  kendiliğinden açılmıyor (Faz 234'te kayıt haftasında açılıyordu).
+* **Sitede** "Kontenjanı yenile" kutunun içinde; veri paneli
+  yalnız kayıtlı program yoksa kendiliğinden açılıyor (Faz 234'te kayıt
+  haftasında herkese açılıyordu). Paneldeki düğme telefonda beş satıra
+  bölünüyordu; düzeldi.
 * **Açılış.** Kayıtlı programı olan öğrenci her gün Bugün'le açıyor. Kayıtlı
   programı olmayan yine haftalık programla.
 * **Yeni dönem kartı** yalnız haftalık programda. İlk işi "Transkripti yükle";
@@ -39,6 +41,10 @@ günlerine götürülüp öğrenci gibi kullanıldı (yöntem: Faz 253). Üçün
   bitiyor"; Yaklaşanlar süren pencerenin başını değil son gününü yazıyor.
   "GEO 341E bırakabilir miyim" cevabı hangi pencerede olduğunuzu da söylüyor;
   "ders ekleyebilir miyim" ve "kaç hafta kaldı" artık cevaplı.
+
+* **"Kontenjan dolu" uyarısı** dersler başlayınca (ya da ders girildi diye
+  işaretlenince) kalkıyor: dolu şubedekilerden biri sizsiniz. Öncesinde bütün
+  dönem "Kayıttan önce gözden geçiriniz" diyordu.
 
 ## Sınırlar
 

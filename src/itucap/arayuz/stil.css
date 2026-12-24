@@ -3460,3 +3460,10 @@ html:not(:is([data-gorunum="schedSection"],[data-gorunum="candSection"],[data-go
 .bgcrnalt{display:block;color:var(--ink-2);font-size:var(--fs-sm)}
 .bgcrn.tamam label .mono{color:var(--ink-3);text-decoration:line-through}
 html[data-gorunum="bugunSection"] .bgdevir{display:none}
+/* Kayıt haftasında "güncel kontenjanı al": çerçevesiz ve telefonda beş satırdı. */
+:root body header .veriyasi .ghost.primary{color:var(--ground);border-color:var(--seal);text-decoration:none}
+:root body header .veriyasi .ghost.primary:hover{background:var(--seal-hover)}
+@media (max-width:700px){
+  :root body header .veriyasi:has(#veriCanli){flex-wrap:wrap}
+  :root body header .veriyasi:has(#veriCanli) .veriyazi{flex:1 1 100%}
+}
