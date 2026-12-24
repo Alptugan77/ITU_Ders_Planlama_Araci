@@ -269,18 +269,28 @@ def expand_with_equivalences(
 
     Dönüş: (genişletilmiş notlar, ders -> hangi denklik id'siyle kazanıldı)
     """
+    result, via, _kaynak = _genislet(grades, equivalences, max_rounds)
+    return dict(result), dict(via)
+
+
+def _genislet(grades: Mapping[str, str], equivalences: Iterable[Equivalence],
+              max_rounds: int = 10) -> tuple[dict, dict, dict]:
+    """`expand_with_equivalences`ın gövdesi + `{hedef: kaynak kodlar}` (Faz 256).
+
+    ⚠️ Dönen sözlükler önbellekteki nesneler: çağıran değiştirmemeli."""
     eqs = equivalences if isinstance(equivalences, list) else list(equivalences)
     if not eqs:
-        return dict(grades), {}
+        return dict(grades), {}, {}
     yazimlar, dizin = _yazim_dizini(eqs)
     anahtar = (id(yazimlar), max_rounds,
                frozenset((k, str(v)) for k, v in grades.items()))
     hazir = _GENIS_ONBELLEK.get(anahtar)
     if hazir is not None and hazir[0] is yazimlar:
-        return dict(hazir[1]), dict(hazir[2])
+        return hazir[1], hazir[2], hazir[3]
 
     result = dict(grades)
     via: dict[str, int] = {}
+    kaynak: dict[str, tuple[str, ...]] = {}
     yeni = set(result)
     for _ in range(max_rounds):
         adaylar = sorted({n for kod in yeni for n in dizin.get(kod, ())})
@@ -305,13 +315,14 @@ def expand_with_equivalences(
                 continue
             result[target] = aday
             via[target] = eq_id
+            kaynak[target] = tuple(kod for kod, _g in sources)
             yeni.add(target)
         if not yeni:
             break
     if len(_GENIS_ONBELLEK) > 4096:
         _GENIS_ONBELLEK.clear()
-    _GENIS_ONBELLEK[anahtar] = (yazimlar, dict(result), dict(via))
-    return result, via
+    _GENIS_ONBELLEK[anahtar] = (yazimlar, result, via, kaynak)
+    return result, via, kaynak
 
 
 # ------------------------------------------------------------- alınabilirlik
@@ -540,36 +551,156 @@ class Fulfilment:
     candidates: list[str] = field(default_factory=list)   # havuzda uygun olanlar
 
 
+class Yuvalar(dict):
+    """{yuva id: Fulfilment}; `fazla`: seçmeli havuzda olup yuvası kalmadığı
+    için bu planda sayılmayan geçilmiş dersler."""
+    fazla: tuple[str, ...] = ()
+
+
 def slot_satisfied(con: sqlite3.Connection, slot_id: int, grades: Mapping[str, str],
                    equivalences: Iterable[Equivalence] | None = None) -> Fulfilment:
-    """Bir plan slotu geçilen derslerle karşılanıyor mu?"""
-    slot = con.execute(
-        """SELECT s.slot_kind, s.course_code, s.alt_course_codes, p.plan_type
-           FROM plan_slot s LEFT JOIN plan p ON p.id = s.plan_id WHERE s.id=?""",
-        (slot_id,)).fetchone()
+    """Bir plan slotu geçilen derslerle karşılanıyor mu?
+
+    `grades` öğrencinin KENDİ notları olmalı (denklikle genişletilmemiş): bir
+    dersin iki yazımı iki ders gibi sayılmasın (Faz 256, `plan_yuvalari`)."""
+    slot = con.execute("SELECT plan_id FROM plan_slot WHERE id=?", (slot_id,)).fetchone()
     if slot is None:
         return Fulfilment(False)
+    return plan_yuvalari(con, slot[0], grades, equivalences)[slot_id]
 
-    expanded, via = (dict(grades), {})
-    if equivalences:
-        expanded, via = expand_with_equivalences(grades, equivalences)
 
-    if slot[0] == "REQUIRED":
+def plan_yuvalari(con: sqlite3.Connection, plan_id: int | None, grades: Mapping[str, str],
+                  equivalences: Iterable[Equivalence] | None = None) -> Yuvalar:
+    """Planın BÜTÜN yuvaları: hangi geçilen ders hangi yuvayı dolduruyor.
+
+    ★★ Faz 256 — BİR DERS BİR YUVA DOLDURUR. Eskiden her yuva tek başına
+    soruluyordu ("seçeneklerinden biri geçildi mi?"). Seçmeli havuzlar
+    örtüşüyor: 127 lisans planının 112'sinde aynı ders birden çok yuvada
+    seçenek (EHB'de 7 yuvada). Bir MT seçmelisini geçen EHB öğrencisinin
+    bütün MT yuvaları "tamam" görünüyor, ilerleme olduğundan yüksek çıkıyor,
+    son iki yarıyılın seçmelileri ne aday listesine ne yol haritasına
+    giriyordu. Kayıt önerisinde aynı kural Faz 81'den beri vardı
+    (`recommend.yuva_ata`); geçilen derslerde yoktu.
+
+    Kural:
+      * Zorunlu yuva eskisi gibi: kodu (ya da eşi/denkliği) geçildiyse dolu.
+        Onu dolduran ders seçmeli yuvaya ayrıca sayılmaz.
+      * Seçmeli yuvalar en çok yuvayı dolduran eşleştirmeyle (Kuhn), ERKEN
+        yarıyıldan başlanarak doluyor: hangi yuvanın açık kalacağı belirsizse
+        açık kalan, sıradaki (ileri) yarıyılın yuvası.
+      * Dersin kimliği öğrencinin aldığı ders: denklikle ya da öbür dil
+        koduyla birkaç koda sayılan tek ders, tek ders.
+    ⚠️ Yalnız plan İÇİNDE. ÇAP ve anadal ayrı planlar; ortak ders ikisinde de
+    sayılır (Yönerge), çağrı plan başına.
+    """
+    eqs = (equivalences if isinstance(equivalences, list)
+           else list(equivalences or []))
+    anahtar = ("plan_yuvalari", id(con), plan_id,
+               frozenset((k, str(v)) for k, v in grades.items()),
+               id(_yazim_dizini(eqs)[0]) if eqs else 0)
+    return IST.bellek(anahtar, lambda: _plan_yuvalari(con, plan_id, grades, eqs))
+
+
+def _yuva_satirlari(con: sqlite3.Connection, plan_id: int | None) -> tuple[list, dict]:
+    satirlar = con.execute(
+        """SELECT s.id AS id, s.slot_kind AS slot_kind, s.course_code AS course_code,
+                  s.alt_course_codes AS alt_course_codes, p.plan_type AS plan_type
+           FROM plan_slot s LEFT JOIN plan p ON p.id = s.plan_id
+           WHERE s.plan_id IS ? ORDER BY s.term_no IS NULL, s.term_no, s.position, s.id""",
+        (plan_id,)).fetchall()
+    havuz: dict[int, list[str]] = {}
+    for sid, kod in con.execute(
+            """SELECT po.slot_id, po.course_code FROM pool_option po
+               JOIN plan_slot s ON s.id = po.slot_id WHERE s.plan_id IS ?
+               ORDER BY po.rowid""", (plan_id,)):
+        havuz.setdefault(sid, []).append(kod)
+    return satirlar, havuz
+
+
+def _plan_yuvalari(con, plan_id, grades, eqs) -> Yuvalar:
+    expanded, via, kaynak = _genislet(grades, eqs) if eqs else (grades, {}, {})
+    satirlar, havuz = IST.bellek(("yuva_satirlari", id(con), plan_id),
+                                 lambda: _yuva_satirlari(con, plan_id))
+    tekil: dict[str, str] = {}
+
+    def ders(kod: str) -> str:
+        """Aynı dersin iki dilini de geçen öğrencide ikisi tek ders."""
+        if kod not in tekil:
+            m = _KOD_PARCA.match(kod)
+            es = (dil_esi(con, kod)
+                  if m and any(k != kod and (n := _KOD_PARCA.match(k))
+                               and n.group(1) == m.group(1) for k in grades) else None)
+            tekil[kod] = min(kod, es) if es and passed(grades.get(es)) else kod
+        return tekil[kod]
+
+    def kokler(kod: str, yol: tuple = ()) -> list[frozenset]:
+        """`kod`u geçilmiş saydıran, öğrencinin aldığı ders kümeleri."""
+        out = [frozenset((ders(kod),))] if passed(grades.get(kod)) else []
+        if kod in kaynak and kod not in yol:
+            birlesim: frozenset = frozenset()
+            for k in kaynak[kod]:
+                alt = kokler(k, (*yol, kod))
+                if not alt:
+                    break
+                birlesim |= alt[0]
+            else:
+                if birlesim not in out:
+                    out.append(birlesim)
+        return out
+
+    sonuc = Yuvalar()
+    kullanilan: set[str] = set()
+    secmeli: list[tuple[int, list[str], list[str]]] = []
+    for s in satirlar:
+        if s[1] != "REQUIRED":
+            options = havuz.get(s[0], [])
+            secmeli.append((s[0], options, [c for c in options if passed(expanded.get(c))]))
+            continue
         # ★ Aynı dersin Türkçe/İngilizce kodu (EEF 110 / EEF 110E): plan ikisini
         # birden yazıyor, öğrenci BİRİNİ alıyor. Yalnız ilkine bakmak, İngilizce
         # şubeyi almış öğrenciye dersi hiç almamış muamelesi yapardı.
         # ★ Faz 92: ÇAP/yandal slotunda katalogdaki dil eşi de (bkz. dil_esi).
-        for code in slot_codes(slot, con if dil_serbest(slot[3]) else None):
-            if passed(expanded.get(code)):
-                return Fulfilment(True, code, via.get(code))
-        return Fulfilment(False)
+        kodlar = slot_codes({"course_code": s[2], "alt_course_codes": s[3]},
+                            con if dil_serbest(s[4]) else None)
+        kod = next((c for c in kodlar if passed(expanded.get(c))), None)
+        if kod is None:
+            sonuc[s[0]] = Fulfilment(False)
+            continue
+        sonuc[s[0]] = Fulfilment(True, kod, via.get(kod))
+        kullanilan |= next(iter(kokler(kod)), frozenset((kod,)))
 
-    options = [r[0] for r in con.execute(
-        "SELECT course_code FROM pool_option WHERE slot_id=?", (slot_id,))]
-    hits = [c for c in options if passed(expanded.get(c))]
-    if hits:
-        return Fulfilment(True, hits[0], via.get(hits[0]), candidates=hits)
-    return Fulfilment(False, candidates=options)
+    # Seçmeli yuva ↔ ders eşleştirmesi. Birkaç dersin BİRLİKTE karşıladığı
+    # kod (A+B → C) ilk dersiyle temsil ediliyor.
+    kenar: dict[int, dict[str, str]] = {}          # yuva → {ders: seçenek kodu}
+    for sid, _o, hits in secmeli:
+        k = kenar.setdefault(sid, {})
+        for kod in sorted(hits, key=lambda c: c in via):      # kendi koduyla geçilen önce
+            for kume in kokler(kod) or [frozenset((kod,))]:
+                if not (kume & kullanilan):
+                    k.setdefault(min(kume), kod)
+    sahip: dict[str, int] = {}                     # ders → yuva
+
+    def dene(sid: int, gorulen: set) -> bool:
+        for d in kenar[sid]:
+            if d in gorulen:
+                continue
+            gorulen.add(d)
+            if d not in sahip or dene(sahip[d], gorulen):
+                sahip[d] = sid
+                return True
+        return False
+
+    for sid, _o, _h in secmeli:
+        dene(sid, set())
+    dolduran = {sid: d for d, sid in sahip.items()}
+    for sid, options, hits in secmeli:
+        if sid in dolduran:
+            kod = kenar[sid][dolduran[sid]]
+            sonuc[sid] = Fulfilment(True, kod, via.get(kod), candidates=hits)
+        else:
+            sonuc[sid] = Fulfilment(False, candidates=options)
+    sonuc.fazla = tuple(sorted({d for k in kenar.values() for d in k} - set(sahip)))
+    return sonuc
 
 
 # ------------------------------------------------------------ bulunduğun dönem
@@ -617,13 +748,14 @@ def plan_progress(con: sqlite3.Connection, plan_id: int, grades: Mapping[str, st
     by_category: dict[str, list[int]] = {}
     open_slots: list[int] = []
     open_required = 0
+    yuvalar = plan_yuvalari(con, plan_id, grades, equivalences)
 
     for slot in slots:
         ects = slot["ects"] or 0.0
         credits = slot["credits"] or 0.0
         ects_total += ects
         cr_total += credits
-        result = slot_satisfied(con, slot[0], grades, equivalences)
+        result = yuvalar[slot[0]]
         key = slot[3] or ("ZORUNLU" if slot[1] == "REQUIRED" else "-")
         bucket = by_category.setdefault(key, [0, 0])
         bucket[1] += 1
@@ -657,4 +789,5 @@ def plan_progress(con: sqlite3.Connection, plan_id: int, grades: Mapping[str, st
         "percent_slots": round(100 * done / len(slots), 1) if slots else 0.0,
         "by_category": {k: tuple(v) for k, v in sorted(by_category.items())},
         "open_slots": open_slots,
+        "surplus": list(yuvalar.fazla),        # Faz 256 — yuvası kalmayan seçmeli
     }
