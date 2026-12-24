@@ -206,7 +206,7 @@ function bugunSorHTML(liste){
   const o = [];
   const d = liste.find(p => p.cand.role !== "SERBEST");
   if(d) o.push([`${d.cand.course} bırakılırsa ne olur?`, `What if I drop ${d.cand.course}?`], SORU_ORNEKLERI[5]);
-  if(DATA.gpa && DATA.gpa.value != null) o.push(SORU_ORNEKLERI[3]);
+  if(DATA.gpa && DATA.gpa.credits) o.push(SORU_ORNEKLERI[3]);
   if(!d) o.unshift(SORU_ORNEKLERI[2], SORU_ORNEKLERI[6]);
   return `<div class="bgsor" data-cevirme><button type="button" class="bgsoralan" data-bg-sor="">${esc(iki("Bir şey sorun ya da arayın", "Ask or search for anything"))}</button>
     <div class="bgcipler">${soruCipleri(o.slice(0, 3), "data-bg-sor")}</div></div>`;
@@ -262,7 +262,7 @@ function bugunYaklasanHTML(an, liste){
 function bugunDurumHTML(){
   const kutular = [];
   const g = DATA.gpa;
-  if(g && g.value != null && !(DATA.load && DATA.load.noGrades))
+  if(g && g.value != null && g.credits)              // Faz 259: notsuz öğrenciye "GNO 0.00" yazıyordu
     kutular.push(["creditSection", "GNO", `<span class="mono">${Number(g.value).toFixed(2)}</span>`]);
   (DATA.panels || []).slice(0, 2).forEach(p => { if(p.percent != null)
     kutular.push(["panels", p.role === "ANADAL" ? "Anadal" : (DATA.secondLabel || "İkinci program"), `<span class="mono">%${Math.round(p.percent)}</span>`]); });

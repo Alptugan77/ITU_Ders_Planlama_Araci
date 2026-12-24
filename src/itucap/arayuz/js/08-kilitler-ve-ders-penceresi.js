@@ -2364,6 +2364,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 259, baslik: "Birinci yarıyıl programı eksiksiz",
+   metin: "19 bölümde fizik ve kimya laboratuvarı öneriye girmiyordu; artık giriyor. Önşart dersini geçtiniz ama notunuz yetmiyorsa gereken not yazıyor. Almanca II gibi devam dersleri, önceki düzeyi almadıysanız listede geride.",
+   ac: "schedSection"},
   {tarih: "2026-12-24", faz: 258, baslik: "Sınıfınız artık kredinizden",
    metin: "Yönetmelikte sınıf, planınızda tamamladığınız krediyle belirleniyor: 30, 60 ve 95 kredi. Gözetim sınırı ve kayıt saatiniz buna göre gösteriliyor. ÇAP ve UOLP öğrencileri 4. sınıf saatinde kaydoluyor. Birinci yarıyılda ve son sınıfta 13 kredilik alt sınır uygulanmıyor.",
    ac: "creditSection"},
