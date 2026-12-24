@@ -92,6 +92,11 @@ function izlemeKutusuHTML(){
     <button type="button" class="ghost mini" style="margin-top:var(--sp-2)" data-izleme-ac>${
       n ? `İzlediğim dersler (${n})` : "Bildirimleri aç"}</button></div>`;
 }
+/* Kutu iki yerde (Engeller, kayıt günü listesi); düğme tek yerden bağlı. */
+document.addEventListener("click", ev => {
+  const e = /** @type {any} */ (ev.target);
+  if(e && e.closest && e.closest("[data-izleme-ac]")) bildirimDialog({kontenjan: true});
+});
 /** İzle/bırak düğmesinden sonra. Ders penceresinden izlemeye alındıysa ve
     bildirim kapalıysa ayar penceresi açılıyor; listedeki küçük düğmede yalnız yazı. */
 function izlemeSonrasi(ders, pencere){

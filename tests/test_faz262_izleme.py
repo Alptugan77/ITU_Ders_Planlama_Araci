@@ -149,6 +149,11 @@ with sync_playwright() as p:
     pg.click("[data-izleme-birak]"); pg.wait_for_function("() => !watching().size", timeout=15000); pg.wait_for_timeout(200)
     y("BIRAK", "return [document.querySelector('#izlemeListe').innerText, document.querySelector('#kontenjanFark').hidden];")
     pg.evaluate("document.querySelector('#detail').close()")
+    # Kutu kayıt günü listesinde de var; düğmesi orada da çalışıyor.
+    pg.evaluate("crnDialog()"); pg.wait_for_timeout(200); pg.click("#detail [data-izleme-ac]")
+    pg.wait_for_selector("#izlemeListe", timeout=5000)
+    print("KAYITGUNU:" + json.dumps(pg.locator("#detail h2").first.inner_text()))
+    pg.evaluate("document.querySelector('#detail').close()")
     # Sitede terminal komutu ve ayar dosyası anlatılmıyor.
     y("KOMUT", """renderBlockers(); renderCredits(); const out = new Set();
         for(const [g] of acikGorunumler()){ gorunumAc(g); await new Promise(r => setTimeout(r, 120));
@@ -185,6 +190,7 @@ def test_CANLI_izle_haber_birak(tmp_path):
     assert c["TEKRAR"] == 0, "aynı haber ikinci kez gelmesin"
     assert ders in c["LISTE"] and "Son bakış" in c["LISTE"]
     assert "İzlediğiniz ders yok" in c["BIRAK"][0] and c["BIRAK"][1] is True
+    assert c["KAYITGUNU"] == "Bildirimler"
     assert c["KOMUT"] == []
 
 

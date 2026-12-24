@@ -134,8 +134,6 @@ $("#blockers").querySelectorAll(".watchmini").forEach(b =>
     }
     catch(err){ b.disabled = false; b.textContent = "hata"; }
   }));
-$("#blockers").querySelectorAll("[data-izleme-ac]").forEach(b =>
-  b.addEventListener("click", () => bildirimDialog({kontenjan: true})));
 $("#blockers").querySelectorAll("[data-watch-kopyala]").forEach(b =>
   b.addEventListener("click", () => {
     const metin = b.dataset.watchKopyala || "";
