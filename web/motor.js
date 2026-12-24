@@ -43,14 +43,24 @@ POL.DEFAULT_PATH      = config.ROOT / "config" / "kurallar.toml"
 declared.CATALOG_PATH = config.ROOT / "config" / "katalog-duzeltmeleri.toml"
 declared.DEFAULT_PATH = config.ROOT / "config" / "denklikler.toml"
 
-if not (config.ROOT / "config" / "settings.toml").exists():
-    (config.ROOT / "config" / "settings.toml").write_text(
-        '[student]\\nanadal_program = ""\\nsecond_kind = "yok"\\n', encoding="utf-8")
+def _ayar_yoksa_yaz():
+    if not (config.ROOT / "config" / "settings.toml").exists():
+        (config.ROOT / "config" / "settings.toml").write_text(
+            '[student]\\nanadal_program = ""\\nsecond_kind = "yok"\\n', encoding="utf-8")
 
+_ayar_yoksa_yaz()
 _state = SRV.State(label="ben", n_schedules=3)
 # Faz 185 — yol haritasının "bu dönem alırsan" / yaz okulu hesabı görünüm
 # açılınca (/api/yoletki); her açılışta ve değişiklikte 18 kurulum yapılmıyor.
 _state.yol_etkisi_ertele = True
+
+def _kullanici(ac):
+    """Faz 266 — kullanıcı dosyaları değişirken bağlantıyı kapat, sonra aç."""
+    if ac:
+        _ayar_yoksa_yaz()
+        _state.kullanici_ac()
+    else:
+        _state.ucon.close()
 
 def _durum():
     import json
@@ -284,10 +294,24 @@ export function motorKur(haber){
         yedekPy = py.globals.get("_yedek_ozet");
         try{ saltOkunur = new Set(JSON.parse(py.globals.get("_salt_okunur")())); }
         catch(e){ /* sahte Pyodide testi */ }
-        return {dosyalar: kullaniciDosyalari()};   // ilk kurulum da saklansın
+        return {dosyalar: kullaniciDosyalari(),    // ilk kurulum da saklansın
+                saltOkunur: [...saltOkunur]};
       }finally{
         sayaciSok();                         // sarmalayıcı yalnız yükleme için
       }
+    },
+    /** Kullanıcı dosyalarını değiştir (başka sekme yazmış): bağlantı kapanıp
+        yeni dosyayla açılıyor. Dosya listede yoksa siliniyor (Faz 266). */
+    yukle({kullanici}){
+      const kapatAc = py.globals.get("_kullanici");
+      kapatAc(false);
+      for(const yol of KULLANICI_DOSYALARI){
+        const veri = kullanici && kullanici[yol];
+        for(const ek of yol.endsWith(".sqlite3") ? ["-wal", "-shm", "-journal", ""] : [""])
+          try{ py.FS.unlink(yol + ek); }catch(e){ /* dosya yok */ }
+        if(veri != null) py.FS.writeFile(yol, typeof veri === "string" ? veri : new Uint8Array(veri));
+      }
+      kapatAc(true);
     },
     /** Bütün durumu baştan hesapla (JSON metni). */
     durum(){

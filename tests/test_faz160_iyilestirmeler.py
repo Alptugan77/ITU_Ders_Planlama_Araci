@@ -79,7 +79,7 @@ def test_app_js_iyilestirmeleri():
     assert "DIL_EN" in js and "yukleyiciyiCevir()" in js
     motor = (KOK / "web" / "motor.js").read_text(encoding="utf-8")            # Faz 250
     assert "if(saltOkunur.has(yol)) return {ham, dosyalar: null, ekler: []};" in motor
-    assert "_salt_okunur" in motor and "await kullaniciKaydet(dosyalar);" in js[js.index("    if(dosyalar){"):][:400]
+    assert "_salt_okunur" in motor and "await kullaniciKaydet(dosyalar, tam" in js[js.index("    if(dosyalar){"):][:480]
     assert "updatefound" in js and "guncellemeBildir()" in js
 
 

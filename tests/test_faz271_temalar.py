@@ -71,7 +71,7 @@ def test_SAYFA_varsayilanla_aciliyor_secim_boyamadan_once():
 def test_SECIM_yedege_ve_sunucuya_giriyor():
     assert "tasarim" in ST.YEREL_ANAHTARLAR
     assert '"tasarim"' in re.search(r"const YEDEK_YEREL_ANAHTARLAR = \[(.*?)\];", JS, re.S).group(1)
-    assert "if(degistiTasarim) tasarimUygula(" in JS
+    assert "if(s.has(\"tasarim\")) tasarimUygula(" in JS
 
 
 def test_SITEDE_yazi_tipleri_ayri_dosya():

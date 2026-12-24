@@ -317,12 +317,63 @@ async function idbSil(anahtar){
 /* ------------------------------------------------------ kullanıcı verisi */
 /* Kaydedilmiş kullanıcı dosyaları. Boşsa ilk ziyaret. */
 async function kullaniciOku(){
-  const out = {};
-  for(const yol of KULLANICI_DOSYALARI){
-    const veri = await idbOku(yol);
-    if(veri != null) out[yol] = veri;
+  const db = await idb(), oku = [...KULLANICI_DOSYALARI, DURUM_ANAHTARI, NESIL_ANAHTARI];
+  const [durum, nesil, ...degerler] = await new Promise((ok, hata) => {
+    const d = db.transaction(DEPO, "readonly").objectStore(DEPO), cevap = [];
+    oku.forEach((yol, i) => {
+      const r = d.get(yol);
+      r.onerror = () => hata(r.error);
+      r.onsuccess = () => {
+        cevap[i] = r.result;
+        if(i === oku.length - 1) ok([...cevap.slice(-2), ...cevap.slice(0, -2)]);
+      };
+    });
+  });
+  const dosyalar = {};
+  KULLANICI_DOSYALARI.forEach((yol, i) => { if(degerler[i] != null) dosyalar[yol] = degerler[i]; });
+  return {dosyalar, durum: durum || null, nesil: nesil || NESILSIZ};
+}
+
+/* ★★ FAZ 266 — İKİ SEKME. Her sekmenin motoru ve kullanıcı dosyaları kendi
+   belleğinde; her değişiklikte dosyaların TAMAMI depoya yazılıyor. Açık
+   kalmış eski bir sekmede bir ders izlemeye alınınca, öbür sekmede girilen
+   transkript geri gelmemek üzere siliniyordu (ölçüldü).
+
+   Her yazmada depoya bir nesil damgası da giriyor: {n: her yazma, d: durumu
+   değiştiren yazma}. Yazmadan önce damgaya bakılıyor; başka sekme yazmışsa
+   motor önce onun dosyalarını alıyor, değişiklik onların üstüne yapılıyor.
+   Okuma, hesap ve kayıt bütün sekmelerde tek kilitle sırayla (Web Locks).
+   Ekran da güncel kalıyor: görünen sekme haber gelince, arkadaki sekme öne
+   gelince öbürünün kaydettiği son durumu çiziyor. */
+const NESIL_ANAHTARI = "nesil", NESILSIZ = {n: 0, d: 0};
+let NESIL = NESILSIZ, EKRAN_NESLI = 0;       // motorun bildiği yazma; ekrandaki durum
+const KANAL = typeof BroadcastChannel === "function" ? new BroadcastChannel("itucap-veri") : null;
+let _yazSirasi = Promise.resolve();
+async function yazKilidi(is){
+  if(!navigator.locks){                      // eski tarayıcı: en azından bu sekmede sırayla
+    const s = _yazSirasi.then(is);
+    _yazSirasi = s.catch(() => {});
+    return s;
   }
-  return out;
+  /* Telefonun durdurduğu bir sekme kilidi bırakmayabilir: 10 saniye sonra kilitsiz. */
+  const dur = new AbortController(), z = setTimeout(() => dur.abort(), 10000);
+  let girdi = false;
+  try{
+    return await navigator.locks.request("itucap-yaz", {signal: dur.signal},
+      () => { girdi = true; clearTimeout(z); return is(); });
+  }catch(e){
+    if(girdi || !dur.signal.aborted) throw e;
+    return is();
+  }finally{ clearTimeout(z); }
+}
+/** Başka sekme yazmışsa motora onun dosyalarını ver. Kilit içinde çağrılır. */
+async function esitle(motor){
+  const simdi = (await idbOku(NESIL_ANAHTARI)) || NESILSIZ;
+  if(simdi.n === NESIL.n) return;
+  const {dosyalar, durum, nesil} = await kullaniciOku();
+  await motor.yukle({kullanici: dosyalar});
+  NESIL = nesil;
+  if(durum && durum.v === 1) SON_DURUM = durum;      // /api/kv bunun üstüne yamıyor
 }
 
 /* Yazma sonrası: motorun döndürdüğü kullanıcı dosyalarını sakla.
@@ -332,12 +383,21 @@ async function kullaniciOku(){
    bitmeden sonuçlanabilir. Kayıtlar SIRAYLA yazılıyor: yoksa eski bir
    transkript yenisinin üstüne düşebilirdi. */
 let _kayitSirasi = Promise.resolve();
-function kullaniciKaydet(dosyalar){
+/** `tur`: "tam" durumu değiştiren yazma, "kv" yalnız /api/kv; yoksa damga
+    değişmiyor (ilk kurulum, arkada yeniden hesap). */
+function kullaniciKaydet(dosyalar, tur){
   const kayitlar = KULLANICI_DOSYALARI.filter(y => dosyalar && dosyalar[y] != null)
     .map(y => [y, dosyalar[y]]);
   if(SON_DURUM) kayitlar.push([DURUM_ANAHTARI, SON_DURUM]);
+  if(tur){
+    const n = Date.now() + Math.random();            // sekmeler aynı sayıyı üretmesin
+    NESIL = {n, d: tur === "tam" ? n : NESIL.d};
+    if(tur === "tam") EKRAN_NESLI = n;
+    kayitlar.push([NESIL_ANAHTARI, NESIL]);
+  }
   if(!kayitlar.length) return Promise.resolve();
-  const is = _kayitSirasi.then(() => idbYazToplu(kayitlar));
+  const is = _kayitSirasi.then(() => idbYazToplu(kayitlar))
+    .then(() => { if(tur === "tam" && KANAL) KANAL.postMessage("yazildi"); });
   _kayitSirasi = is.catch(() => {});       // biri düşerse sıradaki yine yazılsın
   return is;
 }
@@ -396,11 +456,10 @@ function kayittanDurum(kayit){
   return yasTazele(durum);
 }
 /** Motoru beklemeden gösterilecek durum: {durum, kesin} ya da null. */
-async function hemenDurum(surum, vardi){
+async function hemenDurum(surum, vardi, kayit){
   if(!surum) return null;
   try{
     if(vardi){
-      const kayit = await idbOku(DURUM_ANAHTARI);
       const durum = kayittanDurum(kayit);
       if(!durum) return null;
       SON_DURUM = kayit;
@@ -420,7 +479,7 @@ async function hemenDurum(surum, vardi){
 /* Arkada hesaplanan durum ekrandakinden farklıysa değiştir. Kullanıcı bir
    pencerede ya da kutuda yazıyorsa BEKLE: ekran altından çekilmesin. Bu
    sırada kendi isteğinin cevabı geldiyse o zaten daha yeni; vazgeç. */
-function arkadanUygula(yeni, eski){
+function arkadanUygula(yeni, eski, baskaSekme){
   const no = DURUM_NO;
   const ayni = Object.keys(yeni).every(k => k === "generatedAt" || k === "dataAge" || k === "token"
     || JSON.stringify(yeni[k]) === JSON.stringify(eski[k]));
@@ -432,7 +491,7 @@ function arkadanUygula(yeni, eski){
       setTimeout(dene, 700);
       return;
     }
-    window.__ITUCAP_APPLY__(yeni, {koru: true});
+    window.__ITUCAP_APPLY__(yeni, baskaSekme ? {koru: true, baskaSekme} : {koru: true});
   };
   dene();
 }
@@ -514,7 +573,7 @@ function isciMotoru(haber){
         if(m.haber.tur !== "burada"){ haber(m.haber); return; }
         burada = true;
         const motor = {arkada: true};              // `motorKur`un döndürdüğü işler
-        for(const is of ["baslat", "durum", "cagir", "yedekOzet"]) motor[is] = v => iste(is, v);
+        for(const is of ["baslat", "yukle", "durum", "cagir", "yedekOzet"]) motor[is] = v => iste(is, v);
         ok(motor);
         return;
       }
@@ -785,7 +844,8 @@ async function calistir(){
   /* Sayfa birazdan açılacak: indirme ayrıntıları bir an görünüp kaybolmasın. */
   const kap = el("yukleniyor");
   if(kap && surum) kap.classList.add("hemen");
-  const kullanici = await kullaniciOku();
+  const {dosyalar: kullanici, durum: kayitliDurum, nesil: ilkNesil} = await kullaniciOku();
+  NESIL = ilkNesil; EKRAN_NESLI = ilkNesil.d;
   const vardi = Object.keys(kullanici).length > 0;
 
   const hazirSozu = (async () => {
@@ -801,25 +861,63 @@ async function calistir(){
   // Arayüzün api() çağrılarını motora yönlendir. Motor hazır değilse bekler.
   window.__ITUCAP_API__ = async (path, payload) => {
     ISTEK_SAYISI++;
-    let motor;
-    try{ ({motor} = await hazirSozu); }
+    let motor, saltOkunur;
+    try{ ({motor, saltOkunur} = await hazirSozu); }
     catch(e){
       throw new Error(DIL_EN ? "the calculator could not be loaded; reload the page"
                              : "hesaplayıcı açılamadı; sayfayı yenileyiniz");
     }
     // Motor sayfadaysa (yedek yol) hesap ekranı donduruyor: önce bir kare boyansın.
     if(!motor.arkada) await new Promise(ok => setTimeout(ok, 0));
-    const {ham, dosyalar, ekler} = await motor.cagir({yol: path, govde: JSON.stringify(payload || {})});
-    const cevap = JSON.parse(ham);
-    if(cevap.error) throw new Error(cevap.error);
-    if(dosyalar){
-      if(cevap.setup && cevap.modes) durumSakla(surum, ham, ekler, cevap.liveSeats);
-      else if(SON_DURUM && cevap.clientKv)
-        SON_DURUM = {...SON_DURUM, yama: {...SON_DURUM.yama, clientKv: JSON.parse(ham).clientKv}};
-      await kullaniciKaydet(dosyalar);
-    }
-    return cevap;
+    const cagir = async () => {
+      const {ham, dosyalar, ekler} = await motor.cagir({yol: path, govde: JSON.stringify(payload || {})});
+      const cevap = JSON.parse(ham);
+      if(cevap.error) throw new Error(cevap.error);
+      if(dosyalar){
+        const tam = !!(cevap.setup && cevap.modes);
+        if(tam) durumSakla(surum, ham, ekler, cevap.liveSeats);
+        else if(SON_DURUM && cevap.clientKv)
+          SON_DURUM = {...SON_DURUM, yama: {...SON_DURUM.yama, clientKv: JSON.parse(ham).clientKv}};
+        await kullaniciKaydet(dosyalar, tam ? "tam" : "kv");
+      }
+      return cevap;
+    };
+    /* Yazmayan istek (arama, önizleme) kilit beklemesin; motor eskimişse beklesin. */
+    if((saltOkunur || []).includes(path)
+       && ((await idbOku(NESIL_ANAHTARI)) || NESILSIZ).n === NESIL.n) return cagir();
+    return yazKilidi(async () => { await esitle(motor); return cagir(); });
   };
+
+  /* Faz 266 — başka sekmenin kaydettiği durumu çiz. O durum aynı motor ve
+     katalogla hesaplanmışsa yeniden hesap yok. */
+  const baskaSekmeyiAl = async () => {
+    if(document.visibilityState !== "visible" || !EKRAN_ACIK) return;
+    const {durum: kayit, nesil} = await kullaniciOku();
+    if(nesil.d === EKRAN_NESLI) return;
+    const eski = kayittanDurum(SON_DURUM) || {};
+    let yeni = null;
+    if(kayit && surum && kayit.kod === surum.kod && kayit.katalog === surum.katalog){
+      yeni = kayittanDurum(kayit);
+      if(yeni){ SON_DURUM = kayit; EKRAN_NESLI = nesil.d; }
+    }
+    if(!yeni){
+      const {motor} = await hazirSozu;
+      yeni = await yazKilidi(async () => {
+        await esitle(motor);
+        const {ham} = await motor.durum(), d = JSON.parse(ham);
+        durumSakla(surum, ham, [], d.liveSeats);
+        EKRAN_NESLI = NESIL.d;
+        await kullaniciKaydet(null);
+        return d;
+      });
+    }
+    DURUM_NO++;                                      // bekleyen daha eski bir çizim varsa vazgeçsin
+    arkadanUygula(yeni, eski, true);
+  };
+  const sekmeyeBak = () => { baskaSekmeyiAl().catch(e => console.warn("[itucap] öbür sekme:", e)); };
+  if(KANAL) KANAL.onmessage = sekmeyeBak;
+  document.addEventListener("visibilitychange", sekmeyeBak);
+  window.addEventListener("pageshow", e => { if(e.persisted) sekmeyeBak(); });
 
   /* ★★ FAZ 54 — YEDEK. Sitede transkriptin, bölümün ve kilitlerin YALNIZ bu
      tarayıcının deposunda (IndexedDB). Tarayıcı verisi silinince, başka
@@ -1031,12 +1129,17 @@ async function calistir(){
     async uygula(yedek){
       /* ⚠️ Yedekte OLMAYAN dosya depodan SİLİNİYOR: yoksa yedeğin
          transkripti ile şimdiki denklik beyanları karışırdı. */
-      for(const yol of KULLANICI_DOSYALARI){
-        const d = yedek.dosyalar[yol];
-        if(d) await idbYaz(yol, d.metin != null ? d.metin : b64ten(d.b64));
-        else await idbSil(yol);
-      }
-      await idbSil(DURUM_ANAHTARI);              // eski durum yeni veriye ait değil (Faz 251)
+      await yazKilidi(async () => {
+        for(const yol of KULLANICI_DOSYALARI){
+          const d = yedek.dosyalar[yol];
+          if(d) await idbYaz(yol, d.metin != null ? d.metin : b64ten(d.b64));
+          else await idbSil(yol);
+        }
+        await idbSil(DURUM_ANAHTARI);            // eski durum yeni veriye ait değil (Faz 251)
+        const n = Date.now() + Math.random();    // öbür sekmeler yedeği görsün (Faz 266)
+        await idbYaz(NESIL_ANAHTARI, {n, d: n});
+        if(KANAL) KANAL.postMessage("yazildi");
+      });
       if(yedek.yerel && yedekTip(yedek.yerel)){
         for(const k of YEDEK_YEREL_ANAHTARLAR){
           try{
@@ -1083,7 +1186,7 @@ async function calistir(){
 
   /* ★★ Faz 251 — SAYFAYI HEMEN AÇ. Motor arkada iniyor; bu arada okumak,
      gezmek, bölüm seçmek serbest. Yazan istekler motoru bekliyor. */
-  let hemen = await hemenDurum(surum, vardi);
+  let hemen = await hemenDurum(surum, vardi, kayitliDurum);
   if(hemen){
     await domHazir();
     /* Çizilemeyen bir kayıt her açılışta aynı yerde takılmasın: at, motoru bekle. */
@@ -1102,7 +1205,12 @@ async function calistir(){
   }
 
   const {motor, dosyalar} = await hazirSozu;
-  await kullaniciKaydet(dosyalar);               // ilk kurulumu / göçü de sakla
+  /* İlk kurulumu / göçü de sakla. Bu arada bu sekmede ya da başkasında bir
+     şey yazıldıysa `dosyalar` ondan ESKİ: üstüne yazma (Faz 266). */
+  await yazKilidi(async () => {
+    await esitle(motor);
+    if(NESIL.n === ilkNesil.n) await kullaniciKaydet(dosyalar);
+  });
   if(!hemen || !hemen.kesin){
     const no = DURUM_NO;
     const {ham, ms} = await motor.durum();
@@ -1112,6 +1220,7 @@ async function calistir(){
     if(DURUM_NO === no){
       const durum = JSON.parse(ham);
       durumSakla(surum, ham, [], durum.liveSeats);
+      EKRAN_NESLI = NESIL.d;
       await kullaniciKaydet(null);
       if(hemen) arkadanUygula(durum, hemen.durum);
       else{
@@ -1125,6 +1234,7 @@ async function calistir(){
   }
   if(!IZ.bitti) izlemeyiBitir();
   cipKapat();
+  sekmeyeBak();                                  // açılırken başka sekme yazdıysa (Faz 266)
   /* İlk ziyaret: bölüm birazdan kaydedilecek. Python'un ilk hesabı soğukken
      ~1,5 kat yavaş; kullanıcı listeden seçerken motor boş durumla ısınsın.
      İstek geldiyse gerek yok, arkada değilse ekranı dondurur. */
