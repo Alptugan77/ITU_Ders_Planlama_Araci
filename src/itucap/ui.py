@@ -815,6 +815,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                             settings.allowed_programs, settings.unit,
                             second_role=second_role, max_term=max_term,
                             second_plans=[(s["role"], s["planId"]) for s in seconds],
+                            term=aktif_donem,                             # Faz 253
                             oncelik=settings.yol_onceligi)                # Faz 122
         # ★ Meşgul saatler `fixed` olarak giriyor: motor onları "zaten dolu"
         # sayıyor ve çakışan şubeyi hiç önermiyor. Ayrı bir çakışma yolu
@@ -846,7 +847,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # ★★ Faz 150 — final takvimi CRN'e bağlı; şube değişince sınav da değişir
     # (aynı dersin iki şubesinin sınavı farklı gün olabiliyor). Tablo yoksa
     # (eski katalog) boş — arayüz final bölümünü hiç göstermiyor.
-    _finaller = FIN.by_crn(con)
+    _finaller = FIN.by_crn(con, aktif_donem)
     _hiz = CH.fill_velocity(con)
 
     def section_json(sec: REC.Section) -> dict:
@@ -1348,7 +1349,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         # Tek tarih yazmak, eski sayıyı bugünkü gibi gösteriyordu.
         "dataAge": _veri_yasi(con),
         "dataSources": _kaynak_durumu(con),                                  # Faz 148
-        "finalOzet": FIN.ozet(con),            # Faz 150
+        "finalOzet": FIN.ozet(con, aktif_donem),            # Faz 150
         # ★ C3 — bina kodu ("TMB") tek başına bir yer değil. Tam ad ipucunda.
         "buildings": _bina_adlari(con),
         # ★ Aday ders sıfırsa GERÇEK sebep (inceleme A5). Boş dize = ölçülen
@@ -1377,6 +1378,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "termGraded": ND.term_already_graded(con, aktif_donem),
         # ★ Faz 140 — yeni dönem kartı: geçen dönemin notları ve dönem numarası.
         "yeniDonem": yeni_donem_ozeti(con, ucon, student_id, settings, aktif_donem),
+        # ★★ Faz 253 — bir önceki dönemin kaydedilen programı ve sınavları.
+        "oncekiKayit": onceki_kayit(con, ucon, student_id, aktif_donem),
         "gradeCoverage": ND.coverage(con),
         "unit": settings.unit, "unitLabel": settings.unit_label,
         "maxLoad": limit,
@@ -1773,6 +1776,34 @@ def yeni_donem_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
         "eksik": eksik,
         "donem": donem_onerisi,
     }
+
+
+def onceki_kayit(con: sqlite3.Connection, ucon: sqlite3.Connection,
+                 student_id: int, aktif: str) -> dict | None:
+    """★★ FAZ 253 — ÖNCEKİ DÖNEMİN KAYDEDİLEN PROGRAMI, SINAVLARIYLA.
+
+    Bahar programı 4 Ocak'ta ilan ediliyor, güz finalleri 17 Ocak'a kadar
+    sürüyor. Katalog bahara geçtiği gün öğrencinin sınav günleri, yerleri ve
+    çalışma planı ekrandan kalkıyordu: hepsi yalnız aktif döneme bakıyordu.
+    Şubeler yeni katalogda yok ama ders kodu ve CRN öğrencinin kendi
+    kaydında; sınav CRN'ye bağlı. Ne zamana kadar gösterileceğine tarayıcı
+    karar veriyor (`oncekiDersler`)."""
+    o = S.onceki_program(ucon, student_id, aktif) if aktif else None
+    if not o or TAKVIM.final_araligi(o["term"]) is None:
+        return None
+    sinav = FIN.by_crn(con, o["term"])
+    oz = FIN.ozet(con, o["term"])
+    yer = ",".join("?" * len(o["courses"]))
+    bilgi = {r[0]: r[1:] for r in con.execute(
+        f"SELECT code, name, credits, ects FROM course WHERE code IN ({yer})", o["courses"])}
+    dersler = []
+    for kod, crn in o["picks"]:
+        ad, kredi, akts = bilgi.get(kod) or ("", 0, 0)
+        dersler.append({"course": kod, "crn": crn, "name": ad or "",
+                        "credits": float(kredi or 0), "ects": float(akts or 0),
+                        "finals": sinav.get(crn, [])})
+    return {"term": o["term"], "label": config.donem_adi(o["term"]) or o["term"],
+            "fetched": (oz or {}).get("fetched") or "", "picks": dersler}
 
 
 def kayit_donemi(con: sqlite3.Connection, settings) -> str:

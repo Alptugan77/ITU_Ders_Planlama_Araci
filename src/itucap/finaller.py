@@ -50,7 +50,7 @@ from dataclasses import dataclass
 from html import unescape
 from html.parser import HTMLParser
 
-from . import db
+from . import db, takvim_kapsami
 
 AYLAR = {
     # Türkçe
@@ -239,13 +239,25 @@ def store(con: sqlite3.Connection, branch: str, rows: list[FinalExam],
 
 
 # -------------------------------------------------------------------- oku
-def by_crn(con: sqlite3.Connection) -> dict[str, list[dict]]:
+def _aralik(term: str) -> tuple[str, str]:
+    """★ Faz 253 — dönemin sınav satırlarının tarih sınırları.
+
+    Bahar kataloğu güz finalleri sürerken geliyor; tabloda o hafta güzün
+    sınavları duruyor ve CRN'ler dönemler arasında yeniden kullanılıyor.
+    Bahar şubesine güz sınavı yazılmasın. Dönem verilmemişse ya da takvimi
+    bilinmiyorsa sınır yok (eski davranış)."""
+    a = takvim_kapsami.final_araligi(term) if term else None
+    return (a[0].isoformat(), a[1].isoformat()) if a else ("", "9999")
+
+
+def by_crn(con: sqlite3.Connection, term: str = "") -> dict[str, list[dict]]:
     """CRN → sınav oturumları (tarih sırasıyla). Tablo yoksa boş sözlük —
     eski katalogla açılan site de çalışmalı."""
     try:
         rows = con.execute(
             "SELECT crn, exam_date, start_min, end_min, kind, place, place_tba"
-            " FROM final_exam ORDER BY exam_date, start_min").fetchall()
+            " FROM final_exam WHERE exam_date BETWEEN ? AND ?"
+            " ORDER BY exam_date, start_min", _aralik(term)).fetchall()
     except sqlite3.OperationalError:
         return {}
     out: dict[str, list[dict]] = {}
@@ -256,23 +268,24 @@ def by_crn(con: sqlite3.Connection) -> dict[str, list[dict]]:
     return out
 
 
-def oturumlar(con: sqlite3.Connection, crn: str) -> list[dict]:
+def oturumlar(con: sqlite3.Connection, crn: str, term: str = "") -> list[dict]:
     """Tek şube (CRN'den yükle / katalog araması bu yoldan geliyor)."""
     try:
         rows = con.execute(
             "SELECT exam_date, start_min, end_min, kind, place, place_tba"
-            " FROM final_exam WHERE crn=? ORDER BY exam_date, start_min", (crn,)).fetchall()
+            " FROM final_exam WHERE crn=? AND exam_date BETWEEN ? AND ?"
+            " ORDER BY exam_date, start_min", (crn, *_aralik(term))).fetchall()
     except sqlite3.OperationalError:
         return []
     return [{"date": d, "start": s, "end": e, "kind": k, "place": p or "", "tba": bool(t)}
             for d, s, e, k, p, t in rows]
 
 
-def ozet(con: sqlite3.Connection) -> dict | None:
+def ozet(con: sqlite3.Connection, term: str = "") -> dict | None:
     """Ne zaman çekildi, kaç şube. Arayüz "son güncelleme" yazmak için."""
     try:
         r = con.execute("SELECT COUNT(DISTINCT crn), MIN(exam_date), MAX(exam_date)"
-                        " FROM final_exam").fetchone()
+                        " FROM final_exam WHERE exam_date BETWEEN ? AND ?", _aralik(term)).fetchone()
         t = con.execute("SELECT MAX(fetched_at) FROM final_exam_run").fetchone()[0]
     except sqlite3.OperationalError:
         return None

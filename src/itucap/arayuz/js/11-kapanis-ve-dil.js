@@ -686,7 +686,7 @@ document.addEventListener("keydown", (e) => {
 const KISAYOL_EYLEM = {
   bugun: () => {
     /* Faz 243 — kayıtlı program varsa Bugün; yoksa eskisi gibi programın bugünü. */
-    if(bugunDersleri().length){ gorunumAc("bugunSection", true); return; }
+    if(bugunHazir()){ gorunumAc("bugunSection", true); return; }
     gorunumAc("schedSection", true);
     /* Telefonda gün şeridindeki bugünün düğmesi (Faz 157; scrollIntoView değil, Faz 48). */
     requestAnimationFrame(() => {

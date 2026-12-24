@@ -3429,3 +3429,10 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
 /* ★ Faz 252 — cevabı olmayan soruyu önerme düğmesi (Ctrl+K). */
 .soruoner{justify-self:start;white-space:normal;text-align:start}
 
+/* ★ Faz 253 — dönem geçişi: haftalık çalışmanın dönem seçicisi, katlı not girişi. */
+.calismadonem{display:inline-flex;align-items:center;gap:var(--sp-3);margin-inline-end:var(--sp-6)}
+.calismadonem select{min-height:var(--hit-min)}
+.yenidonem .ydkatli>summary{cursor:pointer;font-size:var(--fs-sm);font-weight:600;min-height:var(--hit-min);align-content:center}
+.yenidonem .ydkatli[open]>summary{margin-bottom:var(--sp-3)}
+
+html:not([data-gorunum="schedSection"]) .yenidonem.bekliyor{display:none}

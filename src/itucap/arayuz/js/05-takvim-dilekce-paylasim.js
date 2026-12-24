@@ -51,7 +51,7 @@ function renderYaklasanTarihler(){
   const sinirIso = gunKodu(sinir);
   const liste = kisiselTarihler().filter(k => !k.done && k.date >= bugunIso && k.date <= sinirIso);
   /* ★ Faz 243 — kayıtlı programı olan bunları Bugün'de görüyor. */
-  if(!liste.length || bugunDersleri().length){ el.hidden = true; el.innerHTML = ""; return; }
+  if(!liste.length || bugunHazir()){ el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
   el.innerHTML = `<div class="yaklasanbas">
       <h3 id="yaklasanBaslik">Yaklaşan vize ve teslimler (14 gün)</h3>

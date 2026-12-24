@@ -218,6 +218,7 @@ def test_js_haftalar_dosya_turu_ve_suzgecte():
     )
     senaryo = r"""
     const DATA = {term: "202710"};
+    const oncekiDersler = () => [];
     const depo = {};
     const localStorage_get = k => depo[k] || null;
     const localStorage_set = (k, v) => { depo[k] = String(v); };

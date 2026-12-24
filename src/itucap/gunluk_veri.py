@@ -42,23 +42,14 @@ from urllib.parse import urljoin, urlparse
 from . import config, takvim_kapsami
 
 # Finaller ilk sınavdan bu kadar gün önce çekilmeye başlanıyor; ek sınav ve
-# ertelenenler için sonrasında da biraz pay var.
+# ertelenenler için sonrasında da biraz pay var (`FINAL_PAY_GUN`).
 FINAL_ONCE_GUN = 45
-FINAL_PAY_GUN = 14
+FINAL_PAY_GUN = takvim_kapsami.FINAL_PAY_GUN
+final_araligi = takvim_kapsami.final_araligi
 
 
 def _simdi() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
-def final_araligi(term: str, takvim: dict[str, dict] | None = None) -> tuple[dt.date, dt.date] | None:
-    """Dönemin final satırlarının düşebileceği tarih aralığı; takvim yoksa None."""
-    ak = takvim_kapsami.yukle()[0] if takvim is None else takvim
-    f = (ak.get(str(term)) or {}).get("final") or []
-    if len(f) != 2:
-        return None
-    pay = dt.timedelta(days=FINAL_PAY_GUN)
-    return dt.date.fromisoformat(f[0]) - pay, dt.date.fromisoformat(f[1]) + pay
 
 
 def final_zamani(term: str, bugun: dt.date, takvim: dict[str, dict] | None = None) -> bool:
@@ -68,6 +59,19 @@ def final_zamani(term: str, bugun: dt.date, takvim: dict[str, dict] | None = Non
         return False
     ilk = a[0] + dt.timedelta(days=FINAL_PAY_GUN)
     return ilk - dt.timedelta(days=FINAL_ONCE_GUN) <= bugun <= a[1]
+
+
+def final_donemi(bugun: dt.date, takvim: dict[str, dict] | None = None) -> str:
+    """★ Faz 253 — bugün finalleri çekilecek DÖNEM; yoksa boş.
+
+    Kataloğun dönemi değil: bahar programı güz finallerinin ortasında (4 Ocak)
+    yayınlanıyor ve katalog o gün bahara geçiyor. Kataloğa bakılsaydı sınav
+    yerlerinin en çok açıklandığı haftada çekim dururdu. İki dönemin zamanı
+    üst üste binerse finalleri henüz bitmemiş olan (ikisi de öyleyse ilki)."""
+    ak = takvim_kapsami.yukle()[0] if takvim is None else takvim
+    adaylar = [t for t in sorted(ak) if final_zamani(t, bugun, ak)]
+    suren = [t for t in adaylar if bugun.isoformat() <= ak[t]["final"][1]]
+    return (suren or adaylar[-1:] or [""])[0]
 
 
 def finaller_json(con: sqlite3.Connection, term: str, bugun: dt.date,

@@ -214,7 +214,7 @@ def test_UCTAN_UCA_sunucu(tmp_path, monkeypatch):
 
 
 _CANLI = r'''
-import sys, os, json, tempfile, threading
+import sys, os, json, tempfile, threading, datetime as dt
 from pathlib import Path
 sys.path.insert(0, os.environ["ITUCAP_SRC"]); sys.path.insert(0, os.environ["ITUCAP_TOOLS"])
 import vitrin
@@ -240,6 +240,8 @@ with sync_playwright() as pw:
                         ("masa", {"width": 1440, "height": 900}, False)):
         c = b.new_context(viewport=vp, is_mobile=mob, has_touch=mob); pg = c.new_page()
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
+        # Finaller bitti: kartın tamamı açık (finaller sürerken katlı, Faz 253).
+        pg.clock.set_fixed_time(dt.datetime(2027, 1, 20, 9, tzinfo=dt.timezone.utc))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
         olc = pg.evaluate("""() => { const k = document.querySelector('#yeniDonem');
           const r = k.getBoundingClientRect(), w = document.documentElement.clientWidth;
