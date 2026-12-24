@@ -1252,7 +1252,7 @@ function renderSuggestions(){
       <button class="ghost primary" id="eqAll">Yüksek güvenli ${high.length}
         eşleşmenin tümünü uygula</button></div>`;
   }
-  html += `<div class="modenote" style="margin-top:10px">Uygulanan denklikler
+  if(!siteMi()) html += `<div class="modenote" style="margin-top:10px">Uygulanan denklikler
     <span class="mono">config/denklikler.toml</span> dosyasına yazılır; bu
     dosyada görüntülenebilir ve silinebilir.</div>`;
   $("#suggestBody").innerHTML = html + appliedHTML();

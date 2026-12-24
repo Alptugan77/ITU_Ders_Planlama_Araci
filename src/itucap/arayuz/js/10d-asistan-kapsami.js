@@ -351,6 +351,7 @@ const yonlendir = (tr, en, git) => () => { const g = git(); return g ? {bas: iki
 /* Ders kodu geçen, DERS_SORULARI'ndan önce bakılan sorular. */
 /** @type {[RegExp, Function][]} */
 const DERS_SORULARI_ONCE = [
+  [/ (izle(?!nce)\S*|haber ver\S*|bildirim\S*|watch\S*|takip et\S*)(?= )| (kontenjan\S*|yer|sube\S*) takib\S*(?= )| (tell|let|notify|alert)( \S+){0,6} (seats?|spots?|opens?|available|quota)(?= )/, izlemeDersCevabi],
   [/ (yerine|alternatif\S*|instead|alternatives?|yede[gk]\S*|backup)(?= )/, (d, liste) => yerineCevabi(d, liste)],
   [/ (aa|ba|bb|cb|cc|dc|dd|ff|vf)\+? .*(al\S*|gel\S*|ol\S*|get|got|if|fail)(?= )| (get|got|fail) (an? )?(aa|ba|bb|cb|cc|dc|dd|ff|vf)?\+?(?= )| (kalirsam|if i fail)(?= )/, (d, liste, q) => {
     const h = soruHarfi(q) || "FF", c = TUM_CAND()[d.kod], s = c && harfleGno(h, [{cand: c}]);

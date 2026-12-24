@@ -128,9 +128,14 @@ $("#blockers").innerHTML = bhtml || `<div class="empty">Engel yok.</div>`;
 $("#blockers").querySelectorAll(".watchmini").forEach(b =>
   b.addEventListener("click", async () => {
     b.disabled = true; b.textContent = "…";
-    try{ applyState(await api("/api/watch", {course: b.dataset.course}), {koru: true}); }
+    try{
+      applyState(await api("/api/watch", {course: b.dataset.course}), {koru: true});
+      izlemeSonrasi(b.dataset.course, false);
+    }
     catch(err){ b.disabled = false; b.textContent = "hata"; }
   }));
+$("#blockers").querySelectorAll("[data-izleme-ac]").forEach(b =>
+  b.addEventListener("click", () => bildirimDialog({kontenjan: true})));
 $("#blockers").querySelectorAll("[data-watch-kopyala]").forEach(b =>
   b.addEventListener("click", () => {
     const metin = b.dataset.watchKopyala || "";

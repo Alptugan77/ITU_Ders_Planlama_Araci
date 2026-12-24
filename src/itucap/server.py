@@ -383,7 +383,10 @@ class State:
             metin = b.get("psv")
             if not isinstance(metin, str) or len(metin) > 8_000_000:
                 raise ValueError("kontenjan dosyası okunamadı")
-            self.canli_kontenjan = CK.uygula(self.con, metin)
+            ayar = self.settings()
+            self.canli_kontenjan = CK.uygula(                     # Faz 262: izlenenler
+                self.con, metin, crnler=[str(c) for c in (b.get("crn") or [])][:60],
+                dersler=ayar.watch_courses or (), programlar=sorted(ayar.allowed_programs))
             return {"canliKontenjan": self.canli_kontenjan}
         if path == "/api/yoletki":
             # Faz 185 — ertelenen "bu dönem alırsan" / yaz okulu hesabı.
