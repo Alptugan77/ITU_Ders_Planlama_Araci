@@ -1810,7 +1810,7 @@ function renderYatayBody(y){
     <div class="blockitem" style="border-left:5px solid ${color(c)}">
       <b style="color:${color(c)}">${mark(c)}</b> ${esc(c.label)}
       <div class="why">${esc(c.detail)}${c.source
-        ? ` <span style="opacity:.7">· ${esc(c.source)}</span>` : ""}</div>
+        ? ` <span>· ${esc(c.source)}</span>` : ""}</div>
     </div>`).join("");
   const verdict = !y.eligible
     ? `<b style="color:var(--danger)">Bilinen yatay geçiş şartlarından en az biri şu anda sağlanmamaktadır.</b>`
@@ -1932,7 +1932,7 @@ function renderBasvuruBody(){
     <div class="blockitem" style="border-left:5px solid ${color(c)}">
       <b style="color:${color(c)}">${mark(c)}</b> ${esc(c.label)}
       <div class="why">${esc(c.detail)}${c.source
-        ? ` <span style="opacity:.7">· ${esc(c.source)}</span>` : ""}</div>
+        ? ` <span>· ${esc(c.source)}</span>` : ""}</div>
     </div>`).join("");
 
   const verdict = !s.eligible

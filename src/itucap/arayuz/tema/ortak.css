@@ -1,0 +1,119 @@
+/* ★★ FAZ 271 — TEMALAR (kullanıcı 24.12.2026). Bu dosya üç yeni temanın ORTAK
+   kuralları; imzaları `ari.css`, `hat.css`, `defter.css`te. "Klasik" bu
+   dosyadan hiçbir şey almıyor.
+
+   · Yalnız ekran: kâğıt her temada klasik (`css_kagit`).
+   · `:not(#_)` yalnız öncelik: tema, bileşenin medya sorgulu kurallarını da
+     ezebilsin diye. Bileşen eklerken burada bir şey yapmak gerekmez; temayı
+     jetonlar taşır.
+   · Üst çubuk, "şimdi" kartı ve seçili düğme anlam jetonlarıyla boyanır
+     (`ust*`, `levha*`, `vurgu*`, `nokta*`, `hucre`: `tasarim.TEMA_JETONLARI`). */
+__TASARIM_JETONLARI__
+@media screen{
+:root:not([data-tasarim="klasik"]):not(#_){
+  & :is(body,.mono){font-variant-numeric:tabular-nums}
+
+  /* Çerçeve bir kat: kart içinde kart yok, denetimler dolu ve çizgisiz. */
+  & .icerik>section.card{padding:0;background:none;border:0;box-shadow:none}
+  & :is(#schedSection,#candSection)>.sechead{display:none}
+  /* Yarı saydam: dolgulu kartın içindeki düğme de zemininden ayrılıyor. */
+  & .ghost:not(.primary,[aria-pressed="true"]),& .ibtn{border-color:transparent;background:color-mix(in oklab,var(--ink) 7%,transparent)}
+  & .ghost:not(.primary,[aria-pressed="true"]):hover,& .ibtn:is(:hover,[aria-expanded="true"]){background:var(--seal-soft)}
+  & .ghost.primary{background:var(--vurgu);color:var(--vurgu-ink);border-color:transparent}
+  & .ghost.primary:hover{background:var(--vurgu-koyu)}
+  & :is(.tabs,.modes,.radios){border-color:transparent;background:var(--surface-2)}
+  & :is(.tab,.modebtn,.radios button){border-color:transparent}
+  & :is(.tab[aria-selected="true"],.modebtn[aria-pressed="true"],.radios button[aria-pressed="true"]){
+    background:var(--vurgu);color:var(--vurgu-ink);border-radius:var(--r);font-weight:700}
+  & .modebtn[aria-pressed="true"] .modealt{color:inherit}
+  & .candbar{padding:0;border:0;background:none}
+  & .candbar .tickbox.secim{border-color:transparent;background:var(--surface-2)}
+  & .candbar .tickbox.secim:has(input:checked){background:var(--vurgu);color:var(--vurgu-ink)}
+  & :is(h1,h2,h3){font-weight:800}
+  & .icerik h2{font-size:var(--fs-sayfa);line-height:var(--lh-tight)}
+
+  /* Üst çubuk sayfanın kenarına kadar boyalı; içerik sütunda kalıyor. Boya
+     `border-image` taşması: `clip-path` çubuğa ayrı katman açıyor, telefondaki
+     "⋯" menüsü sayfanın altında kalıyordu. */
+  & body header{border-bottom:0;padding-block:var(--sp-7);color:var(--ust-ink);background:var(--ust);
+    border-image:linear-gradient(var(--ust) 0 0) fill 0 / 0 / 0 100vmax}
+  & body header .masthead{border-bottom:0}
+  & header :is(h1,h1 .kurum,.acilim b){color:var(--ust-ink)}
+  & header :is(.eyebrow,.acilim,.vericip:not(.stale),.vericip .vcok){color:var(--ust-2)}
+  & header .eyebrow{font-weight:600}
+  & header .basdugme .ghost,& header .ghost.vericip:not(.primary){color:var(--ust-ink);background:none;border-color:transparent}
+  & header :is(.basdugme .ghost,.ghost.vericip:not(.primary)):hover{background:color-mix(in oklab,var(--ust-ink) 14%,transparent)}
+  & header .basdugme .kisayol{color:var(--ust-2);border-color:var(--ust-2)}
+  & header .veripanel{color:var(--ink)}
+  & header .ynnokta,& header .basdugme #ustMenuBtn::after{background:var(--nokta)}
+  & header .ynsayi{color:inherit}
+
+  /* Bugün */
+  & .bgsimdi{background:var(--levha);color:var(--levha-ink)}
+  & .bgsimdi:not(.bos) :is(.bgust,.bgalt,.bgalt a,.over){color:var(--levha-ink)}
+  & .bgsimdi .bgana{font-family:var(--font-display)}
+  & .bgsimdi .bgana .mono{font-family:inherit}
+  & .bgsimdi:has(.bgcubuk) .bgana{font-size:var(--fs-levha);line-height:var(--lh-none)}
+  & .bgsimdi .yer{font-weight:700}
+  & .bgcubuk i b{background:currentColor}
+  & .bgbolum>h3{font-size:var(--fs-bolum)}
+  & .bgsaat{font-size:var(--fs-base)}
+  & .bgsoralan,& .sorucip{border-color:transparent;background:var(--surface-2)}
+  & .bgdurum{border:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-4)}
+  & .bgdurum button{padding:var(--sp-6) var(--sp-7);background:var(--hucre);border-radius:var(--r)}
+  & .bgdurum button b{font-family:var(--font-display);font-size:var(--fs-xl)}
+
+  /* Haftalık program ve ders satırları */
+  & .daylist h3{font-family:var(--font-display);font-size:var(--fs-bolum);color:var(--ink);border-bottom-color:transparent}
+  & .daylist .row b,& #cands .adaybas>b{font-size:var(--fs-base)}
+
+  /* İlerleme: kartın üst çizgisi yok, ölçek yerine temanın çizimi. */
+  & .panels{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+  & .panels>.panel{border:0;box-shadow:none}
+  & .panel:has(.cizim) .meter{display:none}
+  & .panel .pct{font-family:var(--font-display);font-size:var(--fs-levha);line-height:var(--lh-none)}
+  & .cizim{margin:var(--sp-8) 0}
+  & .cizim svg{display:block;max-width:100%;height:auto}
+  & .cizimanahtar{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-7);margin-top:var(--sp-5);font-size:var(--fs-sm);color:var(--ink-2)}
+  & .cizimanahtar span{display:inline-flex;align-items:center;gap:var(--sp-3)}
+  & .cizimanahtar span::before{content:"";width:var(--sp-5);height:var(--sp-5);border-radius:var(--r-sm);
+    border:var(--line-hair) solid transparent;background:var(--accent)}
+  & .cizimanahtar .cz-bu::before{background:var(--vurgu)}
+  & .cizimanahtar .cz-kalan::before{background:none;border-color:var(--border-strong)}
+
+  /* Ray ve alt çubuk */
+  & .ray a[aria-current="page"]{color:var(--vurgu-ink);background:var(--vurgu);font-weight:700}
+  & .ray a[aria-current="page"] :is(.raysimge,.raysayi){color:inherit}
+  @media (min-width:701px){
+    & .wrap{padding-top:0}
+    & .radios button{white-space:nowrap}
+    & .icerik h2{font-size:var(--fs-genis)}
+    & .panels .panel h2,& dialog h2{font-size:var(--fs-sayfa)}
+    & .bgsimdi:has(.bgcubuk){grid-template-columns:auto minmax(0,1fr);column-gap:var(--sp-12);padding:var(--sp-10)}
+    & .bgsimdi:has(.bgcubuk)>*{grid-column:1}
+    & .bgsimdi>.bgcubuk{grid-column:2;grid-row:1 / span 3;align-self:center;margin:0;max-width:560px;font-size:var(--fs-base)}
+  }
+  @media (max-width:700px){
+    & body header{padding-block:var(--sp-4) var(--sp-6)}
+    & header[data-ustmenu] :is(#theme,#dilBtn,#yenilikBtn){color:var(--ink);background:var(--surface);border-color:var(--border)}
+    & .mhblk,& .mhblk small{font-size:var(--fs-xs)}
+    & .ray{background:var(--ground);border-top:0;box-shadow:0 -1px 0 var(--border)}
+    & .ray a:not([data-alt]),& .raydaha{min-height:calc(var(--sp-13) + var(--sp-4));font-size:var(--fs-xs);font-weight:600}
+    & .ray a[aria-current="page"],& .raydaha:is([data-icinde],[aria-expanded="true"]){color:var(--ink);background:none;font-weight:800}
+    & .ray a[aria-current="page"] .raysimge,& .raydaha:is([data-icinde],[aria-expanded="true"]) .raysimge{background:var(--vurgu);color:var(--vurgu-ink)}
+    & .ray .raysayi,& .ray a[aria-current="page"] .raysayi{background:var(--nokta);color:var(--nokta-ink);border-radius:var(--r-sm)}
+  }
+}
+}
+/* Tema penceresi (her temada, klasikte de). */
+.temakartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:var(--sp-5);margin-top:var(--sp-7)}
+.temakart{display:grid;gap:0;padding:var(--sp-3);text-align:left;color:var(--ink);background:var(--surface-2);
+  border:var(--line-rule) solid transparent;border-radius:var(--r);cursor:pointer}
+.temakart:hover{border-color:var(--border-strong)}
+.temakart[aria-pressed="true"]{border-color:var(--seal);background:var(--seal-soft)}
+.temakart svg{display:block;width:100%;height:auto;margin-bottom:var(--sp-3);border-radius:var(--r-sm);border:var(--line-hair) solid var(--border)}
+.temakart b{font-size:var(--fs-base)}
+.temakart b::after{content:""}
+.temakart[aria-pressed="true"] b::after{content:" ✓"}
+.temakart span{font-size:var(--fs-sm);line-height:var(--lh-snug);color:var(--ink-2)}
+.temaduzen{margin:var(--sp-9) 0 var(--sp-4);font-family:var(--font-display);font-size:var(--fs-base);font-weight:600}

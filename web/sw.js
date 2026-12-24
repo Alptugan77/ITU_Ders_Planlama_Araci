@@ -100,9 +100,9 @@ async function agOnce(istek){
   return isaretli(eski);
 }
 
-async function onbellekOnce(istek){
-  if(!(await benimMi(PYODIDE))) return fetch(istek);
-  const depo = await caches.open(PYODIDE);
+async function onbellekOnce(istek, ad = PYODIDE){
+  if(!(await benimMi(ad))) return fetch(istek);
+  const depo = await caches.open(ad);
   const eski = await depo.match(istek.url);
   if(eski){
     /* app.js paketlenmiş Pyodide var mı diye HEAD atıyor; çevrimdışıyken
@@ -121,6 +121,9 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(r.url);
   if(url.origin !== self.location.origin) return;       // CDN'e ve başka yere dokunma
   if(pyodideYolu(r.url)) e.respondWith(onbellekOnce(r));
+  /* Faz 271 — yazı tipi hiç değişmiyor: ağı beklemeden, yazı titremeden.
+     Kurulumda yalnız varsayılan temanınkiler iniyor; ötekiler ilk kullanımda. */
+  else if(url.pathname.includes("/fonts/")) e.respondWith(onbellekOnce(r, KABUK));
   else if(r.method === "GET") e.respondWith(agOnce(r));
 });
 

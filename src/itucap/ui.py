@@ -1533,11 +1533,12 @@ SIMGELER = {
 WEB_MANIFEST = "app.webmanifest"
 
 
-def tema_renkleri() -> dict[str, str]:
-    """Tarayıcı çubuğunun rengi = sayfa zemini (tasarim.RENKLER `ground`),
-    gündüz ve gece. Çubuk sayfayla birleşiyor; ayrı bir renk uydurulmuyor."""
-    gece, gunduz = next((g, d) for ad, g, d, _ in TASARIM.RENKLER if ad == "ground")
-    return {"gece": gece, "gunduz": gunduz}
+def tema_renkleri(tasarim: str = TASARIM.TASARIM_VARSAYILAN) -> dict[str, str]:
+    """Tarayıcı çubuğunun rengi = üst çubuğun zemini (jeton `ust`), gündüz ve
+    gece. Çubuk sayfayla birleşiyor; ayrı bir renk uydurulmuyor. Faz 271'den
+    beri temaya bağlı: sayfa varsayılanla açılır, `temaRenginiUygula` seçileni
+    yazar."""
+    return {t: TASARIM.palet(t, tasarim)["ust"] for t in ("gece", "gunduz")}
 
 
 # ★ Faz 135/154 — program resminin köşesindeki küçük simge, uygulama
@@ -1588,7 +1589,7 @@ def web_manifest() -> dict:
         "start_url": "./",
         "scope": "./",
         "display": "standalone",
-        "background_color": renk["gunduz"],
+        "background_color": TASARIM.palet("gunduz", TASARIM.TASARIM_VARSAYILAN)["ground"],
         "theme_color": renk["gunduz"],
         "icons": [
             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
@@ -2727,6 +2728,8 @@ def render(data: dict, *, deferred: bool = False,
     yükleyici ilk anda sistem yazı tipiyle çiziliyor (`font-display:swap`),
     yazı tipi gelince değişiyor. Uygulamanın kendisi saniyeler sonra
     çizildiği için onu hiç etkilemiyor.
+    ★ Faz 271: sitede yazı tipleri gömülü de değil, `fonts/` altında ayrı dosya
+    (bkz. `_font_yuzleri`): tarayıcı yalnız SEÇİLİ temanın yüzlerini indiriyor.
     ⚠️ Yalnız statik site için: `make app` ve `make ui` yerelden açılıyor,
     orada bekleme yok ve sıra değişmiyor.
 
@@ -2736,6 +2739,7 @@ def render(data: dict, *, deferred: bool = False,
     html = _TEMPLATE.replace("__DATA__", _gomulu_json(data))
     # ★ Faz 56 — palet ve ölçekler tek kaynaktan (`tasarim.py`).
     html = (html.replace("__JETONLAR__", TASARIM.css_jetonlari())
+            .replace("__TASARIM_JETONLARI__", TASARIM.css_tasarimlar())
             .replace("__JETONLAR_KAGIT__", TASARIM.css_kagit()))
     if fontlar_sonda:
         html = html.replace(
@@ -2744,7 +2748,7 @@ def render(data: dict, *, deferred: bool = False,
         # yorumda) aynı dizge geçerse ilkini değiştirmek yazı tiplerini
         # oraya gömerdi. Bugün tek tane var; yarın olmayabilir.
         bas, _, son = html.rpartition("</body>")
-        html = (bas + f'<style id="gomuluFontlar">\n{_font_yuzleri()}\n</style>\n'
+        html = (bas + f'<style id="gomuluFontlar">\n{_font_yuzleri(ayri=True)}\n</style>\n'
                 + "</body>" + son)
     else:
         html = html.replace("__FONTLAR__", _font_yuzleri())
@@ -2763,6 +2767,9 @@ def render(data: dict, *, deferred: bool = False,
                            ("__AD_ACILIM__", acilim_html()),
                            ("__TEMA_GUNDUZ__", tema_renkleri()["gunduz"]),
                            ("__TEMA_GECE__", tema_renkleri()["gece"]),
+                           ("__TASARIMLAR__", json.dumps(TASARIM.tasarim_ozeti(), ensure_ascii=False)),
+                           ("__TASARIM_ADLARI__", "|".join(TASARIM.TASARIMLAR)),
+                           ("__TASARIM_VARSAYILAN__", TASARIM.TASARIM_VARSAYILAN),
                            ("__SIMGE_BLOK__", json.dumps(SIMGE_SEKILLER)),
                            ("__SIMGE_RENK__", json.dumps(simge_renkleri())),
                            ("__SIMGE_ZEMIN__", simge_renkleri()["zemin"]),
@@ -2799,15 +2806,26 @@ def render(data: dict, *, deferred: bool = False,
 # 355 KB woff2 → 473 KB base64. Sitenin toplam yükünün yanında (Pyodide ~10
 # MB) küçük.
 #
+# ★ Faz 271 — sitede artık AYRI dosya (yukarıdaki gerekçe yerel çıktılar için
+# geçerli; site zaten bir klasör).
+#
 # ⚠️ Dosyalar İMPORT ANINDA değil, RENDER SIRASINDA okunuyor. `ui` modülü
 # Pyodide paketine giriyor (`site_kur.ENGINE`) ama `fonts/` girmiyor —
 # import anında okusaydık site açılmazdı (Faz 38'de `sources/` yüzünden tam
 # olarak bu oldu). Dosya yoksa sistem yazı tipine düşüyor; Google'a
 # DÜŞMÜYOR. Gerçekten gömüldüğünü test kontrol ediyor.
+_LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2190-2199,U+2212"
+_LATIN_EK = "U+0100-0130,U+0132-0151,U+0154-02AF"
 _FONT_YUZLERI = (
-    # (dosya, aile, ağırlık) — Faz 133: iki DEĞİŞKEN yüz; ağırlık bir ARALIK.
-    ("Geist-Variable.woff2", "Geist", "100 900"),
-    ("GeistMono-Variable.woff2", "Geist Mono", "100 900"),
+    # (dosya, aile, ağırlık, harf aralığı) — Faz 133: iki DEĞİŞKEN yüz; ağırlık bir ARALIK.
+    # Faz 271: temaların yüzleri. Dördüncü alan `unicode-range`: latin-ext
+    # dosyası (ğ, ş, İ…) ayrı; sayfada o harf yoksa inmiyor.
+    ("Geist-Variable.woff2", "Geist", "100 900", ""),
+    ("GeistMono-Variable.woff2", "Geist Mono", "100 900", ""),
+    ("Gabarito-latin.woff2", "Gabarito", "400 900", _LATIN),
+    ("Gabarito-latin-ext.woff2", "Gabarito", "400 900", _LATIN_EK),
+    ("Figtree-latin.woff2", "Figtree", "300 900", _LATIN),
+    ("Figtree-latin-ext.woff2", "Figtree", "300 900", _LATIN_EK),
 )
 
 
@@ -2815,23 +2833,30 @@ def font_dizini() -> Path:
     return Path(__file__).resolve().parent / "fonts"
 
 
-def _font_yuzleri() -> str:
-    """Gömülü `@font-face` blokları. Dosya yoksa BOŞ döner (sistem yazı tipi)."""
+def _font_yuzleri(ayri: bool = False) -> str:
+    """`@font-face` blokları. Dosya yoksa BOŞ döner (sistem yazı tipi).
+
+    `ayri=False` → dosyalar base64 gömülü: `make app` ve `make ui` tek dosya.
+    ★ `ayri=True` (site, Faz 271) → `fonts/<dosya>` adresi. Dört temanın yüzleri
+    gömülseydi herkes hepsini indirirdi; adres olunca tarayıcı yalnız sayfada
+    KULLANILAN yüzü istiyor. Dosyaları siteye `site_kur.build` koyuyor."""
     import base64
 
     kok = font_dizini()
     parcalar = []
-    for dosya, aile, agirlik in _FONT_YUZLERI:
+    for dosya, aile, agirlik, aralik in _FONT_YUZLERI:
         yol = kok / dosya
         try:
             ham = yol.read_bytes()
         except OSError:
             continue
-        b64 = base64.b64encode(ham).decode("ascii")
+        kaynak = (f"fonts/{dosya}" if ayri else
+                  "data:font/woff2;base64," + base64.b64encode(ham).decode("ascii"))
         parcalar.append(
             f"@font-face{{font-family:\"{aile}\";font-style:normal;"
             f"font-weight:{agirlik};font-display:swap;"
-            f"src:url(data:font/woff2;base64,{b64}) format(\"woff2\")}}")
+            + (f"unicode-range:{aralik};" if aralik else "")
+            + f"src:url({kaynak}) format(\"woff2\")}}")
     if not parcalar:
         return ("/* ⚠️ Yazı tipi dosyaları bulunamadı — sistem yazı tipine\n"
                 "   düşülüyor. Google Fonts'a DÜŞÜLMÜYOR (gizlilik). */")
@@ -2870,11 +2895,24 @@ def uygulama_js() -> str:
     return metin + (tek.read_text(encoding="utf-8") if tek.is_file() else "")
 
 
+# ★ Faz 271 — temaların CSS'i: `arayuz/tema/ortak.css` (üç yeni temanın ortak
+# kuralları), ardından tema başına bir dosya. Sıra önemli: ortak ÖNCE.
+TEMA_DIZINI = ARAYUZ_DIZINI / "tema"
+
+
+def tema_css() -> str:
+    dosyalar = [TEMA_DIZINI / "ortak.css"] + [
+        TEMA_DIZINI / f"{ad}.css" for ad in TASARIM.TASARIMLAR if ad != "klasik"]
+    return "".join(p.read_text(encoding="utf-8") for p in dosyalar)
+
+
 def _arayuz_metni(ad: str) -> str:
-    return uygulama_js() if ad == "uygulama.js" else (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8")
+    return (uygulama_js() if ad == "uygulama.js" else tema_css() if ad == "tema.css"
+            else (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8"))
 
 
-_ARAYUZ_YERLERI = (("__STIL_CSS__", "stil.css"), ("__UYGULAMA_JS__", "uygulama.js"))
+_ARAYUZ_YERLERI = (("__STIL_CSS__", "stil.css"), ("__TEMA_CSS__", "tema.css"),
+                   ("__UYGULAMA_JS__", "uygulama.js"))
 
 
 def kaynak() -> str:
@@ -2893,7 +2931,7 @@ def kaynak() -> str:
 
 
 _TEMPLATE = r"""<!doctype html>
-<html lang="tr">
+<html lang="tr" data-tasarim="__TASARIM_VARSAYILAN__">
 <head>
 <meta charset="utf-8">
 <!-- Faz 130: viewport-fit=cover — ana ekrandan açılınca (iPhone) alt çubuk
@@ -2920,9 +2958,10 @@ _TEMPLATE = r"""<!doctype html>
 <!-- ★ Kayıtlı tema BOYAMADAN ÖNCE uygulanıyor: yoksa sayfa önce sistem
      temasında çizilip sonra kullanıcının seçtiğine atlıyordu (yükleme
      ekranında bile). try/catch — localStorage bazı bağlamlarda kapalı. -->
-<script>try{var t=localStorage.getItem("itucap.tema");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<!-- Faz 271: renk düzeni (açık/koyu) `data-theme`, tema `data-tasarim`. -->
+<script>try{var k=document.documentElement,t=localStorage.getItem("itucap.tema"),g=localStorage.getItem("itucap.tasarim");if(t==="dark"||t==="light")k.setAttribute("data-theme",t);if(/^(__TASARIM_ADLARI__)$/.test(g))k.setAttribute("data-tasarim",g);}catch(e){}</script>
 <style>
-__STIL_CSS__</style>
+__STIL_CSS____TEMA_CSS__</style>
 </head>
 <body>
 <!-- ★ FAZ 56 — İÇERİĞE ATLA. Faz 51 `<main>` yer işaretini ekledi ama klavye
@@ -2960,7 +2999,8 @@ __STIL_CSS__</style>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
       <button class="ghost" id="kilavuzBtn" type="button"><svg class="ustsimge" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg><span class="ustyazi">Kılavuz</span></button>
-      <button class="ghost" id="theme">Tema</button>
+      <!-- ★ Faz 271 — artık pencere açıyor: tema seçimi ve açık/koyu/sistem. -->
+      <button class="ghost" id="theme" type="button" aria-haspopup="dialog">Tema</button>
       <!-- ★ Faz 159 — arayüz dili (N4). Düğme HEDEF dili yazıyor. -->
       <button class="ghost" id="dilBtn" type="button" lang="en"
         aria-label="EN: switch the interface to English"
@@ -3586,6 +3626,26 @@ __STIL_CSS__</style>
   <div class="toolbar" style="margin-top:16px">
     <button class="ghost" id="renkSifirla" type="button">Varsayılana dön</button>
     <button class="ghost" data-close type="button">Kapat</button>
+  </div>
+</div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
+
+<!-- ★ Faz 271 — tema penceresi. Kartları `10g-tema.js` çiziyor. -->
+<dialog id="temaDlg"><div class="pad">
+  <h2 id="temaDlgBaslik">Tema</h2>
+  <div class="aciklama">Renkleri, yazı tipini ve çizimleri değiştirir. Dersleriniz ve
+    sayfaların düzeni aynı kalır.</div>
+  <div class="temakartlar" id="temaKartlar" role="group" aria-labelledby="temaDlgBaslik"></div>
+  <h3 class="temaduzen" id="temaDuzenBaslik">Açık ya da koyu</h3>
+  <div class="radios" id="temaDuzen" role="group" aria-labelledby="temaDuzenBaslik">
+    <button type="button" data-duzen="">Otomatik</button>
+    <button type="button" data-duzen="light">Açık</button>
+    <button type="button" data-duzen="dark">Koyu</button>
+  </div>
+  <p class="aciklama temanot">Otomatik, telefonunuzun ya da bilgisayarınızın ayarını izler.
+    Seçim hemen uygulanır ve bu tarayıcıda saklanır.</p>
+  <div class="toolbar" style="margin-top:16px">
+    <button class="ghost" id="temaRenkler" type="button">Ders renkleri</button>
+    <button class="ghost primary" data-close type="button">Tamam</button>
   </div>
 </div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
 

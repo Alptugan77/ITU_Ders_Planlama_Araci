@@ -51,7 +51,9 @@ with sync_playwright() as p:
         const acik = y.checkVisibility(), ad = document.querySelector('#yenilikBtn .ynad').offsetWidth > 8;
         y.hidden = true; return [kapali, nokta, acik, ad]; })()''')
     t.click("#theme"); t.wait_for_timeout(150)
-    r["temaDegisti"] = t.evaluate("document.documentElement.getAttribute('data-theme')")
+    r["temaAcildi"] = t.evaluate("document.querySelector('#temaDlg').open")      # Faz 271: pencere
+    t.click("#temaDuzen [data-duzen='dark']"); r["temaDegisti"] = t.evaluate("document.documentElement.getAttribute('data-theme')")
+    t.click("#temaDlg .dlgx")
     r["kapandi"] = t.evaluate("!document.querySelector('header').hasAttribute('data-ustmenu')")
     t.click("#kilavuzBtn"); t.wait_for_timeout(200)
     r["kilavuz"] = t.evaluate("GORUNUM")
@@ -87,6 +89,6 @@ def test_CANLI_telefon_ust_cubuk():
     assert r["acik"] == [True, True] and r["kapandi"] is True, r
     if r["yenilik"] is not None:
         assert r["yenilik"] == [False, '""', True, True], r
-    assert r["temaDegisti"] in ("dark", "light")
+    assert r["temaAcildi"] is True and r["temaDegisti"] == "dark"
     assert r["kilavuz"] == "yardimSection" and r["genislik"] <= 390
     assert r["masa"] == ["hizliAraBtn", "kilavuzBtn", "theme", "dilBtn"], r

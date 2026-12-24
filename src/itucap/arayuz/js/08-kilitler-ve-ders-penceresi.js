@@ -2383,6 +2383,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 271, baslik: "Yeni görünüş: Arı",
+   metin: "Bal rengi ve petek: bulunduğunuz sayfa, tarihler ve mezuniyet planınız peteğin gözleri. Planda tamamlanan her yuva dolu bir göz. Önceki görünüşe “Tema”dan dönebilirsiniz.",
+   ac: "temaPenceresi"},
   {tarih: "2026-12-24", faz: 270, baslik: "Telefonda haftanız tek ekranda",
    metin: "Haftalık program telefonda küçük bir haftayla açılıyor: her ders kendi saatinde, kaydırmadan görünüyor. Aday derslerde ikincil süzgeçler “Filtreler” düğmesinde; Bugün, süren dersin ne kadar kaldığını gösteriyor.",
    ac: "schedSection"},
@@ -2743,7 +2746,7 @@ function istemciKvEsle(){
   if(!LIVE || !DATA.clientKv || typeof DATA.clientKv !== "object") return;
   const sunucu = DATA.clientKv;
   const eksik = {};
-  let degistiTema = false, degistiDil = false, degistiDevam = false, degistiYogun = false, degistiRenk = false, degistiStaj = false, degistiCalisma = false;
+  let degistiTema = false, degistiTasarim = false, degistiDil = false, degistiDevam = false, degistiYogun = false, degistiRenk = false, degistiStaj = false, degistiCalisma = false;
   _kvSessiz = true;
   try{
     for(const k of YEDEK_YEREL_ANAHTARLAR){
@@ -2751,6 +2754,7 @@ function istemciKvEsle(){
       if(yerel === null && typeof sunucu[k] === "string"){
         try{ localStorage.setItem("itucap." + k, sunucu[k]); }catch(e){}
         if(k === "tema") degistiTema = true;
+        else if(k === "tasarim") degistiTasarim = true;
         else if(k === "dil") degistiDil = true;
         else if(k === "devam") degistiDevam = true;
         else if(k === "izgaraYogunluk") degistiYogun = true;
@@ -2780,6 +2784,7 @@ function istemciKvEsle(){
       temaRenginiUygula();
     }
   }
+  if(degistiTasarim) tasarimUygula(localStorage_get("tasarim"));
   if(degistiDevam){
     try{
       const o = JSON.parse(localStorage_get("devam") || "{}");

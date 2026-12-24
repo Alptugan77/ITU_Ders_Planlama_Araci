@@ -196,6 +196,77 @@ DERS_AILELERI: dict[str, tuple[str, list[tuple[int, tuple[str, str, str], tuple[
 DERS_AILE_VARSAYILAN = {"ANADAL": "soguk", "CAP": "sicak", "YANDAL": "mor"}
 
 
+# ===========================================================================
+# ★★ FAZ 271 — TEMALAR (kullanıcı 24.12.2026: "can you implement all and add
+# the ability to select either one", ardından "arı should be the default").
+#
+# Bir tema üç şeydir: buradaki jetonlar, `arayuz/tema/<id>.css` (yalnız
+# ekranda, `:root[data-tasarim="<id>"]` altında) ve `10g-tema.js`teki ilerleme
+# çizimi. Gece/gündüz ondan BAĞIMSIZ: her temanın iki paleti de var.
+#
+# `klasik` 24.12.2026'ya kadarki görünüştür: `RENKLER`in kendisi, ek CSS'i yok.
+# Kâğıt (`css_kagit`) her temada klasiktir; tema blokları `@media screen` içinde.
+#
+# Aşağıdaki adlar ANLAM taşır (üst çubuk, "şimdi" kartı, seçili düğme…): ortak
+# kurallar bunları kullanır, temanın kendi dosyası yalnız imzasını ekler.
+# ===========================================================================
+TEMA_JETONLARI: list[tuple[str, str, str, str]] = [
+    ("ust", "#1E1E22", "#FAFAFB", "Üst çubuğun zemini; tarayıcı çubuğu da bu renk."),
+    ("ust-ink", "#F2F2F4", "#18181B", "Üst çubukta ad ve düğmeler."),
+    ("ust-2", "#CFCFD6", "#46464E", "Üst çubukta program, dönem, veri tarihi."),
+    ("levha", "#29292F", "#FFFFFF", "\"Şimdi\" kartının zemini."),
+    ("levha-ink", "#F2F2F4", "#18181B", "\"Şimdi\" kartında yazı ve süre çubuğu."),
+    ("vurgu", "#2A3350", "#E3EBF7", "Seçili sekme, kip ve bulunulan sayfa."),
+    ("vurgu-ink", "#9EBBF2", "#1D4A8C", "vurgu üstünde yazı."),
+    ("vurgu-koyu", "#33333A", "#EFEFF1", "Birincil düğmenin üzerine gelme zemini."),
+    ("nokta", "#F0957F", "#C02D18", "Gezinmede sayı rozeti, \"yeni\" noktası."),
+    ("nokta-ink", "#1E1E22", "#FFFFFF", "nokta üstünde rakam."),
+    ("hucre", "#29292F", "#EFEFF1", "Çerçevesiz satır ve kutu zemini."),
+]
+_SISTEM_YAZI = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'
+
+TASARIM_VARSAYILAN = "ari"
+# Üç yeni temanın ortak ölçeği: yazı bir basamak büyük, köşeler temanın kendi.
+TASARIM_OLCEK = {"fs-xs": "12px", "fs-sm": "13px", "fs-md": "14px", "fs-lg": "15px",
+                 "fs-base": "16px", "fs-xl": "20px", "fs-2xl": "26px"}
+TASARIMLAR: dict[str, dict] = {
+    # Arı İTÜ'nün simgesi. Bal rengi alan; her ders peteğin bir gözü.
+    "ari": {
+        "ad": "Arı", "tanim": "Bal rengi ve petek",
+        "ortak": {
+            "font-display": f'"Gabarito",{_SISTEM_YAZI}',
+            "font-sans": f'"Figtree",{_SISTEM_YAZI}',
+            "font-mono": f'"Figtree",{_SISTEM_YAZI}',
+            "r": "12px", "r-lg": "22px", "r-sm": "8px",
+            "fs-sayfa": "32px", "fs-genis": "38px", "fs-bolum": "21px", "fs-levha": "46px"},
+        "gece": {
+            "ground": "#211809", "surface": "#2F2410", "surface-2": "#3A2E17",
+            "border": "#514224", "border-strong": "#A5936A", "border-control": "#A5936A",
+            "ink": "#FFF6DF", "ink-2": "#E3D6B5", "ink-3": "#CBBC97",
+            "seal": "#FFCB45", "seal-soft": "#4F3C11", "seal-hover": "#FFDA7A",
+            "anadal": "#6CD3DA", "anadal-soft": "#0F4348", "anadal-ink": "#C9F3F6",
+            "cap": "#FF9DBD", "cap-soft": "#5A2138", "cap-ink": "#FFE0EA",
+            "ust": "#33270F", "ust-ink": "#FFCB45", "ust-2": "#E3D6B5",
+            "levha": "#F2B01E", "levha-ink": "#241B08",
+            "vurgu": "#F2B01E", "vurgu-ink": "#241B08", "vurgu-koyu": "#E09E0C",
+            "nokta": "#FF9DBD", "nokta-ink": "#211809", "hucre": "#2F2410"},
+        "gunduz": {
+            "ground": "#FFFFFF", "surface": "#FFFFFF", "surface-2": "#F4F1E8",
+            "border": "#E6E1D2", "border-strong": "#857C66", "border-control": "#857C66",
+            "ink": "#241B08", "ink-2": "#51472F", "ink-3": "#6A5F46",
+            "seal": "#7A4B00", "seal-soft": "#FFEDB8", "seal-hover": "#935C00",
+            "anadal": "#00707A", "anadal-soft": "#CDEEF0", "anadal-ink": "#00444B",
+            "cap": "#A8285A", "cap-soft": "#FFDCE7", "cap-ink": "#6A1236",
+            "ust": "#FFBF1F", "ust-ink": "#241B08", "ust-2": "#5B4100",
+            "levha": "#FFBF1F", "levha-ink": "#241B08",
+            "vurgu": "#FFBF1F", "vurgu-ink": "#241B08", "vurgu-koyu": "#F0A800",
+            "nokta": "#A8285A", "nokta-ink": "#FFFFFF", "hucre": "#F4F1E8"},
+    },
+    "klasik": {"ad": "Klasik", "tanim": "Sade kartlar, önceki görünüş",
+               "ortak": {}, "gece": {}, "gunduz": {}},
+}
+
+
 def ders_renk_jetonlari(tema: str) -> dict[str, str]:
     """`dr-<aile>-<i>`, `dr-<aile>-<i>-soft`, `dr-<aile>-<i>-ink`."""
     i = {"gece": 1, "gunduz": 2}[tema]
@@ -209,12 +280,15 @@ def ders_renk_jetonlari(tema: str) -> dict[str, str]:
     return out
 
 
-def palet(tema: str) -> dict[str, str]:
-    """`{'ground': '#10141B', …}` — tema 'gece' ya da 'gunduz'."""
+def palet(tema: str, tasarim: str = "klasik") -> dict[str, str]:
+    """`{'ground': '#10141B', …}` — tema 'gece' ya da 'gunduz'.
+
+    `tasarim` verilirse o temanın (Faz 271) üstüne yazdığı renklerle."""
     i = {"gece": 1, "gunduz": 2}[tema]
     out = {ad: r[i] for r in RENKLER for ad in [r[0]]}
-    out.update({r[0]: r[i] for r in TEMA_DIGER})
+    out.update({r[0]: r[i] for r in TEMA_DIGER + TEMA_JETONLARI})
     out.update(ders_renk_jetonlari(tema))
+    out.update(TASARIMLAR[tasarim][tema])
     return out
 
 
@@ -432,6 +506,44 @@ def css_jetonlari() -> str:
     )
 
 
+# Yükleme ekranının kullandığı renkler (site): temanın tamamı yükleyicinin
+# arkasında iniyor (Faz 201), ekranın kendisi seçili temanın renginde açılsın.
+YUKLEYICI_JETONLARI = ("ground", "surface", "surface-2", "border", "ink", "ink-2", "ink-3", "seal")
+
+
+def css_tasarimlar(yalniz: tuple[str, ...] | None = None) -> str:
+    """Temaların jetonları (Faz 271) — yapı `css_jetonlari` ile aynı: gece
+    doğar, sistem teması izlenir, `data-theme` iki yönde de ezer.
+
+    `yalniz`: yalnız bu renkler (yükleme ekranı), ölçek ve yazı tipi olmadan."""
+    kok = ':root:not([data-tasarim="klasik"])'
+    out = [] if yalniz else [f"{kok}{{\n{_satirlar(TASARIM_OLCEK.items())}\n}}"]
+    for kimlik, t in TASARIMLAR.items():
+        if not t["gece"]:
+            continue
+        assert t["gece"].keys() == t["gunduz"].keys(), kimlik
+        gece, gunduz = ([(a, d) for a, d in t[k].items() if not yalniz or a in yalniz]
+                        for k in ("gece", "gunduz"))
+        kok = f':root[data-tasarim="{kimlik}"]'
+        ortak = [] if yalniz else list(t["ortak"].items())
+        out.append(
+            f"{kok}{{\n{_satirlar(ortak + gece)}\n}}\n"
+            f'{kok}:not([data-theme="dark"]){{\n  @media (prefers-color-scheme:light){{\n'
+            f"{_satirlar(gunduz, '    ')}\n  }}\n}}\n"
+            f'{kok}[data-theme="light"]{{\n{_satirlar(gunduz)}\n}}')
+    return "@media screen{\n" + "\n".join(out) + "\n}"
+
+
+def tasarim_ozeti() -> list[dict]:
+    """Tema penceresinin ve tarayıcı çubuğunun bildiği: ad, tanım, örnek
+    resmin renkleri (iki düzende)."""
+    ornek = ("ground", "ust", "levha", "vurgu", "hucre", "ink", "border-strong",
+             "anadal", "anadal-soft", "cap", "cap-soft")
+    return [{"id": k, "ad": t["ad"], "tanim": t["tanim"],
+             **{tema: {a: palet(tema, k)[a] for a in ornek} for tema in ("gece", "gunduz")}}
+            for k, t in TASARIMLAR.items()]
+
+
 def css_kagit() -> str:
     """`@media print` içindeki `:root{…}` — kâğıt HER ZAMAN gündüz paleti."""
     ciftler = _tema_ciftleri("gunduz")
@@ -446,7 +558,7 @@ def css_kagit() -> str:
 def jetonlar_json() -> dict:
     """Design System artifact biçiminde jetonlar — `tools/tasarim_sistemi.py`."""
     renk = [{"name": ad, "value": {"dark": g, "light": lgt}, "usage": not_}
-            for ad, g, lgt, not_ in RENKLER]
+            for ad, g, lgt, not_ in RENKLER + TEMA_JETONLARI]
     renk += [{"name": ad, "value": f"{{{hedef}}}", "usage": not_}
              for ad, hedef, not_ in TAKMA_ADLAR]
     renk.append({"name": "scrim", "value": {"dark": TEMA_DIGER[0][1],

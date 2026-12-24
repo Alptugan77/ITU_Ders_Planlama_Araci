@@ -98,13 +98,13 @@ def test_PENCERE_ADI_tek_yerden():
     eklenirse burada görünür. Faz 155: dördüncüsü `renkPenceresi` (ders
     renkleri ayarı); o da aynı yardımcıdan geçiyor."""
     assert "function pencereAdiVer(" in KAYNAK
-    for fn in ("openDialog", "openSetup", "openBasvuru", "renkPenceresi"):
+    for fn in ("openDialog", "openSetup", "openBasvuru", "renkPenceresi", "temaPenceresi"):
         govde = re.search(r"function " + fn + r"\(.*?\n\}", KAYNAK, re.S).group(0)
         kod = re.sub(r"/\*.*?\*/", " ", govde, flags=re.S)
         assert "pencereAdiVer(" in kod, f"{fn} pencereye ad vermiyor"
     # Kaynakta showModal çağıran BAŞKA bir yer kalmadı mı?
     kod = re.sub(r"/\*.*?\*/", " ", KAYNAK, flags=re.S)
-    assert kod.count(".showModal()") == 4, "yeni bir pencere açıcı var"
+    assert kod.count(".showModal()") == 5, "yeni bir pencere açıcı var"
 
 
 def test_CANLI_BOLGE_acilista_kuruluyor():
