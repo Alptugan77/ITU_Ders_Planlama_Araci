@@ -139,7 +139,7 @@ class Survey:
 
 def _checks(kind: str, gpa_value: float, credits: float,
             rules_path=None, has_data: bool = True,
-            gpa_known: bool | None = None) -> list[Check]:
+            gpa_known: bool | None = None, donem: int = 0) -> list[Check]:
     """`has_data=False` → transkript girilmemiş: hiçbir şart DEĞERLENDİRİLMEZ.
 
     ★ 23.08.2026: transkript yokken GNO 0.00 çıkıyor ve bütün şartlar ✗
@@ -176,6 +176,19 @@ def _checks(kind: str, gpa_value: float, credits: float,
         detail = f"{credits:g} kredi / pencere {lo:g}–{hi:g}"
     out.append(Check("kredi_penceresi", "Başvuru kredi penceresi", ok, detail,
                      "ÇAP/Yandal Yönergesi Madde 15 / 22"))
+
+    # ★ Faz 260 — başvuru yarıyılı (Madde 15/a ve 22/b): en erken 3., en geç 5.
+    # yarıyıl başında. 8. yarıyıldaki öğrenciye "yandal koşullarını
+    # karşılıyorsunuz" deniyordu. 5. yarıyılda düzensiz öğrenci (bir yarıyıl
+    # fazlası sayılıyor) hâlâ başvurabilir: orada karar öğrencide. 1. yarıyılda
+    # başvuru daha açılmıyor; ne ✓ ne ✗. Transkript yokken de ✓ yok: tek bilinen
+    # şart yarıyıl olunca ekran "şartlar sağlanıyor" derdi (Faz 84).
+    if donem:
+        kural = "başvuru en erken 3., en geç 5. yarıyıl başında yapılır"
+        out.append(Check("yariyil", "Başvuru yarıyılı",
+                         False if donem > 5 else None if donem in (1, 5) or not has_data else True,
+                         f"{donem}. yarıyıldasınız; {kural}.",
+                         "ÇAP/Yandal Yönergesi Madde 15 / 22"))
 
     # ★ Hesaplanamayan şart. Sıralama verisi ne bizde var ne OBS'den geliyor.
     if kind == "cap":
@@ -261,7 +274,7 @@ UMBRELLA = {
 
 def survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
            kind: str = "cap", exclude: set[str] | None = None,
-           anadal: str = "", rules_path=None) -> Survey:
+           anadal: str = "", rules_path=None, donem: int = 0) -> Survey:
     """Başvurulabilecek programlar ve orada zaten sayılan dersler.
 
     `exclude` — zaten kayıtlı olunan programlar (anadal, mevcut ÇAP).
@@ -290,7 +303,7 @@ def survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                    if c.endswith("E") and (es := R.dil_esi(con, c))}
 
     checks = _checks(kind, gpa.value, have_credits, rules_path,
-                     has_data=bool(graded), gpa_known=bool(gpa.counted))
+                     has_data=bool(graded), gpa_known=bool(gpa.counted), donem=donem)
 
     # ★ Yandal programları LİSANS PROGRAMI DEĞİL: 'ECN_YD' (Economics Minor),
     # 'ECN' lisans programından ayrı bir şey ve `level='YD'` ile saklanıyor.
@@ -698,9 +711,8 @@ def yatay_survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
             })
 
     official_eq = R.load_equivalences(con, include_cap=False, ucon=None)
-    expanded, _ = R.expand_with_equivalences(
-        {c: g for c, g in graded.items() if R.passed(g)}, official_eq
-    )
+    gecilen = {c: g for c, g in graded.items() if R.passed(g)}
+    expanded, _ = R.expand_with_equivalences(gecilen, official_eq)
     passed_codes = {c for c, g in expanded.items() if R.passed(g)}
     passed_codes |= {
         es for c in list(passed_codes)
@@ -746,7 +758,9 @@ def yatay_survey(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
                         matched_credits += float(srow["kr"] or course_credits.get(sc, 0.0) or 0.0)
                         break
             else:
-                res = R.slot_satisfied(con, srow["id"], expanded, official_eq)
+                # ★ Faz 256 — kendi notlarıyla: genişletilmiş sözlükte dersin
+                # iki yazımı iki ders gibi iki yuva doldururdu.
+                res = R.slot_satisfied(con, srow["id"], gecilen, official_eq)
                 if res.satisfied and res.course:
                     already.append(res.course)
                     matched_credits += float(srow["kr"] or course_credits.get(res.course, 0.0) or 0.0)

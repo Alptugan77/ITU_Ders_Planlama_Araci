@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     t = ctx.new_page(); t.on("pageerror", lambda e: hata.append(str(e)))
     t.goto(adres, wait_until="networkidle"); t.wait_for_timeout(700)
-    r["ilkDers"] = t.evaluate("Math.round(document.querySelector('#daylist .dlblok, #daylist [data-course], #daylist li').getBoundingClientRect().top + scrollY)")
+    r["ilkDers"] = t.evaluate("Math.round(document.querySelector('#daylist .mhblk').getBoundingClientRect().top + scrollY)")
     r["seritUstte"] = t.evaluate('''(() => { const s = document.querySelector('#devamRiskSerit'), d = document.querySelector('#daylist');
         return !s.hidden && s.getBoundingClientRect().top < d.getBoundingClientRect().top; })()''')
     r["adTekSatir"] = t.evaluate("document.querySelector('header h1').getClientRects().length === 1 && document.querySelector('header h1').offsetHeight < 40")
@@ -65,7 +65,8 @@ def test_CANLI_telefon_ilk_ekran():
         pytest.fail(out.stderr[-2000:])
     r = json.loads(out.stdout.strip().splitlines()[-1])
     assert r["hata"] == []
-    assert r["ilkDers"] < 844, r          # ilk ders ilk ekranda (önce 1081px)
+    # Faz 270: ilk ders haftanın küçük görünümünde (önce listede 1081px → 576px).
+    assert r["ilkDers"] < 480, r
     assert r["seritUstte"] is False
     assert r["ustBoy"] < 260, r            # Faz 233: yenilik düğmesi üst çubuğu taşırmıyor
     assert r["adTekSatir"] is True

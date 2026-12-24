@@ -707,6 +707,8 @@ function yhAkts(t){
   return eksik
     ? ` · <span class="aciklamali" title="${eksik} dersin AKTS'si planda ve katalogda yazmadığı için sayılmadı"
         >en az <span class="mono">${t.ects}</span> AKTS</span>`
+    : t.ectsApprox ? ` · <span class="aciklamali" title="Seçmeli yuvaların AKTS'si planda yazmıyor; havuzdaki derslerin en sık değeriyle sayıldı"
+        >yaklaşık <span class="mono">${t.ects}</span> AKTS</span>`
     : ` · <span class="mono">${t.ects}</span> AKTS`;
 }
 function yhZorluk(t){
@@ -1048,7 +1050,7 @@ const YT_DURUM = {
   guclu: ["güçlü", "ok", "Geçmiş yılların hepsinde bu puan yeterdi."],
   olasi: ["olası", "", "Bazı yıllarda yeterdi, bazılarında yetmezdi."],
   yerlesen_yok: ["boş kaldı", "", "Kontenjan açıldı ama kimse yerleşmedi; şartları sağlayan başvuru yeterli olabilir."],
-  zayif: ["zor", "dusuk", "Geçmiş yılların hiçbirinde bu puan yetmezdi."],
+  zayif: ["zayıf", "dusuk", "Geçmiş yılların hiçbirinde bu puan yetmezdi."],
   veri_yok: ["veri yok", "", "Geçmiş yıllarda bu yarıyıl için kontenjan açılmadı ya da sonuç bulunamadı."],
   hesaplanamaz: ["hesaplanamaz", "", "Bu programın puan türünde puanınız ya da sınav yılınızın taban puanı yok."],
   yapamaz: ["başvurulamaz", "dusuk", ""],
@@ -1355,7 +1357,7 @@ function renderRoadmap(){
         sıralama yalnızca İTÜ dersleri içindir</div>` : ""}
       <div class="yhalt">${p.remaining ? `tahmini bitiş · ${p.remaining} ders,
         <span class="mono">${p.remainingCredits}</span> kredi${p.remainingEcts > 0
-          ? `, ${p.remainingEctsUnknown ? "en az " : ""}<span class="mono">${p.remainingEcts}</span> AKTS`
+          ? `, ${p.remainingEctsUnknown ? "en az " : p.remainingEctsApprox ? "yaklaşık " : ""}<span class="mono">${p.remainingEcts}</span> AKTS`
           : ""} kaldı` : "kalan ders bulunmamaktadır"}${
         p.unplaced ? ` · <span class="uyari">${p.unplaced} ders yerleşmedi</span>` : ""}${
         p.externalAssumed ? ` · <span class="uyari">${p.externalAssumed} dersin dış önşartı
@@ -1495,10 +1497,10 @@ function renderRoadmap(){
             >${i.season ? `yalnız ${i.season === "10" ? "Güz'de" : "Bahar'da"} açılıyor` : "iki yarıyılda da açılıyor"} (şubelerden)</span>` : ""}
           ${i.alsoSeasonSource === "onceki" ? `<span class="yhad"
             title="Plan farklı bir yarıyıl belirtmektedir; geçen yıl bu yarıyılda da şubesi vardı"
-            >geçen yıl ${i.alsoSeason === "10" ? "Güz'de" : "Bahar'da"} da açıldı</span>` : ""}
+            >geçen yıl ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} açıldı</span>` : ""}
           ${i.alsoSeasonSource === "gecmis" ? `<span class="yhad"
             title="Plan farklı bir yarıyıl belirtmektedir; ders geçmişte bu yarıyılda da açılmıştır"
-            >geçmişte ${i.alsoSeason === "10" ? "Güz'de" : "Bahar'da"} da verildi</span>` : ""}
+            >geçmişte ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} verildi</span>` : ""}
           ${i.unparsed ? `<span class="yhad uyari">önşartı okunamadı; danışmanınıza danışınız</span>` : ""}
           ${(i.externalPrereq || []).length ? `<span class="yhad uyari"
             title="Bu dersin önşartı planlarda bulunmamaktadır; önşartın sağlandığı veya muafiyet olduğu varsayıldı"
@@ -1808,7 +1810,7 @@ function renderYatayBody(y){
     <div class="blockitem" style="border-left:5px solid ${color(c)}">
       <b style="color:${color(c)}">${mark(c)}</b> ${esc(c.label)}
       <div class="why">${esc(c.detail)}${c.source
-        ? ` <span style="opacity:.7">· ${esc(c.source)}</span>` : ""}</div>
+        ? ` <span>· ${esc(c.source)}</span>` : ""}</div>
     </div>`).join("");
   const verdict = !y.eligible
     ? `<b style="color:var(--danger)">Bilinen yatay geçiş şartlarından en az biri şu anda sağlanmamaktadır.</b>`
@@ -1930,7 +1932,7 @@ function renderBasvuruBody(){
     <div class="blockitem" style="border-left:5px solid ${color(c)}">
       <b style="color:${color(c)}">${mark(c)}</b> ${esc(c.label)}
       <div class="why">${esc(c.detail)}${c.source
-        ? ` <span style="opacity:.7">· ${esc(c.source)}</span>` : ""}</div>
+        ? ` <span>· ${esc(c.source)}</span>` : ""}</div>
     </div>`).join("");
 
   const verdict = !s.eligible

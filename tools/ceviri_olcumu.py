@@ -29,11 +29,22 @@ ISTISNA = {
     "Interface language: English. Türkçeye geçmek için tıklayınız",
 }
 
-TOPLA = r"""(kok) => {
+TOPLA_KALIP = r"""(kok) => {
   const out = [];
   const root = kok ? document.querySelector(kok) : document.body;
   if(!root) return out;
-  const turkce = t => turkceKaliyor(t.replace(/^· | ·$/g, ""));
+  /* Faz 261 — ikinci ölçüt: çevrilmemiş düğümde yalnız Türkçede kullanılan
+     sözcük ("8 aday", "Kural", "Havuz:"). Harfleri ASCII olduğundan birincisi
+     görmüyordu. Küçük harfle başlayan sözcük ya da tek sözcüklük etiket
+     sayılıyor; ders ve kişi adları (büyük harfle başlayan) sayılmıyor. */
+  const SOZ = new Set(__SOZCUK__), AD = new Set(M().candidates.map(c => c.name));
+  const kalan = t => {
+    const s = t.replace(/…$/, "").match(/[\p{L}]+/gu) || [];
+    if(AD.has(t) || s.some(x => OZEL_BAGLAC.has(x))) return false;
+    return (s.length === 1 || s.some(x => /^\p{Ll}{2}/u.test(x) && SOZ.has(x)))
+      && s.every(x => x.length > 1) && s.some(x => SOZ.has(x.toLocaleLowerCase("tr")));
+  };
+  const turkce = (t, cevrildi) => turkceKaliyor(t.replace(/^· | ·$/g, "")) || (!cevrildi && kalan(t));
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let n;
   while((n = w.nextNode())){
@@ -42,18 +53,33 @@ TOPLA = r"""(kok) => {
     const el = n.parentElement;
     if(!el || el.closest("script,style,[data-cevirme],#dilBtn")) continue;
     if(!el.checkVisibility()) continue;
-    if(turkce(t)) out.push(t);
+    if(turkce(t, DIL_OZGUN.has(n))) out.push(t);
   }
   root.querySelectorAll("[title],[aria-label],[placeholder]").forEach(e => {
     if(e.closest("#dilBtn,[data-cevirme]")) return;
     if(!e.checkVisibility() && e.tagName !== "DIALOG") return;
     for(const a of ["title", "aria-label", "placeholder"]){
       const v = (e.getAttribute(a) || "").replace(/\s+/g, " ").trim();
-      if(v && turkce(v)) out.push(v);
+      if(v && turkce(v, (DIL_NITELIK.get(e) || {})[a])) out.push(v);
     }
   });
   return out;
 }"""
+
+
+
+def _yalniz_turkce() -> list[str]:
+    """Sözlüğün Türkçe tarafında geçip İngilizce tarafında hiç geçmeyen sözcükler."""
+    import re
+
+    from itucap import ceviri
+    def soz(s): return set(re.findall(r"[^\W\d_]{2,}", s.replace("İ", "i").replace("I", "ı").lower()))
+    tr, en = set(), set()
+    for k, v in ceviri.TAM.items():
+        tr |= soz(k)
+        en |= soz(v) | set(re.findall(r"[a-z]{2,}", v.lower()))
+    return sorted(tr - en)
+
 
 PENCERELER = [
     "programDialog()", "tercihDialog()", "termDialog()", "checklistDialog()",
@@ -64,10 +90,12 @@ PENCERELER = [
 ]
 
 
-def olc() -> dict[str, list[str]]:
+def olc(ogrenci: str = "") -> dict[str, list[str]]:
+    """`ogrenci` (Faz 261): "" örnek öğrenci, "yeni" ya da "dusuk" (bkz. vitrin)."""
     import vitrin
     from playwright.sync_api import sync_playwright
-    adres, h = vitrin.ac()
+    TOPLA = TOPLA_KALIP.replace("__SOZCUK__", json.dumps(_yalniz_turkce(), ensure_ascii=False))
+    adres, h = vitrin.ac(ogrenci=ogrenci)
     sonuc: dict[str, list[str]] = {}
     try:
         with sync_playwright() as p:
@@ -83,11 +111,15 @@ def olc() -> dict[str, list[str]]:
             for g in pg.evaluate("acikGorunumler().map(x => x[0])"):
                 pg.evaluate(f"gorunumAc({json.dumps(g)})")
                 pg.wait_for_timeout(400)
+                pg.evaluate("g => document.querySelectorAll('#' + g + ' details').forEach(d => { d.open = true; })", g)
+                pg.wait_for_timeout(120)
                 sonuc[g] = pg.evaluate(TOPLA, None)
             pg.evaluate("gorunumAc('schedSection')")
             for d in PENCERELER:
                 pg.evaluate(d)
                 pg.wait_for_timeout(700)
+                pg.evaluate("document.querySelectorAll('dialog[open] details').forEach(d => { d.open = true; })")
+                pg.wait_for_timeout(120)
                 sonuc[d] = pg.evaluate(TOPLA, "dialog[open]")
                 pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
                 pg.wait_for_timeout(150)

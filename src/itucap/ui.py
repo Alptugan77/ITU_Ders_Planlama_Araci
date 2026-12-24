@@ -35,6 +35,7 @@ from . import prereq as PRQ
 from . import recommend as REC
 from . import rules as R
 from . import sequence as SEQ
+from . import sinif as SN
 from . import student as S
 from . import takvim_kapsami as TAKVIM
 from . import tasarim as TASARIM
@@ -344,7 +345,7 @@ def _kilit_bilgisi(declared, havuz: dict) -> list[dict]:
 
 
 def _basvuru_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
-                  student_id: int, settings) -> dict | None:
+                  student_id: int, settings, donem: int = 0) -> dict | None:
     """Başvurulabilirlik taraması — iki tür için de (ÇAP ve yandal).
 
     Kullanıcı ÇAP yapıyor olsa da yandal sorusu ayrı bir soru; ikisini de
@@ -360,7 +361,7 @@ def _basvuru_info(con: sqlite3.Connection, ucon: sqlite3.Connection,
         try:
             return {k: B.to_json(B.survey(con, ucon, student_id, k,
                                           exclude=exclude,
-                                          anadal=settings.anadal_program))
+                                          anadal=settings.anadal_program, donem=donem))
                     for k in ("cap", "yandal")}
         finally:
             con.row_factory = old
@@ -772,6 +773,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             "byCategory": [{"key": k, "done": v[0], "total": v[1]}
                            for k, v in stats["by_category"].items()],
             "remaining": open_codes,
+            "estimated": stats["estimated"],                             # Faz 257
+            "surplus": stats["surplus"],                                 # Faz 256
             "englishRatio": POL.ingilizce_kredi_durumu(
                 con, plan_id, plan["program_code"], grades, equivalences
             ),
@@ -786,6 +789,9 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     if not donem:
         donem = R.infer_term(con, anadal_id, grades, equivalences)
         term_source = "tahmin"
+    # ★ Faz 258 — sınıf: anadal planında tamamlanan kredi (MADDE 15/1).
+    sinif = SN.ogrenci_sinifi(con, S.graded(ucon, student_id), settings, donem,
+                              next((p["creditsDone"] for p in panels if p["role"] == "ANADAL"), None))
     # ★ Kredi tavanı GNO'dan (MADDE 17/2-a) — kullanıcı isteği 23.08.2026.
     # Elle yazılan tavan GNO değiştiğinde eskiyor ve kimse güncellemiyor;
     # motor da kayıtta reddedilecek bir program öneriyordu.
@@ -803,7 +809,8 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                            S.uncertain_grades(ucon, student_id))
         # ★ MADDE 17/1 muafiyeti ÇAP öğrencisine ait. İki program birden
         # varsa muafiyet yine geçerli — belirleyici olan ÇAP'ın varlığı.
-        _gz = POL.gozetim_durumu(_gpa_now.value, _gpa_now.counted, donem)   # Faz 166
+        _gz = POL.gozetim_durumu(_gpa_now.value, _gpa_now.counted, donem,   # Faz 166
+                                 sinif_no=(sinif or {}).get("no"))
         _rule = POL.load_limit(_gpa_now.value,
                                second_kind=("cap" if "cap" in settings.second_kinds
                                             else settings.second_kind),
@@ -1174,10 +1181,16 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     # ★ Yönetmelik MADDE 17 — dönem kredi yükü. Beyan edilen tavan ile
     # yönetmelik hesabı ÇELİŞEBİLİR; sessizce ezmiyoruz, ikisini de gösteriyoruz.
     # ★ Faz 166 — akademik durum (gözetim listesi, MADDE 21).
-    gozetim = POL.gozetim_durumu(gpa.value, gpa.counted, donem)
-    load_rule = POL.load_limit(gpa.value,
+    gozetim = POL.gozetim_durumu(gpa.value, gpa.counted, donem,
+                                 sinif_no=(sinif or {}).get("no"))
+    # ★ Faz 258 — 13 kredilik alt sınırın iki muafı daha (MADDE 17/1): birinci
+    # yarıyıl ve son sınıf. Kural Faz 13'ten beri okunuyordu, hiçbir çağıran
+    # bu iki bilgiyi geçirmiyordu.
+    load_rule = POL.load_limit(gpa.value, gno_var=bool(gpa.counted),
                                second_kind=("cap" if "cap" in settings.second_kinds
                                             else settings.second_kind),
+                               first_term=donem == 1,
+                               final_year=bool(sinif and sinif["no"] == 4),
                                gozetim=bool(gozetim and gozetim["gozetim"]),
                                gozetim_max=(gozetim or {}).get("maxKredi") or 0)
     load_info = None
@@ -1419,6 +1432,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         "credits": credit_info,
         "gpa": gpa_info,
         "standing": gozetim,                                         # Faz 166
+        "sinif": sinif,                                              # Faz 258
         "load": load_info,
         "secondFloor": floor_info,
         # Ders konulamayacak saatler — ızgarada gösteriliyor ve motor
@@ -1455,7 +1469,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         ) if donem else [],
         "blockers": blockers,
         # ★ FAZ 12 — "başvurabilir miyim" (yapılacaklar 1.3).
-        "basvuru": _basvuru_info(con, ucon, student_id, settings),
+        "basvuru": _basvuru_info(con, ucon, student_id, settings, donem or 0),
         "yatayGecis": _yatay_gecis_info(
             con, ucon, student_id, settings,
             donem=donem,
@@ -1519,11 +1533,12 @@ SIMGELER = {
 WEB_MANIFEST = "app.webmanifest"
 
 
-def tema_renkleri() -> dict[str, str]:
-    """Tarayıcı çubuğunun rengi = sayfa zemini (tasarim.RENKLER `ground`),
-    gündüz ve gece. Çubuk sayfayla birleşiyor; ayrı bir renk uydurulmuyor."""
-    gece, gunduz = next((g, d) for ad, g, d, _ in TASARIM.RENKLER if ad == "ground")
-    return {"gece": gece, "gunduz": gunduz}
+def tema_renkleri(tasarim: str = TASARIM.TASARIM_VARSAYILAN) -> dict[str, str]:
+    """Tarayıcı çubuğunun rengi = üst çubuğun zemini (jeton `ust`), gündüz ve
+    gece. Çubuk sayfayla birleşiyor; ayrı bir renk uydurulmuyor. Faz 271'den
+    beri temaya bağlı: sayfa varsayılanla açılır, `temaRenginiUygula` seçileni
+    yazar."""
+    return {t: TASARIM.palet(t, tasarim)["ust"] for t in ("gece", "gunduz")}
 
 
 # ★ Faz 135/154 — program resminin köşesindeki küçük simge, uygulama
@@ -1575,7 +1590,7 @@ def web_manifest() -> dict:
         "start_url": "./",
         "scope": "./",
         "display": "standalone",
-        "background_color": renk["gunduz"],
+        "background_color": TASARIM.palet("gunduz", TASARIM.TASARIM_VARSAYILAN)["ground"],
         "theme_color": renk["gunduz"],
         "icons": [
             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
@@ -1754,7 +1769,10 @@ def _sonucsuz_dersler(con: sqlite3.Connection, ucon: sqlite3.Connection,
     yer = ",".join("?" * len(onceki["courses"]))
     adlar = {r[0]: r[1] for r in con.execute(
         f"SELECT code, name FROM course WHERE code IN ({yer})", onceki["courses"])}
-    return onceki, [{"course": kod, "title": adlar.get(kod) or "", "inProgress": kod in devam}
+    kredi = {r[0]: r[1] or 0 for r in con.execute(
+        f"SELECT code, credits FROM course WHERE code IN ({yer})", onceki["courses"])}
+    return onceki, [{"course": kod, "title": adlar.get(kod) or "", "inProgress": kod in devam,
+                     "credits": kredi.get(kod, 0)}
                     for kod in onceki["courses"] if kod not in notlu or kod in devam]
 
 
@@ -1774,7 +1792,7 @@ def varsayim_ozeti(con: sqlite3.Connection, ucon: sqlite3.Connection,
     kalan = set(settings.gecmez_say or [])
     return {"term": onceki["term"],
             "label": config.donem_adi(onceki["term"]) or onceki["term"],
-            "courses": [{"course": d["course"], "title": d["title"],
+            "courses": [{"course": d["course"], "title": d["title"], "credits": d["credits"],
                          "gecer": f"{d['course']}@{onceki['term']}" not in kalan}
                         for d in dersler]}
 
@@ -2711,6 +2729,8 @@ def render(data: dict, *, deferred: bool = False,
     yükleyici ilk anda sistem yazı tipiyle çiziliyor (`font-display:swap`),
     yazı tipi gelince değişiyor. Uygulamanın kendisi saniyeler sonra
     çizildiği için onu hiç etkilemiyor.
+    ★ Faz 271: sitede yazı tipleri gömülü de değil, `fonts/` altında ayrı dosya
+    (bkz. `_font_yuzleri`): tarayıcı yalnız SEÇİLİ temanın yüzlerini indiriyor.
     ⚠️ Yalnız statik site için: `make app` ve `make ui` yerelden açılıyor,
     orada bekleme yok ve sıra değişmiyor.
 
@@ -2720,6 +2740,7 @@ def render(data: dict, *, deferred: bool = False,
     html = _TEMPLATE.replace("__DATA__", _gomulu_json(data))
     # ★ Faz 56 — palet ve ölçekler tek kaynaktan (`tasarim.py`).
     html = (html.replace("__JETONLAR__", TASARIM.css_jetonlari())
+            .replace("__TASARIM_JETONLARI__", TASARIM.css_tasarimlar())
             .replace("__JETONLAR_KAGIT__", TASARIM.css_kagit()))
     if fontlar_sonda:
         html = html.replace(
@@ -2728,7 +2749,7 @@ def render(data: dict, *, deferred: bool = False,
         # yorumda) aynı dizge geçerse ilkini değiştirmek yazı tiplerini
         # oraya gömerdi. Bugün tek tane var; yarın olmayabilir.
         bas, _, son = html.rpartition("</body>")
-        html = (bas + f'<style id="gomuluFontlar">\n{_font_yuzleri()}\n</style>\n'
+        html = (bas + f'<style id="gomuluFontlar">\n{_font_yuzleri(ayri=True)}\n</style>\n'
                 + "</body>" + son)
     else:
         html = html.replace("__FONTLAR__", _font_yuzleri())
@@ -2747,6 +2768,9 @@ def render(data: dict, *, deferred: bool = False,
                            ("__AD_ACILIM__", acilim_html()),
                            ("__TEMA_GUNDUZ__", tema_renkleri()["gunduz"]),
                            ("__TEMA_GECE__", tema_renkleri()["gece"]),
+                           ("__TASARIMLAR__", json.dumps(TASARIM.tasarim_ozeti(), ensure_ascii=False)),
+                           ("__TASARIM_ADLARI__", "|".join(TASARIM.TASARIMLAR)),
+                           ("__TASARIM_VARSAYILAN__", TASARIM.TASARIM_VARSAYILAN),
                            ("__SIMGE_BLOK__", json.dumps(SIMGE_SEKILLER)),
                            ("__SIMGE_RENK__", json.dumps(simge_renkleri())),
                            ("__SIMGE_ZEMIN__", simge_renkleri()["zemin"]),
@@ -2783,15 +2807,32 @@ def render(data: dict, *, deferred: bool = False,
 # 355 KB woff2 → 473 KB base64. Sitenin toplam yükünün yanında (Pyodide ~10
 # MB) küçük.
 #
+# ★ Faz 271 — sitede artık AYRI dosya (yukarıdaki gerekçe yerel çıktılar için
+# geçerli; site zaten bir klasör).
+#
 # ⚠️ Dosyalar İMPORT ANINDA değil, RENDER SIRASINDA okunuyor. `ui` modülü
 # Pyodide paketine giriyor (`site_kur.ENGINE`) ama `fonts/` girmiyor —
 # import anında okusaydık site açılmazdı (Faz 38'de `sources/` yüzünden tam
 # olarak bu oldu). Dosya yoksa sistem yazı tipine düşüyor; Google'a
 # DÜŞMÜYOR. Gerçekten gömüldüğünü test kontrol ediyor.
+_LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2190-2199,U+2212"
+_LATIN_EK = "U+0100-0130,U+0132-0151,U+0154-02AF"
 _FONT_YUZLERI = (
-    # (dosya, aile, ağırlık) — Faz 133: iki DEĞİŞKEN yüz; ağırlık bir ARALIK.
-    ("Geist-Variable.woff2", "Geist", "100 900"),
-    ("GeistMono-Variable.woff2", "Geist Mono", "100 900"),
+    # (dosya, aile, ağırlık, harf aralığı) — Faz 133: iki DEĞİŞKEN yüz; ağırlık bir ARALIK.
+    # Faz 271: temaların yüzleri. Dördüncü alan `unicode-range`: latin-ext
+    # dosyası (ğ, ş, İ…) ayrı; sayfada o harf yoksa inmiyor.
+    ("Geist-Variable.woff2", "Geist", "100 900", ""),
+    ("GeistMono-Variable.woff2", "Geist Mono", "100 900", ""),
+    ("Gabarito-latin.woff2", "Gabarito", "400 900", _LATIN),
+    ("Gabarito-latin-ext.woff2", "Gabarito", "400 900", _LATIN_EK),
+    ("Figtree-latin.woff2", "Figtree", "300 900", _LATIN),
+    ("Figtree-latin-ext.woff2", "Figtree", "300 900", _LATIN_EK),
+    # Overpass'ta "·" (U+00B7) çift aralığı iki yanındaki boşluğu yutuyor:
+    # o harf sistem yazı tipinden geliyor.
+    ("Overpass-latin.woff2", "Overpass", "100 900", _LATIN.replace("U+0000-00FF", "U+0000-00B6,U+00B8-00FF")),
+    ("Overpass-latin-ext.woff2", "Overpass", "100 900", _LATIN_EK),
+    # Okul el yazısı; "TR" sürümü yok, PL bütün Türkçe harfleri taşıyor.
+    ("PlaywritePL.woff2", "Playwrite PL", "100 400", ""),
 )
 
 
@@ -2799,23 +2840,30 @@ def font_dizini() -> Path:
     return Path(__file__).resolve().parent / "fonts"
 
 
-def _font_yuzleri() -> str:
-    """Gömülü `@font-face` blokları. Dosya yoksa BOŞ döner (sistem yazı tipi)."""
+def _font_yuzleri(ayri: bool = False) -> str:
+    """`@font-face` blokları. Dosya yoksa BOŞ döner (sistem yazı tipi).
+
+    `ayri=False` → dosyalar base64 gömülü: `make app` ve `make ui` tek dosya.
+    ★ `ayri=True` (site, Faz 271) → `fonts/<dosya>` adresi. Dört temanın yüzleri
+    gömülseydi herkes hepsini indirirdi; adres olunca tarayıcı yalnız sayfada
+    KULLANILAN yüzü istiyor. Dosyaları siteye `site_kur.build` koyuyor."""
     import base64
 
     kok = font_dizini()
     parcalar = []
-    for dosya, aile, agirlik in _FONT_YUZLERI:
+    for dosya, aile, agirlik, aralik in _FONT_YUZLERI:
         yol = kok / dosya
         try:
             ham = yol.read_bytes()
         except OSError:
             continue
-        b64 = base64.b64encode(ham).decode("ascii")
+        kaynak = (f"fonts/{dosya}" if ayri else
+                  "data:font/woff2;base64," + base64.b64encode(ham).decode("ascii"))
         parcalar.append(
             f"@font-face{{font-family:\"{aile}\";font-style:normal;"
             f"font-weight:{agirlik};font-display:swap;"
-            f"src:url(data:font/woff2;base64,{b64}) format(\"woff2\")}}")
+            + (f"unicode-range:{aralik};" if aralik else "")
+            + f"src:url({kaynak}) format(\"woff2\")}}")
     if not parcalar:
         return ("/* ⚠️ Yazı tipi dosyaları bulunamadı — sistem yazı tipine\n"
                 "   düşülüyor. Google Fonts'a DÜŞÜLMÜYOR (gizlilik). */")
@@ -2854,11 +2902,24 @@ def uygulama_js() -> str:
     return metin + (tek.read_text(encoding="utf-8") if tek.is_file() else "")
 
 
+# ★ Faz 271 — temaların CSS'i: `arayuz/tema/ortak.css` (üç yeni temanın ortak
+# kuralları), ardından tema başına bir dosya. Sıra önemli: ortak ÖNCE.
+TEMA_DIZINI = ARAYUZ_DIZINI / "tema"
+
+
+def tema_css() -> str:
+    dosyalar = [TEMA_DIZINI / "ortak.css"] + [
+        TEMA_DIZINI / f"{ad}.css" for ad in TASARIM.TASARIMLAR if ad != "klasik"]
+    return "".join(p.read_text(encoding="utf-8") for p in dosyalar)
+
+
 def _arayuz_metni(ad: str) -> str:
-    return uygulama_js() if ad == "uygulama.js" else (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8")
+    return (uygulama_js() if ad == "uygulama.js" else tema_css() if ad == "tema.css"
+            else (ARAYUZ_DIZINI / ad).read_text(encoding="utf-8"))
 
 
-_ARAYUZ_YERLERI = (("__STIL_CSS__", "stil.css"), ("__UYGULAMA_JS__", "uygulama.js"))
+_ARAYUZ_YERLERI = (("__STIL_CSS__", "stil.css"), ("__TEMA_CSS__", "tema.css"),
+                   ("__UYGULAMA_JS__", "uygulama.js"))
 
 
 def kaynak() -> str:
@@ -2877,7 +2938,7 @@ def kaynak() -> str:
 
 
 _TEMPLATE = r"""<!doctype html>
-<html lang="tr">
+<html lang="tr" data-tasarim="__TASARIM_VARSAYILAN__">
 <head>
 <meta charset="utf-8">
 <!-- Faz 130: viewport-fit=cover — ana ekrandan açılınca (iPhone) alt çubuk
@@ -2904,9 +2965,10 @@ _TEMPLATE = r"""<!doctype html>
 <!-- ★ Kayıtlı tema BOYAMADAN ÖNCE uygulanıyor: yoksa sayfa önce sistem
      temasında çizilip sonra kullanıcının seçtiğine atlıyordu (yükleme
      ekranında bile). try/catch — localStorage bazı bağlamlarda kapalı. -->
-<script>try{var t=localStorage.getItem("itucap.tema");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<!-- Faz 271: renk düzeni (açık/koyu) `data-theme`, tema `data-tasarim`. -->
+<script>try{var k=document.documentElement,t=localStorage.getItem("itucap.tema"),g=localStorage.getItem("itucap.tasarim");if(t==="dark"||t==="light")k.setAttribute("data-theme",t);if(/^(__TASARIM_ADLARI__)$/.test(g))k.setAttribute("data-tasarim",g);}catch(e){}</script>
 <style>
-__STIL_CSS__</style>
+__STIL_CSS____TEMA_CSS__</style>
 </head>
 <body>
 <!-- ★ FAZ 56 — İÇERİĞE ATLA. Faz 51 `<main>` yer işaretini ekledi ama klavye
@@ -2944,7 +3006,8 @@ __STIL_CSS__</style>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
       <button class="ghost" id="kilavuzBtn" type="button"><svg class="ustsimge" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg><span class="ustyazi">Kılavuz</span></button>
-      <button class="ghost" id="theme">Tema</button>
+      <!-- ★ Faz 271 — artık pencere açıyor: tema seçimi ve açık/koyu/sistem. -->
+      <button class="ghost" id="theme" type="button" aria-haspopup="dialog">Tema</button>
       <!-- ★ Faz 159 — arayüz dili (N4). Düğme HEDEF dili yazıyor. -->
       <button class="ghost" id="dilBtn" type="button" lang="en"
         aria-label="EN: switch the interface to English"
@@ -3491,6 +3554,8 @@ __STIL_CSS__</style>
          başlayınca kayboluyor — neyin arandığını hatırlatan tek şeydi. -->
     <input type="search" id="candQ" aria-label="Aday derslerde ara"
       placeholder="Ders arama — kod, ad veya öğretim üyesi (örn. MAT 103E, olasılık)">
+    <!-- ★ Faz 270 — yalnız telefonda: rol, sıralama, hoca, havuz ve katalog. -->
+    <button type="button" class="ghost filtreac" id="candFiltreBtn" aria-expanded="false">Filtreler</button>
     <div class="radios" id="candRole"></div>
     <!-- ★ Faz 139 — iki onay kutusu düz metin satırıydı; telefonda her biri
          ayrı bir satır kaplıyor, süzgeç alanı ekranın üçte birini yiyordu.
@@ -3568,6 +3633,26 @@ __STIL_CSS__</style>
   <div class="toolbar" style="margin-top:16px">
     <button class="ghost" id="renkSifirla" type="button">Varsayılana dön</button>
     <button class="ghost" data-close type="button">Kapat</button>
+  </div>
+</div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
+
+<!-- ★ Faz 271 — tema penceresi. Kartları `10g-tema.js` çiziyor. -->
+<dialog id="temaDlg"><div class="pad">
+  <h2 id="temaDlgBaslik">Tema</h2>
+  <div class="aciklama">Renkleri, yazı tipini ve çizimleri değiştirir. Dersleriniz ve
+    sayfaların düzeni aynı kalır.</div>
+  <div class="temakartlar" id="temaKartlar" role="group" aria-labelledby="temaDlgBaslik"></div>
+  <h3 class="temaduzen" id="temaDuzenBaslik">Açık ya da koyu</h3>
+  <div class="radios" id="temaDuzen" role="group" aria-labelledby="temaDuzenBaslik">
+    <button type="button" data-duzen="">Otomatik</button>
+    <button type="button" data-duzen="light">Açık</button>
+    <button type="button" data-duzen="dark">Koyu</button>
+  </div>
+  <p class="aciklama temanot">Otomatik, telefonunuzun ya da bilgisayarınızın ayarını izler.
+    Seçim hemen uygulanır ve bu tarayıcıda saklanır.</p>
+  <div class="toolbar" style="margin-top:16px">
+    <button class="ghost" id="temaRenkler" type="button">Ders renkleri</button>
+    <button class="ghost primary" data-close type="button">Tamam</button>
   </div>
 </div><button type="button" class="dlgx" data-close aria-label="Pencereyi kapat">×</button></dialog>
 

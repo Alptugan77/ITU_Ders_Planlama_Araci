@@ -64,7 +64,13 @@ function renderModes(){
   ).join("");
   $("#modes").querySelectorAll(".modebtn").forEach(b =>
     b.addEventListener("click", () => useMode(+b.dataset.i)));
-  $("#modeNote").textContent = M().note || "";
+  /* ★ Faz 259 — birinci yarıyılda seçim yok: planın birinci yarıyıl
+     derslerinin tamamı alınır, üst yarıyıl dersine kaydolunmaz (MADDE 15/2,
+     ÖİDB 2026-2027 kayıt rehberi). */
+  $("#modeNote").innerHTML = [M().note, ilkYariyil() ? M().key === "all"
+    ? "Birinci yarıyılda üst yarıyıl derslerine kaydolunmaz; bu liste ileriyi görmek içindir."
+    : "Birinci yarıyılda planınızdaki birinci yarıyıl derslerinin tamamını almanız gerekir (Yönetmelik MADDE 15/2)." : ""]
+    .filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(" · ");
 }
 
 const sectionOf = (course, crn) => (candOf(course)?.sections || []).find(s => s.crn === crn);
@@ -194,7 +200,7 @@ function renderPrintCrn(){
       <tbody>${ps.map(p => `<tr>
         <td class="mono">${esc(p.sec.crn)}</td>
         <td class="mono">${esc(p.cand.course)}</td>
-        <td>${esc((p.cand.name || "").slice(0, 40))}</td>
+        <td>${esc(kisaAd(p.cand.name))}</td>
         <td>${p.sec.meetings.length
           ? p.sec.meetings.map(m =>
               `${DAYS[m.day-1]} ${hhmm(m.start)}–${hhmm(m.end)} · ${
@@ -657,7 +663,7 @@ function oneriFarki(s, i){
     const enErkenBitis = Math.min(...hepsi.map(x => gec(x) ?? Infinity));
     if(gec(s) === enErkenBitis
         && hepsi.some(x => (gec(x) ?? Infinity) >= enErkenBitis + 30))
-      return ` · <b>${hhmm(gec(s))}'de bitiyor</b>`;
+      return ` · <b>${saatte(gec(s))} bitiyor</b>`;
   }
   return "";
 }
@@ -1165,6 +1171,7 @@ function siradakiHTML(an){
 setInterval(() => {
   const el = document.querySelector("#daylist .siradaki");
   if(el) el.outerHTML = siradakiHTML(SIMDI());
+  miniSimdiTazele();
 }, 60000);
 
 /* ★★ FAZ 157 — TELEFONDA GÜNE ATLA. Gün listesi telefonda alt alta beş
@@ -1213,6 +1220,62 @@ function gunAtlaBagla(box){
     if(ust) sec(+ust.id.slice(3));
   }, {rootMargin: "-80px 0px -60% 0px"});
   box.querySelectorAll("section[id^='gun']").forEach(s => gunGozcu.observe(s));
+}
+
+/* ★★ FAZ 270 — TELEFONDA HAFTA BİR BAKIŞTA (kullanıcı 24.12.2026, tasarım
+   önerisini onayladı). Ölçüldü (390×844): haftanın 9 dersinden ekranda yalnız
+   2'si görünüyordu; hangi günün dolu, hangi saatin boş olduğu kaydırmadan
+   anlaşılmıyordu. Gün şeridi artık küçük bir haftanın başlığı: altında her
+   ders kendi saatinde bir blok. Ayrıntı (CRN, ad, uyarılar) aşağıdaki listede.
+   · Aynı `byDay`: ızgara, liste ve bu üçü aynı veriden çiziliyor.
+   · Ekran okuyucuya ve klavyeye kapalı: aynı dersler hemen altta, tam metinle.
+   · Çakışan dersler yan yana; üst üste binip birbirini gizlemiyor. */
+const MINI_SAAT_PX = 27, MINI_KISA_DK = 75;
+let MINI_ARALIK = null;
+const miniY = dk => ((dk / 60 - MINI_ARALIK[0]) * MINI_SAAT_PX).toFixed(1) + "px";
+function miniHaftaHTML(byDay){
+  const hepsi = Object.values(byDay).flat();
+  MINI_ARALIK = null;
+  if(!hepsi.length) return "";
+  const [bas, son] = MINI_ARALIK = [Math.floor(Math.min(...hepsi.map(x => x.m.start)) / 60),
+                                    Math.ceil(Math.max(...hepsi.map(x => x.m.end)) / 60)];
+  let saatler = "";
+  for(let s = bas + 1; s < son; s += 2) saatler += `<span style="--t:${miniY(s * 60)}">${s}</span>`;
+  const gunler = DAYS.map((_, i) => {
+    const liste = [...(byDay[i + 1] || [])].sort((a, b) => a.m.start - b.m.start);
+    return `<div class="mhgun" data-mh-gun="${i + 1}">${liste.map(x => {
+      const kesisen = liste.filter(y => y.m.start < x.m.end && x.m.start < y.m.end);
+      const yer = `--t:${miniY(x.m.start)};--h:${((x.m.end - x.m.start) / 60 * MINI_SAAT_PX - 1).toFixed(1)}px;--kol:${
+        kesisen.length};--sira:${kesisen.indexOf(x)}`;
+      const kisa = x.m.end - x.m.start < MINI_KISA_DK || kesisen.length > 1 ? " kisa" : "";
+      if(x.busy) return `<button type="button" tabindex="-1" class="mhblk mesgul${kisa}" style="${yer}"
+        data-mh-mesgul="${esc(x.busy.raw)}">${esc(x.busy.label || "meşgul")}</button>`;
+      const {cand, sec} = x.p;
+      return `<button type="button" tabindex="-1" class="mhblk${sec.online ? " online" : ""}${kisa}"
+        data-role="${esc(cand.role)}" ${drOz(cand.course, cand.role)} data-mh-ders="${esc(cand.course)}"
+        style="${tonStil(cand.course, cand.role)};${yer}">${esc(cand.course)}<small>${
+        sec.online ? "⌂" : esc(yerYazi(x.m))}</small>${
+        yerDurumu(sec).includes("yerdurum dolu") ? '<i class="mhdolu"></i>' : ""}</button>`;
+    }).join("")}</div>`;
+  }).join("");
+  return `<div class="telhafta" aria-hidden="true"
+    style="--boy:${miniY(son * 60)};--saat:${MINI_SAAT_PX}px"><div class="mhsaat">${saatler}</div>${gunler}</div>`;
+}
+/** Şu anın noktası: yalnız ders günlerinde ve haftanın saatleri içinde. */
+function miniSimdiTazele(){
+  document.querySelectorAll("#daylist .mhsimdi").forEach(e => e.remove());
+  const an = SIMDI(), d = takvimDurumu(an.tarih);
+  if(!MINI_ARALIK || (d && d.tur !== "ders")) return;
+  if(an.dk < MINI_ARALIK[0] * 60 || an.dk > MINI_ARALIK[1] * 60) return;
+  const gun = document.querySelector(`#daylist [data-mh-gun="${an.gun}"]`);
+  if(gun) gun.insertAdjacentHTML("beforeend", `<i class="mhsimdi" style="--t:${miniY(an.dk)}"></i>`);
+}
+function miniHaftaBagla(box){
+  box.querySelectorAll("[data-mh-ders]").forEach(b =>
+    b.addEventListener("click", () => courseDialog(b.dataset.mhDers)));
+  box.querySelectorAll("[data-mh-mesgul]").forEach(b =>
+    b.addEventListener("click", () => busyDialog(null, null, b.dataset.mhMesgul)));
+  miniSimdiTazele();
 }
 
 /* ★ Faz 229 — TELEFONDA GÜNLER ARASI KAYDIRMA. Gün listesinde sola
@@ -1333,7 +1396,7 @@ function renderDayList(){
     out += `<section id="gun${d}"><h3>${DAYS[d-1]}${d === SIMDI().gun ? ` <span class="bugun">bugün</span>` : ""}</h3>`;
     out += items.length ? items.map((it,i) => it.busy
       ? `<button class="row mesgul${clash.has(i) ? " clash" : ""}"
-           data-busy="${esc(it.busy.raw)}" title="Kaldırmak için dokununuz">
+           data-busy="${esc(it.busy.raw)}" data-bas="${hhmm(it.m.start)}" data-bit="${hhmm(it.m.end)}" title="Kaldırmak için dokununuz">
            <span><b>${esc(it.busy.label || "meşgul")}</b>
              <small class="mono">${hhmm(it.m.start)}–${hhmm(it.m.end)} · ders yerleştirilmez</small></span>
            ${clash.has(i) ? '<span class="warn">çakışıyor</span>' : ""}
@@ -1342,7 +1405,7 @@ function renderDayList(){
          it.p.sec.online ? " online" : ""}${
          kilitliMi(it.p.cand.course, it.p.sec.crn) ? " kilit" : ""}"
          data-role="${it.p.cand.role}"
-         data-course="${esc(it.p.cand.course)}"
+         data-course="${esc(it.p.cand.course)}" data-bas="${hhmm(it.m.start)}" data-bit="${hhmm(it.m.end)}"
          style="${tonStil(it.p.cand.course, it.p.cand.role)}" ${drOz(it.p.cand.course, it.p.cand.role)}>
          <span><b class="mono">${esc(it.p.cand.course)}</b>
            ${kilitliMi(it.p.cand.course, it.p.sec.crn)
@@ -1351,8 +1414,8 @@ function renderDayList(){
                   style="position:static;display:inline-block;
                   vertical-align:-1px;margin-left:4px">${KILIT_SVG}</span>` : ""}
            ${it.p.cand.name ? `<span class="blkad">${esc(it.p.cand.name)}</span>` : ""}
-           <small class="mono">${hhmm(it.m.start)}–${hhmm(it.m.end)}
-             ${it.p.sec.online ? "çevrimiçi ⌂"
+           <small class="mono"><span class="rsaat">${hhmm(it.m.start)}–${hhmm(it.m.end)} </span>${
+             it.p.sec.online ? "çevrimiçi ⌂"
                : `<span class="yer" title="${esc(yerBaslik(it.m))}">${
                     esc(yerYazi(it.m))}</span>`}
              · ${esc(it.p.sec.crn)}${yerDurumu(it.p.sec)}${gecisNotu(it.p, it.m)}</small></span>
@@ -1361,8 +1424,9 @@ function renderDayList(){
       : `<div class="none">boş</div>`;
     out += `</section>`;
   }
-  box.innerHTML = siradakiHTML(SIMDI()) + gunAtlaHTML(byDay) + out;
+  box.innerHTML = gunAtlaHTML(byDay) + miniHaftaHTML(byDay) + siradakiHTML(SIMDI()) + out;
   gunAtlaBagla(box);
+  miniHaftaBagla(box);
   box.querySelectorAll(".row[data-course]").forEach(el =>
     bind(el, () => courseDialog(el.dataset.course)));
   box.querySelectorAll(".row[data-busy]").forEach(el =>
@@ -1403,7 +1467,8 @@ function essartEksikleri(secili, adaylar){
   kodlar.forEach(kod => {
     const c = adayMap.get(kod);
     const reqs = (c && Array.isArray(c.coreqRequires)) ? c.coreqRequires : [];
-    const missing = reqs.filter(r => !kodlar.has(r));
+    /* Faz 259: "FIZ 101EL" planda FIZ 101 (Türkçe) ile de alınıyor. */
+    const missing = reqs.filter(r => !kodlar.has(r) && !kodlar.has(r.endsWith("E") ? r.slice(0, -1) : r + "E"));
     if(missing.length) out.push({course: kod, missing});
   });
   return out;

@@ -33,8 +33,8 @@ içindeki `zemin` değişir.
 * Ana ekran, sekme, yükleme ekranı, paylaşım kartı ve program resminin köşesi:
   `"ari"`.
 * Üst çubukta iki SVG de var, `stil.css` görünüme göre birini gösteriyor:
-  `data-tasarim="ari"` ise arı, değilse bloklar. Bu nitelik Faz 271'in
-  görünüm seçicisiyle geliyor; o birleşene kadar üst çubukta bloklar görünür.
+  `data-tasarim="ari"` ise arı, değilse (Hat, Defter, Klasik) bloklar.
+  Niteliği Faz 271'in görünüm seçicisi koyuyor.
 * Paylaşım kartı simgeyi artık üreteçten alıyor; kendi çizimi çizgi köşelerini
   tırtıklı bırakıyordu.
 * Eğriler onda bir birime yuvarlanıyor: gömülü SVG 4 KB.

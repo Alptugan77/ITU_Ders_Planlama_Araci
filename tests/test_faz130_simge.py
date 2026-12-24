@@ -69,7 +69,10 @@ def test_RENKLER_tasarim_sisteminden():
     assert eski["zemin"] == renk["seal"][1]
     assert eski["anadal"] == renk["anadal"][0] and eski["cap"] == renk["cap"][0]
     assert U.ZEMIN == U.S.renkler()["zemin"]
-    assert UI.tema_renkleri() == {"gece": renk["ground"][0], "gunduz": renk["ground"][1]}
+    # Faz 271 — tarayıcı çubuğu temanın üst çubuğuyla aynı renk; klasikte sayfa zemini.
+    assert UI.tema_renkleri("klasik") == {"gece": renk["ground"][0], "gunduz": renk["ground"][1]}
+    for ad in T.TASARIMLAR:
+        assert UI.tema_renkleri(ad) == {t: T.palet(t, ad)["ust"] for t in ("gece", "gunduz")}
 
 
 def _noktalar(sekiller):
@@ -130,7 +133,7 @@ def test_HEAD_etiketleri():
         assert parca in bas, parca
     assert "__TEMA_" not in html, "yer tutucu kaldı"
     # Seçili tema çubuğa da uygulanıyor; güvenli bölge payı alt çubukta.
-    assert "temaRenginiUygula();\n});" in html
+    assert "temaRenginiUygula();\n" in html[html.index("function duzenSec("):][:400]
     assert ".ray{padding-bottom:env(safe-area-inset-bottom,0px)}" in html
 
 

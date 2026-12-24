@@ -1,0 +1,51 @@
+/* ★ ARI — arı İTÜ'nün simgesi. Bal rengi alan (üst çubuk + "şimdi" kartı) tek
+   parça okunur; tarihler, bulunulan sekme ve ilerleme peteğin gözleri. */
+@media screen{
+:root[data-tasarim="ari"]:not(#_){
+  --goz:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  /* Kartın köşesindeki petek: kendi renginin bir ton koyusu, yazının uzağında. */
+  & .bgsimdi{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:var(--sp-9)}
+  & .bgsimdi>*{position:relative}
+  & .bgsimdi::before{content:"";position:absolute;top:calc(-1 * var(--sp-7));right:calc(-1 * var(--sp-7));width:230px;height:170px;
+    background:color-mix(in oklab,var(--levha),var(--vurgu-koyu) 70%);pointer-events:none;
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='170'%3E%3Cpath d='M104 2l27 16v31l-27 16-27-16V18z' opacity='.5'/%3E%3Cpath d='M162 2l27 16v31l-27 16-27-16V18z'/%3E%3Cpath d='M133 53l27 16v31l-27 16-27-16V69z' opacity='.7'/%3E%3Cpath d='M191 53l27 16v31l-27 16-27-16V69z' opacity='.45'/%3E%3Cpath d='M162 104l27 16v31l-27 16-27-16v-31z' opacity='.8'/%3E%3C/svg%3E")}
+  & .bgcubuk i{height:var(--sp-6);background:color-mix(in oklab,var(--ground) 55%,transparent)}
+  & .bgsimdi .ghost:not(.primary){background:color-mix(in oklab,var(--ground) 55%,transparent)}
+  &:not([data-theme="light"]) .bgsimdi .ghost{color:var(--levha-ink)}
+  & .bgsimdi .ghost.primary{background:var(--levha-ink);color:var(--levha)}
+
+  /* Çizgi yerine göz: satırlar dolgulu, tarihler altıgen. */
+  & .bgbolum li{border:0;margin-bottom:var(--sp-3);padding:var(--sp-5) var(--sp-7);background:var(--hucre);border-radius:var(--r)}
+  & .bgbolum li .ghost{background:var(--ground)}
+  & .bgyak li{padding-left:var(--sp-5)}
+  & :is(.bgtarih,.finaltarih){flex:0 0 auto;width:46px;min-width:46px;height:52px;align-content:center;justify-content:center;
+    background:var(--vurgu);clip-path:var(--goz)}
+  & :is(.bgtarih,.finaltarih) :is(b,span){margin:0;color:var(--vurgu-ink)}
+  & :is(.bgtarih,.finaltarih) b{font-family:var(--font-display);font-size:var(--fs-xl);line-height:var(--lh-none)}
+  & :is(.bgtarih,.finaltarih) span{font-size:var(--fs-xs);font-weight:600}
+  & .bgsoralan{border:var(--line-rule) solid var(--vurgu);border-radius:var(--r-lg);background:var(--ground)}
+  & .sorucip{border-radius:var(--r-lg);padding-inline:var(--sp-7)}
+
+  /* Ders blokları: şerit yok, renk bloğun kendisi. Çevrimiçi kesik çizgi. */
+  & :is(.blk,.mhblk,.daylist .row):not(.kilit){border-left-width:0}
+  & .daylist .row{border-radius:var(--r);padding:var(--sp-6) var(--sp-8)}
+  & :is(.blk,.mhblk,.daylist .row).online{outline:var(--line-rule) dashed var(--accent);outline-offset:-2px;box-shadow:none}
+  & table.grid thead th{border-bottom-color:var(--vurgu)}
+
+  /* İlerleme: plan bir petek, tamamlanan yuva dolu göz. */
+  & .panels>.panel{padding:var(--sp-9);background:var(--hucre);border-radius:var(--r-lg)}
+  & .cizim .cz-tamam{fill:var(--accent)}
+  & .cizim .cz-bu{fill:var(--vurgu)}
+  & .cizim .cz-kalan{fill:var(--ground);stroke:var(--border);stroke-width:1.5}
+  & .cizimanahtar span::before{height:var(--sp-6);border:0;clip-path:var(--goz)}
+  & .cizimanahtar .cz-kalan::before{background:var(--border-strong)}
+  & .panel :is(.cat,.kders){background:var(--ground);border-color:transparent;border-radius:var(--r-sm);font-size:var(--fs-sm)}
+  & .panel .kders.secili{background:var(--soft);color:var(--accent)}
+  & .panel .dnm .dbar{border-radius:var(--r-sm)}
+
+  @media (max-width:700px){
+    & .ray a:not([data-alt]) .raysimge,& .raydaha .raysimge{width:var(--sp-9);height:var(--sp-9);padding:var(--sp-5) var(--sp-4);--r-lg:0px}
+    & .ray a:not([data-alt])[aria-current="page"] .raysimge,& .raydaha:is([data-icinde],[aria-expanded="true"]) .raysimge{clip-path:var(--goz)}
+  }
+}
+}

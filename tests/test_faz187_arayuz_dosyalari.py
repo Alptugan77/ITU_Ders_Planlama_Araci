@@ -20,11 +20,11 @@ JS = UI.uygulama_js()                 # Faz 200 — parçaların birleşimi
 
 def test_SABLON_dosyalardan_kuruluyor():
     assert "__STIL_CSS__" not in UI._TEMPLATE and "__UYGULAMA_JS__" not in UI._TEMPLATE
-    assert "<style>\n" + CSS + "</style>" in UI._TEMPLATE
+    assert "<style>\n" + CSS + UI.tema_css() + "</style>" in UI._TEMPLATE   # Faz 271
     assert "<script>\n" + JS + "</script>" in UI._TEMPLATE
     py = Path(UI.__file__).read_bytes().decode("utf-8")   # bölünmüş ui.py'nin kendisi
-    assert py.count("__STIL_CSS__</style>") == 1 and py.count("__UYGULAMA_JS__</script>") == 1
-    assert len(py.encode()) < 200_000            # 1,17 MB → yalnız Python + HTML iskeleti
+    assert py.count("__STIL_CSS____TEMA_CSS__</style>") == 1 and py.count("__UYGULAMA_JS__</script>") == 1
+    assert len(py.encode()) < 210_000            # 1,17 MB → yalnız Python + HTML iskeleti (Faz 271: tema penceresi)
     assert "function renderRoadmap(){" in JS and "function renderRoadmap(){" not in py
 
 

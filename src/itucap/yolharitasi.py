@@ -84,16 +84,19 @@ class Birim:
     yer: int | None = None         # yerleştirildiği dönem indeksi
     notlar: list[str] = field(default_factory=list)
     akts: float | None = None      # Faz 156 — planın ya da kataloğun AKTS'si; yoksa None
+    akts_yaklasik: bool = False    # Faz 257 — havuzun en sık AKTS'si
 
 
 def _akts_toplamlari(donemler: list[dict]) -> list[dict]:
     """★ Faz 156 — dönemin AKTS toplamı. AKTS'si bilinmeyen ders (havuz
     yuvası, katalogda AKTS'siz ders) toplamı tahmin ettirmiyor: `ectsUnknown`
-    kaç dersin sayılmadığını söylüyor, arayüz "en az" diye yazıyor."""
+    kaç dersin sayılmadığını söylüyor, arayüz "en az" diye yazıyor. Havuzun en
+    sık AKTS'siyle sayılan varsa "yaklaşık" (Faz 257)."""
     for d in donemler:
         bilinen = [float(i["ects"]) for i in d.get("items") or [] if i.get("ects")]
         d["ects"] = round(sum(bilinen), 1)
         d["ectsUnknown"] = len(d.get("items") or []) - len(bilinen)
+        d["ectsApprox"] = any(i.get("ectsApprox") for i in d.get("items") or [])
     return donemler
 
 
@@ -308,17 +311,6 @@ def gecmis_mevsimleri(con: sqlite3.Connection, kodlar: Iterable[str]) -> dict | 
     return {"seasons": mevsimler, "summer": yaz, "terms": sayilar}
 
 
-def havuz_aktsleri(con) -> dict[int, float]:
-    """★ Faz 156 — seçmeli havuz yuvası → AKTS, yalnız AKTS'si bilinen bütün
-    seçenekleri AYNI AKTS'deyse (tahmin yok; farklıysa yuva sözlükte yok)."""
-    from . import istek as IST
-    return IST.bellek(("havuz_aktsleri", id(con)), lambda: {
-        r[0]: float(r[1]) for r in con.execute(
-            """SELECT po.slot_id, MIN(c.ects) FROM pool_option po
-               JOIN course c ON c.code = po.course_code AND c.ects > 0
-               GROUP BY po.slot_id HAVING COUNT(DISTINCT c.ects) = 1""")})
-
-
 def _birimler(con, planlar, grades, equivalences, names) -> list[Birim]:
     """Planların HENÜZ KARŞILANMAMIŞ slotları — aynı ders iki planda tek birim."""
     out: dict[str, Birim] = {}
@@ -352,20 +344,25 @@ def _birimler(con, planlar, grades, equivalences, names) -> list[Birim]:
                     kod_to_anahtar[k] = b.anahtar
             else:
                 etiket = row["pool_label_raw"] or row["pool_category"] or "Seçmeli"
-                b = Birim(f"havuz:{row['id']}", "", set(), etiket, kredi or 3.0,
+                # ★ Faz 257 — planda yazmayan kredi havuzun en sık kredisi
+                # (hiç bilinmiyorsa 3).
+                yuk = R.havuz_yukleri(con, plan["planId"])[row["id"]]
+                b = Birim(f"havuz:{row['id']}", "", set(), etiket, yuk.kredi or 3.0,
                           {plan["role"]}, row["term_no"], havuz=etiket)
                 b._slot = row["id"]            # type: ignore[attr-defined]
-                # Faz 69 — kredisi planda yazmayan havuz: 3 VARSAYILDI; bunu
-                # kullanan hesap (kalan derslerde gereken ortalama) söylüyor.
-                b._kredi_varsayildi = not kredi   # type: ignore[attr-defined]
+                # Faz 69 — kredisi kesin olmayan havuzu, onu kullanan hesap
+                # (kalan derslerde gereken ortalama) söylüyor.
+                b._kredi_varsayildi = not yuk.kredi_kesin   # type: ignore[attr-defined]
             b._plan = plan                     # type: ignore[attr-defined]
             # Faz 156 — AKTS: plan satırı ya da katalog. Havuz yuvasında plan
-            # çoğu zaman yazmıyor; seçeneklerin HEPSİ aynı AKTS'deyse o.
+            # çoğu zaman yazmıyor; seçeneklerin en sık AKTS'si, hepsi aynı
+            # değilse "yaklaşık" işaretiyle (Faz 257).
             from . import notlar as _ND
-            akts = row["akts"] or (havuz_aktsleri(con).get(row["id"])
-                                   if row["slot_kind"] != "REQUIRED"
+            havuz = R.havuz_yukleri(con, plan["planId"]).get(row["id"])
+            akts = row["akts"] or (havuz.akts if havuz
                                    else _ND.ders_aktsi(con, row["course_code"]))
             b.akts = float(akts) if akts else None
+            b.akts_yaklasik = bool(havuz and havuz.akts and not havuz.akts_kesin)
             out[b.anahtar] = b
     return list(out.values())
 
@@ -1236,6 +1233,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                                         "roles": sorted(b.roller), "pool": b.havuz,
                                         "ects": (b.akts if b.akts is not None
                                                  else akts_of(b.ders, getattr(b, "_slot", None))),
+                                        "ectsApprox": b.akts_yaklasik,
                                         "exchange": {"name": e["ad"], "ects": e["akts"]}}
                                        for b, e in taninan],
                              "floorGap": None, "skipped": True,
@@ -1376,6 +1374,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             "items": [{"course": b.ders, "name": b.ad, "credits": b.kredi,
                        "ects": (b.akts if b.akts is not None
                                 else akts_of(b.ders, getattr(b, "_slot", None))),  # Faz 156/102
+                       "ectsApprox": b.akts_yaklasik,
                        "roles": sorted(b.roller), "pool": b.havuz,
                        "season": b.mevsim, "seasonSource": b.mevsim_kaynagi,
                        "alsoSeason": b.ek_mevsim,
@@ -1505,6 +1504,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             # Faz 156 — kalan AKTS; bilinmeyen tahmin edilmiyor, sayısı ayrı.
             "remainingEcts": round(sum(b.akts or 0 for b in onun), 1),
             "remainingEctsUnknown": sum(1 for b in onun if not b.akts),
+            "remainingEctsApprox": any(b.akts_yaklasik for b in onun),   # Faz 257
             "finish": None if ortak or kalmayan or son is None else etiket(son),
             "jointDegree": ortak,
             # Faz 59 — bitişin öğrencinin kaçıncı yarıyılı olduğu (yaz sayılmıyor;

@@ -196,6 +196,160 @@ DERS_AILELERI: dict[str, tuple[str, list[tuple[int, tuple[str, str, str], tuple[
 DERS_AILE_VARSAYILAN = {"ANADAL": "soguk", "CAP": "sicak", "YANDAL": "mor"}
 
 
+# ===========================================================================
+# ★★ FAZ 271 — TEMALAR (kullanıcı 24.12.2026: "can you implement all and add
+# the ability to select either one", ardından "arı should be the default").
+#
+# Bir tema üç şeydir: buradaki jetonlar, `arayuz/tema/<id>.css` (yalnız
+# ekranda, `:root[data-tasarim="<id>"]` altında) ve `10g-tema.js`teki ilerleme
+# çizimi. Gece/gündüz ondan BAĞIMSIZ: her temanın iki paleti de var.
+#
+# `klasik` 24.12.2026'ya kadarki görünüştür: `RENKLER`in kendisi, ek CSS'i yok.
+# Kâğıt (`css_kagit`) her temada klasiktir; tema blokları `@media screen` içinde.
+#
+# Aşağıdaki adlar ANLAM taşır (üst çubuk, "şimdi" kartı, seçili düğme…): ortak
+# kurallar bunları kullanır, temanın kendi dosyası yalnız imzasını ekler.
+# ===========================================================================
+TEMA_JETONLARI: list[tuple[str, str, str, str]] = [
+    ("ust", "#1E1E22", "#FAFAFB", "Üst çubuğun zemini; tarayıcı çubuğu da bu renk."),
+    ("ust-ink", "#F2F2F4", "#18181B", "Üst çubukta ad ve düğmeler."),
+    ("ust-2", "#CFCFD6", "#46464E", "Üst çubukta program, dönem, veri tarihi."),
+    ("levha", "#29292F", "#FFFFFF", "\"Şimdi\" kartının zemini."),
+    ("levha-ink", "#F2F2F4", "#18181B", "\"Şimdi\" kartında yazı ve süre çubuğu."),
+    ("vurgu", "#2A3350", "#E3EBF7", "Seçili sekme, kip ve bulunulan sayfa."),
+    ("vurgu-ink", "#9EBBF2", "#1D4A8C", "vurgu üstünde yazı."),
+    ("vurgu-koyu", "#33333A", "#EFEFF1", "Birincil düğmenin üzerine gelme zemini."),
+    ("nokta", "#F0957F", "#C02D18", "Gezinmede sayı rozeti, \"yeni\" noktası."),
+    ("nokta-ink", "#1E1E22", "#FFFFFF", "nokta üstünde rakam."),
+    ("hucre", "#29292F", "#EFEFF1", "Çerçevesiz satır ve kutu zemini."),
+    ("desen", "#29292F", "#EFEFF1", "Sayfa zemininin deseni (Defter'in kareleri); üstünde yazı var, soluk kalmalı."),
+]
+_SISTEM_YAZI = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'
+
+TASARIM_VARSAYILAN = "ari"
+# Üç yeni temanın ortak ölçeği: yazı bir basamak büyük, köşeler temanın kendi.
+TASARIM_OLCEK = {"fs-xs": "12px", "fs-sm": "13px", "fs-md": "14px", "fs-lg": "15px",
+                 "fs-base": "16px", "fs-xl": "20px", "fs-2xl": "26px"}
+
+
+def _ders_tonlari(aile: str, *tonlar: str) -> dict[str, str]:
+    """"kenar zemin yazı" üçlüleri → `dr-<aile>-<i>[-soft|-ink]`."""
+    return {f"dr-{aile}-{i}{ek}": renk for i, t in enumerate(tonlar)
+            for ek, renk in zip(("", "-soft", "-ink"), t.split(), strict=True)}
+
+
+TASARIMLAR: dict[str, dict] = {
+    # Arı İTÜ'nün simgesi. Bal rengi alan; her ders peteğin bir gözü.
+    "ari": {
+        "ad": "Arı", "tanim": "Bal rengi ve petek",
+        "ortak": {
+            "font-display": f'"Gabarito",{_SISTEM_YAZI}',
+            "font-sans": f'"Figtree",{_SISTEM_YAZI}',
+            "font-mono": f'"Figtree",{_SISTEM_YAZI}',
+            "r": "12px", "r-lg": "22px", "r-sm": "8px",
+            "fs-sayfa": "32px", "fs-genis": "38px", "fs-bolum": "21px", "fs-levha": "46px"},
+        "gece": {
+            "ground": "#211809", "surface": "#2F2410", "surface-2": "#3A2E17",
+            "border": "#514224", "border-strong": "#A5936A", "border-control": "#A5936A",
+            "ink": "#FFF6DF", "ink-2": "#E3D6B5", "ink-3": "#CBBC97",
+            "seal": "#FFCB45", "seal-soft": "#4F3C11", "seal-hover": "#FFDA7A",
+            "anadal": "#6CD3DA", "anadal-soft": "#0F4348", "anadal-ink": "#C9F3F6",
+            "cap": "#FF9DBD", "cap-soft": "#5A2138", "cap-ink": "#FFE0EA",
+            "ust": "#33270F", "ust-ink": "#FFCB45", "ust-2": "#E3D6B5",
+            "levha": "#F2B01E", "levha-ink": "#241B08",
+            "vurgu": "#F2B01E", "vurgu-ink": "#241B08", "vurgu-koyu": "#E09E0C",
+            "nokta": "#FF9DBD", "nokta-ink": "#211809", "hucre": "#2F2410"},
+        "gunduz": {
+            "ground": "#FFFFFF", "surface": "#FFFFFF", "surface-2": "#F4F1E8",
+            "border": "#E6E1D2", "border-strong": "#857C66", "border-control": "#857C66",
+            "ink": "#241B08", "ink-2": "#51472F", "ink-3": "#6A5F46",
+            "seal": "#7A4B00", "seal-soft": "#FFEDB8", "seal-hover": "#935C00",
+            "anadal": "#00707A", "anadal-soft": "#CDEEF0", "anadal-ink": "#00444B",
+            "cap": "#A8285A", "cap-soft": "#FFDCE7", "cap-ink": "#6A1236",
+            "ust": "#FFBF1F", "ust-ink": "#241B08", "ust-2": "#5B4100",
+            "levha": "#FFBF1F", "levha-ink": "#241B08",
+            "vurgu": "#FFBF1F", "vurgu-ink": "#241B08", "vurgu-koyu": "#F0A800",
+            "nokta": "#A8285A", "nokta-ink": "#FFFFFF", "hucre": "#F4F1E8"},
+    },
+    # İTÜ-Ayazağa M2'de bir durak. Gün, hafta ve mezuniyet duraklı bir hat.
+    "hat": {
+        "ad": "Hat", "tanim": "Metro hattı ve duraklar",
+        "ortak": {
+            "font-display": f'"Overpass",{_SISTEM_YAZI}',
+            "font-sans": f'"Overpass",{_SISTEM_YAZI}',
+            "font-mono": f'"Overpass",{_SISTEM_YAZI}',
+            "r": "6px", "r-lg": "10px", "r-sm": "4px",
+            "fs-sayfa": "28px", "fs-genis": "36px", "fs-bolum": "19px", "fs-levha": "44px"},
+        "gece": {
+            "ground": "#0B1D3A", "surface": "#132A50", "surface-2": "#1A3460",
+            "border": "#2B4675", "border-strong": "#8197BD", "border-control": "#8197BD",
+            "ink": "#FFFFFF", "ink-2": "#CFDBF0", "ink-3": "#B0C1DF",
+            "seal": "#9CC2FF", "seal-soft": "#23427A", "seal-hover": "#C0D9FF",
+            "anadal": "#4FD18F", "anadal-soft": "#0F4632", "anadal-ink": "#BDF3D7",
+            "cap": "#FFA95C", "cap-soft": "#5A3110", "cap-ink": "#FFE0C2",
+            "ust": "#071328", "ust-ink": "#FFFFFF", "ust-2": "#AFC6EC",
+            "levha": "#071328", "levha-ink": "#FFFFFF",
+            "vurgu": "#9CC2FF", "vurgu-ink": "#0B1D3A", "vurgu-koyu": "#C0D9FF",
+            "nokta": "#FFC800", "nokta-ink": "#1A1500", "hucre": "#1A3460"},
+        "gunduz": {
+            "ground": "#FFFFFF", "surface": "#FFFFFF", "surface-2": "#F0F1EE",
+            "border": "#DCDDD8", "border-strong": "#7B7F83", "border-control": "#7B7F83",
+            "ink": "#0A1B36", "ink-2": "#3A465B", "ink-3": "#566073",
+            "seal": "#0B3A82", "seal-soft": "#DFE8F6", "seal-hover": "#0E4CAB",
+            "anadal": "#006E3E", "anadal-soft": "#CFEFDD", "anadal-ink": "#00462A",
+            "cap": "#A84A00", "cap-soft": "#FFE2C7", "cap-ink": "#5F2A00",
+            "ust": "#0A2F6B", "ust-ink": "#FFFFFF", "ust-2": "#BFD2F2",
+            "levha": "#0A2F6B", "levha-ink": "#FFFFFF",
+            "vurgu": "#0B3A82", "vurgu-ink": "#FFFFFF", "vurgu-koyu": "#0E4CAB",
+            "nokta": "#FFC800", "nokta-ink": "#1A1500", "hucre": "#F0F1EE"},
+    },
+    # Gündüz kareli defter, gece kara tahta. Dersler fosforlu kalem renginde.
+    "defter": {
+        "ad": "Defter", "tanim": "Kareli defter, gece kara tahta",
+        "ortak": {
+            "font-display": f'"Figtree",{_SISTEM_YAZI}',
+            "font-sans": f'"Figtree",{_SISTEM_YAZI}',
+            "font-mono": f'"Figtree",{_SISTEM_YAZI}',
+            "r": "4px", "r-lg": "6px", "r-sm": "3px",
+            "fs-sayfa": "28px", "fs-genis": "36px", "fs-bolum": "20px", "fs-levha": "46px"},
+        "gece": {
+            "ground": "#1F3A31", "surface": "#28463C", "surface-2": "#2E4F44",
+            "border": "#46685C", "border-strong": "#9DB8AD", "border-control": "#9DB8AD",
+            "ink": "#F6F7F0", "ink-2": "#DAE3DA", "ink-3": "#CDD9D1",
+            "seal": "#FFF3A8", "seal-soft": "#3F5F4C", "seal-hover": "#FFFAD6",
+            "danger": "#FFAA9C", "warn": "#F5CF7A", "warn-ink": "#FBE2AE", "warn-soft": "#4F4A2B",
+            "anadal": "#92E2A4", "anadal-soft": "#1F5137", "anadal-ink": "#E9FFED",
+            "cap": "#F7B677", "cap-soft": "#5A4122", "cap-ink": "#FFF1E0",
+            **_ders_tonlari("soguk", "#A6F0B4 #2B6343 #E2FFE7", "#9EE3FF #255B6B #E0F7FF", "#94F0DF #1E6459 #DAFFF7",
+                            "#BBCFFF #3A5480 #EAF0FF", "#E0F08A #54662B #F8FFD6"),
+            **_ders_tonlari("sicak", "#FFB7D2 #744257 #FFEAF2", "#FFEE8C #665C22 #FFFAD9",
+                            "#FFC48A #70492A #FFEEDD", "#FFD9A0 #665029 #FFF3E0"),
+            "ust": "#6B4426", "ust-ink": "#FFF7EA", "ust-2": "#FFE4C4",
+            "levha": "#1F3A31", "levha-ink": "#F6F7F0",
+            "vurgu": "#FFEE58", "vurgu-ink": "#1B2348", "vurgu-koyu": "#F2DC2E",
+            "nokta": "#FFEE58", "nokta-ink": "#1B2348", "hucre": "#28463C", "desen": "#28453B"},
+        "gunduz": {
+            "ground": "#FFFFFF", "surface": "#FFFFFF", "surface-2": "#EDF3FB",
+            "border": "#CBDCF0", "border-strong": "#6F82A6", "border-control": "#6F82A6",
+            "ink": "#1B2348", "ink-2": "#414A70", "ink-3": "#596287",
+            "seal": "#2339A8", "seal-soft": "#DCE6FF", "seal-hover": "#3049C4",
+            "danger": "#C21833", "warn": "#8A5A00", "warn-ink": "#6B4500", "warn-soft": "#FFF3C9",
+            "anadal": "#197030", "anadal-soft": "#C8F5BE", "anadal-ink": "#0F4A1C",
+            "cap": "#A84300", "cap-soft": "#FFDDA8", "cap-ink": "#5C2700",
+            **_ders_tonlari("soguk", "#1F7A33 #BDF5B0 #0F4A1C", "#0A6A8F #B4ECFF #04405A", "#0B7266 #B2F5E4 #04453D",
+                            "#2A55B8 #CBDCFF #14306F", "#5A6B00 #E9F78F #364000"),
+            **_ders_tonlari("sicak", "#B0215E #FFC7DE #6B0F37", "#7A5A00 #FFF08A #4A3600",
+                            "#A84300 #FFD3A6 #5C2700", "#8A3B00 #FFE3B0 #542400"),
+            "ust": "#2B57D9", "ust-ink": "#FFFFFF", "ust-2": "#E3EBFF",
+            "levha": "#FFFFFF", "levha-ink": "#1B2348",
+            "vurgu": "#FFEE58", "vurgu-ink": "#1B2348", "vurgu-koyu": "#F2DC2E",
+            "nokta": "#FFEE58", "nokta-ink": "#1B2348", "hucre": "#FFFFFF", "desen": "#DCE9F7"},
+    },
+    "klasik": {"ad": "Klasik", "tanim": "Sade kartlar, önceki görünüş",
+               "ortak": {}, "gece": {}, "gunduz": {}},
+}
+
+
 def ders_renk_jetonlari(tema: str) -> dict[str, str]:
     """`dr-<aile>-<i>`, `dr-<aile>-<i>-soft`, `dr-<aile>-<i>-ink`."""
     i = {"gece": 1, "gunduz": 2}[tema]
@@ -209,12 +363,15 @@ def ders_renk_jetonlari(tema: str) -> dict[str, str]:
     return out
 
 
-def palet(tema: str) -> dict[str, str]:
-    """`{'ground': '#10141B', …}` — tema 'gece' ya da 'gunduz'."""
+def palet(tema: str, tasarim: str = "klasik") -> dict[str, str]:
+    """`{'ground': '#10141B', …}` — tema 'gece' ya da 'gunduz'.
+
+    `tasarim` verilirse o temanın (Faz 271) üstüne yazdığı renklerle."""
     i = {"gece": 1, "gunduz": 2}[tema]
     out = {ad: r[i] for r in RENKLER for ad in [r[0]]}
-    out.update({r[0]: r[i] for r in TEMA_DIGER})
+    out.update({r[0]: r[i] for r in TEMA_DIGER + TEMA_JETONLARI})
     out.update(ders_renk_jetonlari(tema))
+    out.update(TASARIMLAR[tasarim][tema])
     return out
 
 
@@ -432,6 +589,44 @@ def css_jetonlari() -> str:
     )
 
 
+# Yükleme ekranının kullandığı renkler (site): temanın tamamı yükleyicinin
+# arkasında iniyor (Faz 201), ekranın kendisi seçili temanın renginde açılsın.
+YUKLEYICI_JETONLARI = ("ground", "surface", "surface-2", "border", "ink", "ink-2", "ink-3", "seal")
+
+
+def css_tasarimlar(yalniz: tuple[str, ...] | None = None) -> str:
+    """Temaların jetonları (Faz 271) — yapı `css_jetonlari` ile aynı: gece
+    doğar, sistem teması izlenir, `data-theme` iki yönde de ezer.
+
+    `yalniz`: yalnız bu renkler (yükleme ekranı), ölçek ve yazı tipi olmadan."""
+    kok = ':root:not([data-tasarim="klasik"])'
+    out = [] if yalniz else [f"{kok}{{\n{_satirlar(TASARIM_OLCEK.items())}\n}}"]
+    for kimlik, t in TASARIMLAR.items():
+        if not t["gece"]:
+            continue
+        assert t["gece"].keys() == t["gunduz"].keys(), kimlik
+        gece, gunduz = ([(a, d) for a, d in t[k].items() if not yalniz or a in yalniz]
+                        for k in ("gece", "gunduz"))
+        kok = f':root[data-tasarim="{kimlik}"]'
+        ortak = [] if yalniz else list(t["ortak"].items())
+        out.append(
+            f"{kok}{{\n{_satirlar(ortak + gece)}\n}}\n"
+            f'{kok}:not([data-theme="dark"]){{\n  @media (prefers-color-scheme:light){{\n'
+            f"{_satirlar(gunduz, '    ')}\n  }}\n}}\n"
+            f'{kok}[data-theme="light"]{{\n{_satirlar(gunduz)}\n}}')
+    return "@media screen{\n" + "\n".join(out) + "\n}"
+
+
+def tasarim_ozeti() -> list[dict]:
+    """Tema penceresinin ve tarayıcı çubuğunun bildiği: ad, tanım, örnek
+    resmin renkleri (iki düzende)."""
+    ornek = ("ground", "desen", "ust", "ust-ink", "levha", "levha-ink", "vurgu", "vurgu-ink",
+             "nokta", "hucre", "ink", "border-strong", "anadal", "anadal-soft", "cap", "cap-soft")
+    return [{"id": k, "ad": t["ad"], "tanim": t["tanim"],
+             **{tema: {a: palet(tema, k)[a] for a in ornek} for tema in ("gece", "gunduz")}}
+            for k, t in TASARIMLAR.items()]
+
+
 def css_kagit() -> str:
     """`@media print` içindeki `:root{…}` — kâğıt HER ZAMAN gündüz paleti."""
     ciftler = _tema_ciftleri("gunduz")
@@ -446,7 +641,7 @@ def css_kagit() -> str:
 def jetonlar_json() -> dict:
     """Design System artifact biçiminde jetonlar — `tools/tasarim_sistemi.py`."""
     renk = [{"name": ad, "value": {"dark": g, "light": lgt}, "usage": not_}
-            for ad, g, lgt, not_ in RENKLER]
+            for ad, g, lgt, not_ in RENKLER + TEMA_JETONLARI]
     renk += [{"name": ad, "value": f"{{{hedef}}}", "usage": not_}
              for ad, hedef, not_ in TAKMA_ADLAR]
     renk.append({"name": "scrim", "value": {"dark": TEMA_DIGER[0][1],

@@ -1,0 +1,72 @@
+/* ★ DEFTER — gündüz kareli defter, gece kara tahta. Başlıklar okul el yazısı,
+   seçili olan fosforlu kalemle işaretli, kenar çizgisi kırmızı. */
+@media screen{
+:root[data-tasarim="defter"]:not(#_){
+  --font-el:"Playwrite PL","Figtree",cursive;
+  & body{background:linear-gradient(var(--desen) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--desen) 1px,transparent 1px) 50% 0/22px 22px,var(--ground)}
+  & .icerik h2,& dialog h2{word-spacing:.16em;font-family:var(--font-el);font-weight:400;line-height:var(--lh-normal);color:var(--seal)}
+  & :is(.bgbolum>h3,.daylist h3){font-family:var(--font-el);font-weight:400;line-height:var(--lh-normal);color:var(--seal)}
+  & .daylist h3 .bugun{font-family:var(--font-sans);font-size:var(--fs-base)}
+
+  /* Kapak ve etiketi. */
+  & header .eyebrow.eyebrow{justify-self:start;padding:var(--sp-1) var(--sp-5);color:var(--vurgu-ink);background:var(--ust-ink);outline:1px solid var(--danger);outline-offset:-3px;border-radius:var(--r-sm)}
+  &:not([data-theme="light"]) header .eyebrow{outline-color:var(--ust)}
+
+  /* Dolgu yerine kurşun kalem çizgisi: kareler görünsün. */
+  & .ghost:not(.primary,[aria-pressed="true"]),& .ibtn,& .sorucip,& .candbar .tickbox.secim{background:var(--ground);border-color:var(--border-strong)}
+  & .ghost.primary{border-color:var(--border-strong)}
+  & header .basdugme .ghost,& header .ghost.vericip:not(.primary){background:none;border-color:transparent}
+  & :is(.tabs,.modes,.radios){background:var(--ground);border-color:var(--border-strong)}
+  & .bgsoralan{background:var(--ground);border-color:var(--ink-3)}
+  & .candbar .tickbox.secim:has(input:checked){background:var(--vurgu)}
+
+  /* "Şimdi": dersin üstünden fosforlu kalem geçmiş. */
+  & .bgsimdi{--r-lg:0px;padding:var(--sp-3) 0 0;background:none;border-radius:var(--r-lg)}
+  & .bgsimdi:not(.bos) .bgust.bgust{color:var(--danger);font-size:var(--fs-base);font-weight:700}
+  & .bgsimdi:not(.bos) .bgana{justify-self:start;margin-left:calc(-1 * var(--sp-3));padding:var(--sp-1) var(--sp-7) var(--sp-1) var(--sp-4);color:var(--vurgu-ink);background:var(--vurgu);border-radius:var(--r-lg);transform:rotate(-.6deg)}
+  & .bgsimdi .bgana{font-weight:800}
+  & .bgcubuk i{height:var(--sp-5);background:none;border:1px solid var(--ink);border-radius:var(--r-sm)}
+  & .bgcubuk i b{border-radius:var(--r-sm);background:repeating-linear-gradient(115deg,var(--ink) 0 2px,transparent 2px 5px)}
+
+  & .bgbolum li{border-top:0;border-bottom:1px solid var(--border)}
+  & .bgyak{border-left:2px solid var(--danger);padding-left:var(--sp-6)}
+  & .bgdurum{gap:0}
+  & .bgdurum button{margin:0 -1px -1px 0;background:var(--ground);border:1px solid var(--border-strong);border-radius:var(--r-sm)}
+
+  /* Dersler: kalem lekesi gibi köşeler; çevrimiçi yalnız çerçeve. */
+  & :is(.blk,.mhblk,.daylist .row):not(.kilit){border-left-width:0}
+  & :is(.blk,.mhblk,.daylist .row){border-radius:var(--r-lg)}
+  & .daylist .row{padding:var(--sp-6) var(--sp-7)}
+  & :is(.blk,.mhblk,.daylist .row).online{background:var(--ground);outline:2px dashed var(--accent);outline-offset:-2px;box-shadow:none}
+  & .mhgun{background:none;border-left:1px solid var(--border)}
+  & table.grid{background:var(--ground)}
+  & table.grid thead th{border-bottom-color:var(--danger)}
+  /* Bugünün etrafı kırmızı kalemle çevrili. */
+  & .gunatla button[data-bugun]{position:relative}
+  & .gunatla button[data-bugun] :is(span,small){color:var(--danger)}
+  & .gunatla button[data-bugun]::before{content:"";position:absolute;inset:-6px 0 -8px;background:var(--danger);pointer-events:none;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 40' preserveAspectRatio='none' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M44 6C28 1 8 6 7 20s22 17 38 13S62 9 38 4'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+
+  /* İlerleme: çetele. */
+  & .panels>.panel{padding:var(--sp-9);background:var(--ground);border:1px solid var(--border-strong);border-radius:var(--r)}
+  & .panel h2{font-family:var(--font-sans);font-weight:800;line-height:var(--lh-tight);color:var(--ink)}
+  & .panel .pct{color:var(--danger)}
+  & .cizim path{fill:none;stroke-width:3.2;stroke-linecap:round;stroke:var(--accent)}
+  & .cizim path.cz-bu{stroke:var(--danger)}
+  & .cizim path.cz-kalan{stroke:var(--border);stroke-width:2.4}
+  & .cizimanahtar span::before{width:3px;height:var(--sp-7);border:0;transform:rotate(8deg)}
+  & .cizimanahtar .cz-bu::before{background:var(--danger)}
+  & .cizimanahtar .cz-kalan::before{background:var(--border-strong)}
+
+  @media (min-width:701px){
+    & .ray{background:var(--ground);border-right:2px solid var(--danger);padding-right:var(--sp-6)}
+    & .ray a[aria-current="page"]{border-radius:var(--r-lg)}
+    & .bgsimdi:has(.bgcubuk){padding:var(--sp-3) 0 0}
+    & .bgbas h2{font-size:var(--fs-genis)}
+  }
+  @media (max-width:700px){
+    & .ray{border-top:2px solid var(--danger);box-shadow:none}
+    & .ray .raysayi,& .ray a[aria-current="page"] .raysayi{box-shadow:0 0 0 1px var(--border-strong)}
+  }
+}
+}

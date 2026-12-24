@@ -1,0 +1,106 @@
+/* ★ HAT — İTÜ-Ayazağa M2'de bir durak. Gün, hafta ve mezuniyet duraklı bir hat;
+   sarı işaret her yerde "buradasınız". Durak = `::after`, ray = `::before`. */
+@media screen{
+:root[data-tasarim="hat"]:not(#_){
+  --hatkalinlik:5px;--durak:13px;
+  /* Üst çubuk: peron levhası. Programlar hat rozeti. */
+  & header .prgara{display:none}
+  & header .eyebrow{display:flex;align-items:center;gap:var(--sp-3);white-space:nowrap;overflow:hidden}
+  & header .eyebrow{margin-top:var(--sp-1)}
+  & header .prg{--accent:var(--anadal);display:inline-grid;place-items:center;padding:var(--sp-1) var(--sp-4) 0;color:var(--ground);background:var(--accent);
+    border-radius:var(--r-lg);font-size:var(--fs-xs);font-weight:800;line-height:var(--lh-body)}
+  & header .prg[data-role="CAP"]{--accent:var(--cap)}
+  & header .prg[data-role="YANDAL"]{--accent:var(--yandal)}
+
+  /* "Şimdi": sarı şeritli levha; süre çubuğu iki durak arası, tren sarı. */
+  & .bgsimdi{border-radius:var(--r-lg);padding:var(--sp-8) var(--sp-9) var(--sp-9)}
+  & .bgsimdi:not(.bos) .bgust.bgust{justify-self:start;color:var(--nokta-ink);background:var(--nokta);font-weight:800;font-size:var(--fs-md);padding:var(--sp-2) var(--sp-4) var(--sp-1);border-radius:var(--r-sm);margin-bottom:var(--sp-3)}
+  & .bgsimdi .bgana{font-weight:800}
+  & .bgcubuk i{height:var(--hatkalinlik);overflow:visible;background:color-mix(in oklab,currentColor 35%,transparent)}
+  & .bgcubuk i::before{content:"";position:absolute;top:50%;left:0;width:11px;height:11px;border-radius:var(--r-round);background:currentColor;transform:translate(-50%,-50%)}
+  & .bgcubuk i::after{content:"";position:absolute;top:50%;left:var(--oran);width:18px;height:18px;border-radius:var(--r-round);background:var(--nokta);box-shadow:0 0 0 4px var(--levha);transform:translate(-50%,-50%)}
+  & .bgkalan{color:var(--nokta)}
+  & .bgsimdi .ghost:not(.primary){color:var(--levha-ink);background:color-mix(in oklab,var(--levha-ink) 18%,transparent)}
+  & .bgsimdi .ghost.primary{color:var(--nokta-ink);background:var(--nokta)}
+
+  /* Listeler: her satır bir durak. */
+  & .bgliste li,& .bgyak li{--cx:58px;border:0;position:relative;padding:var(--sp-5) 0}
+  & .bgyak li{--cx:47px;align-items:flex-start;gap:0 var(--sp-11)}
+  & :is(.bgliste,.bgyak) li::before{content:"";position:absolute;left:var(--cx);top:0;bottom:0;width:var(--hatkalinlik);background:var(--tonhedef,var(--seal))}
+  & :is(.bgliste,.bgyak) li::after{content:"";position:absolute;left:calc(var(--cx) + (var(--hatkalinlik) - var(--durak)) / 2);top:15px;width:var(--durak);height:var(--durak);box-sizing:border-box;
+    border-radius:var(--r-round);background:var(--ground);border:3px solid var(--tonhedef,var(--seal))}
+  & :is(.bgliste,.bgyak) li:first-child::before{top:20px}
+  & :is(.bgliste,.bgyak) li:last-child::before{bottom:auto;height:20px}
+  & :is(.bgliste,.bgyak) li:only-child::before{display:none}
+  & .bgtarih{min-width:var(--sp-11);padding-top:var(--sp-1)}
+  & .bgderskod{box-shadow:none;padding-left:var(--sp-9)}
+  & .bgdevam{padding-left:calc(var(--cx) + var(--sp-8))}
+  & .bgsoralan{border-radius:var(--r-lg)}
+
+  /* Haftalık program: gün bir hat, saatler durağın solunda. */
+  & .daylist section{gap:0}
+  & .daylist .row{--cx:58px;--r:0px;position:relative;min-height:64px;align-items:center;padding:var(--sp-5) var(--sp-7) var(--sp-5) calc(var(--cx) + var(--sp-8));margin-bottom:0;background:none;border-left:0;border-radius:var(--r)}
+  & .daylist .row:hover{background:var(--surface-2)}
+  & .daylist .row::before{content:attr(data-bas) "\A" attr(data-bit);white-space:pre;position:absolute;left:0;top:12px;width:44px;font-weight:700;font-size:var(--fs-lg);line-height:var(--lh-snug);text-align:right;color:var(--ink)}
+  & .daylist .row>span:first-of-type{color:var(--ink)}
+  & .daylist .row>span:first-of-type::before{content:"";position:absolute;left:55px;top:0;bottom:0;width:var(--hatkalinlik);background:var(--accent,var(--border-strong))}
+  & .daylist .row>span:first-of-type::after{content:"";position:absolute;left:50px;top:15px;width:15px;height:15px;box-sizing:border-box;border-radius:var(--r-round);background:var(--ground);border:4px solid var(--accent,var(--border-strong))}
+  & .daylist h3+.row>span:first-of-type::before{top:22px}
+  & .daylist .row:last-child>span:first-of-type::before{bottom:calc(100% - 22px)}
+  & .daylist h3+.row:last-child>span:first-of-type::before{display:none}
+  & .daylist .row.online>span:first-of-type::before{background:repeating-linear-gradient(var(--accent) 0 6px,transparent 6px 10px)}
+  & .daylist .row :is(.blkad,small){color:var(--ink-2);font-size:var(--fs-md)}
+  & .daylist .row .rsaat{display:none}
+  & :is(.blk,.mhblk){border-radius:var(--r-sm)}
+
+  /* İlerleme: sekiz dönem sekiz durak; ikinci program kendi hattında. */
+  & .panels>.panel{padding:0 0 var(--sp-10);background:none}
+  & .panel h2{justify-self:start;display:inline-block;padding:var(--sp-3) var(--sp-6) var(--sp-2);color:var(--ground);background:var(--accent);border-radius:var(--r-lg);font-size:var(--fs-base);line-height:var(--lh-tight)}
+  & .meter{height:6px;border:0}
+  & .panel .dnmler{gap:0;margin-top:var(--sp-7)}
+  & .panel .dnm{position:relative;padding:0;gap:var(--sp-4);background:none;border-color:transparent}
+  & .dnm::before{content:"";position:absolute;top:10px;left:-50%;width:100%;height:6px;background:var(--border)}
+  & .dnm:first-child::before{display:none}
+  & .dnm:is(.tamam,.geride,.simdi)::before{background:var(--accent)}
+  & .panel .dnm .dbar{position:relative;z-index:var(--z-lift);width:26px;height:26px;border-radius:var(--r-round);border:4px solid var(--border-strong);background:var(--ground)}
+  & .panel .dnm:is(.tamam,.geride) .dbar{border-color:var(--accent)}
+  & .panel .dnm.tamam .dbar i{background:var(--accent)}
+  & .panel .dnm.simdi .dbar{width:34px;height:34px;margin:-4px 0;border-color:var(--ink);background:var(--nokta);box-shadow:0 0 0 3px var(--ground)}
+  & .cizim path{fill:none;stroke-width:6;stroke:var(--border)}
+  & .cizim .yol-tamam{stroke:var(--accent)}
+  & .cizim .yol-bu{stroke:color-mix(in oklab,var(--accent) 45%,var(--ground))}
+  & .cizim circle{fill:var(--ground);stroke:var(--border-strong);stroke-width:3}
+  & .cizim .cz-tamam{fill:var(--accent);stroke:var(--accent)}
+  & .cizim .cz-bu{stroke:var(--accent)}
+  & .cizimanahtar span::before{width:var(--sp-6);height:var(--sp-6);border-radius:var(--r-round);border:3px solid var(--accent)}
+  & .cizimanahtar .cz-bu::before{background:none}
+  & .cizimanahtar .cz-kalan::before{border-color:var(--border-strong)}
+
+  /* Ray: hat haritası; bulunduğunuz sayfa sarı durak. */
+  @media (min-width:701px){
+    & .ray{gap:0}
+    & .ray a{position:relative;min-height:34px;--r:0px;padding-left:calc(var(--sp-11) + var(--sp-1));border-radius:var(--r);background:none;font-size:var(--fs-lg)}
+    & .ray a:hover{text-decoration:underline;text-underline-offset:3px}
+    & .ray .raysimge{display:none}
+    & .ray a:not(.raysade)::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:var(--hatkalinlik);background:var(--seal)}
+    & .ray a:not(.raysade)::after{content:"";position:absolute;left:5px;top:50%;width:var(--durak);height:var(--durak);box-sizing:border-box;border-radius:var(--r-round);background:var(--ground);border:3px solid var(--seal);transform:translateY(-50%)}
+    & .ray .raybaslik+a::before{top:50%}
+    & .ray a:is(:has(+.raybaslik),:has(+.raysade))::before{bottom:50%}
+    & .ray a[aria-current="page"]{color:var(--ink);background:none;font-weight:800}
+    & .ray a[aria-current="page"]::after{left:1px;width:21px;height:21px;z-index:var(--z-lift);background:var(--nokta);border:4px solid var(--ink)}
+    & .ray .raybaslik{padding:var(--sp-7) 0 var(--sp-2)}
+    & .ray .raybaslik:first-child{padding-top:0}
+    & .panels>.panel{padding-right:var(--sp-10)}
+  }
+  @media (max-width:700px){
+    & .ray a:not([data-alt]),& .raydaha{justify-content:flex-end;padding-top:calc(var(--sp-10) + var(--sp-1));padding-bottom:var(--sp-4)}
+    & .ray a:not([data-alt]) .raysimge,& .raydaha .raysimge{display:none}
+    & .ray a:not([data-alt])::before,& .raydaha::before{content:"";position:absolute;top:16px;left:0;right:0;height:var(--hatkalinlik);background:var(--seal)}
+    & .ray>a:first-of-type::before{left:50%}
+    & .raydaha::before{right:50%}
+    & .ray a:not([data-alt])::after,& .raydaha::after{content:"";position:absolute;top:18px;left:50%;width:15px;height:15px;box-sizing:border-box;border-radius:var(--r-round);background:var(--ground);border:4px solid var(--seal);transform:translate(-50%,-50%)}
+    & .ray a:not([data-alt])[aria-current="page"]::after,& .raydaha:is([data-icinde],[aria-expanded="true"])::after{width:25px;height:25px;background:var(--nokta);border-color:var(--ink)}
+    & .ray a:not([data-alt]) .raysayi{top:var(--sp-1);left:calc(50% + var(--sp-5));z-index:var(--z-links);background:var(--seal);color:var(--on-seal);box-shadow:0 0 0 2px var(--ground)}
+  }
+}
+}

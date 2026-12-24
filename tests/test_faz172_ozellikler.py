@@ -210,7 +210,7 @@ def test_CEVIRI_faz172_ve_veri_yasi_dun():
 
 def test_HER_PENCEREDE_sol_ust_kapat_x_dugmesi():
     dialoglar = re.findall(r"<dialog\b[^>]*>.*?</dialog>", KAYNAK, re.S)
-    assert len(dialoglar) == 4
+    assert len(dialoglar) == 5                               # Faz 271: temaDlg
     for dlg in dialoglar:
         assert 'class="dlgx"' in dlg
         assert 'aria-label="Pencereyi kapat">×</button>' in dlg

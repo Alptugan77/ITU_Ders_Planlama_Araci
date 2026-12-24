@@ -91,7 +91,7 @@ def test_YAZI_TIPLERI_gomulu():
     html = UI.render({})
     assert html.count("@font-face") == len(UI._FONT_YUZLERI)
     assert "data:font/woff2;base64," in html
-    for _dosya, aile, agirlik in UI._FONT_YUZLERI:
+    for _dosya, aile, agirlik, _aralik in UI._FONT_YUZLERI:
         assert f'font-family:"{aile}";font-style:normal;font-weight:{agirlik}' \
             in html, f"{aile} {agirlik} gömülmemiş"
 
@@ -100,10 +100,12 @@ def test_font_dosyalari_PAKETTE_ve_lisansli():
     """⚠️ SIL OFL 1.1 dağıtımın yanında lisans metnini şart koşuyor."""
     kok = UI.font_dizini()
     assert kok.is_dir(), "fonts/ dizini yok"
-    for dosya, _a, _w in UI._FONT_YUZLERI:
+    for dosya, _a, _w, _r in UI._FONT_YUZLERI:
         assert (kok / dosya).is_file(), f"eksik yazı tipi: {dosya}"
     # Faz 133: Geist + Geist Mono (aynı lisans dosyası, ikisi de Vercel).
     assert (kok / "OFL-Geist.txt").is_file()
+    for ad in {a for _d, a, _w, _r in UI._FONT_YUZLERI} - {"Geist", "Geist Mono"}:      # Faz 271
+        assert "SIL OPEN FONT LICENSE" in (kok / f"OFL-{ad.split()[0]}.txt").read_text(encoding="utf-8"), ad
 
 
 def test_font_okuma_IMPORT_ANINDA_degil():
@@ -112,7 +114,7 @@ def test_font_okuma_IMPORT_ANINDA_degil():
 
     Okuma render içinde ve dosya yoksa SİSTEM yazı tipine düşüyor —
     Google'a değil."""
-    govde = re.search(r"def _font_yuzleri\(\).*?(?=\ndef )", KAYNAK, re.S).group(0)
+    govde = re.search(r"def _font_yuzleri\(.*?(?=\ndef )", KAYNAK, re.S).group(0)
     assert "read_bytes()" in govde, "dosya okuma render dışında"
     assert "except OSError" in govde, "dosya yoksa çökmemeli"
     # Modül düzeyinde okuma yok:
@@ -159,8 +161,21 @@ def test_TAKLIT_KALIN_yok():
     ⚠️ Çare ağırlık eklemek değil (her biri ~60 KB), istenen ağırlığı
     gömülü olana indirmek."""
     # Faz 133: iki DEĞİŞKEN yüz — her ağırlık gerçek, taklit kalın olamaz.
-    gomulu = {(a, w) for _d, a, w in UI._FONT_YUZLERI}
-    assert gomulu == {("Geist", "100 900"), ("Geist Mono", "100 900")}, gomulu
+    # Faz 271: temaların yüzleri de değişken; 400–800 arası her ağırlık gerçek.
+    gomulu = {(a, w) for _d, a, w, _r in UI._FONT_YUZLERI}
+    assert {("Geist", "100 900"), ("Geist Mono", "100 900")} <= gomulu, gomulu
+    for aile, w in gomulu:
+        az, cok = (int(x) for x in w.split())
+        if aile == "Playwrite PL":      # Faz 272: Defter'in el yazısı, 400'den kalını yok
+            assert az <= 400 <= cok
+            continue
+        assert az <= 400 and cok >= 800, f"{aile} {w}"
+    # El yazısını kullanan her kural ağırlığını kendi söylüyor; miras kalan 700 taklit kalın olurdu.
+    defter = UI.font_dizini().parent / "arayuz" / "tema" / "defter.css"
+    kurallar = re.findall(r"\{([^{}]*var\(--font-el\)[^{}]*)\}", defter.read_text(encoding="utf-8"))
+    assert kurallar
+    for kural in kurallar:
+        assert re.search(r"font-weight:[1-4]00\b", kural), kural
     assert "b,strong{font-weight:700}" in KAYNAK, "`<b>` 900'e tırmanabilir"
     assert "b.mono,.mono b,.mono strong{font-weight:600}" in KAYNAK
     # Alt başlık artık Chivo'nun en ince GERÇEK yüzünü istiyor.

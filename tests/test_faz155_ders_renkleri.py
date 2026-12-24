@@ -72,7 +72,7 @@ def test_HER_RENK_OLCULDU(tema):
 def test_JETONLAR_CSSte_ve_JSte():
     assert "--dr-soguk-0:" in T.css_jetonlari() and "--dr-mor-2-ink:" in T.css_jetonlari()
     assert "const DERS_AILELERI = __DERS_AILELERI__;" in K
-    assert ":root[data-aile-anadal=\"sicak\"]{--anadal:var(--dr-sicak-1);" in K
+    assert ":root[data-aile-anadal=\"sicak\"]:not(#_){--anadal:var(--dr-sicak-1);" in K
     # Anadal başka aileye geçse de başarı rengi yeşilde kalıyor.
     assert "--ok:var(--dr-soguk-1)" in K
     assert 'id="renkDlg"' in K and "function renkPenceresi()" in K

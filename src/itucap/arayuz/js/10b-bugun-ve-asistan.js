@@ -53,12 +53,33 @@ function kayitSaati(ad, sinif){
   const m = new RegExp(`(?:^|\\D)${sinif}\\. sınıf[^(\\d]*\\(([^)]*)\\)`).exec(ad || "");
   return m ? m[1] : "";
 }
-/** Öğrencinin sınıfına göre kendi kayıt günü; sınıfı bilinmiyorsa null. */
-function kayitGunum(bugunIso){
-  const sinif = DATA.standing && DATA.standing.sinif;
-  if(!sinif) return null;
-  const x = KAYIT_TAKVIMI.find(([, b, ad]) => b >= bugunIso && kayitSaati(ad, Math.min(4, sinif)));
-  return x ? {iso: x[0], saat: kayitSaati(x[2], Math.min(4, sinif)), sinif: Math.min(4, sinif)} : null;
+/** ★ Faz 258 — kayıt saatinin sınıfı: {no, neden, kosullu}; bilinmiyorsa null.
+    ÇAP ve UOLP öğrencisi 4. sınıf saatinde (ÖİDB duyurusu); ötekilerin sınıfı
+    planda tamamlanan krediden. Dönem sürerken bu dönemin dersleri de
+    sayılıyor: kayıt günü geldiğinde notları girilmiş olacak. */
+function kayitSinifi(an = SIMDI()){
+  const s = DATA.sinif;
+  if(!s || (!s.no && !s.kayitNeden)) return null;
+  if(s.kayitNeden) return {no: 4, neden: s.kayitNeden, kosullu: false};
+  if(s.kredi === null || s.no === 4) return {no: s.no, neden: "", kosullu: false};
+  const gecti = new Set(((DATA.setup && DATA.setup.transcript) || []).filter(x => x.status === "PASSED").map(x => x.course));
+  /* Aktif dönem başladıysa sıradaki kayıt bir sonraki dönemin; başlamadıysa
+     bu dönemin, arada notu bekleyen eski dönem dersleri var (Faz 254). */
+  const suren = (takvimDurumu(an.tarih) || {}).tur !== "once";
+  const ek = suren ? bugunDersleri().filter(p => !gecti.has(p.cand.course)).reduce((a, p) => a + (p.cand.credits || 0), 0)
+    : ((DATA.varsayim && DATA.varsayim.courses) || []).filter(x => x.gecer).reduce((a, x) => a + (x.credits || 0), 0);
+  const no = 1 + s.esik.filter(e => s.kredi + ek + 1e-9 >= e).length;
+  return {no, neden: "", kosullu: no !== s.no};
+}
+/** "4. sınıf", "ÇAP: 4. sınıf saati" ya da "3. sınıf, bu dönemi geçerseniz". */
+const kayitSinifYazi = k => k.neden ? `${k.neden === "cap" ? "ÇAP" : "UOLP"}: 4. sınıf saati`
+  : k.kosullu ? `${k.no}. sınıf, bu dönemi geçerseniz` : `${k.no}. sınıf`;
+/** Öğrencinin kendi kayıt günü; sınıfı bilinmiyorsa null. */
+function kayitGunum(bugunIso, an = SIMDI()){
+  const k = kayitSinifi(an);
+  if(!k) return null;
+  const x = KAYIT_TAKVIMI.find(([, b, ad]) => b >= bugunIso && kayitSaati(ad, k.no));
+  return x ? {iso: x[0], saat: kayitSaati(x[2], k.no), sinif: k.no, yazi: kayitSinifYazi(k), k} : null;
 }
 
 /** Yaklaşanlar: finaller, teslimler, kayıt tarihleri, tatiller tek sırada. */
@@ -71,14 +92,14 @@ function bugunYaklasan(an, liste, gun = BUGUN_YAKLASAN_GUN){
   kisiselTarihler().filter(k => !k.done && k.date >= bugun).forEach(k => out.push({
     tur: "teslim", id: k.id, iso: k.date, son: k.date, saat: k.time || "", kod: k.course || "",
     ad: k.title, yer: k.place || "", git: "takvimSection"}));
-  const kayit = kayitGunum(bugun);
+  const kayit = kayitGunum(bugun, an);
   KAYIT_TAKVIMI.filter(([, b]) => b >= bugun).forEach(([a, b, ad]) => {
     if(/\d\. sınıf/.test(ad)){
       /* Sınıfı bilinen öğrenciye yalnız kendi kayıt saati yazılıyor. */
       if(kayit && a !== kayit.iso) return;
       if(kayit){
         out.push({tur: "kayit", iso: a, son: b, saat: kayit.saat, kod: "", ad: "Ders kaydınız",
-                  yer: `${kayit.sinif}. sınıf`, git: ""});
+                  yer: kayit.yazi, git: ""});
         return;
       }
     }
@@ -147,11 +168,18 @@ const kacGun = (iso, bugunIso) => { const n = gunFarki(iso, bugunIso);
 const ayKisa = i => { const k = AYLAR[i].slice(0, 3); return DIL === "en" ? (CEVIRI.aylar[k] || k) : k; };
 const yerParcasi = (sec, m) => sec.online ? "çevrimiçi" : yerYazi(m);
 
+/** ★ Faz 270 — süren dersin neresindeyiz: başlangıç, bitiş, kalan süre. */
+function dersCubuguHTML(m, dk){
+  const oran = Math.round((dk - m.start) / (m.end - m.start) * 100);
+  return `<span class="bgcubuk" style="--oran:${oran}%"><span class="mono">${hhmm(m.start)}</span><i aria-hidden="true"><b></b></i
+    ><span class="mono">${hhmm(m.end)}</span><span class="bgkalan">${esc(sureYazi(m.end - dk))} kaldı</span></span>`;
+}
+
 /** Ekranın ilk satırı: şimdi / sıradaki ne. */
 function bugunBasHTML(an, liste){
   const bugun = gunKodu(an.tarih);
-  const kutu = (ust, ana, alt) => `<div class="bgsimdi"><span class="bgust">${ust}</span>
-    <strong class="bgana">${ana}</strong>${alt ? `<span class="bgalt">${alt}</span>` : ""}</div>`;
+  const kutu = (ust, ana, alt, cubuk = "") => `<div class="bgsimdi${cubuk ? " suruyor" : ""}"><span class="bgust">${ust}</span>
+    <strong class="bgana">${ana}</strong>${alt ? `<span class="bgalt">${alt}</span>` : ""}${cubuk}</div>`;
   const kod = k => `<span class="mono">${esc(k)}</span>`;
   const evre = donemEvresi(an.tarih);
   const s = siradakiDers(an, liste);
@@ -160,7 +188,7 @@ function bugunBasHTML(an, liste){
   if(s && !sinavda){
     const yer = `<span class="yer">${esc(yerParcasi(s.p.sec, s.m))}</span>${s.p.sec.online ? "" : haritaLinkHTML(s.m)}`;
     if(s.suruyor) return kutu("Şu an derstesiniz", kod(s.p.cand.course),
-      `<span>bitiş ${hhmm(s.m.end)}</span> · ${yer}`);
+      `<span>bitiş ${hhmm(s.m.end)}</span> · ${yer}`, dersCubuguHTML(s.m, an.dk));
     if(s.gun === 0) return kutu(`<span>${esc(sureYazi(s.m.start - an.dk))} sonra</span>`,
       `<span class="mono">${hhmm(s.m.start)}</span> ${kod(s.p.cand.course)}`, yer);
     const vardi = gununDersleri(an.tarih, liste).length;
@@ -173,7 +201,7 @@ function bugunBasHTML(an, liste){
       `${kod(sinav.p.cand.course)} <span>finali</span>`,
       `<span>${esc(tarihYazi(g))}</span> · <span class="mono">${hhmm(sinav.f.start)}–${hhmm(sinav.f.end)}</span> · <span class="yer">${esc(sinav.f.place || "yer bölümce duyurulacak")}</span>`);
   }
-  const kayit = kayitGunum(bugun);
+  const kayit = kayitGunum(bugun, an);
   if(kayit) return kutu(evre ? `<span>${esc(evre.metin || "")}</span>` : "", "Ders kaydınız",
     `<span>${esc(tarihYazi(tarihG(kayit.iso)))}</span> · <span class="mono">${esc(kayit.saat)}</span>`);
   return evre && evre.metin ? kutu("", `<span>${esc(evre.metin)}</span>`, "") : "";
@@ -185,7 +213,8 @@ function bugunSorHTML(liste){
   const o = [];
   const d = liste.find(p => p.cand.role !== "SERBEST");
   if(d) o.push([`${d.cand.course} bırakılırsa ne olur?`, `What if I drop ${d.cand.course}?`], SORU_ORNEKLERI[5]);
-  if(DATA.gpa && DATA.gpa.value != null) o.push(SORU_ORNEKLERI[3]);
+  const g = gnoHedefSorusu();
+  if(g) o.push(g);
   if(!d) o.unshift(SORU_ORNEKLERI[2], SORU_ORNEKLERI[6]);
   return `<div class="bgsor" data-cevirme><button type="button" class="bgsoralan" data-bg-sor="">${esc(iki("Bir şey sorun ya da arayın", "Ask or search for anything"))}</button>
     <div class="bgcipler">${soruCipleri(o.slice(0, 3), "data-bg-sor")}</div></div>`;
@@ -241,7 +270,7 @@ function bugunYaklasanHTML(an, liste){
 function bugunDurumHTML(){
   const kutular = [];
   const g = DATA.gpa;
-  if(g && g.value != null && !(DATA.load && DATA.load.noGrades))
+  if(g && g.value != null && g.credits)              // Faz 259: notsuz öğrenciye "GNO 0.00" yazıyordu
     kutular.push(["creditSection", "GNO", `<span class="mono">${Number(g.value).toFixed(2)}</span>`]);
   (DATA.panels || []).slice(0, 2).forEach(p => { if(p.percent != null)
     kutular.push(["panels", p.role === "ANADAL" ? "Anadal" : (DATA.secondLabel || "İkinci program"), `<span class="mono">%${Math.round(p.percent)}</span>`]); });
@@ -250,7 +279,7 @@ function bugunDurumHTML(){
   const acik = kutular.filter(([id]) => gorunumVar(id));
   if(!acik.length) return "";
   return `<section class="bgbolum bgsonra" aria-labelledby="bgDurumBaslik"><h3 id="bgDurumBaslik">Durumunuz</h3>
-    <div class="bgdurum">${acik.map(([id, ad, v]) => `<button type="button" data-bg-git="${id}"><span>${esc(ad)}</span><b>${v}</b></button>`).join("")}</div></section>`;
+    <div class="bgdurum">${acik.map(([id, ad, v]) => `<button type="button" data-bg-git="${id}"><span>${esc(ad)}</span><b>${v}</b></button>`).join("")}</div>${gozetimSatiriHTML()}</section>`;
 }
 
 let BUGUN_ISLER = [];
@@ -536,6 +565,16 @@ function finalCevabi(q, an, liste){
     satir: l.slice(0, 8).map(({p, f}) => `${p.cand.course}: ${finalYazi(f)}`),
     git: {ad: iki("Çalışma planı oluştur", "Make a study plan"), ac: () => finalCalismaDialog()}};
 }
+/** Kayıt saatinin gerekçesi, tek cümle. */
+function kayitNedeni(k){
+  const s = DATA.sinif;
+  if(k.neden) return k.neden === "cap" ? iki("ÇAP öğrencileri 4. sınıf saatinde kaydolur.", "Double-major students register in the 4th-year slot.")
+    : iki("UOLP öğrencileri 4. sınıf saatinde kaydolur.", "Dual-diploma (UOLP) students register in the 4th-year slot.");
+  if(k.kosullu) return iki(`Şu an ${s.kredi} plan kredisiyle ${s.no}. sınıfsınız; bu dönemki dersleri geçerseniz ${k.no}. sınıf olursunuz.`,
+    `You're in year ${s.no} now with ${s.kredi} plan credits; if you pass this term's courses you'll be in year ${k.no}.`);
+  return s.kredi === null ? iki(`${k.no}. sınıf öğrencisisiniz.`, `You're a year ${k.no} student.`)
+    : iki(`${k.no}. sınıfsınız: planınızda ${s.kredi} kredi tamam.`, `You're in year ${k.no}: ${s.kredi} credits of your plan are done.`);
+}
 function kayitCevabi(q, an){
   const bugun = gunKodu(an.tarih);
   const satir = x => `${sozcukle(aralikYazi(x[0], x[1]))}: ${dilde(x[2])}`;
@@ -544,10 +583,10 @@ function kayitCevabi(q, an){
     : / (ekle|birak|add|drop)/.test(q) ? gelecek.filter(x => /ekle-bırak/.test(x[2])) : null;
   if(!gelecek.length || (sec && !sec.length)) return {bas: iki("Bir sonraki kayıt tarihleri henüz ilan edilmedi.", "The next registration dates haven't been announced yet."), satir: []};
   if(sec) return {bas: satir(sec[0]), satir: [], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
-  const k = kayitGunum(bugun);
+  const k = kayitGunum(bugun, an);
   return {bas: k ? iki(`Kayıt gününüz ${gunluk(k.iso)}, saat ${k.saat}.`, `Your registration slot is ${gunluk(k.iso)}, ${dilde(k.saat)}.`)
       : iki("Yaklaşan kayıt tarihleri:", "Upcoming registration dates:"),
-    satir: gelecek.filter(x => !k || !/\d\. sınıf/.test(x[2])).slice(0, 4).map(satir),
+    satir: [k ? kayitNedeni(k.k) : "", k && !k.k.neden && DATA.sinif.kredi !== null ? iki("OBS'deki sınıfınız farklıysa o geçerlidir.", "If OBS shows a different year for you, that one counts.") : "", ...gelecek.filter(x => !k || !/\d\. sınıf/.test(x[2])).slice(0, 4).map(satir)],
     git: {ad: iki("Kayıt günü listesi", "Registration checklist"), ac: () => crnDialog()}};
 }
 /** Faz 246 — "bugün yemekte ne var", "yarın akşam yemeği". */
@@ -586,11 +625,18 @@ function gnoCevabi(q, liste){
     s && s.esik ? (s.gozetim ? iki(`Gözetim sınırının (${s.esik.toFixed(2)}) altında.`, `Below the watch-list limit (${s.esik.toFixed(2)}).`)
       : iki(`Gözetim sınırı ${s.esik.toFixed(2)}; üzerindesiniz.`, `The watch-list limit is ${s.esik.toFixed(2)}; you're above it.`)) : ""], git};
 }
-function mezuniyetCevabi(){
+function mezuniyetCevabi(kalan = false){
   const pr = ((DATA.roadmap && DATA.roadmap.programs) || []).filter(p => p.finish);
-  if(!pr.length) return null;
-  return {bas: iki(`Bu plana göre ${pr[0].finish.label} sonunda bitiriyorsunuz.`, `On this plan you finish at the end of ${dilde(pr[0].finish.label)}.`),
-    satir: pr.map(p => iki(`${dilde(p.label)} (${p.program}): ${p.remaining} ders, ${p.remainingCredits} kredi kaldı; bitiş ${p.finish.label}.`,
+  if(!pr.length){                                    // Faz 260: "–" yerine sebebi
+    const p = (DATA.panels || [])[0], n = p ? (p.open || []).length : 0, U = (DATA.roadmap && DATA.roadmap.unplaced) || [];
+    const ad = U.slice(0, 3).map(x => x.course || dilde(x.pool || x.name || "")).filter(Boolean).join(", ");
+    return p ? {bas: !n ? iki("Planınızda kalan ders görünmüyor.", "No courses are left in your plan.")
+        : ad ? iki(`Bitiş dönemi hesaplanamıyor; bir döneme yerleştirilemeyen ders var: ${ad}.`, `Your finishing term can't be worked out: ${ad} can't be placed in any term.`)
+        : iki("Bitiş dönemi hesaplanamıyor.", "Your finishing term can't be worked out."),
+      satir: n ? [...U.slice(0, 3).map(x => `${x.course || dilde(x.pool || "")}: ${dilde(x.reason || "")}`), iki(`${p.program}: ${n} ders kaldı.`, `${p.program}: ${adet(n, "course")} left.`)] : [], git: gorunumeGit("roadmapSection", "Yol haritası", "Roadmap")} : null;
+  }
+  return {bas: kalan ? iki(`${pr[0].remaining} ders, ${pr[0].remainingCredits} kredi kaldı.`, `${adet(pr[0].remaining, "course")}, ${pr[0].remainingCredits} credits left.`) : iki(`Bu plana göre ${pr[0].finish.label} sonunda bitiriyorsunuz.`, `On this plan you finish at the end of ${dilde(pr[0].finish.label)}.`),
+    satir: kalan && pr.length === 1 ? [iki(`Bu plana göre bitiş: ${pr[0].finish.label}.`, `On this plan you finish in ${dilde(pr[0].finish.label)}.`)] : pr.map(p => iki(`${dilde(p.label)} (${p.program}): ${p.remaining} ders, ${p.remainingCredits} kredi kaldı; bitiş ${p.finish.label}.`,
       `${dilde(p.label)} (${p.program}): ${p.remaining} courses, ${p.remainingCredits} credits left; finishes ${dilde(p.finish.label)}.`)),
     git: gorunumeGit("roadmapSection", "Yol haritası", "Roadmap")};
 }
@@ -610,11 +656,11 @@ const GENEL_SORULAR = [
       satir: l.slice(0, 5).map(d => `${sozcukle(gunYazi(d.tarih))}: ${d.baslik}`), git: l.length ? gorunumeGit("bugunSection", "Bağlantılar Bugün'de", "Open links in Today") : null}; }],
   [/ (bos (sinif|derslik|oda)|empty (class)?room|calisacak yer|study room)/, () => ({bas: iki("Seçtiğiniz saatte dersi olmayan derslikler bulunabilir.", "You can find rooms with no class at a given time."), satir: [],
     git: {ad: iki("Boş derslik bul", "Find an empty classroom"), ac: () => bosDerslikDialog()}})],
-  [/ (final\S* (kac|ne kadar) (al|gerek|lazim|puan)|kac al(mam|mali)|need (on|in) (the |my )?final)/, () => ({bas: iki("Vize ve ödev puanlarınızı girince finalde gereken not hesaplanır.", "Enter your midterm and homework scores to see what you need on the final."), satir: [],
+  [/ (final\S*( not\S*| puan\S*)? (kac|ne kadar) (al|gerek|lazim|puan|olmali)|kac al(mam|mali)|need (on|in) (the |my )?final)/, () => ({bas: iki("Vize ve ödev puanlarınızı girince finalde gereken not hesaplanır.", "Enter your midterm and homework scores to see what you need on the final."), satir: [],
     git: gorunumVar("creditSection") ? {ad: iki("Final hedefini hesapla", "Calculate final target"), ac: () => { detayKapat(); renderDonemPuan("", true); gorunumAc("creditSection", true); }} : null})],
   [/ (kac(inci)? kredi (al|sinir)|kredi (sinir|ust|limit)|en (cok|fazla) kac kredi|(max|credit) (credits?|limit)|how many credits can)/, () => {
     const L = DATA.load;
-    if(!L || L.noTranscript || L.noGrades) return {bas: iki("Kredi sınırı için harf notlarınız gerekiyor.", "Your credit limit needs letter grades."), satir: [], git: gorunumeGit("setupbar", "Notlarımı gir", "Add my grades")};
+    if(!L || L.noTranscript || L.noGrades) return notsuzKrediCevabi();
     return {bas: iki(`Bu dönem en fazla ${DATA.maxLoad} ${DATA.unitLabel} alabilirsiniz.`, `You can take up to ${DATA.maxLoad} ${dilde(DATA.unitLabel)} this term.`),
       satir: (L.reasons || []).map(x => dilde(x)), git: gorunumeGit("creditSection", "Kredi ve not eşikleri", "Credits and GPA")};
   }],
@@ -630,7 +676,7 @@ const GENEL_SORULAR = [
   }],
   [/ (gno|agno|gano|gpa|ortalama|average)/, (q, an, liste) => gnoCevabi(q, liste)],
   [/ (mezun|graduat|bitir|finish)/, q => / (bitirme|capstone)/.test(q) ? bitirmeCevabi() : mezuniyetCevabi()],
-  [/ (kac ders\S* kal|kalan (ders|kredi)|kac kredi\S* kal|remaining (course|credit)|(courses|credits) (left|remaining))/, () => mezuniyetCevabi()],
+  [/ (kac ders\S* kal|kalan (ders|kredi)|kac kredi\S* kal|remaining (course|credit)|(courses|credits) (left|remaining))/, () => mezuniyetCevabi(true)],
   [/ (kac kredi|how many credits)/, () => DATA.credits && DATA.credits.earned ? {bas: iki(`${DATA.credits.earned} kredi tamamladınız.`, `You've completed ${DATA.credits.earned} credits.`),
     satir: (DATA.panels || []).map(p => `${p.program}: ${iki(`%${Math.round(p.percent)} tamamlandı`, `${Math.round(p.percent)}% complete`)}`),
     git: gorunumeGit("panels", "İlerleme durumu", "Progress")} : null],
@@ -658,10 +704,7 @@ const GENEL_SORULAR = [
       satir: [iki("Dini bayramlar ayrıca ilan edilir.", "Religious holidays are announced separately.")]};
   }],
   [/ (kacinci hafta|hangi hafta|which week|what week|donem\S* ne zaman bit|(term|semester) end|dersler ne zaman bit|son ders gunu|(classes|lectures) end)/, (q, an) => ({bas: `${dilde(bugunEvreYazi(an))}.`, satir: []})],
-  [/ (cap|yandal\S*|double major|minor)(?= )/, q => { const y = / (yandal|minor)/.test(q), b = DATA.basvuru && DATA.basvuru[y ? "yandal" : "cap"];
-    const ad = y ? iki("Yandal", "minor") : iki("ÇAP", "double major");
-    return b ? {bas: b.eligible ? iki(`${ad} başvuru koşullarını karşılıyorsunuz.`, `You meet the ${ad} requirements.`) : iki(`${ad} başvurusu için eksik koşullar var.`, `You don't meet every ${ad} requirement yet.`),
-      satir: (b.checks || []).map(c => `${c.ok ? "✓" : c.ok === false ? "✗" : "–"} ${dilde(c.label)}: ${dilde(c.detail)}`), git: gorunumeGit("basvuruSection", "Başvuru", "Applications")} : null; }],
+  [/ (cap|cift ?anadal\S*|yandal\S*|yan dal|double major|minor)(?= )/, q => capYandalCevabi(q)],
   [/ (final|sinav|exam)/, (q, an, liste) => { const g = soruGunu(q, an);
     return !sinavListesi(liste, an.tarih).length ? KAYDET_CEVABI() : g ? gunCevabi(g, an, liste) : finalCevabi(q, an, liste); }],
   [/ (hangi dersleri? al|ne almaliyim|what (courses )?(should|can) i take|alabilecegim ders)/, () => ({
@@ -690,6 +733,16 @@ const GENEL_SORULAR = [
   [/ (ders|class|lecture|program|schedule|ne var|ne yap|bos muyum|free)/, (q, an, liste) => { const g = soruGunu(q, an);
     return g ? (sinavListesi(liste, an.tarih).length ? gunCevabi(g, an, liste) : KAYDET_CEVABI()) : null; }],
 ];
+/** "çap yapabilir miyim", "yandal için kaç ortalama gerekiyor" */
+function capYandalCevabi(q){
+  const y = / (yan ?dal|minor)/.test(q), b = DATA.basvuru && DATA.basvuru[y ? "yandal" : "cap"];
+  const ad = y ? iki("Yandal", "minor") : iki("ÇAP", "double major");
+  const C = (b && b.checks) || [], bilinmeyen = C.filter(c => c.ok !== true && c.ok !== false).length;     // Faz 260: hiçbir koşul ölçülmeden "karşılıyorsunuz" deniyordu
+  return b ? {bas: b.eligible && DATA.load && DATA.load.noTranscript ? iki(`${ad} için notlarınız gerekiyor; koşullar şunlar:`, `We need your grades to check the ${ad} requirements:`)
+        : b.eligible && bilinmeyen ? iki(`${ad} için araçta denetlenebilen koşulları karşılıyorsunuz; ${bilinmeyen} koşulu siz kontrol edin.`, `You meet the ${ad} requirements the tool can check; check the other ${bilinmeyen} yourself.`)
+        : b.eligible ? iki(`${ad} başvuru koşullarını karşılıyorsunuz.`, `You meet the ${ad} requirements.`) : iki(`${ad} başvurusu için eksik koşullar var.`, `You don't meet every ${ad} requirement yet.`),
+      satir: (b.checks || []).map(c => `${c.ok ? "✓" : c.ok === false ? "✗" : "–"} ${dilde(c.label)}: ${dilde(c.detail)}`), git: gorunumeGit("basvuruSection", "Başvuru", "Applications")} : null;
+}
 function bitirmeCevabi(){
   const m = DATA.credits && DATA.credits.milestones;
   if(!m || !m.bitirmeMinCredits) return null;
@@ -711,7 +764,7 @@ function asistanCevapla(soru, an = SIMDI()){
        zaten dersi açıyor. Alınamayan ya da geçilmiş derste durumu yazıyoruz. */
     return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
   }
-  for(const [re, fn] of [...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
+  for(const [re, fn] of [...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
   return null;
 }
 function asistanHTML(c){

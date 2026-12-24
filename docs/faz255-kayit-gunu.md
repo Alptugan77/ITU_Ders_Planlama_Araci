@@ -48,8 +48,8 @@ günlerine götürülüp öğrenci gibi kullanıldı (yöntem: Faz 253). Üçün
 
 ## Sınırlar
 
-* 2026-2027 Güz ekle-bırak ve çekilme tarihleri takvim dosyasında yok; o
-  dönem için bir şey söylenmiyor.
+* 2026-2027 Güz ekle-bırak ve çekilme tarihleri takvim dosyasında yoktu; Faz
+  258 ekledi.
 * Araç kayıt yapmıyor ve kaydın yapıldığını bilemez; işareti öğrenci koyuyor.
 * Harç ve danışman onayı için veri yok; bu sorular cevapsız kalıyor.
 

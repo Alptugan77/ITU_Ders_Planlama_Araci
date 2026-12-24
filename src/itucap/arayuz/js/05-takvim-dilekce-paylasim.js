@@ -675,7 +675,7 @@ function danismanOzeti(){
     `${DAYS[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ") : "saat yok";
   const satirlar = picks().map(p => `<tr><td class="mono"><b>${esc(p.cand.course)}</b></td>
     <td>${esc(p.cand.name)}</td><td>${esc(p.cand.role === "PLAN_DISI" ? "plan dışı" : p.cand.role)}</td>
-    <td class="mono">${p.cand.credits}</td><td class="mono">${esc(p.sec.crn)}${
+    <td class="mono">${p.cand.credits}<span class="dozetkr"> kredi</span></td><td class="mono">${esc(p.sec.crn)}${
       p.sec.capacity && yerSayisi(p.sec) === 0 ? ` <span class="uyari">dolu</span>${
         (b => b ? `<div class="meta">boş şube: ${esc(b.crn)}</div>` : "")(bosSube(p.cand.course))}` : ""}</td>
     <td>${saat(p)}</td><td>${(z => z ? `${esc(z.label)} <span class="mono">${zp(z.score)}</span>`
@@ -703,10 +703,10 @@ function danismanOzeti(){
   const sorular = danismanSorulari();
   return `<div class="dozet">
     <div class="eyebrow">Danışman görüşmesi · ${esc(DATA.termLabel || "")}</div>
-    <h2>Danışman özeti</h2>
+    <h2 tabindex="-1" autofocus>Danışman özeti</h2>
     <div class="meta">Anadal <b>${esc(DATA.anadal || "")}</b>${ikinci ? " · " + ikinci : ""}${
       DATA.donem ? ` · <b>${DATA.donem}.</b> yarıyıl` : ""} · hazırlandı
-      ${esc(tarihYaz(new Date().toISOString()))}</div>
+      ${esc(simdiYazi())}</div>
     <h3>Bu dönemin programı</h3>
     ${satirlar ? `<table><thead><tr><th>Ders</th><th>Ad</th><th>Program</th><th>Kr</th>
       <th>CRN</th><th>Saat</th><th>Tahmini zorluk</th></tr></thead><tbody>${satirlar}</tbody></table>`
@@ -1065,7 +1065,7 @@ async function resimIndir(opt = {}){
     yaz("meşgul saat", lx + 15, ay, `500 12px ${SANS}`, j("ink-2"));
   }
   ay += 22;
-  yaz(`Oluşturuldu: ${tarihYaz(new Date().toISOString())} · kontenjan ve saatler değişebilir`,
+  yaz(`Oluşturuldu: ${simdiYazi()} · kontenjan ve saatler değişebilir`,
       PAY, ay, `400 11px ${SANS}`, j("ink-3"), G - 2 * PAY);
   if(opt.onizleme) return tuval;
   const blob = await new Promise(r => tuval.toBlob(r, "image/png"));
@@ -1828,6 +1828,8 @@ function dolmaGecmisiHTML(ders, crn){
 function watchYapilandirmaHTML(dersler){
   const liste = [...new Set((dersler || []).filter(Boolean).map(String))].slice(0, 12);
   if(!liste.length) return "";
+  /* Faz 262 — sitede terminal ve settings.toml yok; düğme sitede çalışıyor. */
+  if(typeof siteMi === "function" && siteMi()) return izlemeKutusuHTML();
   const toml = `izleme = [${liste.map(c => `"${c}"`).join(", ")}]`;
   const komut = `make watch ARGS="--kayit"`;
   return `<details class="field kgwatchkutu">
@@ -2185,9 +2187,7 @@ function catalogCreditHtml(info){
       fazla > 0 ? `<li>… ve ${fazla} ders daha</li>` : ""}</ul>
     <div style="margin-top:6px;color:var(--ink-3)">
       Kaynak: ${esc(c.source)}${c.verified ? ""
-        : " · ⚠ bu alanın kaynaktaki adı “Sınıf Kısıtı”dır; kredi tabanı olarak"
-          + " yorumlanmaktadır. Devre dışı bırakmak için"
-          + " <span class=\"mono\">kurallar.toml → [katalog_kredi_kosulu] kullan = false</span>."}
+        : " · ⚠ sütundaki değerler (30, 60, 95) kredi koşulu olarak yorumlanmıştır; danışmanınızla doğrulayınız."}
     </div></div>`;
 }
 
@@ -2255,7 +2255,7 @@ function ingilizceKrediEsikHTML(info){
       <b>${er.mode === "yuzde30" ? "%30 İngilizce kredi denetimi" : "%100 İngilizce program takibi"}</b> —
       Geçilen İngilizce dersler <span class="mono">${er.englishDone}</span> kr${
         planEn ? ` (+ bu dönem <span class="mono">${planEn}</span> kr = <b class="mono">${yeniEn}</b> kr)` : ""} /
-      toplam plan <span class="mono">${er.totalCredits}</span> kredi.
+      toplam plan <span class="mono">${er.estimated ? "≈" : ""}${er.totalCredits}</span> kredi.
       ${er.mode === "yuzde30" && er.electiveEnglishNeeded > 0
         ? `<div class="meta" style="margin-top:var(--sp-1)">Zorunlu İngilizce dersler dışında seçmeli havuzlardan en az <b class="mono">${er.electiveEnglishNeeded}</b> kredi İngilizce ders seçilmelidir.</div>`
         : ""}
@@ -2355,9 +2355,9 @@ function renderCredits(){
     + ingilizceKrediEsikHTML(info)
     + stajBitirmeHTML(info)
     + `<div class="mezuniyetbar"><button type="button" class="ghost mini" id="mezuniyetBtn">Mezuniyet denetimi</button></div>`
-    + `<div class="modenote" style="margin-top:8px">Kural
+    + (siteMi() ? "" : `<div class="modenote" style="margin-top:8px">Kural
        <span class="mono">config/kurallar.toml</span> dosyasında tanımlanır; mevzuat
-       değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.</div>`;
+       değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.</div>`);
   const mBtn = $("#mezuniyetBtn");
   if(mBtn) mBtn.addEventListener("click", () => { void mezuniyetDialog(); });
   const hInp = /** @type {HTMLInputElement | null} */ ($("#stajHedefGun"));
@@ -2461,6 +2461,8 @@ function panelHTML(p, plan){
     ? Math.round(1000 * (p.slotsDone + plan.slots) / p.slotsTotal) / 10 : p.percent;
   const kind = {ANADAL:"Anadal", CAP:"Çift anadal", YANDAL:"Yandal",
               PLAN_DISI:"Plan dışı"}[p.role] || p.role;
+  /* ★ Faz 257 — seçmelinin yükü planda yazmıyorsa havuzun en sık değeri. */
+  const yaklasik = p.estimated ? `<span class="aciklamali" title="Seçmeli yuvaların kredisi ve AKTS'si planda yazmıyor; havuzdaki derslerin en sık değeriyle sayıldı">≈</span>` : "";
   const gain = (a) => a ? ` <span class="gain">+${a}</span>` : "";
   /* ★★ Faz 26 — TRANSKRİPT YOKKEN "%0" BİR ÖLÇÜM DEĞİL.
      Siteye ilk giren, bölümünü seçer seçmez "%0 tamamlandı · kalan zorunlu
@@ -2493,7 +2495,7 @@ function panelHTML(p, plan){
     <div class="meter">
       <i style="width:${Math.max(1, p.percent)}%"></i>
       <i class="plan" style="width:${Math.max(0, pctAfter - p.percent)}%"></i>
-    </div>`}
+    </div>${ilerlemeCizimi(p, plan)}`}
     ${bilinmiyor ? "" : `<div class="proj">${plan.slots
       ? `bu dönem <b class="mono">${plan.slots}</b> slot${aktsli
           ? ` (<span class="mono">${plan.ects}</span> AKTS)` : ""} dolarsa
@@ -2504,10 +2506,10 @@ function panelHTML(p, plan){
       <span>${bilinmiyor ? "planda slot" : "slot"}
         <b class="mono">${bilinmiyor ? p.slotsTotal
           : p.slotsDone + "/" + p.slotsTotal}</b>${gain(plan.slots)}</span>
-      <span>kredi <b class="mono">${bilinmiyor ? p.creditsTotal
-        : p.creditsDone + "/" + p.creditsTotal}</b>${gain(plan.credits)}</span>
-      <span>akts <b class="mono">${bilinmiyor ? p.ectsTotal
-        : p.ectsDone + "/" + p.ectsTotal}</b>${gain(plan.ects)}</span>
+      <span>kredi <b class="mono">${bilinmiyor ? yaklasik + p.creditsTotal
+        : p.creditsDone + "/" + yaklasik + p.creditsTotal}</b>${gain(plan.credits)}</span>
+      <span>akts <b class="mono">${bilinmiyor ? yaklasik + p.ectsTotal
+        : p.ectsDone + "/" + yaklasik + p.ectsTotal}</b>${gain(plan.ects)}</span>
       <span>${bilinmiyor ? "zorunlu ders" : "kalan zorunlu"}
         <b class="mono">${p.openRequired}</b>${
         plan.required ? ` <span class="arrow">→</span>
@@ -2516,13 +2518,16 @@ function panelHTML(p, plan){
     ${bilinmiyor ? "" : ingilizcePanelSatirHTML(p)}
     <div class="cats">${p.byCategory.map(c =>
       `<span class="cat${(bilinmiyor || c.done) ? "" : " zero"}"${
-        c.key === "OTHER" ? ` title="Kaynakta bu havuzun kategorisi yazmıyor` +
-        ` (bkz. Faz 23) — kategori uydurmuyoruz."` : ""}>${
+        c.key === "OTHER" ? ` title="Bu havuzun kategorisi (MT, TM, ITB…) kaynakta yazmamaktadır"` : ""}>${
         /* ★ Faz 37 — 'OTHER' motorun iç etiketi; kullanıcıya bir şey
            anlatmıyordu. Yandal kartında tek görünen chip oydu. */
         esc(c.key === "OTHER" ? "KATEGORİSİZ" : c.key)} ${
         bilinmiyor ? c.total : c.done + "/" + c.total}</span>`
     ).join("")}</div>
+    ${/* ★ Faz 256 — bir ders bir yuvaya sayılıyor; fazlası sessizce
+         kaybolmasın. */
+      (p.surplus || []).length ? `<p class="hint">Bu planda sayılmayan seçmeli (yuvası dolu):
+      <b class="mono">${p.surplus.map(esc).join(", ")}</b></p>` : ""}
     ${bilinmiyor ? "" : donemHTML(p)}
   </article>`;
 }

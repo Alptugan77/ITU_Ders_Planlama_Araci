@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from itucap import db
+from itucap import rules as R
 from itucap import ui as UI
 from itucap import yolharitasi as YH
 
@@ -24,7 +25,7 @@ def test_akts_toplami_bilinmeyeni_saymiyor():
     assert (d[1]["ects"], d[1]["ectsUnknown"]) == (0, 0)
 
 
-def test_havuz_aktsi_yalniz_secenekler_ayniysa(tmp_path):
+def test_havuz_aktsi_yalniz_secenekler_ayniysa_kesin(tmp_path):
     con = db.connect(tmp_path / "ref.sqlite3", "schema.sql")
     con.executemany("INSERT INTO course(code,name,credits,ects) VALUES (?,?,3,?)",
                     [("A 101", "a", 5), ("A 102", "b", 5), ("A 103", "c", None),
@@ -35,7 +36,9 @@ def test_havuz_aktsi_yalniz_secenekler_ayniysa(tmp_path):
     con.executemany("INSERT INTO pool_option(slot_id,course_code) VALUES (?,?)",
                     [(10, "A 101"), (10, "A 102"), (10, "A 103"), (11, "B 101"), (11, "B 102")])
     con.commit()
-    assert YH.havuz_aktsleri(con) == {10: 5.0}, "farklı AKTS'li havuz tahmin edilmemeli"
+    yuk = R.havuz_yukleri(con, 1)
+    assert (yuk[10].akts, yuk[10].akts_kesin) == (5.0, True)
+    assert (yuk[11].akts, yuk[11].akts_kesin) == (5.0, False), "farklı AKTS'li havuz yaklaşık işaretli"
 
 
 def test_demo_ogrencide_ders_ve_donem_aktsi():
@@ -72,7 +75,7 @@ print(json.dumps(d["roadmap"]["terms"]))
 
 def test_arayuz_aktsyi_yaziyor():
     assert "${yhAkts(t)}" in KAYNAK
-    assert "p.remainingEctsUnknown ? \"en az \" : \"\"" in KAYNAK
+    assert "p.remainingEctsUnknown ? \"en az \" : p.remainingEctsApprox ? \"yaklaşık \" : \"\"" in KAYNAK
     assert "i.ects ? ` · ${i.ects} AKTS` : \"\"" in KAYNAK
     fn = KAYNAK[KAYNAK.index("function yhAkts(t){"):]
     fn = fn[:fn.index("\n}\n")]

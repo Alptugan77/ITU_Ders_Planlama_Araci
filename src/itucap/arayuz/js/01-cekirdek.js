@@ -37,6 +37,8 @@ document.addEventListener("keydown", (e) => {
     if(h){ h.hidden = true; a.setAttribute("aria-expanded", "false"); e.stopPropagation(); }
   }
 });
+/** Uzun ders adı: 40 harfte "…" ile kesilir (Faz 261; eskiden iz bırakmadan kesiliyordu). */
+const kisaAd = (s) => { const a = String(s || ""); return a.length > 40 ? a.slice(0, 39).trimEnd() + "…" : a; };
 const hhmm = (m) => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 /* ★ Faz 111 — saati olmayan şubenin yazısı. Ek/sınırsız sınav şubesi (OBS
    öğretim yöntemi) bir ders değil, azami süreyi dolduranın sınav hakkı
@@ -410,9 +412,13 @@ document.addEventListener("click", ev => {
 function renderHeader(){
   LBL = DATA.secondLabel || "ÇAP";
   const ikili = SECONDS().length > 1;
-  $("#eyebrow").textContent = [[DATA.anadal,
-      ...SECONDS().map(s => `${s.program} ${s.label}`)].filter(Boolean).join(" + "),
-    donemYazi()].filter(Boolean).join(" · ");
+  /* Faz 272 — parçalar ayrı `span`: Hat temasında her program kendi hattının
+     renginde bir rozet. Metin eskisiyle aynı ("HTAE + BLG ÇAP · 2026-2027 Güz"). */
+  const programlar = [DATA.anadal ? ["ANADAL", DATA.anadal] : null,
+    ...SECONDS().map(s => [s.role, `${s.program} ${s.label}`])].filter(Boolean);
+  $("#eyebrow").innerHTML = [
+    programlar.map(([rol, ad]) => `<span class="prg" data-role="${esc(rol)}">${esc(ad)}</span>`).join(`<span class="prgara"> + </span>`),
+    donemYazi() ? `<span>${esc(donemYazi())}</span>` : ""].filter(Boolean).join(`<span class="prgara"> · </span>`);
   if(DATA.termLabel) $("#eyebrow").title = "OBS dönem kodu: " + DATA.term;
   /* ★ Başlıkta program adı YOK (kullanıcı isteği 23.08.2026): araç ÇAP'a
      özel değil, yandalda ve ÇAP'sız kullanımda da aynı araç. Hangi programa
@@ -501,7 +507,7 @@ function geriBildirimTeshis(){
     ["Katalog", A.refreshedAt || (typeof veriTarihi === "function" && veriTarihi()) || "—"],
     ["Görünüm", typeof GORUNUM === "string" && GORUNUM ? GORUNUM : "—"],
     ["Dil", localStorage_get("dil") || "tr"],
-    ["Tema", document.documentElement.dataset.tema || localStorage_get("tema") || "—"],
+    ["Tema", `${tasarimAdi()}, ${localStorage_get("tema") || "sistem"}`],
     ["Ekran", `${window.innerWidth}×${window.innerHeight} (dpr ${window.devicePixelRatio || 1})`],
     ["Tarayıcı", navigator.userAgent],
   ];
@@ -576,6 +582,12 @@ function siteMi(){
 function tarihYaz(ham){
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(ham || ""));
   return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : String(ham || "");
+}
+/** Şu an, bu cihazın saatiyle. `toISOString` UTC veriyor: danışman özeti ve
+    program resmi üç saat geriyi yazıyordu (Faz 263). */
+function simdiYazi(t = new Date()){
+  const i = n => String(n).padStart(2, "0");
+  return `${i(t.getDate())}.${i(t.getMonth() + 1)}.${t.getFullYear()} ${i(t.getHours())}:${i(t.getMinutes())}`;
 }
 /* ★★ FAZ 148 — YARIM KALAN TAZELEME (denetim I8). Bir kaynak son
    tazelemede alınamadıysa şeritte yazıyor: hangisi, eski verisi ne zamandan.
@@ -713,8 +725,11 @@ async function canliKontenjanCek(){
   if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
   const psv = await res.text();
   await bekleBoyansin();
-  const r = await api("/api/kontenjan/canli", {psv});
-  applyState(r);
+  const r = await api("/api/kontenjan/canli", {psv, crn: picks().map(p => String(p.sec.crn))});
+  /* Faz 262 — `koru`: yalnız kontenjan değişti. Onsuz ızgara 1. öneriye
+     dönüyor, kaydedilmemiş değişiklikler siliniyordu (bildirimler açıkken
+     beş dakikada bir). */
+  applyState(r, {koru: true});
   return r.canliKontenjan || {};
 }
 async function canliKontenjanAl(btn){
@@ -733,9 +748,11 @@ async function canliKontenjanAl(btn){
     }
     const acilan = (k.acilan || []).filter(c => benim.has(c)).map(c => benim.get(c));
     const dolan = (k.dolan || []).filter(c => benim.has(c)).map(c => benim.get(c));
+    const izli = yerHaberIsle(k).filter(x => !benim.has(x.crn)).map(x => x.course);     // Faz 262
     const parca = [`Kontenjan güncellendi: ${k.degisen} şube değişti`];
     if(acilan.length) parca.push(`programınızda yer açıldı: ${acilan.join(", ")}`);
     if(dolan.length) parca.push(`programınızda dolan: ${dolan.join(", ")}`);
+    if(izli.length) parca.push(`izlediğiniz derste yer açıldı: ${[...new Set(izli)].join(", ")}`);
     say2(parca.join("; "));
   }catch(err){
     say2("Güncel kontenjan alınamadı: " + (err.message || String(err)));
@@ -889,23 +906,22 @@ document.addEventListener("click", ev => {
   h.toggleAttribute("data-ustmenu", acik);
   b.setAttribute("aria-expanded", acik ? "true" : "false");
 });
-$("#theme").addEventListener("click", () => {
-  const cur = document.documentElement.getAttribute("data-theme");
-  const dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const yeni = dark ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", yeni);
-  localStorage_set("tema", yeni);      // ★ sonraki açılışta bu tema açılsın
-  temaRenginiUygula();
-});
+/* Faz 271 — açık/koyu artık tema penceresinde (`10g-tema.js`); düğme onu açar. */
+$("#theme").addEventListener("click", () => temaPenceresi());
 /* Faz 130 — tarayıcı/durum çubuğu rengi SEÇİLİ temayı izlesin. `<meta
    theme-color>` sistem temasına göre iki tane; kullanıcı Tema düğmesiyle
-   sistemin tersini seçtiyse çubuk sayfadan ayrı renkte kalıyordu. */
+   sistemin tersini seçtiyse çubuk sayfadan ayrı renkte kalıyordu.
+   Faz 271 — renk, seçili temanın üst çubuğu (`ust`). */
+const TASARIMLAR = __TASARIMLAR__, TASARIM_VARSAYILAN = "__TASARIM_VARSAYILAN__";
+function tasarimAdi(){
+  const k = document.documentElement.getAttribute("data-tasarim");
+  return TASARIMLAR.some(t => t.id === k) ? k : TASARIM_VARSAYILAN;
+}
 function temaRenginiUygula(){
-  const t = document.documentElement.getAttribute("data-theme");
-  const renk = t === "dark" ? "__TEMA_GECE__" : t === "light" ? "__TEMA_GUNDUZ__" : "";
+  const t = document.documentElement.getAttribute("data-theme"), T = TASARIMLAR.find(x => x.id === tasarimAdi());
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
-    if(!m.dataset.ilk) m.dataset.ilk = m.getAttribute("content");
-    m.setAttribute("content", renk || m.dataset.ilk);
+    const koyu = t ? t === "dark" : /dark/.test(m.getAttribute("media") || "");
+    m.setAttribute("content", (koyu ? T.gece : T.gunduz).ust);
   });
 }
 temaRenginiUygula();

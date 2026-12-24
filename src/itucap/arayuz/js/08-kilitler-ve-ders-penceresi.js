@@ -1240,6 +1240,7 @@ function watchButton(course){
 function watchNote(course){
   if(!DATA.live) return "";
   const list = watching();
+  if(siteMi()) return izlemeNotuHTML(list.has(course));          // Faz 262
   if(list.has(course))
     return `<div class="why" style="margin-top:8px">İzlenenler:
       <span class="mono">${[...list].map(esc).join(", ")}</span>.
@@ -1263,6 +1264,7 @@ function wireWatch(){
       const r = await api("/api/watch", {course: b.dataset.course});
       applyState(r, {koru: true});
       $("#detail").close();
+      izlemeSonrasi(b.dataset.course, true);
     }catch(err){ hataBildir(b, err); }
   });
 }
@@ -1324,7 +1326,8 @@ function slotDialog(day, min){
       }
       if(!pick) continue;
       const drop = conflictsWith(pick, null).map(p => p.cand.course);
-      if(pool) drop.push(pool.cand.course + " (aynı havuz)");
+      /* Faz 261 — havuz dersi saat yüzünden zaten çıkıyorsa bir kez yazılır. */
+      if(pool && !drop.includes(pool.cand.course)) drop.push(pool.cand.course + " (aynı havuz)");
       /* ⚠️ Aktif kipin dışındaki ders "üst dönem" diye SÖYLENİYOR: gizlemek
          "bu saatte ders yok" sanılmasına, susup eklemek de kipin sözünü
          bozmasına yol açardı. Kullanıcı bilerek ekliyor. */
@@ -1757,7 +1760,17 @@ function listeKenarSolmasi(){
   w.onscroll = () => requestAnimationFrame(guncelle);
 }
 
+/* ★ Faz 270 — telefonda ikincil süzgeçler "Filtreler"in arkasında. Kapalıyken
+   seçili bir süzgeç listeyi sessizce kısaltmasın: düğme kaç tanesinin etkin
+   olduğunu yazıyor. */
+function filtreDugmesiYaz(){
+  const b = $("#candFiltreBtn");
+  if(!b) return;
+  const n = ["role", "pool", "tema", "hoca", "sort"].filter(k => FILT[k]).length;
+  b.textContent = n ? `Filtreler (${n})` : "Filtreler";
+}
 function renderCandidates(){
+  filtreDugmesiYaz();
   const chosen = new Set(sel.map(x => x.course));
   const hepsi = siralanmis(filteredCandidates());
   /* ★ Arama yapılmışken kesme YOK: aradığın ders 40. sıradaysa da gelmeli. */
@@ -1878,6 +1891,10 @@ function renderCandidates(){
   listeKenarSolmasi();
 }
 
+$("#candFiltreBtn").addEventListener("click", (e) => {
+  const b = e.currentTarget;
+  b.setAttribute("aria-expanded", b.closest(".candbar").toggleAttribute("data-acik") ? "true" : "false");
+});
 $("#candQ").addEventListener("input", (e) => {
   FILT.q = e.target.value; renderCandidates();
 });
@@ -1998,10 +2015,12 @@ function addDialog(course){
     ${pool ? `<div class="note" style="margin-top:8px">Aynı havuzdan
       <b class="mono">${esc(pool.cand.course)}</b> seçilidir; bu ders eklendiğinde o ders çıkarılır.</div>` : ""}
     <div class="optlist">${rows.map(r => r[1]).join("")}</div>
+    ${DATA.live ? `<div class="dlgeylem">${watchButton(cand.course)}</div>${watchNote(cand.course)}` : ""}
     ${zorlukKutusu(cand)}
     ${gecmisDonemNotu(cand)}
     <div id="gecmisHocaKutu" class="gecmishocakutu"></div>
     ${dersNotuBolumuHTML(cand.course)}`);
+  wireWatch();                                      // Faz 262
   dersNotuBagla(cand.course);
   gecmisHocaYukle(cand, $("#gecmisHocaKutu"));      // Faz 222
 }
@@ -2192,6 +2211,8 @@ function renderNotSonrasi(){
     <span class="mono">${sayi(f.gpa.old, 2)}</span> → <b class="mono">${sayi(f.gpa.new, 2)}</b></li>`);
   if(f.credits) satirlar.push(`<li><span class="nsetiket">Tamamlanan kredi</span>
     <span class="mono">${sayi(f.credits.old, 1)}</span> → <b class="mono">${sayi(f.credits.new, 1)}</b></li>`);
+  if(f.sinif && f.sinif.old && f.sinif.new) satirlar.push(`<li><span class="nsetiket">Sınıf</span>
+    <span class="mono">${f.sinif.old}</span> → <b class="mono">${f.sinif.new}</b></li>`);     /* Faz 258 */
   if(f.maxLoad) satirlar.push(`<li><span class="nsetiket">Dönem kredi sınırı</span>
     <span class="mono">${sayi(f.maxLoad.old, 0)}</span> → <b class="mono">${sayi(f.maxLoad.new, 0)}</b></li>`);
   if(f.gozetim && f.gozetim.new !== null && f.gozetim.old !== null) satirlar.push(`<li><span class="nsetiket">${
@@ -2362,6 +2383,39 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 272, baslik: "İki tema daha: Hat ve Defter",
+   metin: "Hat: gün, hafta ve mezuniyet duraklı bir metro hattı; sarı durak bulunduğunuz yer. Defter: kareli kâğıt, el yazısı başlıklar ve fosforlu kalem; gece kara tahta. “Tema”dan seçin.",
+   ac: "temaPenceresi"},
+  {tarih: "2026-12-24", faz: 271, baslik: "Yeni görünüş: Arı",
+   metin: "Bal rengi ve petek: bulunduğunuz sayfa, tarihler ve mezuniyet planınız peteğin gözleri. Planda tamamlanan her yuva dolu bir göz. Önceki görünüşe “Tema”dan dönebilirsiniz.",
+   ac: "temaPenceresi"},
+  {tarih: "2026-12-24", faz: 270, baslik: "Telefonda haftanız tek ekranda",
+   metin: "Haftalık program telefonda küçük bir haftayla açılıyor: her ders kendi saatinde, kaydırmadan görünüyor. Aday derslerde ikincil süzgeçler “Filtreler” düğmesinde; Bugün, süren dersin ne kadar kaldığını gösteriyor.",
+   ac: "schedSection"},
+  {tarih: "2026-12-24", faz: 263, baslik: "Kayıt günü listesi telefona sığıyor",
+   metin: "CRN listesinin satırları küçük telefonlarda sıkışıyor ve pencere yana kayıyordu. Danışman özeti de baştan açılıyor ve dersleri satır satır gösteriyor.",
+   ac: "crnDialog"},
+  {tarih: "2026-12-24", faz: 262, baslik: "“Kontenjanı izle” artık sitede çalışıyor",
+   metin: "Dolu ya da açılmamış bir dersi izleyin: yer açılınca veya yeni şube eklenince site haber verir. Kontenjanı yenilemek artık kaydetmediğiniz programı da silmiyor.",
+   ac: "bildirimDialog"},
+  {tarih: "2026-12-24", faz: 261, baslik: "İngilizce arayüz her öğrenci için tamamlandı, ders adları düzeldi",
+   metin: "Birinci yarıyıl, notu düşük ve son sınıf öğrencilerinin gördüğü yaklaşık 300 metin İngilizce ekranda da Türkçe kalıyordu. Katalogda bitişik yazılan 715 ders adı da düzeltildi: \"Lineer Cebirve Uygulamaları\" artık \"Lineer Cebir ve Uygulamaları\".",
+   ac: "candSection"},
+  {tarih: "2026-12-24", faz: 260, baslik: "Arama kutusu durumunuza göre cevap veriyor",
+   metin: "Hangi dersleri tekrar almalıyım, okulu uzatır mıyım, alttan dersim var mı, azami sürem ne kadar, CRN nedir: arama kutusu bunlara da cevap veriyor. Gözetim listesindeyseniz Bugün ekranında sınırınız ve çıkış yolunuz yazıyor. ÇAP ve yandal koşullarına başvuru yarıyılı eklendi.",
+   ac: "bugunSection"},
+  {tarih: "2026-12-24", faz: 259, baslik: "Birinci yarıyıl programı eksiksiz",
+   metin: "19 bölümde fizik ve kimya laboratuvarı öneriye girmiyordu; artık giriyor. Önşart dersini geçtiniz ama notunuz yetmiyorsa gereken not yazıyor. Almanca II gibi devam dersleri, önceki düzeyi almadıysanız listede geride.",
+   ac: "schedSection"},
+  {tarih: "2026-12-24", faz: 258, baslik: "Sınıfınız artık kredinizden",
+   metin: "Yönetmelikte sınıf, planınızda tamamladığınız krediyle belirleniyor: 30, 60 ve 95 kredi. Gözetim sınırı ve kayıt saatiniz buna göre gösteriliyor. ÇAP ve UOLP öğrencileri 4. sınıf saatinde kaydoluyor. Birinci yarıyılda ve son sınıfta 13 kredilik alt sınır uygulanmıyor.",
+   ac: "creditSection"},
+  {tarih: "2026-12-24", faz: 257, baslik: "İlerleme seçmelileri de sayıyor",
+   metin: "Çoğu bölümün planında seçmeli derslerin kredisi yazmıyor ve 0 sayılıyordu. Artık havuzdaki derslerin en sık kredisi ve AKTS'si alınıyor (≈ işaretli); ilerleme yüzdesi, kalan kredi ve İngilizce kredi oranı buna göre hesaplanıyor.",
+   ac: "panels"},
+  {tarih: "2026-12-24", faz: 256, baslik: "Geçilen her seçmeli artık bir kez sayılıyor",
+   metin: "Aynı ders planda birkaç seçmeli yuvasında bulunabiliyor. Geçtiğiniz ders artık yalnız birini dolduruyor; ilerleme yüzdeniz düştüyse sebebi bu. Kalan seçmeli yuvaları aday derslerde ve yol haritasında görünüyor.",
+   ac: "panels"},
   {tarih: "2026-12-24", faz: 255, baslik: "Kayıt günü ilk ekranda",
    metin: "Kayda üç gün kala Bugün, kayıt saatinizi, girilecek CRN'leri ve dolu şubeleri gösteriyor. Girdiğiniz dersi işaretleyin; dolanın yanında yedekleri var.",
    ac: "bugunSection"},
@@ -2695,7 +2749,7 @@ function istemciKvEsle(){
   if(!LIVE || !DATA.clientKv || typeof DATA.clientKv !== "object") return;
   const sunucu = DATA.clientKv;
   const eksik = {};
-  let degistiTema = false, degistiDil = false, degistiDevam = false, degistiYogun = false, degistiRenk = false, degistiStaj = false, degistiCalisma = false;
+  let degistiTema = false, degistiTasarim = false, degistiDil = false, degistiDevam = false, degistiYogun = false, degistiRenk = false, degistiStaj = false, degistiCalisma = false;
   _kvSessiz = true;
   try{
     for(const k of YEDEK_YEREL_ANAHTARLAR){
@@ -2703,6 +2757,7 @@ function istemciKvEsle(){
       if(yerel === null && typeof sunucu[k] === "string"){
         try{ localStorage.setItem("itucap." + k, sunucu[k]); }catch(e){}
         if(k === "tema") degistiTema = true;
+        else if(k === "tasarim") degistiTasarim = true;
         else if(k === "dil") degistiDil = true;
         else if(k === "devam") degistiDevam = true;
         else if(k === "izgaraYogunluk") degistiYogun = true;
@@ -2732,6 +2787,7 @@ function istemciKvEsle(){
       temaRenginiUygula();
     }
   }
+  if(degistiTasarim) tasarimUygula(localStorage_get("tasarim"));
   if(degistiDevam){
     try{
       const o = JSON.parse(localStorage_get("devam") || "{}");

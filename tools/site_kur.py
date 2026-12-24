@@ -87,7 +87,7 @@ ENGINE = ["__init__", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "ch
           "konu_arama", "konu_tema", "mezuniyet", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
-          "simge_sekli", "student", "takvim_kapsami", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]
+          "simge_sekli", "sinif", "student", "takvim_kapsami", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]
 SCHEMA = ["schema.sql", "schema_user.sql"]
 # Herkese ait yapılandırma. `settings.toml` ve `denklikler.toml` KİŞİSEL —
 # siteye girmiyor; ziyaretçininki tarayıcısında oluşuyor.
@@ -227,6 +227,9 @@ def prune(src: Path, dst: Path) -> dict:
         con.execute("UPDATE equivalence SET source_url=NULL WHERE source_url LIKE '/%'")
     except sqlite3.OperationalError:
         pass
+    sys.path.insert(0, str(ROOT / "src"))
+    from itucap.normalize import ders_adlarini_duzelt
+    stats["ders_adi_duzeltildi"] = ders_adlarini_duzelt(con)                # Faz 261
     con.commit()
     con.execute("VACUUM")
     # ★ Faz 38 — not dağılımı yayınlanan katalogu BÜYÜTÜYOR. 176 ders ~0,5 MB
@@ -490,6 +493,12 @@ def build(pyodide_dir: Path | None = None) -> Path:
     # göreli yolla istiyor). Çevrimdışı katman bunları da önbelleğe alıyor.
     for ad in UI.SIMGELER:
         shutil.copy(UI.SIMGE_DIZINI / ad, SITE / ad)
+    # ★ Faz 271 — yazı tipleri ayrı dosya: yalnız kullanılan yüz iniyor. Lisans
+    # metinleri (SIL OFL) yanlarında.
+    (SITE / "fonts").mkdir()
+    for yol in sorted(UI.font_dizini().iterdir()):
+        if yol.suffix in (".woff2", ".txt"):
+            shutil.copy(yol, SITE / "fonts" / yol.name)
     og_karti_uret(SITE / "og-card.png")
     (SITE / UI.WEB_MANIFEST).write_text(
         json.dumps(UI.web_manifest(), ensure_ascii=False, indent=2), encoding="utf-8")
@@ -665,6 +674,17 @@ def gecmis_hocalari_ayir(katalog: Path, hedef: Path) -> int:
     return sum(len(d) for d in dosyalar.values())
 
 
+def varsayilan_yuzler() -> set[str]:
+    """Faz 271 — varsayılan temanın yazı tipi dosyaları. Çevrimdışı katman
+    yalnız bunları baştan indiriyor; öteki temaların yüzü, tema seçilince
+    `agOnce` ile önbelleğe giriyor."""
+    from itucap import tasarim as T
+    from itucap import ui as UI
+    ortak = T.TASARIMLAR[T.TASARIM_VARSAYILAN]["ortak"]
+    aileler = {d.split('"')[1] for a, d in ortak.items() if a.startswith("font-")}
+    return {y[0] for y in UI._FONT_YUZLERI if y[1] in aileler}
+
+
 def cevrimdisi_katman(site: Path) -> Path:
     """Faz 60 — `web/sw.js`i siteye yazar (fikirler Y.8, kayıt günü çevrimdışı).
 
@@ -685,7 +705,8 @@ def cevrimdisi_katman(site: Path) -> Path:
         # `kontenjan-gecmis.json`); telefon yalnız açtığı dersi ister.
         if not goreli.startswith(DERS_ICERIK_DIZIN + "/") and not (
                 goreli.startswith(GECMIS_HOCA_DIZIN + "/")
-                or goreli == KONTENJAN_GECMIS_DOSYASI):
+                or goreli == KONTENJAN_GECMIS_DOSYASI
+                or (goreli.startswith("fonts/") and goreli[6:] not in varsayilan_yuzler())):
             dosyalar.append(goreli)
         if not goreli.startswith("pyodide/"):
             ozet.update(goreli.encode() + b"\0" + yol.read_bytes())
@@ -815,7 +836,11 @@ def kabuk(UI) -> str:
         raise SystemExit(f"❌ şablonda '</head><body>' sınırı tek değil ({shell.count(bag)}) "
                          "— yükleyici yanlış yere girerdi.")
     shell, ertelenen = _css_ertele(shell)
-    out = shell.replace(bag, f'{_css_kucult(_LOADER_CSS)}</head>\n<body>{_loader_html(UI)}'
+    # ★ Faz 271 — temaların tamamı yükleyicinin arkasında; yükleme ekranı yine
+    # seçili temanın renginde açılsın diye yalnız kullandığı renkler önde.
+    renkler = UI.TASARIM.css_tasarimlar(UI.TASARIM.YUKLEYICI_JETONLARI)
+    yukleyici_css = _css_kucult(_LOADER_CSS.replace("<style>", f"<style>\n{renkler}", 1))
+    out = shell.replace(bag, f'{yukleyici_css}</head>\n<body>{_loader_html(UI)}'
                              f'<script src="./app.js" async></script>{ertelenen}', 1)
     # ★ Cloudflare Web Analytics (çerezsiz, anonim ziyaretçi sayısı — yalnız yayınlanan statik sitede).
     cf_beacon = (
@@ -885,7 +910,7 @@ _LOADER_CSS = """
   box-shadow:0 2px 10px rgba(0,0,0,.18);display:block}
 #yukleniyor .yukSimge svg{width:100%;height:100%;display:block}
 #yukleniyor .yukAd{font-size:clamp(40px,9vw,56px);margin:0;line-height:1;
-  font-family:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:700;
+  font-family:var(--font-display);font-weight:700;
   letter-spacing:-.01em}
 #yukleniyor .yukAd .kurum{color:var(--ink-3)}
 #yukleniyor .acilim{font-size:14px;margin:8px 0 0}
@@ -903,7 +928,7 @@ _LOADER_CSS = """
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
   animation:yukKay 1.4s linear infinite}
 @keyframes yukKay{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-#yukleniyor .yukSayi{font-family:"Geist Mono",monospace;font-size:14px;
+#yukleniyor .yukSayi{font-family:var(--font-mono);font-size:14px;
   color:var(--ink-2);margin-top:9px;min-height:20px;
   font-variant-numeric:tabular-nums}
 #yukleniyor .yukUyari{font-size:15px;line-height:1.5;color:var(--warn-ink);
@@ -924,7 +949,7 @@ _LOADER_CSS = """
 #yukleniyor .yukListe li[data-durum="hata"]{color:var(--danger);font-weight:600}
 #yukleniyor .yukListe li[data-durum="hata"]::before{content:"✕"}
 #yukleniyor .yukListe .sure{margin-left:auto;font-weight:400;font-size:13px;
-  color:var(--ink-3);font-family:"Geist Mono",monospace}
+  color:var(--ink-3);font-family:var(--font-mono)}
 #yukKabin{margin:20px 0 0;padding:14px 16px;background:var(--surface);
   border:1px solid var(--border);border-left:3px solid var(--anadal)}
 #yukKabinBas{display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -935,7 +960,7 @@ _LOADER_CSS = """
 .yukCip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;
   background:var(--surface-2);border:1px solid var(--border);font-size:12.5px}
 .yukCip b{color:var(--ink);font-weight:600}
-.yukCip code{font-family:"Geist Mono",monospace;color:var(--seal);font-size:12px}
+.yukCip code{font-family:var(--font-mono);color:var(--seal);font-size:12px}
 #yukKabinKopya{font:inherit;font-size:12.5px;font-weight:600;min-height:36px;
   padding:0 12px;background:var(--seal);color:var(--ground);border:0;cursor:pointer}
 /* Faz 251 — sayfa Python'u beklemeden açılacaksa yalnız ad görünsün. */
@@ -947,7 +972,7 @@ _LOADER_CSS = """
 #yukSonEkran .sonBas span{font-size:13px;color:var(--ink-3)}
 #yukSonEkran .sonListe{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #yukSonEkran li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px;color:var(--ink)}
-#yukSonEkran .sonSaat{font-family:"Geist Mono",monospace;font-size:14px;color:var(--ink-2)}
+#yukSonEkran .sonSaat{font-family:var(--font-mono);font-size:14px;color:var(--ink-2)}
 #yukSonEkran .sonYer{font-size:14px;color:var(--ink-2)}
 @media (max-width:480px){
   #yukleniyor .yukSimge{width:46px;height:46px}}
@@ -959,7 +984,7 @@ _LOADER_CSS = """
 #yukleniyor .yukHata h2{font-size:21px;color:var(--danger);margin:0 0 6px}
 #yukleniyor .yukHata p{font-size:15px;line-height:1.55;color:var(--ink-2);
   margin:0 0 12px}
-#yukleniyor .yukHata code{font-family:"Geist Mono",monospace;
+#yukleniyor .yukHata code{font-family:var(--font-mono);
   font-size:13.5px;display:block;white-space:pre-wrap;word-break:break-word;
   color:var(--ink);background:var(--surface-2);padding:8px 10px;margin:0 0 14px}
 #yukleniyor .yukHata button{font:inherit;font-size:16px;font-weight:600;

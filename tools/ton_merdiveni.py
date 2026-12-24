@@ -53,7 +53,14 @@ def palet() -> dict[str, dict[str, str]]:
         return {f"--{k}": v for k, v in T.palet(tema).items()
                 if re.fullmatch(r"#[0-9A-Fa-f]{6}", v)}
 
-    return {"gece": blok("gece"), "gündüz": blok("gunduz")}
+    # Faz 271 — her tema iki düzende ölçülür.
+    out = {"gece": blok("gece"), "gündüz": blok("gunduz")}
+    for k in T.TASARIMLAR:
+        if k != "klasik":
+            for t, ad in (("gece", "gece"), ("gunduz", "gündüz")):
+                out[f"{k} {ad}"] = {f"--{a}": d for a, d in T.palet(t, k).items()
+                                    if re.fullmatch(r"#[0-9A-Fa-f]{6}", d)}
+    return out
 
 
 # ------------------------------------------------------------------ renk
