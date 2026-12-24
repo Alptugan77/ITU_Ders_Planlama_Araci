@@ -64,7 +64,14 @@ function renderModes(){
   ).join("");
   $("#modes").querySelectorAll(".modebtn").forEach(b =>
     b.addEventListener("click", () => useMode(+b.dataset.i)));
-  $("#modeNote").textContent = M().note || "";
+  /* ★ Faz 259 — birinci yarıyılda seçim yok: planın birinci yarıyıl
+     derslerinin tamamı alınır, üst yarıyıl dersine kaydolunmaz (MADDE 15/2,
+     ÖİDB 2026-2027 kayıt rehberi). */
+  const ilk = DATA.donem === 1 && DATA.donemSource === "beyan" && !(DATA.sinif && DATA.sinif.kayitNeden === "uolp");
+  $("#modeNote").innerHTML = [M().note, ilk ? M().key === "all"
+    ? "Birinci yarıyılda üst yarıyıl derslerine kaydolunmaz; bu liste ileriyi görmek içindir."
+    : "Birinci yarıyılda planınızdaki birinci yarıyıl derslerinin tamamını almanız gerekir (Yönetmelik MADDE 15/2)." : ""]
+    .filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(" · ");
 }
 
 const sectionOf = (course, crn) => (candOf(course)?.sections || []).find(s => s.crn === crn);
@@ -1403,7 +1410,8 @@ function essartEksikleri(secili, adaylar){
   kodlar.forEach(kod => {
     const c = adayMap.get(kod);
     const reqs = (c && Array.isArray(c.coreqRequires)) ? c.coreqRequires : [];
-    const missing = reqs.filter(r => !kodlar.has(r));
+    /* Faz 259: "FIZ 101EL" planda FIZ 101 (Türkçe) ile de alınıyor. */
+    const missing = reqs.filter(r => !kodlar.has(r) && !kodlar.has(r.endsWith("E") ? r.slice(0, -1) : r + "E"));
     if(missing.length) out.push({course: kod, missing});
   });
   return out;
