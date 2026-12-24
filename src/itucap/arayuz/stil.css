@@ -3487,16 +3487,17 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
 @media screen and (max-width:700px){
   .wrap{padding:0 var(--sp-8) calc(var(--sp-14) + var(--sp-8));gap:var(--sp-8)}
 
-  /* Üst çubuk iki satır: ad ve düğmeler; program ve veri tarihi. */
-  :root body header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--sp-4);
+  /* Üst çubuk iki satır: ad ve düğmeler; program ve veri tarihi. Üç sütun:
+     düğmeler ikinci satırda program adının yerini daraltmasın. */
+  :root body header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0;
     align-items:center;padding:var(--sp-5) 0}
   :root body header .masthead>div:first-child{display:contents}
   :root body header .adkutu{grid-column:1;grid-row:1}
-  :root body header .basdugme{grid-column:2;grid-row:1;gap:0;margin:0}
+  :root body header .basdugme{grid-column:2/-1;grid-row:1;gap:0;margin:0}
   :root body header .basdugme .ghost{border-color:transparent;background:none}
   :root body header[data-ustmenu] :is(#theme,#dilBtn,#yenilikBtn){background:var(--surface);border-color:var(--border)}
-  :root body header .eyebrow{grid-column:1;grid-row:2;margin:0;min-width:0;font-size:var(--fs-sm)}
-  :root body header .veriozet{grid-column:2;grid-row:2;justify-self:end}
+  :root body header .eyebrow{grid-column:1/3;grid-row:2;margin:0 var(--sp-4) 0 0;min-width:0;font-size:var(--fs-sm)}
+  :root body header .veriozet{grid-column:3;grid-row:2;justify-self:end}
   :root body header[data-veriacik] .veriozet{grid-column:1/-1;grid-row:3;justify-self:stretch}
   /* Dokunma alanı 34px, satırda 24px yer tutuyor. */
   :root body header .vericip{min-height:var(--hit-touch-sm);margin-block:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3));
