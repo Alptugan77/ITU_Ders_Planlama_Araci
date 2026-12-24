@@ -2389,6 +2389,8 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 269, baslik: "Yazılar her görünümde rahat okunuyor",
+   metin: "Bugün sayfasındaki “Programınızı kaydedin” kartının yazısı Arı’nın koyu, Hat’ın açık temasında neredeyse görünmüyordu; kutulardaki ipucu yazıları da koyu temada soluktu. Dört görünüm, açık ve koyu, baştan sona ölçüldü ve düzeltildi."},
   {tarih: "2026-12-24", faz: 268, baslik: "Güncellemeler artık çok daha az veri harcıyor",
    metin: "Site her güncellendiğinde telefon yaklaşık 12 MB’ı yeniden indiriyordu; artık yalnız değişen dosyalar iniyor, çoğu zaman yarım MB. Bağlantı yavaşken site kayıtlı sürümle hemen açılıyor, yenisi hazır olunca “Yenile” düğmesi çıkıyor."},
   {tarih: "2026-12-24", faz: 267, baslik: "Başka cihaza taşırken hiçbir şey kaybolmuyor",

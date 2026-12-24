@@ -410,7 +410,7 @@ function renderTakvim(){
             <button type="button" class="ghost mini" id="tkSonraki" aria-label="Sonraki ay">Sonraki ›</button>
           </div>
         </div>
-        <div class="tkizgara" role="grid" aria-label="Aylık vize ve teslim takvimi">
+        <div class="tkizgara" role="group" aria-label="Aylık vize ve teslim takvimi">
           ${TK_HAFTA.map(g => `<div class="tkhafta">${g}</div>`).join("")}
           ${hucreler.join("")}
         </div>
@@ -2045,7 +2045,7 @@ function crnDialog(){
       list.some(p => !p.sec.free) ? " open" : ""}>
       <summary style="cursor:pointer;font-size:var(--fs-md);color:var(--seal)"
         >Yedek plan — seçilen şubenin dolması durumunda</summary>
-      <div class="scroll" style="max-height:240px">
+      <div class="scroll" style="max-height:240px" tabindex="0" role="region" aria-label="Yedek şubeler">
         <table class="trtable"><tbody>${alts.map(a => `<tr>
           <td style="vertical-align:top"><b class="mono">${esc(a.course)}</b>
             <div class="meta mono">mevcut: ${esc(a.sec.crn)}</div></td>

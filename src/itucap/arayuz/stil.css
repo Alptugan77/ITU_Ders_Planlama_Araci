@@ -425,6 +425,8 @@ button.kders:hover{border-color:var(--accent);color:var(--accent)}
 select,input:is([type=text],[type=search],[type=number],[type=password],[type=url]),textarea{
   font:inherit;font-size:var(--fs-lg);width:100%;padding:8px 10px;color:var(--ink);
   background:var(--surface);border:1px solid var(--border-control);border-radius:var(--r)}
+/* Tarayıcının kendi grisi koyu temada okunmuyordu (Defter'de 2,2:1). */
+::placeholder{color:var(--ink-3);opacity:1}
 textarea{font-family:var(--font-mono);font-size:var(--fs-md);min-height:130px;
   resize:vertical}
 select:focus,input:focus,textarea:focus{outline:2px solid var(--focus);outline-offset:1px}
@@ -840,7 +842,7 @@ td .zorluk,.yhdonem li>.zorluk{margin-left:6px}
   :root body header #ustMenuBtn{position:relative}
   :root body header:not([data-ustmenu]) .basdugme:has(#yenilikBtn:not([hidden])) #ustMenuBtn::after{content:"";
     position:absolute;top:var(--sp-2);right:var(--sp-2);width:var(--sp-3);height:var(--sp-3);
-    border-radius:var(--r-lg);background:var(--seal)}
+    border-radius:var(--r-lg);background:var(--ust-nokta,var(--seal))}
   :root body header[data-ustmenu] #yenilikBtn:not([hidden]){position:absolute;right:0;z-index:var(--z-lift);
     top:calc(100% + var(--sp-2) * 3 + var(--hit-touch) * 2);min-width:calc(var(--hit-touch) * 2.5);
     min-height:var(--hit-touch);background:var(--surface);box-shadow:var(--shadow-card)}
