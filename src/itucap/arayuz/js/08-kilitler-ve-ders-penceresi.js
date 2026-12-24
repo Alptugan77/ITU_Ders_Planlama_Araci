@@ -2383,6 +2383,8 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 264, baslik: "Güncellemeden sonra da programınız hemen açılıyor",
+   metin: "Yeni bir sürüm yayımlandığında ilk açılış yükleme ekranında bekletiyordu. Artık son programınız hemen görünüyor, hesaplayıcı arkada güncelleniyor."},
   {tarih: "2026-12-24", faz: 272, baslik: "İki tema daha: Hat ve Defter",
    metin: "Hat: gün, hafta ve mezuniyet duraklı bir metro hattı; sarı durak bulunduğunuz yer. Defter: kareli kâğıt, el yazısı başlıklar ve fosforlu kalem; gece kara tahta. “Tema”dan seçin.",
    ac: "temaPenceresi"},

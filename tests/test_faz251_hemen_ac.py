@@ -210,7 +210,7 @@ def test_KATALOG_degisince_gosterip_YENILIYOR_ama_pencere_acikken_BEKLIYOR(ortam
     assert pg.evaluate(_KAYIT)["katalog"] == "C1"
 
 
-@pytest.mark.parametrize("bozan", [{"kod": "K0"}, {"v": 2}, {"ham": "{"}])
+@pytest.mark.parametrize("bozan", [{"v": 2}, {"ham": "{"}])        # kod: Faz 264
 def test_UYMAYAN_kayit_gosterilmiyor(ortam, bozan):
     pg, url = ortam()
     pg.goto(url)

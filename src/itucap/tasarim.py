@@ -591,7 +591,8 @@ def css_jetonlari() -> str:
 
 # Yükleme ekranının kullandığı renkler (site): temanın tamamı yükleyicinin
 # arkasında iniyor (Faz 201), ekranın kendisi seçili temanın renginde açılsın.
-YUKLEYICI_JETONLARI = ("ground", "surface", "surface-2", "border", "ink", "ink-2", "ink-3", "seal")
+YUKLEYICI_JETONLARI = ("ground", "surface", "surface-2", "border", "ink", "ink-2", "ink-3", "seal",
+                       "on-seal", "levha", "levha-ink", "hucre", "anadal")
 
 
 def css_tasarimlar(yalniz: tuple[str, ...] | None = None) -> str:

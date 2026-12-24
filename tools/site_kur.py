@@ -568,9 +568,9 @@ def ilk_durum_yaz(site: Path) -> bool:
 
 
 def surum_ozetleri(site: Path) -> tuple[str, str]:
-    """(kod, katalog) özetleri. Tarayıcıdaki kayıtlı durum `kod` değişince
-    KULLANILMIYOR (biçimi farklı olabilir), yalnız `katalog` değişince
-    gösterilip arkada yenileniyor. Arayüz (JS/CSS) bilerek dışarıda: durumu
+    """(kod, katalog) özetleri. Biri değişince tarayıcıdaki kayıtlı durum
+    gösterilip arkada yenileniyor (Faz 264; eskiden `kod` değişince atılıyor,
+    her yayından sonra yükleme ekranı çıkıyordu). Arayüz (JS/CSS) bilerek dışarıda: durumu
     üreten motor değişmedikçe kayıt geçerli."""
     import hashlib
     kod = hashlib.sha256()
@@ -900,11 +900,15 @@ _LOADER_CSS = """
      · adımlar SAYILIYORDU, işler değil: yavaş bağlantıda çubuk 68 sn
        %16,7'de durdu, sonra %100'deyken 4,7 sn daha çalıştı.
    Şimdi: durum 19px ve koyu, çubuk 8px ve bayta bağlı, bayt + süre satırı,
-   beş adımlık liste, hata olursa "Yeniden dene". */
-#yukleniyor{position:fixed;inset:0;z-index:99;display:flex;align-items:center;
-  justify-content:center;background:var(--ground);color:var(--ink);
-  overflow:auto;padding:32px 20px}
-#yukleniyor .kutu{width:100%;max-width:560px}
+   beş adımlık liste, hata olursa "Yeniden dene".
+   ★ Faz 264 (kullanıcının iPhone'undan): ortalama `align-items` ile değil
+   `margin:auto` ile — içerik ekrandan uzunsa `align-items:center` üstü
+   kaydırılamayan bölgeye itiyor, uygulamanın adı ve durum satırı görünmüyordu.
+   Kutular seçili temanın köşesi ve zemininde (`levha`, `hucre`). */
+#yukleniyor{position:fixed;inset:0;z-index:99;display:flex;
+  background:var(--ground);color:var(--ink);overflow:auto;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+#yukleniyor .kutu{width:100%;max-width:560px;margin:auto}
 #yukleniyor .yukBaslik{display:flex;align-items:center;gap:14px;margin-bottom:28px}
 #yukleniyor .yukSimge{width:54px;height:54px;flex:none;border-radius:12px;overflow:hidden;
   box-shadow:0 2px 10px rgba(0,0,0,.18);display:block}
@@ -917,8 +921,8 @@ _LOADER_CSS = """
 /* Durum: izlenen asıl şey — büyük, koyu, canlı bölge. */
 #yukleniyor .yukAdim{font-size:19px;font-weight:600;line-height:1.35;
   color:var(--ink);min-height:26px}
-#yukleniyor .cubuk{height:8px;background:var(--surface-2);margin-top:14px;
-  overflow:hidden;position:relative;border:1px solid var(--border)}
+#yukleniyor .cubuk{height:10px;background:var(--surface-2);margin-top:14px;
+  overflow:hidden;position:relative;border:1px solid var(--border);border-radius:var(--r-sm)}
 #yukleniyor .cubuk i{display:block;height:100%;width:0;background:var(--seal);
   transition:width .35s ease}
 /* Bayt akmıyor ama iş sürüyor (derleme, hesap): kayan şerit — çubuk
@@ -950,30 +954,31 @@ _LOADER_CSS = """
 #yukleniyor .yukListe li[data-durum="hata"]::before{content:"✕"}
 #yukleniyor .yukListe .sure{margin-left:auto;font-weight:400;font-size:13px;
   color:var(--ink-3);font-family:var(--font-mono)}
-#yukKabin{margin:20px 0 0;padding:14px 16px;background:var(--surface);
-  border:1px solid var(--border);border-left:3px solid var(--anadal)}
-#yukKabinBas{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  margin-bottom:10px}
+#yukKabin{margin:20px 0 0;padding:14px 16px;background:var(--hucre);
+  border:1px solid var(--border);border-radius:var(--r-lg)}
+#yukKabinBas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
+  gap:2px 10px;margin-bottom:10px}
 #yukKabinBas strong{font-size:13.5px;color:var(--ink)}
-#yukKabinBas span{font-size:12px;color:var(--ink-3)}
+#yukKabinBas span{font-size:12px;color:var(--ink-2)}
 #yukKabinListe{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .yukCip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;
-  background:var(--surface-2);border:1px solid var(--border);font-size:12.5px}
+  background:var(--ground);border:1px solid var(--border);border-radius:var(--r-sm);font-size:12.5px}
 .yukCip b{color:var(--ink);font-weight:600}
 .yukCip code{font-family:var(--font-mono);color:var(--seal);font-size:12px}
-#yukKabinKopya{font:inherit;font-size:12.5px;font-weight:600;min-height:36px;
-  padding:0 12px;background:var(--seal);color:var(--ground);border:0;cursor:pointer}
+#yukKabinKopya{font:inherit;font-size:14px;font-weight:600;min-height:44px;
+  padding:0 16px;background:var(--seal);color:var(--on-seal);border:0;border-radius:var(--r);cursor:pointer}
 /* Faz 251 — sayfa Python'u beklemeden açılacaksa yalnız ad görünsün. */
 #yukleniyor.hemen .kutu>:not(.yukBaslik){visibility:hidden}
-#yukSonEkran{margin:18px 0 0;padding:12px 14px;background:var(--surface);
-  border:1px solid var(--border);border-left:3px solid var(--anadal)}
+#yukleniyor #yukSonEkran:not([hidden]){display:block;margin:18px 0 0;padding:14px 16px;background:var(--levha);
+  color:var(--levha-ink);border:1px solid color-mix(in oklab,var(--levha-ink) 14%,transparent);
+  border-radius:var(--r-lg)}
 #yukSonEkran .sonBas{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
-#yukSonEkran .sonBas strong{font-size:16px;color:var(--ink)}
-#yukSonEkran .sonBas span{font-size:13px;color:var(--ink-3)}
+#yukSonEkran .sonBas strong{font-size:18px}
+#yukSonEkran .sonBas span{font-size:13px}
 #yukSonEkran .sonListe{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-#yukSonEkran li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px;color:var(--ink)}
-#yukSonEkran .sonSaat{font-family:var(--font-mono);font-size:14px;color:var(--ink-2)}
-#yukSonEkran .sonYer{font-size:14px;color:var(--ink-2)}
+#yukSonEkran li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px}
+#yukSonEkran .sonSaat{font-family:var(--font-mono);font-size:14px}
+#yukSonEkran .sonYer{font-size:14px}
 @media (max-width:480px){
   #yukleniyor .yukSimge{width:46px;height:46px}}
 #yukleniyor .gizlilik{font-size:16px;line-height:1.6;color:var(--ink-2);
@@ -986,10 +991,10 @@ _LOADER_CSS = """
   margin:0 0 12px}
 #yukleniyor .yukHata code{font-family:var(--font-mono);
   font-size:13.5px;display:block;white-space:pre-wrap;word-break:break-word;
-  color:var(--ink);background:var(--surface-2);padding:8px 10px;margin:0 0 14px}
+  color:var(--ink);background:var(--surface-2);border-radius:var(--r-sm);padding:8px 10px;margin:0 0 14px}
 #yukleniyor .yukHata button{font:inherit;font-size:16px;font-weight:600;
-  min-height:48px;padding:0 22px;background:var(--seal);color:var(--ground);
-  border:0;cursor:pointer}
+  min-height:48px;padding:0 22px;background:var(--seal);color:var(--on-seal);
+  border:0;border-radius:var(--r);cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   #yukleniyor .cubuk i{transition:none}
   #yukleniyor .cubuk.calisiyor::after{animation:none}}
@@ -1042,7 +1047,7 @@ def _loader_html(UI) -> str:
        telefonda "Yeniden dene" ilk ekrandan taşabilirdi. -->
   <div class="yukHata" id="yukHata" hidden></div>
   <!-- Faz 214: programın son hâli, Python inmeden (app.js sonEkranGoster). -->
-  <section id="yukSonEkran" hidden aria-label="Son programınız"></section>
+  <section id="yukSonEkran" class="bgsimdi" hidden aria-label="Son programınız"></section>
   <ol class="yukListe" id="yukListe">{adimlar}</ol>
   <aside id="yukKabin" hidden></aside>
   <p class="gizlilik"><b>Notlarınız tarayıcınızın dışına çıkmaz.</b>
