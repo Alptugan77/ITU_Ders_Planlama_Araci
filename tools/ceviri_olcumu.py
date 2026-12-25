@@ -90,6 +90,10 @@ PENCERELER = [
 ]
 
 
+SAATLER = ["2026-12-21T08:05", "2026-12-21T09:30", "2026-12-22T12:35", "2026-12-23T10:30",
+           "2026-12-25T10:40", "2026-12-26T12:00", "2026-10-29T10:00", "2027-01-06T08:30"]
+
+
 def olc(ogrenci: str = "") -> dict[str, list[str]]:
     """`ogrenci` (Faz 261): "" örnek öğrenci, "yeni" ya da "dusuk" (bkz. vitrin)."""
     import vitrin
@@ -131,7 +135,8 @@ def olc(ogrenci: str = "") -> dict[str, list[str]]:
                    .map(s => s.replace(/\\\\([,;\\\\])/g, "$1"))
                    .filter(s => turkceKaliyor(s))""", ics)
             # Telefon: gün listesi ve alt çubuk.
-            tel = b.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            tel = b.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                             timezone_id="Europe/Istanbul")
             tel.on("pageerror", lambda e: hata.append(str(e)))
             tel.goto(adres, wait_until="networkidle")
             tel.wait_for_timeout(800)
@@ -145,6 +150,14 @@ def olc(ogrenci: str = "") -> dict[str, list[str]]:
                 tel.evaluate(f"gorunumAc({json.dumps(g)})")
                 tel.wait_for_timeout(300)
                 sonuc["telefon:" + g] = tel.evaluate(TOPLA, None)
+            # ★ Saate bağlı satırlar ("Sıradaki: 13:30", "Bugün başka ders yok…",
+            #   ara tatil): ölçüm ne zaman koşarsa koşsun aynı anlar geziliyor.
+            for an in SAATLER:
+                tel.clock.set_fixed_time(an + ":00+03:00")
+                tel.evaluate("""() => { gorunumAc("schedSection"); renderBugun();
+                  document.querySelector("#daylist .siradaki").outerHTML = siradakiHTML(SIMDI()); }""")
+                tel.wait_for_timeout(150)
+                sonuc["saat:" + an] = tel.evaluate(TOPLA, None)
             # Statik site (canRefresh=false + yedek kutusu + çevrimdışı notu) her zaman ölçülür.
             pg.evaluate("""() => {
               DATA.canRefresh = false;

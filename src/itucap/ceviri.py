@@ -223,6 +223,7 @@ TAM = {
         "Sum of the timetable's course scores: critical path, courses it unlocks, "
         "whether it's required, and quota. Suggestions are ranked by this number; "
         "it is not a grade on its own.",
+    "İTÜ akademik takvimine göre": "Based on the ITU academic calendar",
     "Programınıza ve İTÜ akademik takvimine göre; telafi dersleri bilinmiyor":
         "Based on your timetable and the ITU academic calendar; make-up classes "
         "are not known",
@@ -530,6 +531,8 @@ KALIPLAR = [
     (r"^(\d+) (\S+)$", "$1 $2"),
     (r"^(\S+) ·$", "$1 ·"),
     (r"^· (.+) ·$", "· $1 ·"),
+    # Alttaki genel "Pzt 08:30" kalıbı bunu da olduğu gibi bırakıyordu: önce gelmeli.
+    (r"^Sıradaki: (\d\d:\d\d)$", "Next: $1"),
     (r"^(\S+ \d\d:\d\d)(, \S+ \d\d:\d\d)*$", "$&"),
     # ★ Faz 179 — "Sıradaki: … (1 sa 22 dk sonra)" ders saatinde İngilizcede Türkçe kalıyordu
     (r"^\((\d+) sa (\d+) dk sonra\)$", "(in $1 h $2 min)"),

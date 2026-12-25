@@ -97,6 +97,14 @@ def test_kaliplar_kendi_metinlerini_ceviriyor():
         assert s in ceviri.TAM or any(re.match(k, s) for k, _ in ceviri.KALIPLAR), s
 
 
+def test_siradaki_ders_saati_GENEL_kaliba_takilmiyor():
+    """"Sıradaki: 13:30", "Pzt 08:30" kalıbına uyup Türkçe kalıyordu; yalnız ders
+    günü, dersten önce göründüğü için ölçüm hangi saatte koştuğuna bağlıydı."""
+    ilk = next((k, v) for k, v in ceviri.KALIPLAR if re.match(k, "Sıradaki: 13:30"))
+    assert ilk[1] == "Next: $1"
+    assert "SAATLER" in (KOK / "tools/ceviri_olcumu.py").read_text(encoding="utf-8")
+
+
 def test_ZORLUK_etiketi_olasilikla_KARISMIYOR():
     """Yatay geçişteki "zor" (= unlikely) zorluk rozetini de "unlikely 8.4" yapıyordu."""
     assert ceviri.TAM["zor"] == "hard" and ceviri.TAM["zayıf"] == "unlikely"
