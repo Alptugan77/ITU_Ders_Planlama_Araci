@@ -785,6 +785,7 @@ function renderSaved(){
   const uyariKapali = !!(sorunlu.length && LIVE && kayitDenetimKapaliMi(sorunlu));
   $("#savedActions").innerHTML =
     `<button class="ghost primary" id="savedOpen">Programa yükle</button>
+     <button type="button" class="ghost" id="savedDuzenle">Dersleri düzenle</button>
      <button class="ghost" id="savedCrn">CRN listesi</button>
      <button type="button" class="ghost" id="savedCalisma">Haftalık çalışma</button>
      <button type="button" class="ghost" id="savedNotBtn">Etiket / not</button>${
@@ -802,6 +803,7 @@ function renderSaved(){
        alıyor. */
     gorunumAc("schedSection", true);
   });
+  $("#savedDuzenle").addEventListener("click", derslerimDialog);        // Faz 283
   $("#savedCrn").addEventListener("click", () => {
     const line = saved.map(p => p.crn).join(" ");
     openDialog(`<div class="eyebrow">Kayıt günü</div>
@@ -1033,7 +1035,7 @@ function wirePicks(){
   const crn = $("#crnBtn");
   if(crn) crn.onclick = crnDialog;
   const yukle = $("#crnLoad");
-  if(yukle) yukle.onclick = crnLoadDialog;
+  if(yukle) yukle.onclick = derslerimDialog;                 // Faz 283
   const ics = $("#icsBtn");
   if(ics) ics.onclick = takvimDialog;
   const png = $("#pngBtn");
@@ -1359,51 +1361,12 @@ function arkadasBagla(){
 }
 
 /* ---------- CRN'den program yükle ----------
-   ★ Kullanıcı isteği 23.08.2026. OBS'de kaydını yaptıktan sonra CRN'leri
-   yapıştırıp GERÇEK programını görebilmek için.
-
+   ★ Kullanıcı isteği 23.08.2026. Faz 283'ten beri penceresi "Bu dönem
+   aldığınız dersler" (`10l-derslerim.js`); burada yalnız şubeyi ızgaraya
+   koyan kısım var, bağlantıdan açılış (`#crn=`) da onu kullanıyor.
    ⚠️ Planında OLMAYAN ders de yükleniyor ('plan dışı' etiketiyle). Gizleseydik
    kullanıcı gerçek programını göremezdi — serbest seçmeli, ortak zorunlu ya da
-   başka bir bölümden alınan ders de kayıtta olabiliyor.
-   ⚠️ Bulunamayan CRN sessizce atılmıyor: 8 yapıştırıp 6 ders görürsen hangi
-   ikisinin düştüğünü bilmelisin. */
-function crnLoadDialog(){
-  openDialog(`
-    <div class="eyebrow">Kayıt sonrası</div>
-    <h2 style="margin-bottom:4px">CRN'den program yükle</h2>
-    <p class="modenote" style="margin:2px 0 10px">Kepler'de kayıt yapıldıysa kayıtlı
-      derslerin CRN'leri buraya yapıştırılarak kesinleşen program ızgarada
-      görüntülenebilir. Bu işlem yalnızca <b>görüntüleme</b> amaçlıdır; araç Kepler'e
-      veya OBS'ye veri göndermez.</p>
-    <label class="field"><span>CRN'ler (boşluk, virgül veya satır ile ayrılmış)</span>
-      <textarea id="crnIn" rows="4" class="mono"
-        placeholder="12486 13524 12550"></textarea></label>
-    <div class="dlgactions"><span class="msg" id="crnMsg"></span>
-      <button class="ghost primary" id="crnGo">Yükle</button></div>`);
-  const not = (metin, kotu) => {
-    const el = $("#crnMsg");
-    if(el){ el.textContent = metin; el.className = "msg" + (kotu ? " bad" : ""); }
-  };
-  $("#crnGo").addEventListener("click", async () => {
-    const liste = ($("#crnIn").value.match(/\d{3,}/g) || []);
-    if(!liste.length){ not("CRN bulunamadı", true); return; }
-    not("aranıyor…");
-    try{
-      const cevap = await api("/api/crn", {crns: liste});
-      const bulunan = (cevap.crn && cevap.crn.found) || [];
-      const eksik = (cevap.crn && cevap.crn.missing) || [];
-      if(!bulunan.length){
-        not(`hiçbiri bulunamadı (${eksik.join(", ")})`, true); return;
-      }
-      loadFromCrn(bulunan);
-      $("#detail").close();
-      if(eksik.length)
-        alertLine(`${bulunan.length} ders yüklendi · ${eksik.length} CRN ` +
-                  `bu dönemin verisinde bulunamadı: ${eksik.join(", ")}`);
-    }catch(err){ not(err.message, true); }
-  });
-}
-
+   başka bir bölümden alınan ders de kayıtta olabiliyor. */
 /* Bulunan şubeleri aday havuzuna ENJEKTE edip seçime alıyor.
    Havuza koymadan `sel`e yazmak işe yaramaz: ızgara `CAND` üzerinden
    çiziliyor ve bilmediği dersi gösteremez. */
@@ -1411,10 +1374,8 @@ function crnLoadDialog(){
    ⚠️ Aday havuzuna da (`M().candidates`) giriyor: yalnız `CAND`'a yazmak
    ızgarayı doldururdu ama ders aday tablosunda görünmezdi ve "nereden
    geldi bu" sorusunu cevapsız bırakırdı. */
-function injectSections(bulunan){
-  const dokunulan = [];
-  bulunan.forEach(x => {
-    const sec = {crn: x.crn, capacity: x.capacity, enrolled: x.enrolled,
+function subeNesnesi(x){
+  return {crn: x.crn, capacity: x.capacity, enrolled: x.enrolled,
                  free: Math.max(0, (x.capacity||0) - (x.enrolled||0)),
                  instructor: x.instructor || "", online: !!x.online,
                  sinav: x.sinav || null,                       /* Faz 111 */
@@ -1422,11 +1383,9 @@ function injectSections(bulunan){
                  meetings: (x.meetings || []).map(m => ({
                    day: m.day, start: m.start, end: m.end,
                    building: m.building, room: m.room || "", campus: m.campus}))};
-    let cand = CAND[x.course];
-    if(cand){
-      if(!cand.sections.some(s => s.crn === x.crn)) cand.sections.push(sec);
-    }else{
-      cand = {course: x.course, name: x.name, altName: x.altName || "",
+}
+function havuzDisiAday(x, sec, neden){
+  return {course: x.course, name: x.name, altName: x.altName || "",
               role: x.role === "PLAN_DISI" ? "PLAN_DISI" : x.role,
               ects: x.ects, credits: x.credits, unlocks: 0, tier: 0,
               critical: false, required: false, slotId: 0, planId: 0,
@@ -1437,8 +1396,34 @@ function injectSections(bulunan){
               pool: "", score: 0, opens: [], denkOf: x.denkOf || "",
               reasons: [x.role === "PLAN_DISI"
                         ? "plan dışı; hiçbir şartı karşılamaz"
-                        : x.denkOf ? `${x.denkOf} yerine (resmî denklik)` : "CRN ile eklendi"],
+                        : x.denkOf ? `${x.denkOf} yerine (resmî denklik)` : neden || "CRN ile eklendi"],
               sections: [sec]};
+}
+/* ★★ FAZ 283 — KAYDEDİLEN DERS KAYBOLUYORDU. Kaydedilen şube yalnız öneri
+   havuzunda aranıyor; motorun önermediği ders (plan dışı seçmeli, önşartı
+   eksik görünen, tekrar alınan) kaydedilir kaydedilmez düşüyor, hepsi
+   böyleyse ızgaraya, Bugün'e, finallere ve devama motorun önerisi
+   geliyordu. Sunucu bu şubeleri `savedSections` ile veriyor; her kipin
+   havuzuna, kip seçilmeden ÖNCE katılıyor. */
+function kayitliSubeleriKat(){
+  (DATA.savedSections || []).forEach(x => {
+    const sec = subeNesnesi(x), yeni = havuzDisiAday(x, sec, "kaydettiğiniz programda");
+    MODES.forEach(m => {
+      const c = (m.candidates = m.candidates || []).find(y => y.course === x.course);
+      if(!c) m.candidates.push(yeni);
+      else if(!(c.sections = c.sections || []).some(s => s.crn === x.crn)) c.sections.push(sec);
+    });
+  });
+}
+function injectSections(bulunan){
+  const dokunulan = [];
+  bulunan.forEach(x => {
+    const sec = subeNesnesi(x);
+    let cand = CAND[x.course];
+    if(cand){
+      if(!cand.sections.some(s => s.crn === x.crn)) cand.sections.push(sec);
+    }else{
+      cand = havuzDisiAday(x, sec, "");
       CAND[x.course] = cand;
       MODES.forEach(m => { if(!(m.candidates || []).some(c => c.course === x.course))
         (m.candidates = m.candidates || []).push(cand); });

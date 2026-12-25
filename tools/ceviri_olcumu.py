@@ -83,7 +83,7 @@ def _yalniz_turkce() -> list[str]:
 
 PENCERELER = [
     "programDialog()", "tercihDialog()", "termDialog()", "checklistDialog()",
-    "altKaydetDialog()", "paylasDialog()", "crnLoadDialog()", "katalogDialog()",
+    "altKaydetDialog()", "paylasDialog()", "derslerimDialog()", "katalogDialog()",
     "danismanDialog()", "resimDialog()", "crnDialog()", "karsilastirDialog()",
     "courseDialog(picks()[0].cand.course)", "courseDialog(picks()[2].cand.course)",
     "slotDialog(1, 480)", "addDialog(picks()[1].cand.course)",

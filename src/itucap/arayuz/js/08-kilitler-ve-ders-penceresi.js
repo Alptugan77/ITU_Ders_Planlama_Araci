@@ -2399,6 +2399,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-25", faz: 283, baslik: "Derslerinizi bir kez girin, gerisi kendiliğinden gelsin",
+   metin: "Bugün, finaller ve devam takibi aldığınız derslere göre çalışır. Artık hepsini tek pencereden girebilirsiniz: ders kodu, adı ya da CRN yazın ya da OBS’den kopyaladığınız listeyi yapıştırın. Aracın önermediği bir dersi kaydedince programdan düşmesi de düzeltildi.",
+   ac: "derslerimDialog"},
   {tarih: "2026-12-25", faz: 282, baslik: "Beşinci tema: Teknik",
    metin: "Kareli çizim kâğıdı, mürekkep çerçeveler ve damga; koyu temada ozalit mavisi. “Tema”dan seçin. Varsayılan görünüş Arı olarak kaldı.",
    ac: "temaPenceresi"},

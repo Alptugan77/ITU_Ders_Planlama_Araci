@@ -163,8 +163,9 @@ göster** düğmesi öbür görünümleri geri getirir.
   ekle-bırak ve dersten çekilme; kayıt tarihlerinden bir gün önce
   hatırlatma), görüntü (PNG; tema ve telefon
   biçimi seçilebilir), danışman özeti ya da paylaşılabilir bağlantı olarak
-  dışa aktarılabilir. Kepler'de yapılan kayıt **CRN'den yükle** ile geri
-  getirilebilir.
+  dışa aktarılabilir. Kayıtlı olunan dersler tek pencereden
+  (**Bu dönem aldığınız dersler**) kod, ad ya da CRN ile, ya da OBS'den
+  kopyalanan liste yapıştırılarak girilir.
 * **Arkadaşla karşılaştır.** **Bağlantı** penceresine arkadaşınızın
   paylaştığı bağlantı (ya da CRN'leri) yapıştırıldığında aynı şubede
   olduğunuz dersler, farklı şubede aldığınız ortak dersler (tek dokunuşla

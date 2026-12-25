@@ -45,7 +45,7 @@ def test_GIT_dugmeleri_var_olan_gorunume():
 
 @pytest.mark.parametrize("ad", [
     "Plandan işaretle", "Transkript yapıştır", "Program tercihleri", "Kayıt günü listesi", "Takvime aktar",
-    "Resim (PNG)", "Yazdır", "CRN'den program yükle", "Ders ekle", "Danışman özeti",
+    "Resim (PNG)", "Yazdır", "Bu dönem aldığınız dersler", "Ders ekle", "Danışman özeti",
     "Programı kaydet", "Alternatif olarak kaydet", "Kalma riski", "GNO hedefi"])
 def test_KILAVUZUN_andigi_dugme_sayfada_var(ad):
     assert ad in DUZ.replace("<b>", "").replace("</b>", ""), ad

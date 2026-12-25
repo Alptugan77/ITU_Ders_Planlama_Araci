@@ -201,6 +201,7 @@ class State:
                                            self.kayit_donemi())   # Faz 77/140
         data["savedCheck"] = self.saved_check(data["savedPicks"], data["alternatives"])
         data["alternativesMax"] = S.ALT_MAX
+        data["savedSections"] = self.kayitli_subeler(data)         # Faz 283
         data["clientKv"] = S.load_kv(self.ucon, self.student_id)
         # cevaplarındaki kayıt sayacıyla çakışıyordu (test yakaladı).
         return data
@@ -1173,6 +1174,26 @@ class State:
             return [{**p, "slots": sl.get(p["crn"])} for p in kayit.get("picks") or []]
         return {"main": [*KD.denetle(self.con, ile(saved)), *self._onsart_dusen(saved)],
                 "alts": {a["name"]: KD.denetle(self.con, ile(a)) for a in alts}}
+
+    def kayitli_subeler(self, data: dict) -> list[dict]:
+        """★★ Faz 283 — kaydedilen ama öneri havuzunda OLMAYAN şubeler.
+
+        Havuz motorun önerdiği dersler: plan dışı seçmeli, (transkript
+        girilmediği için) önşartı eksik görünen ya da daha önce geçilmiş bir
+        ders orada yok. Sayfa şubeyi yalnız havuzda aradığından böyle bir
+        dersi kaydedince ders sessizce düşüyor, hepsi böyleyse araç kendi
+        önerisini "programınız" diye gösteriyordu.
+        """
+        istenen = {(p["course"], p["crn"]) for kayit in (data["savedPicks"], *data["alternatives"])
+                   for p in kayit.get("picks") or []}
+        havuzlar = [{(c["course"], s["crn"]) for c in m.get("candidates") or [] for s in c.get("sections") or []}
+                    for m in data.get("modes") or [data]]
+        eksik = sorted({i for i in istenen if any(i not in h for h in havuzlar)})
+        if not eksik:
+            return []
+        # CRN başka derse geçmiş olabilir: ders de tutmalı (denetim onu ayrıca söylüyor).
+        return [x for x in self.resolve_crns([crn for _, crn in eksik])["found"]
+                if (x["course"], x["crn"]) in istenen]
 
     def _onsart_dusen(self, saved: dict) -> list[dict]:
         """Faz 254 — notlar gelince önşartı düşen kayıtlı dersler (``onsart``)."""

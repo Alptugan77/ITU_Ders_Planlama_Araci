@@ -115,7 +115,7 @@ def test_sube_bilgisinde_HOCA_ve_CEVRIMICI_var(dbs):
 def test_plan_disi_HICBIR_SLOTU_doldurmuyor(dbs):
     """★★ B1'in tek kuralı. Şablonda `slotId: 0` ve `pool: ""` sabit."""
     html = UI.render(_collect(dbs))
-    govde = re.search(r"function injectSections\(bulunan\)\{(.*?)\n\}", html, re.S).group(1)
+    govde = re.search(r"function havuzDisiAday\(x, sec, neden\)\{(.*?)\n\}", html, re.S).group(1)     # Faz 283
     assert "slotId: 0" in govde and 'pool: ""' in govde
     assert "plan dışı; hiçbir şartı karşılamaz" in govde
 

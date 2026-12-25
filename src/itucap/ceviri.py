@@ -206,7 +206,6 @@ TAM = {
     "Öneriye dön": "Back to suggestion",
     "Kayıt ve paylaşım": "Registration and sharing",
     "Kayıt günü": "Registration day",
-    "CRN'den yükle": "Load from CRNs",
     "Takvime aktar": "Add to calendar",
     "Resim (PNG)": "Image (PNG)",
     "Danışman özeti": "Advisor summary",
@@ -847,8 +846,6 @@ TAM.update({
     "Dolu şube yerine tek dokunuşla boş şubeye geçiş; kontenjanı dolan ders için yedek CRN'ler.":
         "Switch from a full section to an open one in one tap; backup CRNs for a course that fills up.",
     ": Kepler'e girilecek CRN'ler, çevrimdışı da açılır.": ": the CRNs to enter on Kepler; also opens offline.",
-    "ile Plan A / B / C saklama; Kepler'de yaptığınız kaydı": "to keep Plan A / B / C; bring back the registration you made on Kepler",
-    "ile geri getirme.": ".",
     ": son veri tazelemesinden bu yana açılan, kapanan ya da dolan şubeler.":
         ": sections opened, closed or filled since the last data refresh.",
     ": anadal ve ikinci programda tamamlanan ve kalan dersler, ayrı ayrı.":
@@ -896,9 +893,6 @@ TAM.update({
         "lock can be used; then every section at those hours is tried.",
     "Okul dışı bir yükümlülük (staj, antrenman, servis vb.) bulunuyorsa bu saat kapatılabilir; araç bu saate ders yerleştirmez.":
         "If you have an outside commitment (internship, training, a shuttle, etc.) you can block this hour; the tool won't place a class here.",
-    "Kepler'de kayıt yapıldıysa kayıtlı derslerin CRN'leri buraya yapıştırılarak kesinleşen program ızgarada görüntülenebilir. Bu işlem yalnızca":
-        "If you've registered on Kepler, paste your registered CRNs here to see your final timetable on the grid. This is only for",
-    "amaçlıdır; araç Kepler'e veya OBS'ye veri göndermez.": "viewing; the tool doesn't send anything to Kepler or OBS.",
     "Tıklandığında seçilir.": "Selected on click.",
     "click to copy": "click to copy",
     "Ayarlara git": "Go to settings",
@@ -965,8 +959,6 @@ TAM.update({
     "Arkadaşınızın paylaştığı bağlantıyı ya da CRN'lerini yapıştırınız: ortak dersler, aynı şubeler ve ikinizin de boş olduğu saatler gösterilir. Programınız değişmez.":
         "Paste the link or CRNs your friend shared: shared courses, same sections and the hours you're both free are shown. Your timetable doesn't change.",
     "…#crn=12486,13524 ya da 12486 13524": "…#crn=12486,13524 or 12486 13524",
-    "CRN'den program yükle": "Load timetable from CRNs",
-    "CRN'ler (boşluk, virgül veya satır ile ayrılmış)": "CRNs (separated by spaces, commas or lines)",
     "Remove from timetable": "Remove from timetable",
     "ders) adıyla saklanır; ana kaydedilen program değişmez. Kayıt gününde bir şube dolduğunda alternatife tek dokunuşla geçilebilir ve CRN'leri “Kayıt günü” penceresinde de listelenir. En çok":
         "courses) is saved under that name; the main saved timetable doesn't change. On registration day, if a section fills up you can switch to the alternative in one tap, and its CRNs are also listed in the “Registration day” window. At most",
@@ -2802,7 +2794,6 @@ TAM.update({
     "Değişim (Erasmus) öğrenim anlaşması": "Exchange (Erasmus) learning agreement",
     "Bağlantı ve arkadaşla karşılaştır": "Share link and compare with a friend",
     "Kepler'e girilecek CRN'ler ve yedekleri; çevrimdışı da açılır.": "The CRNs to enter in Kepler, with backups; opens offline too.",
-    "Kepler'de yaptığınız kaydı CRN'lerden geri getirir.": "Brings back the registration you made in Kepler from its CRNs.",
     "Öneriler ve kayıtlı planlar yan yana: fark ve mini hafta.": "Suggestions and saved plans side by side: differences and a mini week.",
     "Tercih ettiğiniz ya da kaçındığınız hocalar öneriye girer.": "Instructors you prefer or avoid are used in the suggestions.",
     "Planınızda olmayan bir dersi bütün katalogda bulur.": "Finds a course that is not in your plan across the whole catalog.",

@@ -169,8 +169,9 @@ them by name. New users start with a simple menu; **Tüm araçları göster**
   holidays, finals, registration, add/drop and withdrawal, with a reminder
   the day before each registration date), an
   image (PNG, with theme and phone layout options), an advisor summary or a
-  shareable link. A registration done in Kepler can be brought back with
-  **CRN'den yükle** (load from CRNs).
+  shareable link. The courses you registered in are entered in one window
+  (**Bu dönem aldığınız dersler**, "courses you take this term"): by code,
+  name or CRN, or by pasting the list copied from OBS.
 * **Compare with a friend.** Paste a friend's shared link (or their CRNs)
   into the **Bağlantı** dialog to see the sections you share, courses you
   both take in different sections (with a one-tap switch to theirs), and

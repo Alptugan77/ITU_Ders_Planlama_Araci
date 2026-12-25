@@ -751,6 +751,7 @@ addEventListener("resize", () => requestAnimationFrame(drawTierLinks));
 function boot(onceki){
   bildirimBolgesi();      /* canlı bölge ÖNCE var olsun (Faz 51) */
   if(!onceki) istemciKvEsle();
+  kayitliSubeleriKat();   // Faz 283 — kipten ve bütün çizimlerden önce
   setupBar();
   renderHeader();
   renderGpa();

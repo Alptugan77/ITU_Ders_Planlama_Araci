@@ -297,7 +297,10 @@ function renderBugun(){
   const bas = gundem ? kayitKutuHTML(gundem, liste) : hepsi.length ? bugunBasHTML(an, hepsi)
     : `<div class="bgsimdi bos"><strong class="bgana">Programınızı kaydedin</strong>
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
-        <button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button></div>`;
+        ${/* Faz 283: ekle-bırak bittiyse iş program kurmak değil, alınan dersleri girmek. */ ""}<div class="bgdugme">${donemKaydiBitti(an)
+          ? `<button type="button" class="ghost primary" data-bg-dersler>Derslerimi gir</button>`
+          : `<button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button>
+             <button type="button" class="ghost" data-bg-dersler>Derslerimi gir</button>`}</div></div>`;
   const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, liste)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
   const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
   kok.innerHTML = bas + bugunSorHTML(liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
@@ -307,6 +310,7 @@ document.addEventListener("click", ev => {
   const b = t && t.closest && t.closest("#bugunSection button");
   if(!b) return;
   if(b.dataset.bgGit) gorunumAc(b.dataset.bgGit, true);
+  else if(b.dataset.bgDersler !== undefined) derslerimDialog();
   else if(b.dataset.bgSor !== undefined) hizliAraDialog(b.dataset.bgSor);
   else if(b.dataset.bgMenu !== undefined) menuDialog();
   else if(b.dataset.bgDers) courseDialog(b.dataset.bgDers);
@@ -418,7 +422,8 @@ const gorunumeGit = (id, tr, en) => gorunumVar(id) ? {ad: iki(tr, en), ac: () =>
 const KAYDET_CEVABI = () => ({
   bas: iki("Önce programınızı kaydedin.", "Save your timetable first."),
   satir: [iki("Bu soru kaydettiğiniz programdan cevaplanıyor.", "This question is answered from your saved timetable.")],
-  git: gorunumeGit("schedSection", "Haftalık programa git", "Go to weekly timetable")});
+  git: donemKaydiBitti() ? pencere("Derslerimi gir", "Enter my courses", () => derslerimDialog())
+    : gorunumeGit("schedSection", "Haftalık programa git", "Go to weekly timetable")});
 const bulusmaYazi = sec => (sec.meetings || []).map(m =>
   `${dilde(GUN_TAM[m.day - 1])} ${hhmm(m.start)}–${hhmm(m.end)}, ${dilde(yerParcasi(sec, m))}`);
 const finalYazi = f => `${gunluk(f.date)}, ${hhmm(f.start)}–${hhmm(f.end)}${f.place ? `, ${f.place}`
