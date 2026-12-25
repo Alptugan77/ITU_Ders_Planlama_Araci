@@ -359,7 +359,7 @@ function optionRow(cand, section, note){
     : saatsizYazi(section, "kisa");
   return `<button class="opt" data-course="${esc(cand.course)}" data-crn="${esc(section.crn)}">
       <span><b class="mono">${esc(cand.course)}</b>
-        <span class="tag ${cand.role}" style="margin-left:6px">${cand.role}</span>
+        <span class="tag ${cand.role}" style="margin-left:6px">${rolYazi(cand.role)}</span>
         ${section.online ? `<span class="chip online"
           style="margin-left:6px">çevrimiçi</span>` : ""}
         <div class="meta">${esc(cand.name)} · ${cand.credits} kredi / ${cand.ects} AKTS
@@ -1618,7 +1618,7 @@ function renderCandFilters(){
     box.hidden = roles.length < 2;
     if(box.hidden){ FILT.role = ""; }
     else {
-      box.innerHTML = [["", "Hepsi"], ...roles.map(r => [r, r])].map(([v, l]) =>
+      box.innerHTML = [["", "Hepsi"], ...roles.map(r => [r, rolYazi(r)])].map(([v, l]) =>
         `<button data-r="${esc(v)}" aria-pressed="${v === FILT.role}">${esc(l)}</button>`).join("");
       box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
         FILT.role = b.dataset.r; renderCandFilters(); renderCandidates();
@@ -1682,8 +1682,8 @@ function doluluk(sections){
   const sinif = bos === 0 ? "full" : (bos <= 3 ? "tight" : "");
   return `<span class="cap ${sinif}" title="${esc(veriTarihi())} itibarıyla; güncel doluluk bilgisi OBS'dedir">
       <span class="capbar"><i style="width:${(oran * 100).toFixed(0)}%"></i></span>
-      <span class="mono">${bos === 0 ? "dolu" : bos + " boş"}</span>
-      <span class="mono capsub">${sections.length} şube</span></span>`;
+      <span>${bos === 0 ? "dolu" : bos + " boş"}</span>
+      <span class="capsub">${sections.length} şube</span></span>`;
 }
 
 /* ★★ FAZ 56 — SEÇİLİ ŞUBENİN YERİ IZGARADA.
@@ -1832,7 +1832,7 @@ function renderCandidates(){
       <td class="mono score">${c.score}</td>
       <td><div class="adaybas">${c.pool ? `<button type="button" class="istekbtn" data-istek="${esc(c.course)}"
           aria-pressed="${secmeliIstekMi(c.course)}" aria-label="${esc(c.course)} istek listesine ekle"
-          title="Seçmeli istek listesi">${secmeliIstekMi(c.course) ? "★" : "☆"}</button>` : ""}<b class="mono">${esc(c.course)}</b><span class="adayad">${esc(c.name)}</span><span class="tag ${c.role} adayrol">${c.role}</span>${
+          title="Seçmeli istek listesi">${secmeliIstekMi(c.course) ? "★" : "☆"}</button>` : ""}<b class="mono">${esc(c.course)}</b><span class="adayad">${esc(c.name)}</span><span class="tag ${c.role} adayrol">${rolYazi(c.role)}</span>${
         inPlan ? `<span class="chip programda" style="color:var(--ok)">programda</span>` : ""}${
         c.critical ? `<span class="chip supply">kritik yol</span>` : ""}${
         hocaIste ? `<span class="chip hocaiste">tercih edilen hoca</span>` : (hocaKacin ? `<span class="chip hocakacin">kaçınılan hoca</span>` : "")}${
@@ -1858,7 +1858,7 @@ function renderCandidates(){
           ? `<div class="why ndkisa">geçmiş dönem: ortalama <b class="mono">${gecmis.ort}</b>
              · %${gecmis.gecen} geçti${gecmis.aa ? ` · AA %${gecmis.aa}` : ""} · n=${gecmis.n} (${esc(gecmis.etiket)})${gecmis.mevsimDisi
              ? ` · <span class="uyari">olağan yarıyılı dışı</span>` : ""}</div>` : ""}</td>
-      <td><span class="tag ${c.role}">${c.role}</span></td>
+      <td><span class="tag ${c.role}">${rolYazi(c.role)}</span></td>
       <!-- data-e: telefonda kart düzeninde sütun başlığı olmuyor; sayının
            ne olduğu hücrenin yanına yazılıyor (Faz 50).
            Ters tırnak YOK: bu metin bir JS şablon dizgesinin içinde. -->
@@ -2399,6 +2399,21 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-25", faz: 282, baslik: "Beşinci tema: Teknik",
+   metin: "Kareli çizim kâğıdı, mürekkep çerçeveler ve damga; koyu temada ozalit mavisi. “Tema”dan seçin. Varsayılan görünüş Arı olarak kaldı.",
+   ac: "temaPenceresi"},
+  {tarih: "2026-12-25", faz: 281, baslik: "Program resmi artık çerçeveli bir pafta",
+   metin: "Üstünde bölümünüz, dönem ve krediniz yazıyor; uzun ders adları kırpılmıyor, derslik ayrı bir kutuda. Danışman özetinin başına da aynı künye geldi.",
+   ac: "resimDialog"},
+  {tarih: "2026-12-25", faz: 278, baslik: "Kademeler bir hat şeması gibi okunuyor",
+   metin: "Her önşart, dersten derse giden düz bir hat; hiçbiri kartların üstünden geçmiyor. Tamamlanan ders işaretli, alınabilen ders dolu, bekleyen ders boş bir durak.",
+   ac: "tierSection"},
+  {tarih: "2026-12-25", faz: 277, baslik: "Dolu şube ve sıkışık geçiş takvimde işaretli",
+   metin: "Kontenjanı dolu şubenin köşesi, yetişmesi zor bina geçişinin başı taranmış görünüyor: durum yalnız renkle anlatılmıyor. İki programı olanlarda ÇAP ve yandal derslerinde küçük bir etiket var.",
+   ac: "schedSection"},
+  {tarih: "2026-12-25", faz: 279, baslik: "Arama kutusu üstte, geniş ve soru öneriyor",
+   metin: "Bulunduğunuz sayfaya göre bir soru örneği yazıyor. Açılış ekranı da ne indiğini ve ne kadar sürdüğünü satır satır gösteren bir kontrol listesi oldu.",
+   ac: "hizliAraDialog"},
   {tarih: "2026-12-24", faz: 269, baslik: "Yazılar her görünümde rahat okunuyor",
    metin: "Bugün sayfasındaki “Programınızı kaydedin” kartının yazısı Arı’nın koyu, Hat’ın açık temasında neredeyse görünmüyordu; kutulardaki ipucu yazıları da koyu temada soluktu. Dört görünüm, açık ve koyu, baştan sona ölçüldü ve düzeltildi."},
   {tarih: "2026-12-24", faz: 268, baslik: "Güncellemeler artık çok daha az veri harcıyor",

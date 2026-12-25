@@ -169,6 +169,9 @@ def test_TAKLIT_KALIN_yok():
         if aile == "Playwrite PL":      # Faz 272: Defter'in el yazısı, 400'den kalını yok
             assert az <= 400 <= cok
             continue
+        if aile in ("Red Hat Mono", "Overpass Mono"):   # Faz 276: veri yazısı, 800 isteyen yok
+            assert az <= 400 and cok >= 700
+            continue
         assert az <= 400 and cok >= 800, f"{aile} {w}"
     # El yazısını kullanan her kural ağırlığını kendi söylüyor; miras kalan 700 taklit kalın olurdu.
     defter = UI.font_dizini().parent / "arayuz" / "tema" / "defter.css"

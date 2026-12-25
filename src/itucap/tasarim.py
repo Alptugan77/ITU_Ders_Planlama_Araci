@@ -225,6 +225,7 @@ TEMA_JETONLARI: list[tuple[str, str, str, str]] = [
     ("desen", "#29292F", "#EFEFF1", "Sayfa zemininin deseni (Defter'in kareleri); üstünde yazı var, soluk kalmalı."),
 ]
 _SISTEM_YAZI = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'
+_ES_ARALIKLI = "ui-monospace,SFMono-Regular,Menlo,monospace"
 
 TASARIM_VARSAYILAN = "ari"
 # Üç yeni temanın ortak ölçeği: yazı bir basamak büyük, köşeler temanın kendi.
@@ -245,7 +246,7 @@ TASARIMLAR: dict[str, dict] = {
         "ortak": {
             "font-display": f'"Gabarito",{_SISTEM_YAZI}',
             "font-sans": f'"Figtree",{_SISTEM_YAZI}',
-            "font-mono": f'"Figtree",{_SISTEM_YAZI}',
+            "font-mono": f'"Red Hat Mono",{_ES_ARALIKLI}',
             "r": "12px", "r-lg": "22px", "r-sm": "8px",
             "fs-sayfa": "32px", "fs-genis": "38px", "fs-bolum": "21px", "fs-levha": "46px"},
         "gece": {
@@ -258,7 +259,7 @@ TASARIMLAR: dict[str, dict] = {
             "ust": "#33270F", "ust-ink": "#FFCB45", "ust-2": "#E3D6B5",
             "levha": "#F2B01E", "levha-ink": "#241B08",
             "vurgu": "#F2B01E", "vurgu-ink": "#241B08", "vurgu-koyu": "#E09E0C",
-            "nokta": "#FF9DBD", "nokta-ink": "#211809", "hucre": "#2F2410"},
+            "nokta": "#FF9DBD", "nokta-ink": "#211809", "hucre": "#2F2410", "desen": "#4A3C1E"},
         "gunduz": {
             "ground": "#FFFFFF", "surface": "#FFFFFF", "surface-2": "#F4F1E8",
             "border": "#E6E1D2", "border-strong": "#857C66", "border-control": "#857C66",
@@ -269,7 +270,7 @@ TASARIMLAR: dict[str, dict] = {
             "ust": "#FFBF1F", "ust-ink": "#241B08", "ust-2": "#5B4100",
             "levha": "#FFBF1F", "levha-ink": "#241B08",
             "vurgu": "#FFBF1F", "vurgu-ink": "#241B08", "vurgu-koyu": "#F0A800",
-            "nokta": "#A8285A", "nokta-ink": "#FFFFFF", "hucre": "#F4F1E8"},
+            "nokta": "#A8285A", "nokta-ink": "#FFFFFF", "hucre": "#F4F1E8", "desen": "#DDD5BF"},
     },
     # İTÜ-Ayazağa M2'de bir durak. Gün, hafta ve mezuniyet duraklı bir hat.
     "hat": {
@@ -277,7 +278,7 @@ TASARIMLAR: dict[str, dict] = {
         "ortak": {
             "font-display": f'"Overpass",{_SISTEM_YAZI}',
             "font-sans": f'"Overpass",{_SISTEM_YAZI}',
-            "font-mono": f'"Overpass",{_SISTEM_YAZI}',
+            "font-mono": f'"Overpass Mono",{_ES_ARALIKLI}',
             "r": "6px", "r-lg": "10px", "r-sm": "4px",
             "fs-sayfa": "28px", "fs-genis": "36px", "fs-bolum": "19px", "fs-levha": "44px"},
         "gece": {
@@ -344,6 +345,41 @@ TASARIMLAR: dict[str, dict] = {
             "levha": "#FFFFFF", "levha-ink": "#1B2348",
             "vurgu": "#FFEE58", "vurgu-ink": "#1B2348", "vurgu-koyu": "#F2DC2E",
             "nokta": "#FFEE58", "nokta-ink": "#1B2348", "hucre": "#FFFFFF", "desen": "#DCE9F7"},
+    },
+    # ★ Faz 282 — çizim masası: krem kareli kâğıt, mürekkep çerçeve, antet.
+    # Gece ozalit (blueprint). Kullanıcının 25.12.2026 örnek görsellerinden.
+    "teknik": {
+        "ad": "Teknik", "tanim": "Teknik resim kâğıdı, gece ozalit",
+        "ortak": {
+            "font-display": f'"Archivo",{_SISTEM_YAZI}',
+            "font-sans": f'"Archivo",{_SISTEM_YAZI}',
+            "font-mono": f'"JetBrains Mono",{_ES_ARALIKLI}',
+            "r": "3px", "r-lg": "3px", "r-sm": "2px",
+            "fs-sayfa": "27px", "fs-genis": "34px", "fs-bolum": "19px", "fs-levha": "42px"},
+        "gece": {
+            "ground": "#0F3157", "surface": "#143A64", "surface-2": "#1A4370",
+            "border": "#2F5C8E", "border-strong": "#8FB4D9", "border-control": "#8FB4D9",
+            "ink": "#F2F8FF", "ink-2": "#CFE1F3", "ink-3": "#B4CDE6",
+            "seal": "#A9D3FF", "seal-soft": "#1F4D80", "seal-hover": "#CBE5FF",
+            "danger": "#FFB3A3", "warn": "#F8D27E", "warn-ink": "#FCE3AE", "warn-soft": "#3F4A45",
+            "anadal": "#8FE3D4", "anadal-soft": "#0F4440", "anadal-ink": "#D9FBF4",
+            "cap": "#FFBE94", "cap-soft": "#4F3022", "cap-ink": "#FFE9DA", "yandal-soft": "#3C3359", "yandal-ink": "#EDE3FF",
+            "ust": "#0F3157", "ust-ink": "#F2F8FF", "ust-2": "#CFE1F3",
+            "levha": "#143A64", "levha-ink": "#F2F8FF",
+            "vurgu": "#F2F8FF", "vurgu-ink": "#0F3157", "vurgu-koyu": "#D5E7F8",
+            "nokta": "#FFB3A3", "nokta-ink": "#0F3157", "hucre": "#1A4370", "desen": "#1A4270"},
+        "gunduz": {
+            "ground": "#F8F5EA", "surface": "#FDFBF4", "surface-2": "#EEEADC",
+            "border": "#D6D0BE", "border-strong": "#6F6B5E", "border-control": "#6F6B5E",
+            "ink": "#131C26", "ink-2": "#3E4852", "ink-3": "#59626B",
+            "seal": "#1D4F91", "seal-soft": "#DCE6F2", "seal-hover": "#2A63AE",
+            "danger": "#BC2A14", "warn": "#8A5200", "warn-ink": "#6B4100", "warn-soft": "#F8E8C4",
+            "anadal": "#1F6B64", "anadal-soft": "#CFE5DF", "anadal-ink": "#0C3F3A",
+            "cap": "#A03F17", "cap-soft": "#F6DCCB", "cap-ink": "#5E2509", "yandal-soft": "#E1D9F4", "yandal-ink": "#46375F",
+            "ust": "#F8F5EA", "ust-ink": "#131C26", "ust-2": "#3E4852",
+            "levha": "#FDFBF4", "levha-ink": "#131C26",
+            "vurgu": "#131C26", "vurgu-ink": "#F8F5EA", "vurgu-koyu": "#2C3947",
+            "nokta": "#BC2A14", "nokta-ink": "#FFFFFF", "hucre": "#F1EDE0", "desen": "#E6E0CF"},
     },
     "klasik": {"ad": "Klasik", "tanim": "Sade kartlar, önceki görünüş",
                "ortak": {}, "gece": {}, "gunduz": {}},

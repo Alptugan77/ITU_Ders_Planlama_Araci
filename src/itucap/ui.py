@@ -2833,6 +2833,17 @@ _FONT_YUZLERI = (
     ("Overpass-latin-ext.woff2", "Overpass", "100 900", _LATIN_EK),
     # Okul el yazısı; "TR" sürümü yok, PL bütün Türkçe harfleri taşıyor.
     ("PlaywritePL.woff2", "Playwrite PL", "100 400", ""),
+    # ★ Faz 276 — kod, CRN, derslik ve saat eş aralıklı. Arı'da Red Hat Mono
+    # (Figtree ile aynı geometri, çizgili sıfır), Hat'ta Overpass'ın kendi eşi.
+    ("RedHatMono-latin.woff2", "Red Hat Mono", "300 700", _LATIN),
+    ("RedHatMono-latin-ext.woff2", "Red Hat Mono", "300 700", _LATIN_EK),
+    ("OverpassMono-latin.woff2", "Overpass Mono", "300 700", _LATIN),
+    ("OverpassMono-latin-ext.woff2", "Overpass Mono", "300 700", _LATIN_EK),
+    # Faz 282 — Teknik teması.
+    ("Archivo-latin.woff2", "Archivo", "100 900", _LATIN),
+    ("Archivo-latin-ext.woff2", "Archivo", "100 900", _LATIN_EK),
+    ("JetBrainsMono-latin.woff2", "JetBrains Mono", "100 800", _LATIN),
+    ("JetBrainsMono-latin-ext.woff2", "JetBrains Mono", "100 800", _LATIN_EK),
 )
 
 
@@ -2990,19 +3001,21 @@ __STIL_CSS____TEMA_CSS__</style>
       <div class="acilim">__AD_ACILIM__</div>
     </div>
     <div class="basdugme">
-      <!-- ★ Faz 233 — yenilikler şerit değil, noktalı düğme; yalnız
-           görülmemiş giriş varken. -->
-      <button class="ghost yenilikbtn" id="yenilikBtn" type="button" hidden
-        title="Son ziyaretinizden bu yana eklenen araçlar"><span class="ynnokta" aria-hidden="true"></span><span class="ynad">Yenilikler</span
-        > <span class="ynsayi mono"></span></button>
       <!-- Faz 162: hızlı arama komut paleti (Ctrl+K / ⌘K). -->
       <!-- Faz 216 (axe, WCAG 2.5.3): erişilebilir ad görünen yazıyla
            başlamalı; açıklama `title`da. -->
       <!-- ★ Faz 238 — telefonda üst çubuk: Ara ve Kılavuz simge, Tema ve dil
            "⋯" menüsünde. Yazı ekran okuyucuda kalıyor (WCAG 2.5.3). Simgeler
            Phosphor (MIT, bkz. RAY_SIMGE). -->
+      <!-- ★ Faz 279 — masaüstünde geniş alan; `#araSoru` bulunulan sayfaya
+           uyan örnek soru (`araSorusuYaz`). Kendi kendine dönmüyor (WCAG 2.2.2). -->
       <button class="ghost" id="hizliAraBtn" type="button"
-        title="Hızlı arama (Ctrl+K)"><svg class="ustsimge" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span class="ustyazi">Ara</span> <kbd class="kisayol">⌘K</kbd></button>
+        title="Hızlı arama (Ctrl+K)"><svg class="ustsimge" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span class="ustyazi">Ara</span> <span class="arasoru" id="araSoru" data-cevirme></span> <kbd class="kisayol">⌘K</kbd></button>
+      <!-- ★ Faz 233 — yenilikler şerit değil, noktalı düğme; yalnız
+           görülmemiş giriş varken. -->
+      <button class="ghost yenilikbtn" id="yenilikBtn" type="button" hidden
+        title="Son ziyaretinizden bu yana eklenen araçlar"><span class="ynnokta" aria-hidden="true"></span><span class="ynad">Yenilikler</span
+        > <span class="ynsayi mono"></span></button>
       <!-- Faz 96: kılavuz ilk gelen öğrencinin ilk sorusu; rayda en altta
            (telefonda "Daha" içinde) kaybolmasın. -->
       <button class="ghost" id="kilavuzBtn" type="button"><svg class="ustsimge" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg><span class="ustyazi">Kılavuz</span></button>
@@ -3700,11 +3713,11 @@ __STIL_CSS____TEMA_CSS__</style>
       bırakılır.</div>
   </div>
   <div class="tierlegend" aria-hidden="true">
-    <span><i class="rdy"></i> bu dönem alınabilir</span>
-    <span><i class="kapali"></i> önşartı tamam, bu dönem alınamaz</span>
-    <span><i class="done"></i> alınmış</span>
-    <span><i></i> önşartı bekliyor</span>
-    <span><i class="line"></i> önşart bağı</span>
+    <span><i class="durak" data-s="DONE"></i> alınmış</span>
+    <span><i class="durak" data-s="READY"></i> bu dönem alınabilir</span>
+    <span><i class="durak" data-s="READY_KAPALI"></i> önşartı tamam, bu dönem alınamaz</span>
+    <span><i class="durak" data-s="BLOCKED"></i> önşartı bekliyor</span>
+    <span><i class="hatornek"></i> önşart bağı</span>
   </div>
   <!-- Her ikinci programın KENDİ zinciri; aralarında önşart ilişkisi yok. -->
   <div id="zincirEtki" class="zinciretki" hidden></div>

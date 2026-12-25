@@ -244,6 +244,7 @@ $("#dilBtn").addEventListener("click", () => {
   localStorage_set("dil", DIL);
   renderDevam();            // Faz 170 — "%80" ↔ "80%" (rakamsız metin sözlükten geçmiyor)
   renderBugun();            // Faz 243 — ay kısaltması ("Ara" = Aralık, "Search" değil)
+  araSorusuYaz();           // Faz 279
   dilUygula();
 });
 dilUygula();
@@ -365,7 +366,7 @@ const ARACLAR = [
    anahtar: "seçmeli tema konu alan yapay zeka enerji havuz elective theme topic area pool"},
   {grup: "veri", ad: "Tema", ac: () => temaPenceresi(),
    aciklama: "Görünüşü seçin; açık, koyu ya da cihazınıza göre.",
-   anahtar: "tema görünüş renk koyu açık karanlık gece gündüz arı hat defter klasik yazı tipi theme dark light mode look appearance"},
+   anahtar: "tema görünüş renk koyu açık karanlık gece gündüz arı hat defter teknik klasik ozalit blueprint yazı tipi theme dark light mode look appearance"},
   {grup: "veri", ad: "Yenilikler", ac: () => yeniliklerDialog(),
    aciklama: "Son eklenen araçlar ve değişiklikler.",
    anahtar: "yenilikler yeni özellik değişiklik neler yeni what's new changelog features"},

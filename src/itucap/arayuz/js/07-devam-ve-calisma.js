@@ -2199,8 +2199,8 @@ function render(){
     ${DATA.maxLoad ? `<div class="yuk${over ? " asti" : ""}" role="img"
       aria-label="dönem yükü ${t.load} / ${DATA.maxLoad} ${esc(DATA.unitLabel)}${
         over ? " — sınır aşıldı" : ""}"><i style="width:${(oran * 100).toFixed(0)}%"></i></div>` : ""}
-    <div class="ozetsatir">${t.n} ders · <span class="mono">${ikincil}</span>${
-      cevrimici ? ` · <span class="mono">${cevrimici}</span> çevrimiçi` : ""}</div>
+    <div class="ozetsatir">${t.n} ders · ${ikincil}${
+      cevrimici ? ` · ${cevrimici} çevrimiçi` : ""}</div>
     ${haftaSekli()}
     ${zorlukOzeti()}
     ${eforButcesi()}
@@ -2337,22 +2337,22 @@ function render(){
          olduğunu bilmiyor, ve kayıt gününün asıl sayısı CRN.
          ⚠️ Ad hücreye SIĞMAYABİLİR; kesiliyor ama `title` tam adı taşıyor —
          bilgi kaybolmuyor, yalnız yer darsa görünmüyor. */
-      const kld = kilitliMi(c.p.cand.course, c.p.sec.crn);
+      const kld = kilitliMi(c.p.cand.course, c.p.sec.crn), isr = dersIsaretleri(c.p, c.m);
       html += `<td rowspan="${c.span}"><div class="blk ${
-          c.p.sec.online ? "online" : ""} ${kld ? "kilit" : ""}"
+          c.p.sec.online ? "online" : ""} ${kld ? "kilit" : ""}${isr.sinif}"
           data-role="${c.p.cand.role}"
           data-course="${esc(c.p.cand.course)}" tabindex="0" role="button"
           style="${tonStil(c.p.cand.course, c.p.cand.role)}" ${drOz(c.p.cand.course, c.p.cand.role)}
           title="${esc([c.p.cand.course, c.p.cand.name, c.p.sec.instructor,
                         "CRN " + c.p.sec.crn,
                         c.p.sec.online ? "çevrimiçi" : yerBaslik(c.m),
-                        kld ? kilitBaslik(c.p.cand.course) : ""]
+                        isr.not, kld ? kilitBaslik(c.p.cand.course) : ""]
                        .filter(Boolean).join(" · "))}">
           ${kld ? `<span class="kilitim">${KILIT_SVG}</span>` : ""}
-          <b class="mono">${esc(c.p.cand.course)}</b>
+          <b class="mono">${esc(c.p.cand.course)}${rolEtiketi(c.p.cand.role)}</b>
           ${c.p.cand.name ? `<span class="blkad">${esc(c.p.cand.name)}</span>` : ""}
-          <small class="mono">${hhmm(c.m.start)}–${hhmm(c.m.end)}
-            ${c.p.sec.online ? "çevrimiçi" : `<span class="yer">${esc(yerYazi(c.m))}</span>`}
+          <small class="mono"><span class="bsaat">${hhmm(c.m.start)}–${hhmm(c.m.end)}</span>
+            ${c.p.sec.online ? `<span class="duz">çevrimiçi</span>` : `<span class="yer">${esc(yerYazi(c.m))}</span>`}
             · ${esc(c.p.sec.crn)}${yerDurumu(c.p.sec)}${gecisNotu(c.p, c.m)}</small></div></td>`;
     }
     html += `</tr>`;
@@ -2388,7 +2388,7 @@ function render(){
     <div class="blocklist">${liste.map(p =>
       `<div class="blockitem" data-course="${esc(p.cand.course)}" tabindex="0"
          role="button" style="cursor:pointer"><b class="mono">${esc(p.cand.course)}</b>
-        <span class="tag ${p.cand.role}" style="margin-left:4px">${p.cand.role}</span>
+        <span class="tag ${p.cand.role}" style="margin-left:4px">${rolYazi(p.cand.role)}</span>
         CRN ${esc(p.sec.crn)} · ${p.sec.sinav ? esc(p.sec.sinav.toLowerCase()) + " · " : ""}${
         p.cand.credits} kredi</div>`).join("")}</div>` : "";
   const sinavli = timeless.filter(p => p.sec.sinav);

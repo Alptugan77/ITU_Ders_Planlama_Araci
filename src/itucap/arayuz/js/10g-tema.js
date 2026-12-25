@@ -38,6 +38,7 @@ const TEMA_IMZA = {
     `<circle cx="${x}" cy="33" r="${i === 1 ? 6 : 4.5}" fill="${i === 1 ? r.nokta : r.ground}" stroke="${i === 1 ? r.ink : r.anadal}" stroke-width="2.5"/>`).join("")}`,
   defter: r => `<rect x="11" y="25" width="34" height="10" rx="2" fill="${r.vurgu}"/><rect x="14" y="28" width="26" height="4" rx="2" fill="${r["vurgu-ink"]}"/>${
     [78, 85, 92, 99].map(x => `<path d="M${x} 24l1 18" stroke="${r.anadal}" stroke-width="2.4" stroke-linecap="round"/>`).join("")}<path d="M73 39l33-13" stroke="${r.anadal}" stroke-width="2.4" stroke-linecap="round"/>`,
+  teknik: r => `<circle cx="92" cy="33" r="10" fill="none" stroke="${r["border-strong"]}" stroke-width="4" stroke-dasharray="2.6 1.3"/><path d="M92 23A10 10 0 1 1 82.6 36.4" fill="none" stroke="${r.ink}" stroke-width="4" stroke-dasharray="2.6 1.3"/>`,
   klasik: r => `<rect x="72" y="30" width="40" height="4" rx="2" fill="${r["border-strong"]}"/><rect x="72" y="30" width="24" height="4" rx="2" fill="${r.anadal}"/>`,
 };
 function petekGozu(x, y, b, dolgu, cizgi){
@@ -45,8 +46,8 @@ function petekGozu(x, y, b, dolgu, cizgi){
   return `<polygon points="${n.join(" ")}" fill="${dolgu}" stroke="${cizgi}" stroke-width=".6"/>`;
 }
 function temaResmi(t){
-  const r = koyuMu() ? t.gece : t.gunduz, kose = t.id === "ari" ? 6 : t.id === "defter" ? 1.5 : 3;
-  const kareli = t.id === "defter" ? `<path d="${[20, 30, 40, 50, 60, 70].map(y => `M0 ${y}.5H120`).join("")}${
+  const r = koyuMu() ? t.gece : t.gunduz, kose = t.id === "ari" ? 6 : ["defter", "teknik"].includes(t.id) ? 1.5 : 3;
+  const kareli = ["defter", "teknik"].includes(t.id) ? `<path d="${[20, 30, 40, 50, 60, 70].map(y => `M0 ${y}.5H120`).join("")}${
     Array.from({length: 12}, (_, i) => `M${i * 10 + 5}.5 15V76`).join("")}" stroke="${r.desen}"/>` : "";
   return `<svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect width="120" height="76" fill="${r.ground}"/>${kareli}
     <rect width="120" height="15" fill="${r.ust}"/><rect x="8" y="6" width="30" height="4" rx="2" fill="${r["ust-ink"]}" opacity=".85"/>
@@ -132,6 +133,18 @@ const ILERLEME_CIZIM = {
       x0 += en + 10;
     }
     return [W, y + H + 6, s];
+  },
+  /* Teknik: bir kadran. Planın her yuvası bir bölme; bu dönem taralı. */
+  teknik(tamam, bu, hepsi, p){
+    const R = 62, r = 46, m = 68, bosluk = hepsi > 40 ? .014 : .022, n = a => [Math.sin(a), -Math.cos(a)];
+    const nokta = (a, y) => { const [x, z] = n(a); return `${(m + x * y).toFixed(1)} ${(m + z * y).toFixed(1)}`; }, tara = `tkTara${p.role}`;
+    let s = `<defs><pattern id="${tara}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="tktara" width="1.6" height="4"/></pattern></defs>`;
+    for(let i = 0; i < hepsi; i++){
+      const a = (i / hepsi) * 2 * Math.PI + bosluk, b = ((i + 1) / hepsi) * 2 * Math.PI - bosluk;
+      const sinif = cizimSinifi(i, tamam, bu);
+      s += `<path class="${sinif}"${sinif === "cz-bu" ? ` style="fill:url(#${tara})"` : ""} d="M${nokta(a, R)}A${R} ${R} 0 0 1 ${nokta(b, R)}L${nokta(b, r)}A${r} ${r} 0 0 0 ${nokta(a, r)}Z"/>`;
+    }
+    return [2 * m, 2 * m, `${s}<text x="${m}" y="${m + 3}" text-anchor="middle" class="tksayi">${tamam}</text><text x="${m}" y="${m + 19}" text-anchor="middle" class="tkalt">/ ${hepsi}</text>`];
   },
 };
 function ilerlemeCizimi(p, plan){

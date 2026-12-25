@@ -535,8 +535,8 @@ function renderTierGroup(grup, i){
   const cols = grup.tiers.map((t, j) => kademeBitti(t) ? `
     <div class="tier bitti">
       <h3>Kademe ${t.tier} · tamamlandı</h3>
-      <div class="tierbitti">${t.courses.map(c => `<span class="mono"
-        title="${esc(c.name || c.course)}">${esc(c.course)}</span>`).join(" · ")}</div>
+      <div class="tierbitti">${t.courses.map(c => `<span class="mono tbders" data-c="${esc(c.course)}"
+        title="${esc(c.name || c.course)}"><i class="durak" data-s="DONE"></i>${esc(c.course)}</span>`).join('<span class="tbara"> · </span>')}</div>
     </div>` : `
     <div class="tier">
       <h3>Kademe ${t.tier} · ${t.courses.reduce((a,c)=>a+c.credits,0)} kredi${
@@ -545,7 +545,7 @@ function renderTierGroup(grup, i){
           ${j === ilkAcik ? "bu dönem" : "en erken " + esc(donemIleri(DATA.term, j - ilkAcik))}</span>` : ""}</h3>
       <ul>${t.courses.map(c => { const kd = kademeDurumu(c); return `<li data-s="${kd.s}" data-c="${esc(c.course)}"
             title="${esc(c.name || c.course)}${kd.not ? " — önşartı tamam; " + esc(kd.not) : ""}">
-        <span class="top"><span class="mono">${esc(c.course)}</span>
+        <span class="top"><i class="durak" data-s="${kd.s}"></i><span class="mono tkod">${esc(c.course)}</span>
         <span class="mono" style="color:var(--ink-3)">${c.credits}</span></span>
         ${c.name ? `<span class="tad">${esc(c.name)}</span>` : ""}
         ${(c.needs && c.needs.length)
@@ -616,11 +616,14 @@ function drawTierGroupLinks(grup, i){
   const stage = $("#tierStage" + i), svg = $("#tierLinks" + i);
   if (!stage || !svg) return;
   const box = stage.getBoundingClientRect();
+  /** @type {Record<string, {x:number,l:number,r:number,t:number,b:number}>} */
   const at = {};
-  stage.querySelectorAll(".tier li").forEach(li => {
-    const r = li.getBoundingClientRect();
-    at[li.dataset.c] = {x: r.left - box.left + r.width / 2,
-                        r: r.right - box.left,          /* sağ kenar (mobil oluk) */
+  /* Telefonda tamamlananlar tek satırda yan yana; hat yalnız kartlar arasında
+     ("önce …" yazısı bağı zaten söylüyor). */
+  const dar = matchMedia("(max-width:700px)").matches;
+  stage.querySelectorAll(dar ? ".tier li[data-c]" : ".tier li[data-c],.tbders[data-c]").forEach(el => {
+    const r = el.getBoundingClientRect(), li = /** @type {any} */ (el);
+    at[li.dataset.c] = {x: r.left - box.left + r.width / 2, l: r.left - box.left, r: r.right - box.left,
                         t: r.top - box.top, b: r.bottom - box.top};
   });
   svg.setAttribute("width", stage.scrollWidth);
@@ -628,37 +631,18 @@ function drawTierGroupLinks(grup, i){
   /* ★ Her bağ İKİ yol: önce zemin renginde KILIF (casing), sonra çizgi.
      Bütün kılıflar bütün çizgilerin ALTINDA olsun diye ayrı biriktirip
      kılıf+çizgi sırayla değil, önce hepsi-kılıf sonra hepsi-çizgi basılıyor;
-     yoksa sonraki kılıf önceki çizgiyi örterdi. */
-  const kilif = [], cizgi = [];
-  (grup.tiers || []).forEach(t => t.courses.forEach(c => (c.needs||[]).forEach(dep => {
-    const a = at[dep], b = at[c.course];
-    if (!a || !b) return;                       /* ders çizilmemişse çizgi de yok */
-    /* Kademeler AŞAĞI doğru: çizgi önşartın ALTINDAN çıkıp dersin ÜSTÜNE
-       giriyor. */
-    const dy = b.t - a.b;
-    let dd;
-    if (Math.abs(b.x - a.x) < 24) {
-      /* ★ Dikey bağ — mobilde kutular TEK SÜTUNda alt alta olunca bütün
-         çizgiler aynı x'te üst üste biniyor ve diyagram "tek bir çizgi" gibi
-         görünüp dallanmayı gizliyordu (telefon raporu 28.08.2026). Çizgiyi
-         kutunun SAĞ KENARINDAN çıkarıp sağdaki OLUĞA kavislendiriyoruz —
-         kutu içeriğini (kredi sayısı) kesmiyor. Kavis dikey mesafeyle
-         büyüdüğü için kademe ATLAYAN bağ aradaki kutuların etrafından geniş
-         bir yayla dolaşıp komşu bağlardan ayrışıyor. (Masaüstünde kutular
-         yatay yayıldığından bu dal nadiren çalışır.) */
-      const rx = a.r;                               /* iki kutu da aynı sağ kenar */
-      const oluk = Math.max(0, box.width - rx);
-      const kav = Math.min(oluk * 0.85, 20 + dy * 0.14);
-      const cx = rx + kav;
-      dd = `M ${rx} ${a.b} C ${cx} ${a.b + dy*0.30}, ${cx} ${b.t - dy*0.30}, ${rx} ${b.t}`;
-    } else {
-      const d = Math.max(14, dy / 2);
-      dd = `M ${a.x} ${a.b} C ${a.x} ${a.b+d}, ${b.x} ${b.t-d}, ${b.x} ${b.t}`;
-    }
-    kilif.push(`<path class="casing" d="${dd}"></path>`);
-    cizgi.push(`<path class="line" d="${dd}" data-a="${esc(dep)}" data-b="${esc(c.course)}"></path>`);
+     yoksa sonraki kılıf önceki çizgiyi örterdi.
+     ★ Faz 278 — yolları `onsartHatlari` veriyor (10k-teknik.js); uçlarda
+     durak: önşartta dolu, derste halka. */
+  const bag = /** @type {[string, string][]} */ ([]);
+  (grup.tiers || []).forEach(t => t.courses.forEach(c => (c.needs || []).forEach(dep => {
+    if(at[dep] && at[c.course]) bag.push([dep, c.course]);   /* ders çizilmemişse çizgi de yok */
   })));
-  svg.innerHTML = kilif.join("") + cizgi.join("");
+  const hatlar = onsartHatlari(at, bag, dar), kaynak = [...new Set(hatlar.map(h => h.a))];
+  const oz = h => `data-a="${esc(h.a)}" data-b="${esc(h.b)}" style="--hat:${hatRengi(grup.role, kaynak.indexOf(h.a))}"`;
+  svg.innerHTML = hatlar.map(h => `<path class="casing" d="${h.d}"></path>`).join("")
+    + hatlar.map(h => `<path class="line" d="${h.d}" ${oz(h)}></path>`).join("")
+    + hatlar.map(h => `<circle class="uc cik" cx="${h.ilk[0]}" cy="${h.ilk[1]}" r="4.5" ${oz(h)}></circle><circle class="uc gir" cx="${h.son[0]}" cy="${h.son[1]}" r="4.5" ${oz(h)}></circle>`).join("");
 }
 
 function renderTierDetay(code){
@@ -752,7 +736,7 @@ function paintTierFocus(){
       li.classList.toggle("root", li.dataset.c === secili);
     });
     /* Yalnız çizgiler; kılıf her zaman zeminde kalsın diye .line hedefleniyor. */
-    stage.querySelectorAll(".tierlinks path.line").forEach(p => p.classList.toggle(
+    stage.querySelectorAll(".tierlinks :is(path.line,circle)").forEach(p => p.classList.toggle(
       "on", !!chain && chain.has(p.dataset.a) && chain.has(p.dataset.b)));
   });
   renderTierDetay(tierFocus);

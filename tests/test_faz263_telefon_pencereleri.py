@@ -45,7 +45,7 @@ with sync_playwright() as p:
         [...e.querySelectorAll('b')].every(x => x.getClientRects().length === 1))""")))
     pg.evaluate("document.querySelector('dialog[open]').close()")
     pg.clock.set_fixed_time("2026-12-24T22:30:00Z"); pg.evaluate("danismanDialog()"); pg.wait_for_timeout(200)
-    print("OZET:" + json.dumps(pg.locator("#detail .dozet .meta").first.inner_text()))
+    print("OZET:" + json.dumps(pg.locator("#detail .dantet").inner_text()))
     print("HATA:" + json.dumps(hata)); b.close()
 h.shutdown()
 '''

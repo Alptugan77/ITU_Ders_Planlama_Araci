@@ -290,20 +290,18 @@ function haftaSekli(){
   const binaHTML = binaGecis.length ? `<div class="ozetsekil" style="margin-top:var(--sp-1);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
     <span class="yerdurum az">${binaGecis.length} sıkışık bina geçişi</span>
     ${bilgiDugmeHTML("binaGecisBilgi", "Bina geçiş süreleri")}
-  </div>${bilgiKutuHTML("binaGecisBilgi", binaGecis.map(g =>
-    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk, tahmini yürüme ~${g.yurumeDk} dk · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join(""))}` : "";
+  </div>${bilgiKutuHTML("binaGecisBilgi", binaGecis.map(g => gecisHattiHTML(g, `~${g.yurumeDk} dk yürüme`)).join(""))}` : "";
   const kampusGecis = typeof kampusGecisAnalizi === "function" ? kampusGecisAnalizi(picks()) : [];
   const kampusHTML = kampusGecis.length ? `<div class="ozetsekil" style="margin-top:var(--sp-1);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
     <span class="yerdurum az">${kampusGecis.length} sıkışık kampüs geçişi</span>
     ${bilgiDugmeHTML("kampusGecisBilgi", "Yerleşke ulaşım süreleri")}
-  </div>${bilgiKutuHTML("kampusGecisBilgi", kampusGecis.map(g =>
-    `<p><b class="mono">${DAYS[g.day - 1]} ${hhmm(g.bitis)}→${hhmm(g.baslangic)}</b> · ${esc(g.nereden)} → ${esc(g.nereye)} (ara ${g.ara} dk · ${esc(g.yol)} · ${esc(g.onceDers)} → ${esc(g.sonraDers)})${yolTarifiHTML(g.neredenYer, g.nereyeYer)}</p>`).join("")
+  </div>${bilgiKutuHTML("kampusGecisBilgi", kampusGecis.map(g => gecisHattiHTML(g, g.yol)).join("")
     + `<p class="meta">Yerleşkeler arası süreler doğrulanmamış tahminlerdir; resmî bir kaynaktan alınmadı.</p>`)}` : "";
   return `<div class="ozetsekil"><span class="aciklamali" title="Yüz yüze dersin
     olduğu günler (çevrimiçi şube sayılmıyor)"><b class="mono">${gunler.length}</b>
     gün kampüste</span> · ${gunler.map(d => DAYS[d - 1]).join(" ")} ·
     <span class="mono">${hhmm(ilk)}–${hhmm(son)}</span>${ara >= 60
-      ? ` · en uzun ara <span class="mono">${saat(ara)}</span> (${DAYS[araGun - 1]})` : ""}</div>${binaHTML}${kampusHTML}`;
+      ? ` · en uzun ara <span>${saat(ara)}</span> (${DAYS[araGun - 1]})` : ""}</div>${binaHTML}${kampusHTML}`;
 }
 
 /* ★★ FAZ 57 — DOLU ŞUBEDEN BOŞ ŞUBEYE TEK DOKUNUŞ.
@@ -1251,11 +1249,10 @@ function miniHaftaHTML(byDay){
       if(x.busy) return `<button type="button" tabindex="-1" class="mhblk mesgul${kisa}" style="${yer}"
         data-mh-mesgul="${esc(x.busy.raw)}">${esc(x.busy.label || "meşgul")}</button>`;
       const {cand, sec} = x.p;
-      return `<button type="button" tabindex="-1" class="mhblk${sec.online ? " online" : ""}${kisa}"
+      return `<button type="button" tabindex="-1" class="mhblk${sec.online ? " online" : ""}${kisa}${dersIsaretleri(x.p, x.m).sinif}"
         data-role="${esc(cand.role)}" ${drOz(cand.course, cand.role)} data-mh-ders="${esc(cand.course)}"
         style="${tonStil(cand.course, cand.role)};${yer}">${esc(cand.course)}<small>${
-        sec.online ? "⌂" : esc(yerYazi(x.m))}</small>${
-        yerDurumu(sec).includes("yerdurum dolu") ? '<i class="mhdolu"></i>' : ""}</button>`;
+        sec.online ? "⌂" : esc(yerYazi(x.m))}</small></button>`;
     }).join("")}</div>`;
   }).join("");
   return `<div class="telhafta" aria-hidden="true"
@@ -1401,13 +1398,13 @@ function renderDayList(){
              <small class="mono">${hhmm(it.m.start)}–${hhmm(it.m.end)} · ders yerleştirilmez</small></span>
            ${clash.has(i) ? '<span class="warn">çakışıyor</span>' : ""}
          </button>`
-      : `<button class="row${clash.has(i) ? " clash" : ""}${
+      : `<button class="row${clash.has(i) ? " clash" : ""}${dersIsaretleri(it.p, it.m).sinif}${
          it.p.sec.online ? " online" : ""}${
          kilitliMi(it.p.cand.course, it.p.sec.crn) ? " kilit" : ""}"
          data-role="${it.p.cand.role}"
          data-course="${esc(it.p.cand.course)}" data-bas="${hhmm(it.m.start)}" data-bit="${hhmm(it.m.end)}"
          style="${tonStil(it.p.cand.course, it.p.cand.role)}" ${drOz(it.p.cand.course, it.p.cand.role)}>
-         <span><b class="mono">${esc(it.p.cand.course)}</b>
+         <span><b class="mono">${esc(it.p.cand.course)}</b>${rolEtiketi(it.p.cand.role)}
            ${kilitliMi(it.p.cand.course, it.p.sec.crn)
              ? `<span class="kilitim" role="img"
                   aria-label="${esc(kilitBaslik(it.p.cand.course))}"
@@ -1415,7 +1412,7 @@ function renderDayList(){
                   vertical-align:-1px;margin-left:4px">${KILIT_SVG}</span>` : ""}
            ${it.p.cand.name ? `<span class="blkad">${esc(it.p.cand.name)}</span>` : ""}
            <small class="mono"><span class="rsaat">${hhmm(it.m.start)}–${hhmm(it.m.end)} </span>${
-             it.p.sec.online ? "çevrimiçi ⌂"
+             it.p.sec.online ? `<span class="duz">çevrimiçi ⌂</span>`
                : `<span class="yer" title="${esc(yerBaslik(it.m))}">${
                     esc(yerYazi(it.m))}</span>`}
              · ${esc(it.p.sec.crn)}${yerDurumu(it.p.sec)}${gecisNotu(it.p, it.m)}</small></span>
@@ -1767,7 +1764,7 @@ function eforButcesi(){
   const tavan = Math.max(56, toplamSa);
   const yuzde = (x) => ((x / tavan) * 100).toFixed(1);
   return `<details class="eforbutce">
-    <summary><span>Haftalık efor bütçesi</span><b class="mono">≈ ${toplamSa} sa/hf</b></summary>
+    <summary><span>Haftalık efor bütçesi</span><b>≈ ${toplamSa} sa/hf</b></summary>
     <div class="eforbar" role="img" aria-label="Haftalık efor: ${dersSa} saat ders, yaklaşık ${bireyselSa} saat bireysel çalışma, ${mesgulSa} saat meşgul">
       <i class="ef-ders" style="width:${yuzde(dersSa)}%"></i>
       <i class="ef-bireysel" style="width:${yuzde(bireyselSa)}%"></i>

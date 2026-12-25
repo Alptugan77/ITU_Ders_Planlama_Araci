@@ -92,7 +92,7 @@ def test_KADEME_arz_engeli_alinabilir_gostermiyor():
 def test_KADEME_gorunum_ve_efsane():
     assert '<li data-s="${kd.s}"' in K
     assert '<span class="tkapali">önşartı tamam · ${esc(kd.not)}</span>' in K
-    assert '<span><i class="kapali"></i> önşartı tamam, bu dönem alınamaz</span>' in K
+    assert '<span><i class="durak" data-s="READY_KAPALI"></i> önşartı tamam, bu dönem alınamaz</span>' in K
     assert '.tier li[data-s="READY_KAPALI"]{' in K
     # "Alınabilir" dolgusu yalnız gerçekten alınabilir olanda.
     assert '.tier li[data-s="READY"]{background:var(--cap-soft)' in K

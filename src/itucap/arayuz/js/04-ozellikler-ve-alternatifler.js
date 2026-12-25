@@ -1540,7 +1540,7 @@ function katalogCiz(k){
       <button class="opt" data-kat="${esc(it.course)}">
         <span><b class="mono">${esc(it.course)}</b>
           <span class="tag ${it.role}" style="margin-left:6px">${
-            it.role === "PLAN_DISI" ? "plan dışı" : it.role}</span>${
+            it.role === "PLAN_DISI" ? "plan dışı" : rolYazi(it.role)}</span>${
           /* ★ Faz 37 — katalogda ilan edilmiş kredi tabanını tutmuyorsan
              rozet çıkar. ENGEL değil (plan dışı ekleme senin kararın), ama
              sessiz de kalmıyor: kayıt gününde öğrenilecek bir sürpriz. */

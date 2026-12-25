@@ -767,7 +767,9 @@ td .zorluk,.yhdonem li>.zorluk{margin-left:6px}
   .tiers{gap:8px}
   /* Faz 80 — tek sütunda çizgiler dinlenmede gizli; odakta yalnız zincir. */
   .tierlinks path{display:none}
+  .tierlinks circle{display:none}
   .tierstage.focus .tierlinks path.line.on{display:inline}
+  .tierstage.focus .tierlinks circle.on{display:inline}
   /* ⚠️ Faz 131 — bu satır da ÖLÜYDÜ (dördüncü "ölü kural", bkz. yukarıdaki
      `span.` notu): temel `.tier li{width:196px}` kaynakta sonra geliyor ve
      aynı özgüllükte. Ölçüldü (390px): kart 196px, satırın %60'ı; sağ taraf
@@ -1276,19 +1278,20 @@ table.cmp .meta.arti{color:var(--ok)}
    arkasında kayboluyordu — "bağlar tam bağlanmıyor" (kullanıcı 27.08.2026).
    Kılıf (zemin renginde) kutunun üstünden geçerken de çizgiyi okunur tutuyor,
    pointer-events:none olduğu için tıklama yine kutulara geçiyor. */
-.tierlinks{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:var(--z-links)}
+.tierlinks{--hat:var(--seal);position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:var(--z-links)}
 /* ★ Çizgi tasarımı (27.08.2026). Eski hâlde çizgiler dururken NEREDEYSE
    GÖRÜNMEZDİ (opacity .55, kenarlık rengi) ve yapı ancak tıklayınca ortaya
    çıkıyordu. İki iyileştirme:
    1. KILIF: her çizginin altına zemin renginde kalın bir kat — çizgiler
       kesişince ve kutu kenarından geçince ayrışıyor (kartografide "casing").
    2. Dinlenmede de OKUNUR: bağ rengi (seal) ve daha belirgin. */
-.tierlinks path.casing{fill:none;stroke:var(--ground);stroke-width:5;
+.tierlinks path.casing{fill:none;stroke:var(--ground);stroke-width:7;
   stroke-linecap:round}
-.tierlinks path.line{fill:none;stroke:var(--seal);stroke-width:1.6;opacity:.55;
+.tierlinks path.line{fill:none;stroke:var(--hat);stroke-width:3;
   stroke-linecap:round;transition:opacity var(--dur-fast),stroke var(--dur-fast),stroke-width var(--dur-fast)}
-.tierstage.focus .tierlinks path.line{opacity:.08}
-.tierstage.focus .tierlinks path.line.on{stroke:var(--cap);stroke-width:2.6;opacity:1}
+.tierstage.focus .tierlinks :is(path.line,circle){opacity:.12}
+.tierstage.focus .tierlinks :is(path.line,circle).on{opacity:1}
+.tierstage.focus .tierlinks path.line.on{stroke-width:4}
 .tier{position:relative;z-index:var(--z-lift)}
 .tier > h3{font-size:var(--fs-xs);color:var(--seal);font-weight:700;margin-bottom:10px;
   letter-spacing:var(--ls-eyebrow);text-transform:uppercase;
@@ -1342,12 +1345,6 @@ table.cmp .meta.arti{color:var(--ok)}
 .tierlegend{display:flex;flex-wrap:wrap;gap:14px;margin:2px 0 16px;
   font-size:var(--fs-sm);color:var(--ink-2)}
 .tierlegend span{display:inline-flex;align-items:center;gap:6px}
-.tierlegend i{width:22px;height:12px;border:1px solid var(--border);
-  border-left:3px solid var(--border-strong);display:inline-block}
-.tierlegend i.rdy{background:var(--cap-soft);border-color:var(--cap);border-left-color:var(--cap)}
-.tierlegend i.done{border-left-color:var(--ok);opacity:.6}
-.tierlegend i.kapali{border-left:3px dashed var(--cap)}
-.tierlegend i.line{width:22px;height:0;border:0;border-top:2px solid var(--seal);opacity:.7}
 .tierfoot{margin-top:10px;font-size:var(--fs-sm);color:var(--ink-3);line-height:var(--lh-body)}
 .tiergroup + .tiergroup{margin-top:24px;padding-top:24px;
   border-top:1px dashed var(--border-strong)}
@@ -2546,7 +2543,7 @@ h1 .kurum{color:var(--seal)}
 .secmelibar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:100%;margin-top:var(--sp-2)}
 .secmelibar .radios{flex-wrap:wrap}
 .tierara{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-4) 0}
-.tierara input{flex:1 1 220px;max-width:340px}
+.tierara input{flex:1 1 220px;max-width:420px}
 .tierdetay{margin:var(--sp-4) 0;padding:var(--sp-5);border:var(--line-hair) solid var(--seal);
   border-radius:var(--r);background:var(--surface-2)}
 .tierdetaybas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
@@ -3188,8 +3185,7 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
    ayrılmış; görünümün kendi içeriğiyle yarışmıyor. */
 .ilgiliarac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);
   margin-top:var(--sp-10);padding-top:var(--sp-6);border-top:var(--line-hair) solid var(--border)}
-.ilgilibaslik{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:var(--ls-eyebrow);
-  text-transform:uppercase;color:var(--ink-3);margin-right:var(--sp-2)}
+.ilgilibaslik{font-size:var(--fs-sm);font-weight:600;color:var(--ink-2)}
 .ilgiliarac .ilgilitum{color:var(--seal)}
 /* Faz 208 — yedek hatırlatıcı (yenilikler şeridinin biçimi). Telefonda
    programda "Program hazır" görünürken bekler; tek satır. */
@@ -3314,7 +3310,7 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .ozetuyari>summary{cursor:pointer;padding:var(--sp-2) var(--sp-4);display:flex;flex-wrap:wrap;
   gap:var(--sp-1) var(--sp-3);align-items:baseline;min-height:var(--hit-min)}
 .ozetuyarisayi{font-weight:700;color:var(--warn-ink)}
-.ozetuyariad{color:var(--ink-2);font-family:var(--font-mono);font-size:var(--fs-xs)}
+.ozetuyariad{color:var(--ink-2);font-size:var(--fs-xs)}
 .ozetuyarigovde{padding:0 var(--sp-4) var(--sp-3);display:grid;gap:var(--sp-3)}
 .ozetuyarigovde .ozettekrar{border-top:0;padding-top:0}
 .prgyan .ozetuyari .ozetdolu{padding-top:0;margin-top:0}
@@ -3581,8 +3577,7 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   .mhblk.online{background:none;outline:var(--line-hair) dashed var(--accent);outline-offset:-1px}
   .mhblk.mesgul{color:var(--ink-2);border-left-color:var(--border-strong);
     background:repeating-linear-gradient(135deg,var(--surface-2) 0 5px,transparent 5px 10px)}
-  .mhdolu,.mhsimdi{position:absolute;width:var(--sp-4);height:var(--sp-4);border-radius:var(--r-round);background:var(--danger)}
-  .mhdolu{right:var(--sp-1);bottom:var(--sp-1)}
+  .mhsimdi{position:absolute;width:var(--sp-4);height:var(--sp-4);border-radius:var(--r-round);background:var(--danger)}
   .mhsimdi{left:calc(-1 * var(--sp-2));top:var(--t);translate:0 -50%;z-index:var(--z-lift);box-shadow:0 0 0 2px var(--ground)}
 
   /* Aday dersler: arama, "Filtreler" ve üç hızlı süzgeç; gerisi istenince. */
@@ -3596,4 +3591,109 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   .candbar:not([data-acik])>:is(#candRole,.tickbox:not(.secim),#secmeliBul,#katalogBtn,.secmelibar){display:none}
   .candbar .candcount{order:4;flex:1 1 100%;margin:0;text-align:left}
   #cands .why{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+}
+/* ★★ FAZ 276 — VERİ EŞ ARALIKLI, CÜMLE DEĞİL. Ders kodu, CRN, derslik ve saat
+   `.mono`; "40 AKTS", "2 sa" gibi sözcüklü sayılar gövde yazısında. */
+.duz{font-family:var(--font-sans)}
+.blk .bsaat{display:block}
+table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
+/* ★★ FAZ 277 — İŞARET DİLİ (`10k-teknik.js`). Üç işaret ayrı katman: biri
+   ötekini ezmesin. Tarama yazının altında söner; dolgu `--zemin`. */
+:is(.blk,.mhblk,.daylist .row,.isaret i){--i-dolu:none;--i-gecis:none}
+:is(.blk,.mhblk,.daylist .row):is(.idolu,.igecis){--zemin:color-mix(in oklab,var(--soft),var(--tonhedef,var(--soft)) var(--tonoran,0%));
+  background-image:var(--i-gecis),var(--i-dolu);background-repeat:no-repeat;background-size:100% var(--line-strip),100% 100%,100% 100%}
+:is(.blk,.mhblk,.daylist .row,.isaret i).idolu{--i-dolu:linear-gradient(160deg,var(--zemin) 45%,transparent 90%),
+  repeating-linear-gradient(135deg,color-mix(in oklab,var(--danger) 60%,transparent) 0 var(--line-hair),transparent var(--line-hair) var(--sp-3))}
+:is(.blk,.mhblk,.daylist .row,.isaret i).igecis{--i-gecis:repeating-linear-gradient(135deg,var(--warn) 0 var(--sp-2),transparent var(--sp-2) var(--sp-4))}
+.blk.igecis,.daylist .row.igecis{padding-top:var(--sp-4)}
+.blk .kilitim{right:0;bottom:0;width:var(--sp-10);height:var(--sp-10);opacity:1;color:var(--soft);
+  background:linear-gradient(135deg,transparent 50%,var(--accent) 50%)}
+.blk .kilitim svg{position:absolute;right:var(--sp-1);bottom:var(--sp-1);width:var(--sp-5);height:var(--sp-5)}
+.isaret i{width:var(--sp-9);height:var(--sp-6);border-radius:var(--r-sm);background-color:var(--surface-2);background-repeat:no-repeat}
+.isaret i.idolu{--zemin:transparent;background-image:var(--i-dolu)}
+.isaret i.igecis{background-image:var(--i-gecis);background-size:100% var(--line-strip)}
+.isaret i.ikilit{background-image:linear-gradient(135deg,transparent 60%,var(--ink-2) 60%)}
+.roletiket{display:inline-block;padding:0 var(--sp-2);font-family:var(--font-sans);font-size:var(--fs-xs);font-weight:600;
+  line-height:var(--lh-snug);letter-spacing:var(--ls-0);border:var(--line-hair) solid currentColor;border-radius:var(--r-sm)}
+/* Sıkışık geçiş: iki duraklı hat. */
+.gecishat{padding:var(--sp-3) 0}
+.gecishat+.gecishat{border-top:var(--line-hair) solid var(--border)}
+.ghust,.ghalt{display:flex;justify-content:space-between;gap:var(--sp-4);font-size:var(--fs-sm)}
+.ghust span{color:var(--warn);font-weight:600}
+.gecishat ol{display:grid;grid-template-columns:1fr 1fr;margin:var(--sp-3) 0;padding:0;list-style:none}
+.gecishat li{position:relative;display:grid;gap:0;padding-top:var(--sp-7);font-size:var(--fs-sm);line-height:var(--lh-snug)}
+.gecishat li::before{content:"";position:absolute;left:0;top:0;width:var(--sp-5);height:var(--sp-5);box-sizing:border-box;
+  border:var(--line-rule) solid var(--warn);border-radius:var(--r-round);background:var(--surface);z-index:var(--z-lift)}
+.gecishat li:first-child::before{background:var(--warn)}
+.gecishat li:first-child::after{content:"";position:absolute;left:var(--sp-5);right:0;top:var(--sp-2);
+  border-top:var(--line-rule) dashed var(--warn)}
+.gecishat small{color:var(--ink-2)}
+/* ★★ FAZ 279 — ÜST ÇUBUK BİR ANTET. Teknik resmin köşesindeki başlık bloğu:
+   ad | program ve dönem | veri tarihi, ince çizgilerle ayrılmış; ortada geniş
+   arama. Telefonda düzen değişmedi (Faz 270). */
+.arasoru{display:none}
+@media (min-width:701px){
+  :root body header{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"ad antet dugme" "ad veri dugme";
+    column-gap:var(--sp-9);row-gap:0}
+  :root body header .masthead>div:first-child{display:contents}
+  :root body header .adkutu{grid-area:ad}
+  :root body header .eyebrow{grid-area:antet;align-self:stretch;display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);white-space:nowrap}
+  :root body header .eyebrow:empty{display:none}
+  :root body header .eyebrow .prgara:has(+.donemi){display:none}
+  :root body header .donemi{padding:0 var(--sp-3);font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;line-height:var(--lh-snug);border:var(--line-hair) solid currentColor;border-radius:var(--r-sm)}
+  :root body header .veriozet{grid-area:veri;grid-row:auto;align-self:stretch}
+  :root body header :is(.eyebrow,.veriozet){padding-left:var(--sp-9);border-left:var(--line-hair) solid color-mix(in oklab,var(--ust-ink) 35%,transparent)}
+  :root body header .vericip{padding-left:0;border-color:transparent;background:none}
+  :root body header #theme{margin-left:0}
+  :root body header .basdugme{align-items:center;justify-content:flex-end}
+  :root body header #hizliAraBtn{display:inline-flex;align-items:center;flex:0 1 560px;min-width:0;min-height:var(--hit-touch);margin-inline:auto;justify-content:flex-start;gap:var(--sp-4);
+    font-size:var(--fs-md);font-weight:600;color:var(--ink);background:var(--surface);border-color:var(--border-control);text-align:left}
+  :root body header #hizliAraBtn .ustsimge{display:block}
+  :root body header #hizliAraBtn .arasoru{flex:1 1 auto;min-width:0;overflow:hidden;font-weight:400;color:var(--ink-2);text-overflow:ellipsis;white-space:nowrap}
+  :root body header #hizliAraBtn .kisayol{margin-left:auto;color:var(--ink-2);border-color:var(--border-strong)}
+}
+@media (min-width:1000px){.arasoru{display:block}}
+/* ★★ FAZ 278 — KADEMELER BİR HAT ŞEMASI. Çizim `onsartHatlari`nda; burada
+   duraklar, şerit düzeni ve hatların geçeceği boşluk. */
+.tierlegend{gap:var(--sp-2) var(--sp-7)}
+.durak{--d:var(--ink-3);display:inline-block;box-sizing:border-box;flex:0 0 auto;width:var(--sp-7);height:var(--sp-7);
+  border:var(--line-rule) solid var(--d);border-radius:var(--r-round)}
+.durak[data-s="DONE"]{--d:var(--ok);background:var(--d) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.3l2.1 2.1L9.2 3.9'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.durak[data-s="READY"]{--d:var(--cap);background:radial-gradient(circle,var(--d) 0 35%,transparent 42%)}
+.durak[data-s="READY_KAPALI"]{--d:var(--cap);border-style:dashed}
+.durak:is([data-s="BLOCKED"],[data-s="PENDING"]){--d:var(--ink-3)}
+.hatornek{display:inline-block;width:var(--sp-10);height:var(--line-accent);background:var(--cap);border-radius:var(--r-sm)}
+.tierlinks circle{fill:var(--ground);stroke:var(--hat);stroke-width:2.5}
+.tierlinks circle.cik{fill:var(--hat)}
+.tier li .top{justify-content:flex-start;align-items:center}
+.tier li .top>:last-child{margin-left:auto}
+.tbders{display:inline-flex;align-items:center;gap:var(--sp-3)}
+.tier li[data-s="DONE"] .top{text-decoration:none}
+@media (min-width:701px){
+  .tierstage{gap:var(--sp-13)}
+  .tier{display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:var(--sp-10);align-items:start}
+  .tier>h3{display:grid;gap:var(--sp-1);margin:0;padding:var(--sp-3) 0 0;border:0}
+  .tier>h3 .tierdonem{float:none}
+  .tier ul,.tierbitti{display:flex;flex-wrap:wrap;gap:var(--sp-12) var(--sp-11)}
+  .tbders{box-sizing:border-box;width:196px;padding:var(--sp-4) var(--sp-5);border:var(--line-hair) solid var(--border);border-radius:var(--r);color:var(--ink-2)}
+  .tbara{display:none}
+}
+@media (max-width:700px){
+  .tierstage{padding-right:var(--sp-10)}
+}
+/* ★★ FAZ 281 — DANIŞMAN ÖZETİNİN ANTETİ. Kâğıtta da ekranda da aynı künye:
+   belge adı ve aracın adı üstte, altında bölme bölme program ve dönem. */
+.dantet{margin-bottom:var(--sp-8);border:var(--line-rule) solid var(--ink);border-radius:var(--r-sm)}
+.dantetad{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--sp-1) var(--sp-6);
+  padding:var(--sp-5) var(--sp-6);border-bottom:var(--line-rule) solid var(--ink)}
+.dantet h2{margin:0}
+.dantetbolme{display:flex;flex-wrap:wrap;overflow:hidden}
+.dantetbolme>div{display:grid;flex:1 1 auto;align-content:start;gap:var(--sp-1);padding:var(--sp-4) var(--sp-6);font-size:var(--fs-md);
+  box-shadow:calc(-1*var(--line-hair)) calc(-1*var(--line-hair)) 0 0 var(--border-strong)}
+.dantetbolme b{font-weight:600}
+.dozet th{border-bottom:var(--line-rule) solid var(--border-strong)}
+.dozet td:first-child,.dsaat{white-space:nowrap}
+/* 360px telefonda "GEO 315E" ikiye bölünüyor, bir saatlik blokta geçiş şeridi yazının üstüne biniyordu. */
+@media (max-width:380px){
+  :root .mhblk.mhblk:not(.mesgul){font-size:var(--fs-xs);letter-spacing:var(--ls-tight);word-spacing:-.04em;padding-inline:var(--sp-1) 0;border-left-width:var(--line-rule)}
 }

@@ -73,7 +73,7 @@ def test_baglantilar_yerlerinde():
     assert "${s.online ? \"\" : haritaLinkHTML(m)}" in K
     assert "const harita = s.p.sec.online ? \"\" : haritaLinkHTML(s.m);" in K
     assert "${metin}${harita}</div>" in K
-    assert K.count("yolTarifiHTML(g.neredenYer, g.nereyeYer)") == 2
+    assert K.count("yolTarifiHTML(g.neredenYer, g.nereyeYer)") == 1 and K.count("gecisHattiHTML(g, ") == 3   # Faz 277
     assert "neredenYer: {bina: binaKoduCikar(once.building), kampus: once.campus}" in K
     assert "neredenYer: {bina: once.building, kampus: once.campus}" in K
     # Yeni sekmede, sayfa bilgisi sızdırmadan.
