@@ -45,12 +45,13 @@ __TASARIM_JETONLARI__
   & header :is(.basdugme .ghost,.ghost.vericip:not(.primary)):hover{background:color-mix(in oklab,var(--ust-ink) 14%,transparent)}
   & header .basdugme .kisayol{color:var(--ust-2);border-color:var(--ust-2)}
   & header .veripanel{color:var(--ink)}
-  & header .ynnokta,& header .basdugme #ustMenuBtn::after{background:var(--nokta)}
+  & header{--ust-nokta:var(--nokta)}
+  & header .ynnokta{background:var(--ust-nokta)}
   & header .ynsayi{color:inherit}
 
   /* Bugün */
   & .bgsimdi{background:var(--levha);color:var(--levha-ink)}
-  & .bgsimdi:not(.bos) :is(.bgust,.bgalt,.bgalt a,.over){color:var(--levha-ink)}
+  & .bgsimdi :is(.bgust,.bgalt,.bgalt a,.over){color:var(--levha-ink)}
   & .bgsimdi .bgana{font-family:var(--font-display)}
   & .bgsimdi .bgana .mono{font-family:inherit}
   & .bgsimdi:has(.bgcubuk) .bgana{font-size:var(--fs-levha);line-height:var(--lh-none)}
