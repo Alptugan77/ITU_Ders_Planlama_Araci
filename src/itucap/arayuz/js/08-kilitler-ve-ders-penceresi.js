@@ -2389,6 +2389,8 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 266, baslik: "İki sekme birbirinin kaydını silmiyor",
+   metin: "Site iki sekmede ya da pencerede açıkken birinde yaptığınız değişiklik ötekinin kaydettiklerini siliyordu. Artık öbür sekme değişikliği kendiliğinden alıyor."},
   {tarih: "2026-12-24", faz: 265, baslik: "iPhone’da ana ekrana eklerken verileriniz kaybolmasın",
    metin: "Ana ekrandaki uygulama verilerini Safari’den ayrı tutar. “Ana ekrana ekle” penceresi artık önce yedeği kaydettiriyor, sonra uygulamada geri yüklemeyi gösteriyor. Arama kutusu da “verilerim nerede”, “simge neden eski” gibi soruları yanıtlıyor.",
    ac: "anaEkranDialog"},
@@ -2754,27 +2756,86 @@ function localStorage_get(k){
 }
 function localStorage_set(k, v){
   try{ localStorage.setItem("itucap." + k, v); }catch(e){ /* önemli değil */ }
+  YEREL_IZ[k] = String(v);
   _kvSirala(k, String(v));
 }
+/** Bu anahtarların depodaki değeri dışarıdan değişti: bellekteki kopyayı at,
+    görünüm tercihiyse uygula. Çizmek çağırana kalıyor. */
+function yerelDegisti(anahtarlar){
+  const s = new Set(anahtarlar);
+  if(s.has("stajKayit")) STAJ_KAYIT = null;
+  if(s.has("haftalikCalisma")) CALISMA_META = null;
+  if(s.has("donemPuan")) DONEM_PUAN = null;
+  if(s.has("notSenaryo")) NOT_SENARYO = null;
+  if(s.has("notSenaryoTekrar")) NOT_SENARYO_TEKRAR = null;
+  if(s.has("planNotlari")) PLAN_NOTLARI = null;
+  if(s.has("dersNotlari")) DERS_NOTLARI = null;
+  if(s.has("secmeliIstek")) SECMELI_ISTEK = null;
+  if(s.has("mesgulTurleri")) MESGUL_TUR_MAP = null;
+  if(s.has("devam")){
+    try{
+      const o = JSON.parse(localStorage_get("devam") || "{}");
+      DEVAM_KAYIT = o && typeof o === "object" ? o : {};
+    }catch(e){}
+  }
+  if(s.has("izgaraYogunluk")) GRID_YOGUNLUK = localStorage_get("izgaraYogunluk") === "siki" ? "siki" : "rahat";
+  if(s.has("dersRenk")) RENK = renkAyariUygula();
+  if(s.has("tema")){
+    const t = localStorage_get("tema");
+    if(t === "dark" || t === "light"){
+      document.documentElement.setAttribute("data-theme", t);
+      temaRenginiUygula();
+    }
+  }
+  if(s.has("tasarim")) tasarimUygula(localStorage_get("tasarim"));
+}
+/* ★★ FAZ 266 — ÖBÜR SEKME. Devam, puan, çalışma notu gibi kayıtlar bir kez
+   okunup bellekte tutuluyor ve TAMAMI geri yazılıyor: açık kalmış eski bir
+   sekmede tek bir devamsızlık işaretlemek, öbür sekmede girilen bütün devam
+   kaydını siliyordu (ölçüldü). Artık öbür sekme yazınca bellekteki kopya
+   atılıyor ve görünen sekme yeniden çiziliyor. `YEREL_IZ` bu sekmenin bildiği
+   değerler: olayı kaçıran (durdurulmuş) sekme öne gelince farkı buradan görüyor. */
+const YEREL_IZ = Object.fromEntries(YEDEK_YEREL_ANAHTARLAR.map(k => [k, localStorage_get(k)]));
+let YEREL_BEKLEYEN = false, _yerelCizim = 0;
+function yerelIzle(anahtarlar){
+  const gelen = anahtarlar.filter(k => YEREL_IZ[k] !== localStorage_get(k));
+  if(!gelen.length) return;
+  gelen.forEach(k => { YEREL_IZ[k] = localStorage_get(k); });
+  yerelDegisti(gelen);
+  YEREL_BEKLEYEN = true;
+  clearTimeout(_yerelCizim);
+  _yerelCizim = window.setTimeout(yerelCiz, 200);                 // birkaç kayıt art arda gelebilir
+}
+function yerelCiz(){
+  clearTimeout(_yerelCizim);
+  if(!YEREL_BEKLEYEN || !_acildi || document.visibilityState !== "visible") return;
+  const e = document.activeElement;
+  if(document.querySelector("dialog[open]") || (e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))){
+    _yerelCizim = window.setTimeout(yerelCiz, 700);               // yazarken ekran altından çekilmesin
+    return;
+  }
+  YEREL_BEKLEYEN = false;
+  applyState({}, {koru: true});
+}
+window.addEventListener("storage", e => {
+  const k = (e.key || "").replace(/^itucap\./, "");
+  if(!e.key || YEDEK_YEREL_ANAHTARLAR.includes(k)) yerelIzle(e.key ? [k] : YEDEK_YEREL_ANAHTARLAR);
+});
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){ yerelIzle(YEDEK_YEREL_ANAHTARLAR); yerelCiz(); }
+});
 function istemciKvEsle(){
   if(!LIVE || !DATA.clientKv || typeof DATA.clientKv !== "object") return;
   const sunucu = DATA.clientKv;
-  const eksik = {};
-  let degistiTema = false, degistiTasarim = false, degistiDil = false, degistiDevam = false, degistiYogun = false, degistiRenk = false, degistiStaj = false, degistiCalisma = false;
+  const eksik = {}, gelen = [];
   _kvSessiz = true;
   try{
     for(const k of YEDEK_YEREL_ANAHTARLAR){
       const yerel = localStorage_get(k);
       if(yerel === null && typeof sunucu[k] === "string"){
         try{ localStorage.setItem("itucap." + k, sunucu[k]); }catch(e){}
-        if(k === "tema") degistiTema = true;
-        else if(k === "tasarim") degistiTasarim = true;
-        else if(k === "dil") degistiDil = true;
-        else if(k === "devam") degistiDevam = true;
-        else if(k === "izgaraYogunluk") degistiYogun = true;
-        else if(k === "dersRenk") degistiRenk = true;
-        else if(k === "stajKayit") degistiStaj = true;
-        else if(k === "haftalikCalisma") degistiCalisma = true;
+        gelen.push(k);
+        YEREL_IZ[k] = sunucu[k];
       }else if(yerel !== null && !(k in sunucu)){
         eksik[k] = yerel;
       }
@@ -2782,36 +2843,13 @@ function istemciKvEsle(){
   }finally{
     _kvSessiz = false;
   }
-  if(degistiStaj){
-    STAJ_KAYIT = null;
-    if(typeof renderCredits === "function") renderCredits();
-  }
-  if(degistiCalisma){
-    if(typeof CALISMA_META !== "undefined") CALISMA_META = null;
+  yerelDegisti(gelen);
+  if(gelen.includes("stajKayit") && typeof renderCredits === "function") renderCredits();
+  if(gelen.includes("haftalikCalisma")){
     if(typeof renderCalisma === "function") renderCalisma();
     if(typeof renderSaved === "function") renderSaved();
   }
-  if(degistiTema){
-    const t = localStorage_get("tema");
-    if(t === "dark" || t === "light"){
-      document.documentElement.setAttribute("data-theme", t);
-      temaRenginiUygula();
-    }
-  }
-  if(degistiTasarim) tasarimUygula(localStorage_get("tasarim"));
-  if(degistiDevam){
-    try{
-      const o = JSON.parse(localStorage_get("devam") || "{}");
-      DEVAM_KAYIT = o && typeof o === "object" ? o : {};
-    }catch(e){}
-  }
-  if(degistiYogun){
-    GRID_YOGUNLUK = localStorage_get("izgaraYogunluk") === "siki" ? "siki" : "rahat";
-  }
-  if(degistiRenk && typeof renkAyariUygula === "function"){
-    RENK = renkAyariUygula();
-  }
-  if(degistiDil && typeof dilUygula === "function"){
+  if(gelen.includes("dil") && typeof dilUygula === "function"){
     const yeniDil = localStorage_get("dil") === "en" ? "en" : "tr";
     if(yeniDil !== DIL){
       DIL = yeniDil;

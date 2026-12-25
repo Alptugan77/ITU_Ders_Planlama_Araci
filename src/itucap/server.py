@@ -110,10 +110,8 @@ class State:
         # Bağlantıyı paylaşıyoruz ama TÜM DB işi `self.lock` altında —
         # check_same_thread=False tek başına yeterli değil, kilit şart.
         self.con = db.reference_db(same_thread=False)
-        self.ucon = db.user_db(same_thread=False)
         self.con.row_factory = sqlite3.Row
-        self.ucon.row_factory = sqlite3.Row
-        self.student_id = S.ensure_student(self.ucon, label)
+        self.kullanici_ac()
         self.busy = False
         # Faz 186 — son canlı kontenjan alımının özeti (statik site).
         self.canli_kontenjan = None
@@ -142,6 +140,13 @@ class State:
                 declared.apply(self.ucon)
         except Exception as exc:                            # noqa: BLE001
             print(f"⚠️  denklik göçü atlandı: {exc}", file=sys.stderr)
+
+    def kullanici_ac(self) -> None:
+        """Kullanıcı veritabanını aç. Site, başka sekme yazınca dosyayı
+        değiştirip bunu yeniden çağırıyor (Faz 266)."""
+        self.ucon = db.user_db(same_thread=False)
+        self.ucon.row_factory = sqlite3.Row
+        self.student_id = S.ensure_student(self.ucon, self.label)
 
     # ------------------------------------------------------------- okuma
     def settings(self) -> config.Settings:

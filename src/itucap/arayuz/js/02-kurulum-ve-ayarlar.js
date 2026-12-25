@@ -106,6 +106,12 @@ function applyState(next, secenek){
     NOT_FARKI = next.notFarki ? {...next.notFarki, eskiBitis: bitisOzeti(DATA.roadmap)} : null;
     next = {...next}; delete next.notFarki;
   }
+  /* Faz 266 — durum başka sekmeden geldi: ızgara kaydedilen programı ya da
+     dokunulmamış ilk öneriyi gösteriyorsa yeni kaydedilene geçsin; kullanıcının
+     kaydetmediği değişiklik varsa ona dokunma. */
+  const eskiKayit = (DATA.savedPicks && DATA.savedPicks.picks) || [];
+  const kaydiIzle = !!(secenek && secenek.baskaSekme && _acildi)
+    && (eskiKayit.length ? programAnahtari(sel) === programAnahtari(eskiKayit) : active === 0 && !edited());
   Object.assign(DATA, next);
   LIVE = !!DATA.live;
   SETUP = DATA.setup || null;
@@ -120,6 +126,8 @@ function applyState(next, secenek){
      (#crn=…) HİÇ UYGULANMIYORDU. İlk kez koşan boot, ilk açılıştır. */
   finalleriIsle();          // Faz 245 — yeni durum katalogdan geldi; günlük dosya üstüne
   boot(_acildi ? onceki : undefined);
+  if(kaydiIzle) startFromSaved();
+  if(secenek && secenek.baskaSekme) say2("Başka sekmedeki değişiklik alındı");
 }
 /** `boot()` en az bir kez tamamlandı mı (Faz 54 — bkz. applyState). */
 let _acildi = false;
