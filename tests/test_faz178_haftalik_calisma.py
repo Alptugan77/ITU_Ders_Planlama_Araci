@@ -212,6 +212,7 @@ def test_js_haftalar_dosya_turu_ve_suzgecte():
     ak, kt = TK.yukle()
     takvim = _blok("const AKADEMIK_TAKVIM =", "\n/** Bugün")
     calisma = _blok("/* ★★ FAZ 178 — HAFTALIK ÇALIŞMA", "\nconst CALISMA_IDB_ADI")
+    calisma += _blok("function hosgorKatla(", "\n/** Optimal string alignment")          # Faz 284
     onek = (
         f"const __AKADEMIK_TAKVIM__ = {json.dumps(ak, ensure_ascii=False)};\n"
         f"const __KAYIT_TAKVIMI__ = {json.dumps(kt, ensure_ascii=False)};\n"

@@ -470,14 +470,14 @@ function calismaHaftaEslesirMi(haftaKayit, haftaAd, filtre, aranan){
   if(f === "gorselli" && !ds.some(x => x.kind === "gorsel")) return false;
   if(f === "calisildi" && (!haftaKayit || haftaKayit.durum !== "calisildi")) return false;
   if(f === "tekrar" && (!haftaKayit || haftaKayit.durum !== "tekrar")) return false;
-  const q = String(aranan || "").trim().toLocaleLowerCase("tr");
+  const q = hosgorKatla(aranan);
   if(!q) return true;
-  const metin = [
+  const metin = hosgorKatla([
     haftaAd,
     haftaKayit && haftaKayit.konu,
     haftaKayit && haftaKayit.not,
     ...ds.flatMap(d => [d.name, d.aciklama, CALISMA_ETIKETLER[d.tag] || d.tag]),
-  ].filter(Boolean).join(" ").toLocaleLowerCase("tr");
+  ].filter(Boolean).join(" "));
   return metin.includes(q);
 }
 

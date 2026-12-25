@@ -1824,11 +1824,9 @@ function renderYatayBody(y){
   const anadalKok = kokKod(y.anadal);
 
   const tabloCiz = (filtre) => {
-    const q = String(filtre || "").trim().toLocaleLowerCase("tr");
+    const q = hosgorKatla(filtre);
     const liste = (y.options || []).filter(o => !q
-      || String(o.code || "").toLocaleLowerCase("tr").includes(q)
-      || String(o.name || "").toLocaleLowerCase("tr").includes(q)
-      || (o.already || []).some(c => c.toLocaleLowerCase("tr").includes(q)));
+      || hosgorKatla([o.code, o.name, ...(o.already || [])].join(" ")).includes(q));
     if(!liste.length) return `<div class="empty">Aramaya uyan lisans programı bulunamadı.</div>`;
     return `<div style="overflow-x:auto"><table class="list">
       <thead><tr><th>Kod</th><th>Program</th><th>Dil</th><th>Sayılan ders</th><th>Transfer kredi</th><th>Plan yuvası</th></tr></thead>
