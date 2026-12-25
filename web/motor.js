@@ -186,8 +186,15 @@ async function dosyaYaz(py, hedef, yol){
   py.FS.writeFile(hedef, await res.text());
 }
 
+/** ★ Faz 268 — dosyanın sürümlü adresi (`?v=<içerik özeti>`): değişmeyen
+    dosya yayından sonra yeniden inmiyor (sw.js). */
+const adresi = (manifest, yol) => {
+  const v = (manifest.ozet || {})[yol];
+  return "./" + yol + (v ? "?v=" + v : "");
+};
+
 async function katalogBaytlari(manifest, haber){
-  const res = await kokteki.fetch("./" + manifest.catalog.file);
+  const res = await kokteki.fetch(adresi(manifest, manifest.catalog.file));
   /* Faz 60 — katalog cihazdaki kopyadan geldiyse (sw.js işaretliyor) sayfa
      bunu SÖYLEYECEK: eski kontenjanı canlıymış gibi göstermemek için. */
   if(res.headers.get("X-Itucap-Onbellek")) haber({tur: "onbellek"});
@@ -273,10 +280,10 @@ export function motorKur(haber){
         haber({tur: "asama", ad: "motor"});
         for(const d of ["/app/itucap", "/app/config", "/app/data"]) py.FS.mkdirTree(d);
         await Promise.all([
-          ...manifest.engine.map(f => dosyaYaz(py, `/app/itucap/${f}.py`, `./itucap/${f}.py`)),
-          ...manifest.schema.map(f => dosyaYaz(py, `/app/itucap/${f}`, `./itucap/${f}`)),
-          ...manifest.config.map(f => dosyaYaz(py, `/app/config/${f}`, `./config/${f}`)),
-        ]);
+          ...manifest.engine.map(f => `itucap/${f}.py`),
+          ...manifest.schema.map(f => `itucap/${f}`),
+          ...manifest.config.map(f => `config/${f}`),
+        ].map(yol => dosyaYaz(py, "/app/" + yol, adresi(manifest, yol))));
 
         haber({tur: "asama", ad: "katalog"});
         py.FS.writeFile("/app/data/reference.sqlite3", await katalogSozu);

@@ -337,8 +337,18 @@ function openDialog(html){
      ondan TÜRETİYORUZ, tek yerde, yeni pencereler dahil.
      ⚠️ Elle yazılmış bir ada gerek yok: ikisi ayrışırsa ekranda bir şey,
      kulakta başka bir şey olurdu. */
-  pencereAdiVer($("#detail"), $("#detailBody"));
-  $("#detail").showModal();
+  const d = $("#detail");
+  pencereAdiVer(d, $("#detailBody"));
+  d.showModal();
+  /* ★ Faz 268 — PENCERE BAŞTAN AÇILIR. Tarayıcı açılışta ilk düğmeye
+     odaklanıp ona kaydırıyor. Yenilikler'in üstteki girişlerinde "Aç" yoksa
+     telefonda pencere ortasından açılıyor, en yeni haberler görünmüyordu.
+     Kaymışsa odak başlığa geçer; kaymamışsa odak olduğu yerde kalır. */
+  if(d.scrollTop > 0){
+    const h = $("#detailBody").querySelector("h2");
+    if(h){ h.tabIndex = -1; h.focus({preventScroll: true}); }
+    d.scrollTop = 0;
+  }
 }
 
 function optionRow(cand, section, note){
@@ -2389,6 +2399,8 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-24", faz: 268, baslik: "Güncellemeler artık çok daha az veri harcıyor",
+   metin: "Site her güncellendiğinde telefon yaklaşık 12 MB’ı yeniden indiriyordu; artık yalnız değişen dosyalar iniyor, çoğu zaman yarım MB. Bağlantı yavaşken site kayıtlı sürümle hemen açılıyor, yenisi hazır olunca “Yenile” düğmesi çıkıyor."},
   {tarih: "2026-12-24", faz: 267, baslik: "Başka cihaza taşırken hiçbir şey kaybolmuyor",
    metin: "Şifreli QR ve bağlantı artık kilitleri, tercihleri, meşgul saatleri, alternatif programları, denklikleri de taşıyor; QR kod çok dersi olanlarda da çıkıyor. Ayar’a “Bu cihazdaki verileri sil…” eklendi."},
   {tarih: "2026-12-24", faz: 266, baslik: "İki sekme birbirinin kaydını silmiyor",
