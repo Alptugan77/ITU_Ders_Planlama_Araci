@@ -26,6 +26,9 @@ listesine (alınabilecekler, engelliler, önşart grafı) bakıyordu.
   "fransızca", "ispanyolca"… yazınca da bulunuyor (`ders_arama._DIL`).
 * "Başarılan dersler" araması eş kodun adına da bakıyor
   ("işletim sistemleri" → BLG 312E).
+* Hız: bütün katalogda arama 142 ms'den 48 ms'ye, yazım hatalı olan 424
+  ms'den 129 ms'ye indi (`katla` belleği katalogdan küçüktü, her aramada
+  boşa dönüyordu; benzerlik de artık sözcük çiftine göre saklanıyor).
 * Bağlantı yoksa "bulunamadı" değil, hatanın kendisi yazıyor.
 
 Aynı taramada: **Haftalık çalışma** sayfası 320 px'lik telefonda 33 px

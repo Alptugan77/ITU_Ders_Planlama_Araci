@@ -25,7 +25,7 @@ _DIL = {"alm": "almanca", "cin": "cince", "fra": "fransizca", "isp": "ispanyolca
 _KOD = re.compile(r"[a-z]{2,4}\d{1,4}[a-z]{0,2}|[a-z]{2,4}")
 
 
-@lru_cache(maxsize=16384)
+@lru_cache(maxsize=49152)      # bütün katalog: 11 009 kod + adlar (Faz 288)
 def katla(s: str) -> str:
     """Küçük harf, aksansız, tek boşluklu: "İstatistiğe Giriş" → "istatistige giris"."""
     return re.sub(r"[^a-z0-9+#]+", " ", strip_accents(s or "").lower().replace("ı", "i")).strip()
@@ -42,10 +42,15 @@ def _kelime_puani(w: str, kelimeler: Sequence[str]) -> int | None:
     return 2 if len(w) >= 3 and any(w in k for k in kelimeler) else None
 
 
+@lru_cache(maxsize=32768)
+def _benzer(w: str, k: str) -> bool:
+    return SequenceMatcher(None, w, k).ratio() >= .82
+
+
 def _yakin(w: str, kelimeler: Sequence[str]) -> bool:
     """Bir iki harfi yanlış ya da eksik: "istatstik" ~ "istatistik"."""
     return len(w) >= 5 and any(
-        abs(len(k) - len(w)) <= 2 and SequenceMatcher(None, w, k).ratio() >= .82 for k in kelimeler if len(k) >= 4)
+        abs(len(k) - len(w)) <= 2 and _benzer(w, k) for k in kelimeler if len(k) >= 4)
 
 
 def _puan(q: str, kod: str, ad: str, hosgor: bool) -> tuple[int, ...] | None:
