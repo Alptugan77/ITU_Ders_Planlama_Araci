@@ -1585,6 +1585,13 @@ function alertLine(metin){
 const AKADEMIK_TAKVIM = __AKADEMIK_TAKVIM__;
 /* Kayıt ve ilan tarihleri (bir sonraki kayıt dönemi için "Kayıt günü"nde). */
 const KAYIT_TAKVIMI = __KAYIT_TAKVIMI__;
+/* ★ Faz 286 — kayıt dışındaki resmî tarihler: [baş, son, ad, tür]. */
+const DIGER_TAKVIM = __DIGER_TAKVIM__;
+/** Akademik takvimdeki bütün tatiller, sırayla: [baş, son, ad]. */
+const TATILLER = [...Object.values(AKADEMIK_TAKVIM).flatMap(t => t.tatil || []), ...DIGER_TAKVIM.filter(x => x[3] === "tatil")]
+  .sort((a, b) => a[0].localeCompare(b[0]));
+/** Güz ve bahar dönemleri. Yaz okulu herkesin sıradaki dönemi değil. */
+const ASIL_DONEMLER = Object.entries(AKADEMIK_TAKVIM).filter(([t]) => t.slice(4) !== "30").sort();
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
                "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
@@ -1614,10 +1621,12 @@ function takvimDurumu(tarih, term){
   return {tur: "sonra", metin: "Dönem sona erdi"};
 }
 
-/** Bugünden sonraki ilk `n` kayıt tarihi. */
-function yaklasanKayitTarihleri(bugun, n = 3){
+/** Bugünden sonraki ilk `n` kayıt ve ödeme tarihi (ücreti ödenmeyen kayıt
+    yenilenmiş sayılmıyor: Yönetmelik madde 7). */
+function yaklasanKayitTarihleri(bugun, n = 4){
   const k = gunKodu(bugun);
-  return KAYIT_TAKVIMI.filter(([, b]) => b >= k).slice(0, n);
+  return [...KAYIT_TAKVIMI, ...DIGER_TAKVIM.filter(x => x[3] === "ucret")].filter(([, b]) => b >= k)
+    .sort((a, b) => a[0].localeCompare(b[0])).slice(0, n);
 }
 
 /* ★★ FAZ 184 — TAKVİM BİLİNEN YILIN ÖTESİNDE. `AKADEMIK_TAKVIM` ve
@@ -1937,6 +1946,9 @@ function icsTakvimOlaylari(bugun, sat){
   });
   KAYIT_TAKVIMI.forEach(([a, b, ad], i) => {
     if(b >= k) ekle(`kayit-${i}`, a, b, ad, true);
+  });
+  DIGER_TAKVIM.forEach(([a, b, ad, tur]) => {
+    if(b >= k) ekle(`diger-${tur}`, a, b, ad, tur === "ucret" || tur === "yaz");
   });
   return n;
 }

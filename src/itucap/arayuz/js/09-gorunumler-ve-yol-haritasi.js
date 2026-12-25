@@ -1246,6 +1246,18 @@ function yazDisFormHTML(x){
       Programın taban puanı benimkine eşit ya da yüksek</label>
   </div>`;
 }
+/** ★ Faz 286 — sıradaki yaz okulunun resmî tarihleri; ilan edilmediyse boş. */
+function yazTarihleri(){
+  const k = gunKodu(new Date()), x = Object.entries(AKADEMIK_TAKVIM).find(([t, tk]) => t.slice(4) === "30" && tk.final[1] >= k);
+  if(!x) return [];
+  return [...DIGER_TAKVIM.filter(([a, , , tur]) => tur === "yaz" && a.slice(0, 4) === x[0].slice(0, 4)).map(([a, b, ad]) => [a, b, ad]),
+    [x[1].bas, x[1].son, "Yaz okulu dersleri"], [x[1].final[0], x[1].final[1], "Yaz okulu sınavları"]].sort((a, b) => a[0].localeCompare(b[0]));
+}
+function yazTarihleriHTML(){
+  const l = yazTarihleri();
+  return l.length ? `<div class="kayittakvim"><b>Resmî tarihler</b><ul>${l.map(([a, b, ad]) =>
+    `<li><span class="tarih">${esc(aralikYazi(a, b))}</span> <span>${esc(ad)}</span></li>`).join("")}</ul></div>` : "";
+}
 function yazPlanDialog(){
   const {A, p} = yazPlanDurumu();
   if(!A){
@@ -1279,6 +1291,7 @@ function yazPlanDialog(){
     <h2>Yaz okulu planlayıcı</h2>
     <p class="meta"><span>${esc(`Yol haritanızda sıradaki dönemlere yerleşen ${A.dersler.length} ders listelenmiştir.`)}</span>
       <span>Seçtikleriniz İTÜ Yaz Öğretimi Yönetmeliği'ne göre denetlenir. Plan yalnız bu cihazda saklanır.</span></p>
+    ${yazTarihleriHTML()}
     <ul class="yzliste">${A.dersler.map(satir).join("") || `<li class="empty">Aday ders bulunmamaktadır.</li>`}</ul>
     <label class="yzonceki">Daha önce başka üniversiteden aldığım kredi
       <input type="number" id="yzOncekiDis" min="0" max="30" step="0.5" value="${esc(p.oncekiDis ?? 0)}"></label>

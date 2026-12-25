@@ -11,6 +11,7 @@ declare const __SIMGE_RENK__: any;
 declare const __CEVIRI__: any;
 declare const __AKADEMIK_TAKVIM__: Record<string, {bas: string, son: string, final: [string, string], tatil: [string, string, string][]}>;
 declare const __KAYIT_TAKVIMI__: [string, string, string][];
+declare const __DIGER_TAKVIM__: [string, string, string, string][];
 
 // Statik sitenin (web/app.js) sayfaya taktığı köprüler.
 interface Window {

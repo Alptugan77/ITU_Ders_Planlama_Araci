@@ -58,6 +58,15 @@ def yukle(yol: Path | None = None) -> tuple[dict[str, dict], list[list[str]]]:
     return ak, kayit
 
 
+def diger_tarihler(yol: Path | None = None) -> list[list[str]]:
+    """Faz 286: kayıt dışındaki resmî tarihler, `[baş, son, açıklama, tür]`."""
+    hedef = yol or takvim_dosyasi()
+    if not hedef.is_file():
+        return []
+    veri = tomllib.loads(hedef.read_text(encoding="utf-8"))
+    return sorted([str(k.get(a) or "") for a in ("bas", "son", "aciklama", "tur")] for k in (veri.get("diger") or []))
+
+
 # Final satırları takvimdeki aralığın biraz dışına da düşebiliyor (ek sınav,
 # ertelenen sınav). Dönemlerin aralıkları birbirine değmiyor.
 FINAL_PAY_GUN = 14

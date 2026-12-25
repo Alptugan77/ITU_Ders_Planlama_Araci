@@ -63,7 +63,7 @@ def test_UCTAN_UCA_takvim_olaylari():
     r = json.loads(out.stdout.strip().splitlines()[-1])
     assert r["hata"] == []
     ol = _olaylar(r["tr"])
-    assert len(ol) == r["say"] == 13
+    assert len(ol) == r["say"] == 32        # Faz 286: + yaz dönemi 4, kayıt dışı tarihler 15
     ozet = {next(s for s in o if s.startswith("SUMMARY:"))[8:]: o for o in ol}
     # geçmiş günler yok (ara tatil 16–20 Kasım, Cumhuriyet Bayramı)
     assert not any("Ara tatil" in k or "Cumhuriyet" in k for k in ozet)

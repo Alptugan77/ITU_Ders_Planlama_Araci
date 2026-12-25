@@ -105,8 +105,10 @@ function bugunYaklasan(an, liste, gun = BUGUN_YAKLASAN_GUN){
     }
     out.push({tur: "kayit", iso: a, son: b, saat: "", kod: "", ad, yer: "", git: ""});
   });
-  const tk = AKADEMIK_TAKVIM[DATA.term];
-  if(tk) (tk.tatil || []).filter(([, b]) => b >= bugun).forEach(([a, b, ad]) => out.push({
+  /* ★ Faz 286 — finale giremeyecekler listesi yalnız dersi olana. */
+  DIGER_TAKVIM.filter(([, b, , tur]) => b >= bugun && (tur === "ucret" || tur === "yaz" || (tur === "liste" && liste.length)))
+    .forEach(([a, b, ad]) => out.push({tur: "kayit", iso: a, son: b, saat: "", kod: "", ad, yer: "", git: ""}));
+  TATILLER.filter(([, b]) => b >= bugun).forEach(([a, b, ad]) => out.push({
     tur: "tatil", iso: a, son: b, saat: "", kod: "", ad: ad[0].toLocaleUpperCase("tr") + ad.slice(1), yer: "ders yok", git: ""}));
   return out.filter(x => x.iso <= sinir)
     .sort((a, b) => a.iso.localeCompare(b.iso) || a.saat.localeCompare(b.saat));
@@ -260,7 +262,7 @@ function bugunYaklasanHTML(an, liste){
       const surer = x.iso < bugun, g = tarihG(surer ? x.son : x.iso);      // süren pencerede önemli olan son gün
       return `<li data-tur="${x.tur}"><span class="bgtarih"><b class="mono">${g.getDate()}</b><span data-cevirme>${esc(ayKisa(g.getMonth()))}</span></span>
         <span class="bgne"><span>${x.kod ? `<b class="mono">${esc(x.kod)}</b> ` : ""}<span>${esc(x.ad)}</span></span>
-          <span class="bgayr">${[surer ? `<span>${x.son === bugun ? "bugün son gün" : `${esc(gunYazi(x.son))} gününe kadar`}</span>` : `<span>${esc(kacGun(x.iso, bugun))}</span>`,
+          <span class="bgayr">${[surer ? `<span>${x.son === bugun ? "bugün son gün" : `${esc(gunYazi(x.son))} gününe kadar`}</span>` : `<span>${esc(kacGun(x.iso, bugun))}</span>${x.son > x.iso ? ` · <span>${esc(aralikYazi(x.iso, x.son))}</span>` : ""}`,
             x.saat ? `<span class="mono">${esc(x.saat)}</span>` : "", x.yer ? `<span>${esc(x.yer)}</span>` : ""].filter(Boolean).join(" · ")}</span></span>${
         x.tur === "teslim" ? `<label class="bgtamam"><input type="checkbox" data-bg-tamam="${esc(x.id)}"><span>bitti</span></label>` : ""}</li>`;
     }).join("")}</ol>
@@ -704,7 +706,7 @@ const GENEL_SORULAR = [
   }],
   [/ (tatil|holiday|break)/, (q, an) => {
     const k = gunKodu(an.tarih);
-    const t = Object.values(AKADEMIK_TAKVIM).flatMap(x => x.tatil || []).filter(x => x[1] >= k).sort((a, b) => a[0].localeCompare(b[0]));
+    const t = TATILLER.filter(x => x[1] >= k);
     return {bas: t.length ? iki("Sıradaki tatil: ", "Next break: ") + sozcukle(`${t[0][2]}, ${aralikYazi(t[0][0], t[0][1])}.`)
         : iki("Akademik takvimde yaklaşan tatil yok.", "No upcoming breaks in the academic calendar."),
       satir: [iki("Dini bayramlar ayrıca ilan edilir.", "Religious holidays are announced separately.")]};

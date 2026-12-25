@@ -71,8 +71,8 @@ def test_KAYIT_tarihleri_bugunden_sonrasi():
       yaklasanKayitTarihleri(new Date("2026-12-02T12:00:00")).map(x => x[0]),
       yaklasanKayitTarihleri(new Date("2027-01-27T12:00:00")).map(x => x[0]),
       yaklasanKayitTarihleri(new Date("2027-03-01T12:00:00"))]));""")
-    assert o[0] == ["2027-01-04", "2027-01-26", "2027-01-27"]
-    assert o[1] == ["2027-01-27", "2027-01-28", "2027-02-01"]
+    assert o[0] == ["2027-01-04", "2027-01-21", "2027-01-26", "2027-01-27"]        # Faz 286: ödeme günleri de
+    assert o[1] == ["2027-01-27", "2027-01-28", "2027-02-01", "2027-02-15"]
     assert o[2] == []
 
 
@@ -138,6 +138,6 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     assert min(s[8:16] for s in ics if s.startswith("DTSTART:")) >= "20261130"
     assert "Tarihler tahminidir" not in a["ics"] and "ara tatil hariç" in a["ics"]
     assert " ".join(a["kayit"].split()).startswith(
-        "Yaklaşan tarihler 4 Ocak Bahar dönemi ders programı ilan edilir 26 Ocak Bahar kaydı"), a["kayit"]
+        "Yaklaşan tarihler 4 Ocak Bahar dönemi ders programı ilan edilir 21–25 Ocak Bahar katkı payı ve öğrenim ücreti ödemesi 26 Ocak Bahar kaydı"), a["kayit"]
     assert json.loads(c["TATIL"])["sira"] == "Ara tatil (16–20 Kasım): ders yok"
     assert json.loads(c["FINAL"])["sira"] == "Final dönemi (2–17 Ocak): haftalık ders yok"

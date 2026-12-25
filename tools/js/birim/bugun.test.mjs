@@ -52,7 +52,7 @@ test("kayıt günü öğrencinin sınıfına göre", () => {
 test("yaklaşanlar: başkasının kayıt günü yazılmıyor, sınıf bilinmiyorsa hepsi", () => {
   const kayit = () => duz(w.bugunYaklasan(an("2027-01-20T10:00"), [], 20).filter((x) => x.tur === "kayit").map((x) => x.ad));
   w.eval('DATA.sinif = {no: 3, kredi: 70, esik: [30, 60, 95], kayitNeden: ""}');
-  assert.equal(kayit()[0], "Ders kaydınız");
+  assert.deepEqual(kayit().slice(0, 2), ["Bahar katkı payı ve öğrenim ücreti ödemesi", "Ders kaydınız"]);        // Faz 286
   assert.equal(kayit().filter((x) => /sınıf/.test(x)).length, 0);
   w.eval("DATA.sinif = null");
   assert.equal(kayit().filter((x) => /sınıf/.test(x)).length, 2);

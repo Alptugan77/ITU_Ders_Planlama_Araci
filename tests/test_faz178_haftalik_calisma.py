@@ -215,7 +215,7 @@ def test_js_haftalar_dosya_turu_ve_suzgecte():
     calisma += _blok("function hosgorKatla(", "\n/** Optimal string alignment")          # Faz 284
     onek = (
         f"const __AKADEMIK_TAKVIM__ = {json.dumps(ak, ensure_ascii=False)};\n"
-        f"const __KAYIT_TAKVIMI__ = {json.dumps(kt, ensure_ascii=False)};\n"
+        f"const __KAYIT_TAKVIMI__ = {json.dumps(kt, ensure_ascii=False)};\nconst __DIGER_TAKVIM__ = [];\n"
     )
     senaryo = r"""
     const DATA = {term: "202710"};

@@ -3,12 +3,12 @@
 # Bu dosya hem Python (`itucap.takvim_kapsami`) hem arayüz JavaScript'i
 # (`AKADEMIK_TAKVIM` / `KAYIT_TAKVIMI`) tarafından doğrudan kullanılır.
 #
-# Kaynak: İTÜ Akademik Takvimi (lisans/önlisans tablosu). Resmî tatil olarak
+# Kaynak: İTÜ Akademik Takvimi (lisans/önlisans ve yaz öğretimi tabloları;
+# 25.12.2026'da Türkçe ve İngilizce sayfadan okundu). Resmî tatil olarak
 # yalnız takvimde ilan edilen aralıklar ve 2429 s. Kanun'daki sabit resmî
-# günler (29 Ekim, 23 Nisan) yazılır; ilan edilmemiş dönem tarihleri
-# uydurulmaz. Yaz okulu (`..30`) ilan edildiğinde `[donem."YYYY30"]` olarak
-# eklenebilir; eksik olduğunda yaz okulu planlayıcı yine çalışır, yalnız
-# haftalık ders tarihlerini tahmin etmez.
+# günler (29 Ekim, 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz) yazılır;
+# ilan edilmemiş dönem tarihleri uydurulmaz. Yaz okulu `[donem."YYYY30"]`: yalnız
+# yazla ilgili yerlerde kullanılır (Faz 286), herkesin "sıradaki dönemi" değil.
 
 [donem."202710"]
 bas = "2026-09-28"
@@ -26,6 +26,14 @@ final = ["2027-05-02", "2027-05-14"]
 tatil = [
   ["2027-03-08", "2027-03-12", "bahar tatili"],
   ["2027-04-23", "2027-04-23", "Ulusal Egemenlik ve Çocuk Bayramı"],
+]
+
+[donem."202730"]
+bas = "2027-07-05"
+son = "2027-08-13"
+final = ["2027-08-14", "2027-08-21"]
+tatil = [
+  ["2027-07-15", "2027-07-15", "Demokrasi ve Millî Birlik Günü"],
 ]
 
 # 2026-2027 Güz satırları: ÖİDB "Güz Dönemi Lisans Ders Kayıt Takvimi" ve
@@ -85,3 +93,106 @@ aciklama = "Bahar ekle-bırak"
 bas = "2027-02-15"
 son = "2027-02-19"
 aciklama = "Bahar dersten çekilme (transkriptte T)"
+
+# Kayıt dışındaki resmî tarihler (Faz 286). `tur` arayüzde nerede
+# görüneceğini belirler: "liste" (finale giremeyecekler), "ucret", "yaz" ve
+# "tatil" Bugün'de de çıkar; "mazeret", "bitirme" ve "program" yalnız
+# takvimde, takvim dosyasında ve soru kutusunda (herkesi ilgilendirmiyor).
+# "tatil": ders döneminin DIŞINA düşen sabit resmî günler; içindekiler
+# yukarıda, dönemin `tatil` listesinde.
+
+[[diger]]
+bas = "2026-12-01"
+son = "2026-12-01"
+tur = "program"
+aciklama = "Güz final programı ilan edilir"
+
+[[diger]]
+bas = "2026-12-28"
+son = "2026-12-31"
+tur = "liste"
+aciklama = "Finale giremeyecek öğrencilerin listesi ilan edilir"
+
+[[diger]]
+bas = "2027-01-01"
+son = "2027-01-01"
+tur = "tatil"
+aciklama = "Yılbaşı tatili"
+
+[[diger]]
+bas = "2027-01-18"
+son = "2027-01-20"
+tur = "mazeret"
+aciklama = "Güz final mazeret sınavları"
+
+[[diger]]
+bas = "2027-01-18"
+son = "2027-01-20"
+tur = "bitirme"
+aciklama = "Güz bitirme projesi sınavı"
+
+[[diger]]
+bas = "2027-01-21"
+son = "2027-01-25"
+tur = "ucret"
+aciklama = "Bahar katkı payı ve öğrenim ücreti ödemesi"
+
+[[diger]]
+bas = "2027-03-22"
+son = "2027-03-22"
+tur = "program"
+aciklama = "Bahar final programı ilan edilir"
+
+[[diger]]
+bas = "2027-04-26"
+son = "2027-04-30"
+tur = "liste"
+aciklama = "Finale giremeyecek öğrencilerin listesi ilan edilir"
+
+[[diger]]
+bas = "2027-05-01"
+son = "2027-05-01"
+tur = "tatil"
+aciklama = "Emek ve Dayanışma Günü"
+
+[[diger]]
+bas = "2027-05-19"
+son = "2027-05-19"
+tur = "tatil"
+aciklama = "Atatürk'ü Anma, Gençlik ve Spor Bayramı"
+
+[[diger]]
+bas = "2027-05-24"
+son = "2027-05-26"
+tur = "bitirme"
+aciklama = "Bahar bitirme projesi sınavı"
+
+[[diger]]
+bas = "2027-05-25"
+son = "2027-05-27"
+tur = "mazeret"
+aciklama = "Bahar final mazeret sınavları"
+
+[[diger]]
+bas = "2027-05-28"
+son = "2027-05-28"
+tur = "yaz"
+aciklama = "Yaz okulu ders programı ilan edilir"
+
+[[diger]]
+bas = "2027-06-28"
+son = "2027-06-30"
+tur = "yaz"
+aciklama = "Yaz okulu kaydı"
+
+[[diger]]
+bas = "2027-07-05"
+son = "2027-07-06"
+tur = "yaz"
+aciklama = "Yaz okulu ekle-bırak"
+
+[[diger]]
+bas = "2027-07-07"
+son = "2027-07-08"
+tur = "yaz"
+aciklama = "Yaz okulu ücret ödemesi"
