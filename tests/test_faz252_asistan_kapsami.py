@@ -31,8 +31,8 @@ def test_soru_cihazdan_cikmiyor():
 
 def test_OZEL_sorular_GENELDEN_once():
     """Sıra ters olursa "yarıyıl tatili" yine bahar tatiliyle cevaplanır."""
-    assert "[...DERS_SORULARI_ONCE, ...DERS_SORULARI]" in JS
-    assert "[...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]" in JS
+    assert "[...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]" in JS                      # Faz 287
+    assert "[...GUNDELIK_SORULAR, ...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]" in JS
 
 
 def test_ONERI_dugmesi_kendiliginden_gondermiyor():
@@ -62,9 +62,9 @@ SORULAR = {
     "peş peşe sınavım var mı": ["art arda"],
     "programımda çakışma var mı": ["çakışan ders yok"],
     # araçta olmayan şey açıkça söyleniyor
-    "bütünleme ne zaman": ["araçta yok"],
-    "mazeret sınavı": ["araçta yok"],
-    "mezuniyet töreni ne zaman": ["Mezuniyet töreni tarihi araçta yok"],
+    "bütünleme ne zaman": ["18–20 Ocak", "bütünleme sınavı yok"],          # Faz 287
+    "mazeret sınavı": ["18–20 Ocak", "beş iş günü"],
+    "mezuniyet töreni ne zaman": ["Mezuniyet töreni 3 Temmuz Cumartesi"],
     "çap başvurusu ne zaman": ["Başvuru tarihleri araçta yok"],
     "yemek kaç para": ["Yemek ücreti araçta yok"],
     # not ve ortalama
@@ -114,7 +114,7 @@ ENGLISH = {
     "when is my first class tomorrow": ["Tomorrow: your first class is at 08:30"],
     "do any of my finals clash": ["No finals overlap"],
     "what happens if I fail BLG 223E": ["from 2.78 to 2.67"],
-    "is there a makeup exam": ["aren't in the tool"],
+    "is there a makeup exam": ["Make-up finals are 18–20 January"],
     "when is winter break": ["semester break", "1 February"],
     "what should I take next term": ["2026-2027 Spring", "BLG 311E"],
     "build me a timetable with friday off": ["2 suggestions with Friday free"],
@@ -127,8 +127,8 @@ ENGLISH = {
 }
 # Araçta olmayan ya da konu dışı: cevap uydurulmuyor.
 CEVAPSIZ = [
-    "kantin nerede", "en yakın eczane nerede", "ders kitabı nereden alınır", "hangi hoca iyi", "harç ne kadar",
-    "kütüphane kaça kadar açık", "bahar şenliği ne zaman", "bana bir şiir yaz", "python öğrenmek istiyorum",
+    "kantin nerede", "en yakın eczane nerede", "ders kitabı nereden alınır", "hangi hoca iyi",
+    "spor salonu", "askerlik tecil", "bahar şenliği ne zaman", "bana bir şiir yaz", "python öğrenmek istiyorum",
     "devam mecburiyeti olmayan dersler", "bb kim", "share price", "I fall asleep in class", "BLG 223E",
 ]
 

@@ -15,7 +15,7 @@ import pytest
 from itucap import takvim_kapsami as T
 
 KOK = Path(__file__).resolve().parents[1]
-TURLER = {"liste", "mazeret", "bitirme", "ucret", "program", "yaz", "tatil"}
+TURLER = {"liste", "mazeret", "bitirme", "ucret", "program", "yaz", "tatil", "not", "toren"}   # son ikisi Faz 287
 
 
 def test_VERI_resmi_sayfadaki_gibi():

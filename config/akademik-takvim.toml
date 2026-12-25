@@ -95,9 +95,9 @@ son = "2027-02-19"
 aciklama = "Bahar dersten çekilme (transkriptte T)"
 
 # Kayıt dışındaki resmî tarihler (Faz 286). `tur` arayüzde nerede
-# görüneceğini belirler: "liste" (finale giremeyecekler), "ucret", "yaz" ve
-# "tatil" Bugün'de de çıkar; "mazeret", "bitirme" ve "program" yalnız
-# takvimde, takvim dosyasında ve soru kutusunda (herkesi ilgilendirmiyor).
+# görüneceğini belirler: "liste" (finale giremeyecekler), "not" (Faz 287),
+# "ucret", "yaz" ve "tatil" Bugün'de de çıkar; "mazeret", "bitirme", "program"
+# ve "toren" yalnız takvimde, takvim dosyasında ve soru kutusunda (herkesi ilgilendirmiyor).
 # "tatil": ders döneminin DIŞINA düşen sabit resmî günler; içindekiler
 # yukarıda, dönemin `tatil` listesinde.
 
@@ -130,6 +130,12 @@ bas = "2027-01-18"
 son = "2027-01-20"
 tur = "bitirme"
 aciklama = "Güz bitirme projesi sınavı"
+
+[[diger]]
+bas = "2027-01-20"
+son = "2027-01-20"
+tur = "not"
+aciklama = "Güz harf notlarının son giriş günü (17:00)"
 
 [[diger]]
 bas = "2027-01-21"
@@ -176,6 +182,12 @@ aciklama = "Bahar final mazeret sınavları"
 [[diger]]
 bas = "2027-05-28"
 son = "2027-05-28"
+tur = "not"
+aciklama = "Bahar harf notlarının son giriş günü (12:00)"
+
+[[diger]]
+bas = "2027-05-28"
+son = "2027-05-28"
 tur = "yaz"
 aciklama = "Yaz okulu ders programı ilan edilir"
 
@@ -184,6 +196,12 @@ bas = "2027-06-28"
 son = "2027-06-30"
 tur = "yaz"
 aciklama = "Yaz okulu kaydı"
+
+[[diger]]
+bas = "2027-07-03"
+son = "2027-07-03"
+tur = "toren"
+aciklama = "Mezuniyet töreni"
 
 [[diger]]
 bas = "2027-07-05"
