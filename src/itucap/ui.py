@@ -1715,7 +1715,7 @@ def _onboarding(con, ucon, student_id, settings, anadal_id, seconds) -> dict | N
          "sure": "5 saniye", "required": False,
          "done": bool(settings.donem), "action": "donem"},
         {"key": "transkript", "label": "Başarılan dersler",
-         "cta": "Dersleri girin",
+         "cta": "Geçtiğiniz dersleri girin",
          "detail": ("Önceki yarıyılların zorunlu dersleri işaretli olarak gelir; "
                     "yalnızca düzeltme yapmanız yeterlidir."
                     if settings.donem else

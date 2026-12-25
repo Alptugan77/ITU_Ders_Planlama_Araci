@@ -433,11 +433,13 @@ def ogrenci_degistir(kok: Path, tur: str) -> None:
     ucon.close()
 
 
-def ac(kok: Path | None = None, ertele: bool = False, ogrenci: str = "") -> tuple[str, object]:
+def ac(kok: Path | None = None, ertele: bool = False, ogrenci: str = "", kayitli: bool = False) -> tuple[str, object]:
     """Kurar ve yerel sunucuyu açar. (adres, sunucu) döner.
 
     `ertele` (Faz 185): yol haritası etkilerini statik sitedeki gibi ertele.
-    `ogrenci` (Faz 261): "yeni" ya da "dusuk"; boşsa örnek öğrenci."""
+    `ogrenci` (Faz 261): "yeni" ya da "dusuk"; boşsa örnek öğrenci.
+    `kayitli` (Faz 285): ilk öneri öğrencinin kaydettiği program olsun. Dönem
+    içinde "Sıradaki", finaller ve devam yalnız bildirilen derslerle geliyor."""
     kok = kur(kok or Path(tempfile.mkdtemp(prefix="vitrin-")))
     if ogrenci:
         ogrenci_degistir(kok, ogrenci)
@@ -445,6 +447,9 @@ def ac(kok: Path | None = None, ertele: bool = False, ogrenci: str = "") -> tupl
     declared.DEFAULT_PATH = kok / "config" / "denklikler.toml"
     st = server.State(label="ben")
     st.yol_etkisi_ertele = ertele
+    if kayitli:
+        ilk = st.snapshot()["modes"][0]["schedules"][0]
+        st.save_picks([{"course": p["course"], "crn": p["section"]["crn"]} for p in ilk["picks"]])
     h = server.build(st, host="127.0.0.1", port=0)
     threading.Thread(target=h.serve_forever, daemon=True).start()
     time.sleep(0.3)

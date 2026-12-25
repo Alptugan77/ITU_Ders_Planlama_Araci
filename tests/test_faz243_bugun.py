@@ -116,7 +116,7 @@ def test_CANLI_bugun():
     r = json.loads(out.stdout.strip().splitlines()[-1])
     assert r["hata"] == []
     assert r["ilk"] == "schedSection"
-    assert r["bos"].startswith("Programınızı kaydedin") and r["bosDers"] == 0
+    assert r["bos"].startswith("Bu dönem aldığınız dersleri girin") and r["bosDers"] == 0
     assert r["acilis"] == "bugunSection"
     assert "Şu an derstesiniz" in r["simdi"] and "GEO 351E" in r["simdi"] and "bitiş 16:29" in r["simdi"]
     assert r["evre"] == "12. ders haftası · dersler 31 Aralık günü bitiyor"

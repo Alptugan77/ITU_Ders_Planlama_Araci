@@ -295,12 +295,14 @@ function renderBugun(){
   if(denetim) denetim.classList.toggle("bgdevir", !!(gundem && liste.length) && kayitSorunlari().every(x => x.tur === "dolu"));
   /* Kayıtlı program yoksa ders uydurulmuyor; ne işe yaradığı ve tek adım. */
   const bas = gundem ? kayitKutuHTML(gundem, liste) : hepsi.length ? bugunBasHTML(an, hepsi)
+    /* Faz 283/285: ekle-bırak bittiyse iş program kurmak değil, alınan dersleri girmek. */
+    : dersleriBilinmiyor(an) ? `<div class="bgsimdi bos"><strong class="bgana">Bu dönem aldığınız dersleri girin</strong>
+        <span class="bgalt">Dersleriniz, finalleriniz ve devamsızlıklarınız her gün burada görünür.</span>
+        <div class="bgdugme">${derslerimDugme()}</div></div>`
     : `<div class="bgsimdi bos"><strong class="bgana">Programınızı kaydedin</strong>
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
-        ${/* Faz 283: ekle-bırak bittiyse iş program kurmak değil, alınan dersleri girmek. */ ""}<div class="bgdugme">${donemKaydiBitti(an)
-          ? `<button type="button" class="ghost primary" data-bg-dersler>Derslerimi gir</button>`
-          : `<button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button>
-             <button type="button" class="ghost" data-bg-dersler>Derslerimi gir</button>`}</div></div>`;
+        <div class="bgdugme"><button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button>
+          ${derslerimDugme("ghost")}</div></div>`;
   const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, liste)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
   const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
   kok.innerHTML = bas + bugunSorHTML(liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
@@ -310,7 +312,6 @@ document.addEventListener("click", ev => {
   const b = t && t.closest && t.closest("#bugunSection button");
   if(!b) return;
   if(b.dataset.bgGit) gorunumAc(b.dataset.bgGit, true);
-  else if(b.dataset.bgDersler !== undefined) derslerimDialog();
   else if(b.dataset.bgSor !== undefined) hizliAraDialog(b.dataset.bgSor);
   else if(b.dataset.bgMenu !== undefined) menuDialog();
   else if(b.dataset.bgDers) courseDialog(b.dataset.bgDers);
@@ -719,7 +720,7 @@ const GENEL_SORULAR = [
   [/ (kaldigim|kalinan|basarisiz|failed|did i fail|ff )/, () => { const l = ((DATA.setup && DATA.setup.transcript) || []).filter(x => x.status !== "PASSED" && x.grade);
     return {bas: l.length ? iki(`Tekrar almanız gereken ${l.length} ders var.`, `You have ${adet(l.length, "course")} to retake.`) : iki("Kaldığınız ders görünmüyor.", "No failed courses on record."),
       satir: l.map(x => `${x.course} (${x.grade})`), git: gorunumeGit("setupbar", "Notlar", "Grades")}; }],
-  [/ (bos gun|hangi gun(ler)?(im)? bos|free day)/, (q, an, liste) => { if(!liste.length) return KAYDET_CEVABI();
+  [/ (bos gun|hangi gun(ler)?(im)? bos|free day|which days?( \S+){0,3} free)/, (q, an, liste) => { if(!liste.length) return KAYDET_CEVABI();
     const bos = [1, 2, 3, 4, 5].filter(g => !liste.some(p => (p.sec.meetings || []).some(m => m.day === g))).map(g => dilde(GUN_TAM[g - 1]));
     return {bas: bos.length ? iki(`Boş gününüz: ${bos.join(", ")}.`, `Free days: ${bos.join(", ")}.`) : iki("Hafta içi her gün dersiniz var.", "You have classes every weekday."), satir: [], git: gorunumeGit("schedSection", "Haftalık program", "Weekly timetable")}; }],
   [/ (bu hafta|this week|(gelecek|onumuzdeki|haftaya) ?(hafta)?|next week)(?= )(?!.* (sirada|next class))/, (q, an, liste) =>

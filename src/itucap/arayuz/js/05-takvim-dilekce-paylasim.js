@@ -2633,7 +2633,7 @@ function panelHTML(p, plan){
       <b>İlerleme bilinmemektedir</b>; başarılan dersler girilmemiştir.
       Aşağıdaki sayılar kalan dersleri değil, <b>planın tamamını</b> göstermektedir.
       ${LIVE ? `<button class="ghost" data-setup="plan"
-        style="margin-left:8px">Dersleri girin</button>` : ""}</div>` : `
+        style="margin-left:8px">Geçtiğiniz dersleri girin</button>` : ""}</div>` : `
     <div class="meter">
       <i style="width:${Math.max(1, p.percent)}%"></i>
       <i class="plan" style="width:${Math.max(0, pctAfter - p.percent)}%"></i>

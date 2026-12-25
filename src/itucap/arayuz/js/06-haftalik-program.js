@@ -1144,7 +1144,7 @@ function siradaki(an){
 }
 function siradakiHTML(an){
   const s = siradaki(an);
-  if(!s) return "";
+  if(!s || oneriDuruyor(an)) return "";                    // Faz 285: önerinin "sıradaki dersi" olmaz
   /* ★ Faz 143 — tatilde, final döneminde ya da dönem dışında "sıradaki
      ders" demek yanlış olurdu: takvim cümlesi yazılıyor. */
   const durum = takvimDurumu(an.tarih);
@@ -1168,7 +1168,7 @@ function siradakiHTML(an){
    baştan çizilmiyor — dokunuş ve odak bozulmasın. */
 setInterval(() => {
   const el = document.querySelector("#daylist .siradaki");
-  if(el) el.outerHTML = siradakiHTML(SIMDI());
+  if(el) el.outerHTML = siradakiHTML(SIMDI());          // boşsa satır kalkıyor
   miniSimdiTazele();
 }, 60000);
 
@@ -1681,7 +1681,7 @@ function renderFinaller(){
   const onceki = oncekiDersler();
   const oz = onceki.length ? DATA.oncekiKayit : DATA.finalOzet;
   const ps = onceki.length ? onceki : picks();
-  if(!oz || !ps.length){ el.hidden = true; el.innerHTML = ""; return; }
+  if(!oz || !ps.length || (!onceki.length && oneriDuruyor())){ el.hidden = true; el.innerHTML = ""; return; }   // Faz 285
   const satir = finalSatirlari();
   const yog = finalYogunlukHesapla(satir);
   const eksik = ps.filter(p => !(p.sec.finals || []).length);

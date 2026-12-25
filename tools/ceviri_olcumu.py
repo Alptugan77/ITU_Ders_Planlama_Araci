@@ -152,10 +152,19 @@ def olc(ogrenci: str = "") -> dict[str, list[str]]:
                 sonuc["telefon:" + g] = tel.evaluate(TOPLA, None)
             # ★ Saate bağlı satırlar ("Sıradaki: 13:30", "Bugün başka ders yok…",
             #   ara tatil): ölçüm ne zaman koşarsa koşsun aynı anlar geziliyor.
+            # Faz 285: "Sıradaki" yalnız kaydedilen programla geliyor; o yüzden kaydedilip geziliyor.
+            # Kaydedilmeden önce de dönem içi hâli: "bu program aracın önerisidir".
+            tel.clock.set_fixed_time("2026-12-16T10:00:00+03:00")
+            for g in ("schedSection", "bugunSection", "devamSection", "calismaSection"):
+                tel.evaluate("g => { renderSonraki(); renderBugun(); renderDevam(); gorunumAc(g); }", g)
+                tel.wait_for_timeout(150)
+                sonuc["kayitsiz:" + g] = tel.evaluate(TOPLA, None)
+            tel.evaluate("""async () => { applyState(await api("/api/picks", {picks: sel}), {koru: true}); startFromSaved(); }""")
             for an in SAATLER:
                 tel.clock.set_fixed_time(an + ":00+03:00")
                 tel.evaluate("""() => { gorunumAc("schedSection"); renderBugun();
-                  document.querySelector("#daylist .siradaki").outerHTML = siradakiHTML(SIMDI()); }""")
+                  const s = document.querySelector("#daylist .siradaki"), y = siradakiHTML(SIMDI());
+                  if(s && y) s.outerHTML = y; else if(y) document.querySelector("#daylist").insertAdjacentHTML("afterbegin", y); }""")
                 tel.wait_for_timeout(150)
                 sonuc["saat:" + an] = tel.evaluate(TOPLA, None)
             # Statik site (canRefresh=false + yedek kutusu + çevrimdışı notu) her zaman ölçülür.

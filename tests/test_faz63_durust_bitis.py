@@ -171,7 +171,7 @@ def test_UCTAN_UCA_transkriptsiz_vitrin(tmp_path, monkeypatch):
     assert json.loads(c["R"]) == {"noTranscript": True, "donem": 5}
     assert red == ["başarılan dersler girilmediği için bitiş tahmini yapılamıyor"] * 2, red
     assert c["YH"].startswith("Bitiş tahmini yapılamamaktadır. 5. yarıyılda"), c["YH"]
-    assert "Dersleri girin" in c["YH"] and "yarıyılında" not in c["YH"]
+    assert "Geçtiğiniz dersleri girin" in c["YH"] and "yarıyılında" not in c["YH"]
     assert c["DLG"] == "setup"
     soru = json.loads(c["SORU"])
   # Faz 112: özet yalnız DİLEKÇE gerektirenleri listeliyor.

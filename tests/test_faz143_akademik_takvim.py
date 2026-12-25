@@ -87,7 +87,7 @@ _CANLI = r'''
 import sys, os, json
 sys.path.insert(0, os.environ["ITUCAP_SRC"]); sys.path.insert(0, os.environ["ITUCAP_TOOLS"])
 import vitrin
-adres, h = vitrin.ac()
+adres, h = vitrin.ac(kayitli=True)
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b = p.chromium.launch(); hatalar = []
@@ -100,7 +100,7 @@ with sync_playwright() as p:
         o = {"sira": pg.evaluate("() => (document.querySelector('#daylist .siradaki')||{textContent:'YOK'}).textContent.trim()")}
         if ad == "ARALIK":
             o["ics"] = pg.evaluate("() => icsMetni().metin")
-            pg.click("#crnBtn"); pg.wait_for_timeout(300)
+            pg.evaluate("gorunumAc('schedSection')"); pg.click("#crnBtn"); pg.wait_for_timeout(300)
             o["kayit"] = pg.evaluate("() => document.querySelector('#detail .kayittakvim').innerText")
         print(ad + ":" + json.dumps(o, ensure_ascii=False))
         c.close()
