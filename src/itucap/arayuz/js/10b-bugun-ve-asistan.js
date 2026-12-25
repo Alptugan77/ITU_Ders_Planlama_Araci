@@ -106,7 +106,7 @@ function bugunYaklasan(an, liste, gun = BUGUN_YAKLASAN_GUN){
     out.push({tur: "kayit", iso: a, son: b, saat: "", kod: "", ad, yer: "", git: ""});
   });
   /* ★ Faz 286 — finale giremeyecekler listesi yalnız dersi olana. */
-  DIGER_TAKVIM.filter(([, b, , tur]) => b >= bugun && (tur === "ucret" || tur === "yaz" || (tur === "liste" && liste.length)))
+  DIGER_TAKVIM.filter(([, b, , tur]) => b >= bugun && (tur === "ucret" || tur === "yaz" || ((tur === "liste" || tur === "not") && liste.length)))
     .forEach(([a, b, ad]) => out.push({tur: "kayit", iso: a, son: b, saat: "", kod: "", ad, yer: "", git: ""}));
   TATILLER.filter(([, b]) => b >= bugun).forEach(([a, b, ad]) => out.push({
     tur: "tatil", iso: a, son: b, saat: "", kod: "", ad: ad[0].toLocaleUpperCase("tr") + ad.slice(1), yer: "ders yok", git: ""}));
@@ -418,11 +418,11 @@ function soruDersi(q, liste){
     const s = " " + hosgorKatla([c.name, c.altName].join(" "));
     return kelime.some(w => s.includes(" " + w));
   });
-  return ad.length === 1 ? {kod: ad[0].course, ad: ad[0].name || ""} : null;
+  return ad.length === 1 ? {kod: ad[0].course, ad: ad[0].name || "", adiyla: true} : null;
 }
 
 const gorunumeGit = (id, tr, en) => gorunumVar(id) ? {ad: iki(tr, en), ac: () => { detayKapat(); gorunumAc(id, true); }} : null;
-const KAYDET_CEVABI = () => ({
+const KAYDET_CEVABI = () => ({kaydet: true,                                  // Faz 287: `kayitsizCevap`
   bas: iki("Önce programınızı kaydedin.", "Save your timetable first."),
   satir: [iki("Bu soru kaydettiğiniz programdan cevaplanıyor.", "This question is answered from your saved timetable.")],
   git: donemKaydiBitti() ? pencere("Derslerimi gir", "Enter my courses", () => derslerimDialog())
@@ -432,6 +432,12 @@ const bulusmaYazi = sec => (sec.meetings || []).map(m =>
 const finalYazi = f => `${gunluk(f.date)}, ${hhmm(f.start)}–${hhmm(f.end)}${f.place ? `, ${f.place}`
   : iki(", yer bölümce duyurulacak", ", room to be announced by the department")}`;
 
+/** Alınamama sebebi. Ayrıntı etiketi yinelemesin (Faz 287): "bu dönem açılmamış:
+    bu dönem şube açılmamıştır", "önşart eksik: eksik: BLG 102E" yazıyordu. */
+function engelYazi(b){
+  const ad = dilde((LABELS[b.reason] || [b.reason])[0]), ek = b.reason === "ACILMAMIS" ? "" : String(b.detail || "").replace(/^eksik: /, "");
+  return ek ? `${ad}: ${dilde(ek)}` : ad;
+}
 /** Dersin durumu: alınabilir mi, neden değil. */
 function dersAlinirMi(d, liste){
   const c = TUM_CAND()[d.kod];
@@ -455,7 +461,7 @@ function dersAlinirMi(d, liste){
       git: gorunumeGit("candSection", "Alınabilecek dersler", "Available courses")};
   const b = (DATA.blockers || []).find(x => x.course === d.kod);
   if(b) return {kod: d.kod, bas: iki(`Hayır, ${d.kod} şu an alınamıyor.`, `No, you can't take ${d.kod} right now.`),
-    satir: [dilde((LABELS[b.reason] || [b.reason])[0]) + (b.detail ? `: ${dilde(b.detail)}` : "")],
+    satir: [engelYazi(b)],
     git: gorunumeGit("blockSection", "Alınamayan dersler", "Blocked courses")};
   if(gecmis && gecmis.status === "PASSED")
     return {kod: d.kod, bas: iki(`${d.kod} dersini geçtiniz (${gecmis.grade}).`, `You've already passed ${d.kod} (${gecmis.grade}).`), satir: [],
@@ -706,10 +712,11 @@ const GENEL_SORULAR = [
   }],
   [/ (tatil|holiday|break)/, (q, an) => {
     const k = gunKodu(an.tarih);
-    const t = TATILLER.filter(x => x[1] >= k);
+    const t = TATILLER.filter(x => x[1] >= k), uzun = t.find(x => x[1] > x[0]);
     return {bas: t.length ? iki("Sıradaki tatil: ", "Next break: ") + sozcukle(`${t[0][2]}, ${aralikYazi(t[0][0], t[0][1])}.`)
         : iki("Akademik takvimde yaklaşan tatil yok.", "No upcoming breaks in the academic calendar."),
-      satir: [iki("Dini bayramlar ayrıca ilan edilir.", "Religious holidays are announced separately.")]};
+      satir: [uzun && uzun !== t[0] ? iki("Sıradaki uzun tatil: ", "Next long break: ") + sozcukle(`${uzun[2]}, ${aralikYazi(uzun[0], uzun[1])}.`) : "",      // Faz 287
+        iki("Dini bayramlar ayrıca ilan edilir.", "Religious holidays are announced separately.")]};
   }],
   [/ (kacinci hafta|hangi hafta|which week|what week|donem\S* ne zaman bit|(term|semester) end|dersler ne zaman bit|son ders gunu|(classes|lectures) end)/, (q, an) => ({bas: `${dilde(bugunEvreYazi(an))}.`, satir: []})],
   [/ (cap|cift ?anadal\S*|yandal\S*|yan dal|double major|minor)(?= )/, q => capYandalCevabi(q)],
@@ -767,13 +774,18 @@ function asistanCevapla(soru, an = SIMDI()){
   const liste = bugunDersleri();
   const d = soruDersi(q, sinavListesi(liste, an.tarih));
   if(d){
-    for(const [re, fn] of [...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
+    for(const [re, fn] of [...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
     /* Yalnız kod yazılmışsa alınabilen ders için bu bir arama; sonuç satırı
        zaten dersi açıyor. Alınamayan ya da geçilmiş derste durumu yazıyoruz. */
-    return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
+    if(!d.adiyla) return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
+    /* Faz 287: addan tahmin edilen ders cevap vermediyse soru dersle ilgili
+       değil ("how do I object to a grade" ↔ Object Oriented Programming). */
   }
-  for(const [re, fn] of [...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
-  return null;
+  for(const [re, fn] of [...GUNDELIK_SORULAR, ...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){
+    const c = fn(q, an, liste);
+    if(c) return c.kaydet && kayitsizCevap(q, an) || c;
+  }
+  return konuDersi(q, String(soru));
 }
 function asistanHTML(c){
   if(!c) return "";

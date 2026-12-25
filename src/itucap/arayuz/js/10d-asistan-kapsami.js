@@ -227,18 +227,27 @@ function gnoDuserMi(q, an, liste){
 function kolayDersCevabi(q, an, liste){
   const programda = new Set(liste.map(p => p.cand.course));
   const dal = [...new Set((M().candidates || []).map(c => c.course.split(" ")[0]))].find(x => q.includes(` ${x.toLowerCase()} `));
-  const secmeli = !!dal || / (secmeli\S*|elective\S*)(?= )/.test(q);
+  /* Faz 287: "itb dersi öner", "tm seçmeli" havuzun kısaltması. */
+  const havuz = (/ (itb|tm|mt|tb)(?= )/.exec(q) || [])[1] || "";
+  const havuzda = c => hosgorKatla(c.pool || "").split(" ").includes(havuz);
+  if(havuz && !(DATA.candidates || []).some(havuzda)){
+    const p = (DATA.panels || []).flatMap(x => x.open || []).filter(x => !x.code && hosgorKatla(x.label || "").split(" ").includes(havuz));
+    return {bas: iki(`Bu dönem alabileceğiniz bir ${havuz.toUpperCase()} seçmelisi yok.`, `No ${havuz.toUpperCase()} elective is open to you this term.`),
+      satir: p.map(x => `${dilde(x.label)}${x.term ? ` (${iki(`${x.term}. yarıyıl`, `semester ${x.term}`)})` : ""}`), git: gorunumeGit("candSection", "Alınabilecek dersler", "Available courses")};
+  }
+  const secmeli = !!dal || !!havuz || / (secmeli\S*|elective\S*)(?= )/.test(q);
   /* Faz 260: "bu yarıyıl + alttan" listesinde seçmeli yoksa plandaki bütün
      seçmelilere bakılıyor; önceki düzeyi alınmamış dil dersi önerilmiyor. */
-  const uyar = c => !programda.has(c.course) && (!dal || c.course.startsWith(dal + " ")) && (!secmeli || dal || !c.required || c.pool) && !(c.parts || []).some(p => p.key === "devam");
-  const donemlik = (M().candidates || []).filter(uyar), ileri = secmeli && !dal && !donemlik.length && !ilkYariyil();
-  const aday = (ileri ? (DATA.candidates || []).filter(uyar) : donemlik).filter(c => (c.sections || []).some(s => (!s.capacity || s.free > 0) && !liste.some(p => clash(p.sec, s))));
+  const uyar = c => !programda.has(c.course) && (!havuz || havuzda(c)) && (!dal || havuz || c.course.startsWith(dal + " ")) && (!secmeli || dal || !c.required || c.pool) && !(c.parts || []).some(p => p.key === "devam");
+  const donemlik = (M().candidates || []).filter(uyar), sigan = c => (c.sections || []).some(s => (!s.capacity || s.free > 0) && !liste.some(p => clash(p.sec, s)));
+  const ileri = secmeli && (!dal || !!havuz) && !(havuz ? donemlik.some(sigan) : donemlik.length) && !ilkYariyil();
+  const aday = (ileri ? (DATA.candidates || []).filter(uyar) : donemlik).filter(sigan);
   const z = c => c.grades && c.grades.difficulty;
   const l = aday.filter(c => z(c) && z(c).passRate != null && !z(c).lowData).sort((a, b) => z(b).passRate - z(a).passRate || z(b).mean - z(a).mean);
   const git = secmeli ? pencere("Programa sığan seçmeliler", "Electives that fit", () => { detayKapat(); gorunumAc("candSection", true); const b = $("#secmeliBul"); if(b) b.click(); })
     : gorunumeGit("candSection", "Alınabilecek dersler", "Available courses");
-  const ileriSatir = ileri ? iki("Bu yarıyılın planında seçmeli yok; bunlar sonraki yarıyıllarınızın seçmelileri.", "Your plan has no electives this semester; these are from later ones.") : "";
-  if(secmeli && !dal && ilkYariyil()) return {...secmeliZamanCevabi(), satir: [iki("Birinci yarıyılda planınızdaki derslerin tamamını alırsınız; seçmeli yok.", "In your first semester you take all of your plan's courses; there are no electives.")]};
+  const ileriSatir = ileri && donemlik.length ? iki(`Bu yarıyılın ${havuz.toUpperCase()} seçmelilerinde yer yok; bunlar sonraki yarıyıllarınızın havuzundan.`, `This semester's ${havuz.toUpperCase()} electives are full; these are from later ones.`) : ileri ? iki("Bu yarıyılın planında seçmeli yok; bunlar sonraki yarıyıllarınızın seçmelileri.", "Your plan has no electives this semester; these are from later ones.") : "";
+  if(secmeli && !dal && !havuz && ilkYariyil()) return {...secmeliZamanCevabi(), satir: [iki("Birinci yarıyılda planınızdaki derslerin tamamını alırsınız; seçmeli yok.", "In your first semester you take all of your plan's courses; there are no electives.")]};
   if(!l.length) return aday.length ? {bas: iki(`Yer olan ${aday.length} ders var; hangisinin kolay olduğunu gösterecek not verisi yok.`, `${adet(aday.length, "course")} ${aday.length === 1 ? "has" : "have"} free seats, but there's no grade data to show which is easy.`),
     satir: aday.slice(0, 5).map(c => `${c.course} ${c.name || ""}`), git}
     : {bas: iki(`Yer olan ve programınıza sığan ${secmeli ? "seçmeli " : ""}ders görünmüyor.`, `No ${secmeli ? "elective" : "course"} with free seats fits your timetable.`), satir: [], git};
@@ -375,8 +384,6 @@ const GENEL_SORULAR_ONCE = [
   [/^ (cok )?(tesekkur\S*|sag ?ol\S*|eyvallah|thanks|thank you|thx)( \S+){0,2} $/, () => ({bas: iki("Rica ederim, kolay gelsin.", "You're welcome, good luck."), satir: []})],
 
   /* — araçta olmayanlar: başka sorunun cevabını verme — */
-  [/ (toren\S*|ceremony|commencement)(?= )/, duyuruyaBak(/ (toren|mezuniyet)/, "Mezuniyet töreni tarihi araçta yok.", "The graduation ceremony date isn't in the tool.")],
-  [/ (butunleme\S*|but (var|sinav\S*|ne zaman|tarih\S*)|ek sinav\S*|mazeret\S*|make ?up( exams?)?|resits?)(?= )/, duyuruyaBak(/ (ek|mazeret|butunleme) /, "Ek sınav ve mazeret sınavı tarihleri araçta yok.", "Makeup exam dates aren't in the tool.")],
   [/ (basvuru\S*|apply|application\S*)( \S+){0,3} (ne zaman|tarih\S*|when|dates?|deadline\S*)(?= )| when .*(apply|application\S*)(?= )| ne zaman basvur\S*(?= )/, basvuruTarihiCevabi],
   [/ (yeme[kg]\S*|canteen|cafeteria|lunch|dinner).* (kac para|kac tl|kac lira|ucret\S*|fiyat\S*|price\S*|cost\S*|how much)(?= )| how much .*(lunch|dinner|canteen|meal)(?= )/, () => ({
     bas: iki("Yemek ücreti araçta yok; menüyü görebilirsiniz.", "The meal price isn't in the tool, but you can see the menu."), satir: [], git: GUNLUK.bilgi && GUNLUK.bilgi.menu ? pencere("Haftanın menüsü", "This week's menu", () => menuDialog()) : null})],

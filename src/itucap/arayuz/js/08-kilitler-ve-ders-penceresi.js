@@ -2401,6 +2401,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-25", faz: 287, baslik: "Soru kutusu daha çok soruyu cevaplıyor",
+   metin: "Notların son giriş günü, mazeret sınavı, harç, öğrenci belgesi, not itirazı, kayıt dondurma, kütüphane, tatiller… Finallerin ne zaman olduğunu sormak için artık programınızı kaydetmeniz gerekmiyor.",
+   ac: "hizliAraDialog"},
   {tarih: "2026-12-25", faz: 286, baslik: "Takvimde mazeret sınavları ve ödeme günleri de var",
    metin: "Finale giremeyecekler listesi, mazeret sınavları, katkı payı ödemesi ve yaz okulu tarihleri İTÜ akademik takviminden eklendi. Yaklaşanlarda, takvimde ve telefona aktarılan dosyada görünüyor.",
    ac: "takvimSection"},
