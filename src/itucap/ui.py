@@ -2760,7 +2760,8 @@ def render(data: dict, *, deferred: bool = False,
     ak_takvim, kayit_takvimi = TAKVIM.yukle()
     html = (html.replace("__CEVIRI__", _gomulu_json(CEVIRI.paket()))
                 .replace("__AKADEMIK_TAKVIM__", _gomulu_json(ak_takvim))
-                .replace("__KAYIT_TAKVIMI__", _gomulu_json(kayit_takvimi)))
+                .replace("__KAYIT_TAKVIMI__", _gomulu_json(kayit_takvimi))
+                .replace("__DIGER_TAKVIM__", _gomulu_json(TAKVIM.diger_tarihler())))
     for anahtar, deger in (("__AD_TAM__", AD_TAM), ("__AD_KURUM__", AD_KURUM),
                            ("__AD_KISA__", AD_KISA),
                            ("__AD_ACILIM_DUZ__", AD_ACILIM),

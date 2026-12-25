@@ -14,8 +14,8 @@
     öncekinin finalleri bitene kadar önceki; yoksa aktif dönem. */
 function surenDonem(tarih = SIMDI().tarih){
   const k = gunKodu(tarih), aktif = String(DATA.term || "");
-  return Object.keys(AKADEMIK_TAKVIM).find(t => t < aktif
-    && AKADEMIK_TAKVIM[t].bas <= k && k <= AKADEMIK_TAKVIM[t].final[1]) || aktif;
+  const x = ASIL_DONEMLER.find(([t, tk]) => t < aktif && tk.bas <= k && k <= tk.final[1]);
+  return x ? x[0] : aktif;
 }
 /** Dönemin neresindeyiz: aktif dönemin değil, süren dönemin takvimi. */
 const donemEvresi = tarih => takvimDurumu(tarih, surenDonem(tarih));

@@ -61,7 +61,7 @@ SORULAR = {
     "bitirme projesi": ["21 kredi daha"],
     "ingilizce oranım": ["%52"],
     "ring saatleri": ["10:30, 10:50"],
-    "tatil ne zaman": ["8–12 Mart"],
+    "tatil ne zaman": ["Yılbaşı tatili, 1 Ocak"],
     "kaçıncı haftadayız": ["12. ders haftası"],
     "yandal": ["Yandal"],
     "vizelerim ne zaman": ["Eklediğiniz bir vize ya da teslim yok"],
@@ -79,7 +79,7 @@ ENGLISH = {
     "when will I graduate": ["2028-2029 Spring"],
     "how many credits can I take": ["up to 25 credits this term", "GPA 2.78"],
     "how many absences do I have left": ["GEO 315E: 3 left"],
-    "when is the next holiday": ["spring break, 8–12 March"],
+    "when is the next holiday": ["New Year holiday, 1 January"],
     "which week is it": ["Week 12 of classes"],
 }
 

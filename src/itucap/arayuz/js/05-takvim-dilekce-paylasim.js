@@ -39,6 +39,7 @@ function tkTakvimOlayHaritasi(){
     });
   });
   KAYIT_TAKVIMI.forEach(([a, , ad]) => ekle(a, {kaynak: "akademik", tur: "akademik", etiket: ad, baslik: ad}));
+  DIGER_TAKVIM.forEach(([a, b, ad]) => ekle(a, {kaynak: "akademik", tur: "akademik", etiket: ad, baslik: a === b ? ad : `${ad} (${aralikYazi(a, b)})`}));
   return harita;
 }
 

@@ -113,7 +113,7 @@ function hepsiHarfCevabi(q, an, liste){
 }
 
 /** Bugünden sonra başlayan ilk dönem: [kod, {bas, son, final}]. */
-const siradakiDonem = k => Object.entries(AKADEMIK_TAKVIM).sort().find(([, t]) => t.bas > k) || null;
+const siradakiDonem = k => ASIL_DONEMLER.find(([, t]) => t.bas > k) || null;
 const donemAdi = kod => ({10: iki("Güz", "Fall"), 20: iki("Bahar", "Spring"), 30: iki("Yaz", "Summer")})[kod.slice(4)] || "";
 const YOK_TAKVIM = () => ({bas: iki("Bu tarih araçtaki akademik takvimde yok.", "That date isn't in the tool's academic calendar."),
   satir: [iki("İTÜ ilan edince eklenir.", "It's added once ITU announces it.")], git: resmiTakvim()});
@@ -121,7 +121,7 @@ const resmiTakvim = () => { const u = haritaAdresi("akademikTakvim");
   return u ? pencere("İTÜ akademik takvimi ↗", "ITU academic calendar ↗", () => window.open(u, "_blank", "noopener,noreferrer")) : null; };
 function donemBasiCevabi(q, an){
   const k = gunKodu(an.tarih), x = siradakiDonem(k);
-  const suren = Object.entries(AKADEMIK_TAKVIM).find(([kod, t]) => t.bas <= k && k <= t.son && !(/ (guz|fall) /.test(q) && kod.slice(4) !== "10")
+  const suren = ASIL_DONEMLER.find(([kod, t]) => t.bas <= k && k <= t.son && !(/ (guz|fall) /.test(q) && kod.slice(4) !== "10")
     && !(/ (bahar\S*|spring) /.test(q) && kod.slice(4) !== "20"));      // Faz 255: ilk gün "takvimde yok" diyordu
   if(suren && !x) return {bas: iki(`${donemAdi(suren[0])} dönemi dersleri ${gunluk(suren[1].bas)} başladı.`, `${donemAdi(suren[0])} classes started on ${gunluk(suren[1].bas)}.`),
     satir: [iki(`Son ders günü ${gunluk(suren[1].son)}.`, `The last day of classes is ${gunluk(suren[1].son)}.`)], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
@@ -130,7 +130,7 @@ function donemBasiCevabi(q, an){
     satir: [iki(`Son ders günü ${gunluk(x[1].son)}.`, `The last day of classes is ${gunluk(x[1].son)}.`)], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
 }
 function donemSonuCevabi(q, an){
-  const k = gunKodu(an.tarih), x = Object.entries(AKADEMIK_TAKVIM).sort().find(([, t]) => t.final[1] >= k);
+  const k = gunKodu(an.tarih), x = ASIL_DONEMLER.find(([, t]) => t.final[1] >= k);
   if(!x) return YOK_TAKVIM();
   const t = x[1], bitti = t.son < k;
   return {bas: bitti ? iki(`Dersler ${gunluk(t.son)} bitti; finaller ${sozcukle(aralikYazi(t.final[0], t.final[1]))}.`, `Classes ended on ${gunluk(t.son)}; finals run ${sozcukle(aralikYazi(t.final[0], t.final[1]))}.`)
@@ -139,7 +139,7 @@ function donemSonuCevabi(q, an){
 }
 /** Yarıyıl tatili: finallerin bitişiyle sonraki dönemin başı arası. */
 function yariyilTatiliCevabi(q, an){
-  const l = Object.entries(AKADEMIK_TAKVIM).sort(), k = gunKodu(an.tarih);
+  const l = ASIL_DONEMLER, k = gunKodu(an.tarih);
   const i = l.findIndex(([kod], j) => kod.slice(4) === "10" && l[j + 1] && l[j + 1][1].bas > k);
   if(i < 0) return YOK_TAKVIM();
   const son = l[i][1].final[1], bas = l[i + 1][1].bas;
@@ -152,7 +152,7 @@ function yazOkuluCevabi(q, an){
   if(/ (kredi\S*|credits?|kac ders)(?= )/.test(q)) return {bas: iki("Bir yazda en çok 12 kredi alınabilir.", "You can take at most 12 credits in one summer."),
     satir: [iki("İTÜ içi ve dışı birlikte. Kaynak: İTÜ Yaz Öğretimi Yönetmeliği, madde 7.", "ITU and other universities combined. Source: ITU summer school regulation, article 7.")], git};
   const x = Object.entries(AKADEMIK_TAKVIM).sort().find(([kod, t]) => kod.slice(4) === "30" && t.son >= gunKodu(an.tarih));
-  if(/ (ne zaman|tarih\S*|when|dates?|hangi)(?= )/.test(q)) return x ? {bas: iki(`Yaz okulu ${gunluk(x[1].bas)} başlıyor.`, `Summer school starts on ${gunluk(x[1].bas)}.`), satir: [], git} : {...YOK_TAKVIM(), git};
+  if(/ (ne zaman|tarih\S*|when|dates?|hangi)(?= )/.test(q)) return x ? {bas: iki(`Yaz okulu ${gunluk(x[1].bas)} başlıyor.`, `Summer school starts on ${gunluk(x[1].bas)}.`), satir: yazTarihleri().map(([a, b, ad]) => `${sozcukle(aralikYazi(a, b))}: ${dilde(ad)}`), git} : {...YOK_TAKVIM(), git};
   return {bas: iki("Yaz okulunda alacağınız dersler yönetmeliğe göre denetlenebilir.", "You can check your summer courses against the regulation."), satir: [], git};
 }
 function programIlanCevabi(q, an){
