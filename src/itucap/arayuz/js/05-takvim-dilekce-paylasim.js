@@ -1081,11 +1081,7 @@ async function resimIndir(opt = {}){
       return {genislik: tuval.width, yukseklik: tuval.height, paylasildi: true};
     }
   }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = dosyaAdi;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  await dosyaKaydet(blob, dosyaAdi);
   return {genislik: tuval.width, yukseklik: tuval.height};
 }
 

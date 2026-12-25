@@ -820,14 +820,9 @@ async function calismaDosyaYukle(ders, haftaNo, files, kaynakTur){
   }
 }
 async function calismaDosyaIndir(dosya){
-  const url = await calismaBlobUrlAl(dosya.id, dosya.mime);
-  if(!url){ say2("Dosya içeriği bu cihazda bulunamadı"); return; }
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = dosya.name || "dosya";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  const blob = await calismaBlobOku(dosya.id, dosya.mime);
+  if(!blob){ say2("Dosya içeriği bu cihazda bulunamadı"); return; }
+  await dosyaKaydet(blob, dosya.name || "dosya");
 }
 async function calismaGorselOnizle(ders, haftaNo, dosyaId){
   const donem = calismaMetaOku()[calismaDonemAnahtari()] || {};
@@ -931,11 +926,7 @@ async function calismaArsivIndir(){
     dosyalar,
   };
   const blob = new Blob([JSON.stringify(arsiv)], {type: "application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `itucap-calisma-${term}-${arsiv.tarih.slice(0, 10)}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  if(!await dosyaKaydet(blob, `itucap-calisma-${term}-${arsiv.tarih.slice(0, 10)}.json`)) return;
   const el = $("#calismaIslemDurum");
   if(el) el.textContent = `Çalışma arşivi indirildi (${dosyalar.length} dosya).`;
 }
@@ -1226,11 +1217,7 @@ async function calismaDersPaketiIndir(ders){
   }
   const paket = calismaDersPaketiOlustur(ders, dk, dosyalar, calismaDersKartlari(ders));
   const blob = new Blob([JSON.stringify(paket)], {type: "application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `itucap-paket-${ders.replace(/[^a-zA-Z0-9_-]+/g, "-")}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  if(!await dosyaKaydet(blob, `itucap-paket-${ders.replace(/[^a-zA-Z0-9_-]+/g, "-")}.json`)) return;
   const el = $("#calismaIslemDurum");
   if(el) el.textContent = `${ders} çalışma paketi indirildi (${dosyalar.length} dosya, ${paket.kartlar.length} kart).`;
 }

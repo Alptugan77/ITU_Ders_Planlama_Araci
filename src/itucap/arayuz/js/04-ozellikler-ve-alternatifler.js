@@ -1966,11 +1966,7 @@ const icsKacis = s => icsKacisHam(String(s ?? "").split("\n").map(dilde).join("\
 function icsIndir(opt){
   const {metin, saatsiz, sinavli} = icsMetni(opt);
   const blob = new Blob([metin], {type: "text/calendar;charset=utf-8"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "ders-programi.ics";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  void dosyaKaydet(blob, "ders-programi.ics");
   if(saatsiz) alertLine(
     `${saatsiz} dersin saati ilan edilmediğinden takvim dosyasına eklenmemiştir.`);
   /* Faz 111 — ek sınav şubesinin ders saati yok; sınav tarihi OBS'de ilan edilir. */

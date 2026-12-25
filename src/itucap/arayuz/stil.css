@@ -374,6 +374,13 @@ button.kders:hover{border-color:var(--accent);color:var(--accent)}
 .verikalici,.veriyedek{margin-top:8px;font-size:var(--fs-md)}
 .veriyedek:empty{display:none}
 .heroyedek{margin-top:8px}
+/* Faz 265 — iPhone uygulaması boş başladığında: Safari'deki verinin yolu. */
+.heroyedek.uygulama{margin-top:var(--sp-4);padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border-strong);
+  border-radius:var(--r);background:var(--surface-2)}
+.heroyedek.uygulama p{margin:0 0 var(--sp-2);font-size:var(--fs-md);line-height:var(--lh-normal)}
+.aeadim{margin:0 0 var(--sp-3);padding-left:24px;display:grid;gap:var(--sp-3);line-height:var(--lh-normal)}
+.aeadim [data-yedek-al]{display:block;margin:var(--sp-2) 0}
+.verikutusu .veriyeri{margin:var(--sp-2) 0 0}
 /* Kısa bildirim — kip pencere DEĞİL: sayfayı kilitlemiyor. */
 .bildirim{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(12px);
   background:var(--seal);color:var(--ground);padding:10px 16px;border-radius:var(--r);

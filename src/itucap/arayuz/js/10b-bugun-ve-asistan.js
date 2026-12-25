@@ -764,7 +764,7 @@ function asistanCevapla(soru, an = SIMDI()){
        zaten dersi açıyor. Alınamayan ya da geçilmiş derste durumu yazıyoruz. */
     return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
   }
-  for(const [re, fn] of [...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
+  for(const [re, fn] of [...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){ const c = fn(q, an, liste); if(c) return c; }
   return null;
 }
 function asistanHTML(c){
