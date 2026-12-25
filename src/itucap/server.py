@@ -711,7 +711,13 @@ class State:
         if len(query) < 2:
             return []
         rows = self.con.execute("SELECT code, name, credits, ects FROM course").fetchall()
-        return [dict(r) for r in DA.ara(query, rows, lambda r: r["code"], lambda r: r["name"] or "")[:limit]]
+        # Faz 288: eş kodun adıyla da ("işletim sistemleri" → BLG 312E).
+        ad = {r["code"]: r["name"] or "" for r in rows}
+
+        def es(kod: str) -> str:
+            return ad.get(kod[:-1] if kod.endswith("E") else kod + "E", "")
+        return [{**dict(r), "altName": es(r["code"])} for r in
+                DA.ara(query, rows, lambda r: r["code"], lambda r: f"{r['name'] or ''} {es(r['code'])}")[:limit]]
 
     # ------------------------------------------------------------- yazma
     def save_transcript(self, items: list[dict], replace: bool,

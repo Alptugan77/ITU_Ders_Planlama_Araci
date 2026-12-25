@@ -594,6 +594,8 @@ function hizliAraDialog(soru = ""){
   const tum = paletVerisi();
   const katliOnbellek = new WeakMap();
   let secIdx = 0, gorunen = [], cevap = null;
+  /* Faz 288 — `kat`: katalogdan gelenler, `bekle`: istek yolda. */
+  let kat = [], katSoz = "", bekle = false, katHata = "", katZaman = 0;
   openDialog(`
     <div class="eyebrow">Hızlı arama (Ctrl+K)</div>
     <h2 style="margin-bottom:4px">Arayın ya da sorun</h2>
@@ -614,17 +616,29 @@ function hizliAraDialog(soru = ""){
     const {liste} = hosgorSuz(tum, cevap && cevap.kod || q, o => o.ara, katliOnbellek);
     secIdx = cevap && (/\s/.test(q) || !liste.length) ? -1 : 0;
   };
+  const katalogIste = () => {
+    clearTimeout(katZaman);
+    const soz = LIVE && (!cevap || cevap.konu) ? paletKatalogSozu(inp.value || "") : "";
+    if(soz === katSoz) return;
+    katSoz = soz; kat = []; katHata = ""; bekle = !!soz;
+    if(soz) katZaman = setTimeout(async () => {
+      let l = [], hata = "";
+      try{ l = await paletKatalogAra(soz, tum); }catch(e){ hata = e.message; }
+      if(soz !== katSoz || !kutu.isConnected) return;          // geciken eski cevap yenisini ezmesin
+      kat = l; katHata = hata; bekle = false; ciz();
+    }, 220);
+  };
   const ciz = () => {
     const qRaw = cevap && cevap.kod || (inp.value || "").trim();
     /* ★ Faz 230 — aksansız, yazım hatasına hoşgörülü (`hosgorSuz`). */
-    const bulunan = qRaw ? hosgorSuz(tum, qRaw, o => o.ara, katliOnbellek)
+    const bulunan = qRaw ? paletBirlestir(hosgorSuz(tum, qRaw, o => o.ara, katliOnbellek), kat, katSoz)
       : {liste: tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler"), yakin: false};
     const yakin = bulunan.yakin && !cevap;
-    gorunen = bulunan.yakin && cevap ? [] : bulunan.liste.slice(0, cevap ? 6 : qRaw ? 24 : 16);
+    gorunen = bulunan.yakin && cevap ? [] : bulunan.liste.slice(0, cevap ? 6 : qRaw ? 24 + kat.length : 16);
     if(secIdx >= gorunen.length) secIdx = cevap ? -1 : 0;
     if(!gorunen.length){
       /* Faz 252 — cevabı olmayan soru: isteyen, metni kendisi görüp gönderir. */
-      kutu.innerHTML = cevap ? "" : `<div class="empty">Eşleşen ders, CRN, hoca veya bölüm bulunamadı.</div>${sorCipleri()}${
+      kutu.innerHTML = cevap ? "" : bekle ? `<div class="empty">Katalogda aranıyor…</div>` : `<div class="empty">${katHata ? esc(katHata) : "Eşleşen ders, CRN, hoca veya bölüm bulunamadı."}</div>${sorCipleri()}${
         /\S\s+\S/.test(qRaw) ? `<button type="button" class="ghost mini soruoner" data-soru-oner>Bu soruya cevap eklenmesini öner</button>` : ""}`;
       return;
     }
@@ -635,7 +649,7 @@ function hizliAraDialog(soru = ""){
       sonGrup = o.grup;
       return bas + `<button type="button" class="paletoge${idx === secIdx ? " etkin" : ""}"
         role="option" aria-selected="${idx === secIdx}" data-pidx="${idx}">
-        <span><b class="mono">${esc(o.baslik)}</b></span>
+        <span><b class="mono${/^\p{Lu}{2,4} \d+\S*$/u.test(o.baslik) ? " paletkod" : ""}">${esc(o.baslik)}</b></span>
         <span class="meta">${esc(o.alt)}</span>
       </button>`;
     }).join("");
@@ -645,12 +659,12 @@ function hizliAraDialog(soru = ""){
     }));
   };
   if(inp){
-    inp.addEventListener("input", () => { cevapCiz(); ciz(); });
+    inp.addEventListener("input", () => { cevapCiz(); katalogIste(); ciz(); });
     $("#detail").querySelectorAll("#paletCevap,#paletSonuc").forEach(k => k.addEventListener("click", ev => {
       const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git],[data-soru-oner]");
       if(!b) return;
       if(b.hasAttribute("data-soru-oner")){ geriBildirimDialog("oneri", `${iki("Cevaplanmasını istediğim soru", "Question I'd like answered")}: ${inp.value.trim()}`); return; }
-      if(b.dataset.sor){ inp.value = b.dataset.sor; cevapCiz(); ciz(); inp.focus(); }
+      if(b.dataset.sor){ inp.value = b.dataset.sor; cevapCiz(); katalogIste(); ciz(); inp.focus(); }
       else if(cevap && cevap.git) cevap.git.ac();
     }));
     inp.addEventListener("keydown", (e) => {
@@ -668,7 +682,7 @@ function hizliAraDialog(soru = ""){
       }
     });
   }
-  cevapCiz(); ciz();
+  cevapCiz(); katalogIste(); ciz();
   setTimeout(() => inp && inp.focus(), 10);
 }
 

@@ -356,7 +356,7 @@ function konuDersi(q, soru){
   if(!ad || / (olmayan|olan|kolay|zor|hangi|butun|tum|secmeli|zorunlu|kalan|bos|dolu|ilk|son|sonraki|benim|yarin|bugun|ders|my|all|which|what|how|easy|hard|free|full|empty|elective|required|the|remaining|first|last|next|in|to|asleep|do|many)(?= )/.test(` ${ad} `)) return null;
   /* Ekranda sorudaki yazılışıyla: "makine öğrenmesi", katlanmış hâli değil. */
   const w = ad.split(" "), yazi = soru.split(/\s+/).filter(x => w.includes(hosgorKatla(x).trim())).join(" ") || ad, l = Object.values(TUM_CAND()).filter(c => { const s = ` ${hosgorKatla([c.name, c.altName].join(" "))}`; return w.every(x => s.includes(" " + x)); });
-  return {bas: l.length ? iki(`Adında geçen, alabileceğiniz ${l.length} ders var:`, `${adet(l.length, "course")} open to you ${l.length === 1 ? "matches" : "match"} by name:`) : iki(`“${yazi}” konusunu işleyen dersleri içerikten arayabilirsiniz.`, `You can search course contents for “${yazi}”.`),
+  return {konu: true, bas: l.length ? iki(`Adında geçen, alabileceğiniz ${l.length} ders var:`, `${adet(l.length, "course")} open to you ${l.length === 1 ? "matches" : "match"} by name:`) : iki(`“${yazi}” konusunu işleyen dersleri içerikten arayabilirsiniz.`, `You can search course contents for “${yazi}”.`),
     satir: l.slice(0, 6).map(dersAdi), git: pencere(`“${yazi}” konusunu ara`, `Search topic “${yazi}”`, () => { void konuAramaDialog(yazi); })};
 }
 

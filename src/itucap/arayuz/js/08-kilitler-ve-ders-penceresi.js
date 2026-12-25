@@ -2401,6 +2401,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-25", faz: 288, baslik: "Arama kutusu artık bütün dersleri buluyor",
+   metin: "“termodinamik”, “almanca”, “BLG 312E” ya da bir CRN yazın: listenizde olmayan dersler de çıkıyor, şubesini seçip programa ekleyebilirsiniz. Bu dönem açılmayan dersin içeriğine ve geçmişte kimin verdiğine de bakabilirsiniz.",
+   ac: "hizliAraDialog"},
   {tarih: "2026-12-25", faz: 287, baslik: "Soru kutusu daha çok soruyu cevaplıyor",
    metin: "Notların son giriş günü, mazeret sınavı, harç, öğrenci belgesi, not itirazı, kayıt dondurma, kütüphane, tatiller… Finallerin ne zaman olduğunu sormak için artık programınızı kaydetmeniz gerekmiyor.",
    ac: "hizliAraDialog"},
