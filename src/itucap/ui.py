@@ -3171,8 +3171,8 @@ __STIL_CSS____TEMA_CSS__</style>
         <li><b>Kayıt günü listesi</b>: Kepler'e girilecek CRN'ler, çevrimdışı da
           açılır. <b>Takvime aktar</b>, <b>Resim (PNG)</b>, <b>Yazdır</b>.</li>
         <li><b>Programı kaydet</b> ve <b>Alternatif olarak kaydet</b> ile
-          Plan A / B / C saklama; Kepler'de yaptığınız kaydı <b>CRN'den program
-          yükle</b> ile geri getirme.</li>
+          Plan A / B / C saklama; kayıtlı olduğunuz dersleri <b>Bu dönem aldığınız
+          dersler</b> penceresinden kod ya da CRN ile girme.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="schedSection">Haftalık program</button>
       <button type="button" class="ghost mini" data-git="savedSection">Kaydedilen program</button>
@@ -3452,7 +3452,7 @@ __STIL_CSS____TEMA_CSS__</style>
       <button class="ghost" id="reset" hidden>Öneriye dön</button>
       <!-- ★★ FAZ 132 — kaydetme ile kayıt/paylaşım AYRI grup. Dokuz düğme
            aynı ağırlıkta alt alta duruyordu; birincil eylem kalabalıkta
-           kayboluyordu. Kayıt günü ile CRN'den yükle yan yana: ikisi de
+           kayboluyordu. Kayıt günü ile Derslerimi gir yan yana: ikisi de
            OBS kaydına dair. -->
       <span class="aracbaslik" aria-hidden="true">Kayıt ve paylaşım</span>
       <button class="ghost" id="crnBtn">Kayıt günü</button>
@@ -3462,7 +3462,7 @@ __STIL_CSS____TEMA_CSS__</style>
       <details class="aracmenu" id="paylasMenu">
         <summary class="aracmenubas">Diğer işlemler</summary>
         <div class="aracmenuliste">
-      <button class="ghost" id="crnLoad">CRN'den yükle</button>
+      <button class="ghost" id="crnLoad">Derslerimi gir</button>
       <button class="ghost" id="icsBtn">Takvime aktar</button>
       <button class="ghost" id="pngBtn">Resim (PNG)</button>
       <button class="ghost" id="danismanBtn">Danışman özeti</button>

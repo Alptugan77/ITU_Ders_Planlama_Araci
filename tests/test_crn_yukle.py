@@ -111,7 +111,7 @@ def test_sira_KORUNUYOR(state):
 # ------------------------------------------------------------------ arayüz
 def test_sablon_crn_yukleme_kuruyor(state):
     html = UI.render(state.snapshot())
-    for parca in ("crnLoad", "crnLoadDialog", "loadFromCrn", "/api/crn",
+    for parca in ("crnLoad", "derslerimDialog", "loadFromCrn", "/api/crn",
                   "PLAN_DISI"):
         assert parca in html, parca
 
