@@ -1196,12 +1196,28 @@ const _QR_EC_L = [
   [721, 30, 5, 120, 1, 121],
   [795, 28, 3, 113, 4, 114],
   [861, 28, 3, 107, 5, 108],
+  /* Faz 267 — 21–40. Tablo 20'de (858 bayt) bitiyordu: 40 dersi olan öğrencinin
+     bağlantısı ~1.400 bayt, yani QR kod hiç çıkmıyordu. */
+  [932, 28, 4, 116, 4, 117], [1006, 28, 2, 111, 7, 112], [1094, 30, 4, 121, 5, 122],
+  [1174, 30, 6, 117, 4, 118], [1276, 26, 8, 106, 4, 107], [1370, 28, 10, 114, 2, 115],
+  [1468, 30, 8, 122, 4, 123], [1531, 30, 3, 117, 10, 118], [1631, 30, 7, 116, 7, 117],
+  [1735, 30, 5, 115, 10, 116], [1843, 30, 13, 115, 3, 116], [1955, 30, 17, 115, 0, 0],
+  [2071, 30, 17, 115, 1, 116], [2191, 30, 13, 115, 6, 116], [2306, 30, 12, 121, 7, 122],
+  [2434, 30, 6, 121, 14, 122], [2566, 30, 17, 122, 4, 123], [2702, 30, 4, 122, 18, 123],
+  [2812, 30, 20, 117, 4, 118], [2956, 30, 19, 118, 6, 119],
 ];
 const _QR_HIZALA = [
   [], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
   [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62],
   [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78],
   [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90],
+  [6, 28, 50, 72, 94], [6, 26, 50, 74, 98], [6, 30, 54, 78, 102],
+  [6, 28, 54, 80, 106], [6, 32, 58, 84, 110], [6, 30, 58, 86, 114],
+  [6, 34, 62, 90, 118], [6, 26, 50, 74, 98, 122], [6, 30, 54, 78, 102, 126],
+  [6, 26, 52, 78, 104, 130], [6, 30, 56, 82, 108, 134], [6, 34, 60, 86, 112, 138],
+  [6, 30, 58, 86, 114, 142], [6, 34, 62, 90, 118, 146], [6, 30, 54, 78, 102, 126, 150],
+  [6, 24, 50, 76, 102, 128, 154], [6, 28, 54, 80, 106, 132, 158], [6, 32, 58, 84, 110, 136, 162],
+  [6, 26, 54, 82, 110, 138, 166], [6, 30, 58, 86, 114, 142, 170],
 ];
 const _QR_GF_EXP = new Uint8Array(512);
 const _QR_GF_LOG = new Uint8Array(256);
@@ -1389,7 +1405,9 @@ function qrMatrisUret(metin){
   }
   return enIyiGrid;
 }
-function qrSvgUret(metin){
+/** `genislik`: kodun sığacağı yer (px). Bir kare tam sayı piksel: kesirli
+    kare bulanık çiziliyor ve sıkı bir kodu kamera çözemiyor (Faz 267). */
+function qrSvgUret(metin, genislik){
   const m = qrMatrisUret(metin);
   if(!m) return "";
   const n = m.length, pad = 4, t = n + pad * 2;
@@ -1397,7 +1415,7 @@ function qrSvgUret(metin){
   for(let r = 0; r < n; r++) for(let c = 0; c < n; c++){
     if(m[r][c]) parcalar.push(`M${c + pad},${r + pad}h1v1h-1z`);
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" class="qrsvg" role="img" aria-label="Şifreli aktarım QR kodu"><rect width="${t}" height="${t}" fill="white"/><path d="${parcalar.join("")}" fill="black"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" width="${t * Math.max(2, Math.min(5, Math.floor((genislik || 0) / t)))}" class="qrsvg" role="img" aria-label="Şifreli aktarım QR kodu"><rect width="${t}" height="${t}" fill="white"/><path d="${parcalar.join("")}" fill="black"/></svg>`;
 }
 function b64UrlKodla(u8){
   let s = "";
@@ -1435,7 +1453,8 @@ async function _hamSikistir(u8){
   return {flag: 1, data: await _akiTuket(cs.readable)};
 }
 async function _hamAc(u8, flag){
-  if(!flag || typeof DecompressionStream !== "function") return u8;
+  if(!flag) return u8;
+  if(typeof DecompressionStream !== "function") throw new Error("Bu tarayıcı paketi açamıyor; tarayıcınızı güncelleyin");
   const ds = new DecompressionStream("gzip");
   const w = ds.writable.getWriter();
   w.write(u8); w.close();
@@ -1483,82 +1502,91 @@ async function sifreliPaketCoz(kod, parola){
   const plain = await _hamAc(dec, flag);
   return JSON.parse(new TextDecoder().decode(plain));
 }
-function aktifDurumPaketiTopla(){
-  const yerel = {};
-  YEDEK_YEREL_ANAHTARLAR.forEach(k => {
-    const v = localStorage_get(k);
-    if(v !== null) yerel[k] = v;
-  });
-  const s = SETUP || {};
+/* ★★ FAZ 267 — PAKET ÖĞRENCİNİN BÜTÜN KAYDI. Eskiden burada elde olan
+   alanlardan toplanıyordu (bölüm, dönem, transkript, seçili CRN'ler); kilitler,
+   meşgul saatler, tercihler, izlenen dersler, alternatifler, denklikler, yol
+   haritasında sabitlenenler yolda sessizce kayboluyordu. Şimdi motorun yarısını
+   `aktarim.py` topluyor, tarayıcı kayıtları `yerelVeriTopla`dan geliyor.
+   Kaydedilmemiş düzenleme varsa (`ekran`) o da taşınıyor. */
+async function aktifDurumPaketiTopla(){
+  const {paket} = await api("/api/aktarim", {});
   return {
-    tur: "itucap-sync",
-    surum: 1,
-    tarih: new Date().toISOString().slice(0, 10),
-    setup: {
-      anadalProgram: s.anadalProgram || "",
-      secondKind: s.secondKind || "",
-      secondPrograms: s.secondPrograms || [],
-      programCodes: s.programCodes || s.derivedPrograms || [],
-      donem: Number(s.donem || DATA.donem || 0),
-      capBaslangic: Number(s.capBaslangic || 0),
-      maxLoad: Number(DATA.maxLoad || 0),
-      maxLoadAuto: Boolean(s.maxLoadAuto),
-    },
-    transcript: (s.transcript || []).map(t => ({
-      course: t.course, grade: t.grade || "", inProgress: t.status === "IN_PROGRESS",
-    })),
-    picks: picks().map(p => ({course: p.cand.course, crn: p.sec.crn})),
-    local: yerel,
+    tur: "itucap-aktarim", surum: 2, tarih: bugunKodu(), motor: paket, local: yerelVeriTopla(),
+    ekran: izgaraKaynagi() ? [] : picks().map(p => ({course: p.cand.course, crn: p.sec.crn})),
+  };
+}
+/** Paketin içindekiler, uygulamadan önce gösterilecek kısa liste. */
+function paketOzeti(p){
+  const m = p.motor || {}, a = m.ayar || {}, s = p.setup || {};
+  const say = v => (Array.isArray(v) ? v.length : 0);
+  const secim = say(m.secim) || (say(p.picks) ? 1 : 0), O = yerelVeriOzet(p.local);
+  const dosya = calismaAktifDosyaIdleri(p.local).length;
+  return {
+    anadal: a.anadal_program || s.anadalProgram || "", tarih: p.tarih || "", dosya,
+    satir: [
+      `${say(m.ders) || say(p.transcript)} ders`,
+      secim ? `${secim} kayıtlı program` : "",
+      say(m.alt) ? `${say(m.alt)} alternatif program` : "",
+      say(a.kilitli) ? `${say(a.kilitli)} kilit` : "",
+      say(a.mesgul) ? `${say(a.mesgul)} meşgul saat` : "",
+      say(a.watch_courses) ? `${say(a.watch_courses)} izlenen ders` : "",
+      m.denk ? `${(m.denk.match(/^\[\[denklik\]\]/gm) || []).length} denklik beyanı` : "",
+      say(a.yol_sabit) ? `${say(a.yol_sabit)} yol haritası sabiti` : "",
+      O.devamSayi ? `${O.devamSayi} devam kaydı` : "",
+      O.takvimSayi ? `${O.takvimSayi} takvim öğesi` : "",
+      O.puanSayi ? `${O.puanSayi} puan tablosu` : "",
+    ].filter(Boolean),
   };
 }
 async function aktifDurumPaketiUygula(paket){
-  if(!paket || paket.tur !== "itucap-sync") throw new Error("Beklenen aktarım nesnesi değil");
-  if(paket.local && typeof paket.local === "object"){
-    YEDEK_YEREL_ANAHTARLAR.forEach(k => {
-      if(typeof paket.local[k] === "string"){
-        try{ localStorage.setItem("itucap." + k, paket.local[k]); }catch(e){}
-      }
-    });
+  const eski = !!paket && paket.tur === "itucap-sync";
+  if(!eski && !(paket && paket.tur === "itucap-aktarim" && paket.motor))
+    throw new Error("Beklenen aktarım nesnesi değil");
+  let adres = location.href.split("#")[0];
+  if(eski) await eskiPaketiUygula(paket);
+  else{
+    const son = await api("/api/aktarim/uygula", {paket: paket.motor});
+    const ekran = Array.isArray(paket.ekran) ? paket.ekran : [];
+    /* Kaydedilmemiş program: öbür cihazda kayıtlısı yoksa kaydediliyor, varsa
+       yine kaydedilmemiş olarak açılıyor (kayıtlının üstüne yazmasın). */
+    if(ekran.length && !(son.savedPicks && son.savedPicks.picks || []).length) await api("/api/picks", {picks: ekran});
+    else if(ekran.length) adres += "#crn=" + ekran.map(p => String(p.crn).replace(/\D/g, "")).join(",");
   }
-  let son = null;
+  /* Yedekteki kural: pakette olmayan kayıt bu cihazda da kalmıyor. */
+  const yazilacak = yerelVeriYaz(paket.local);
+  if(LIVE) await api("/api/kv", {items: yazilacak});
+  try{ sessionStorage.setItem("itucap.aktarildi", "1"); }catch(e){ /* yalnız bildirim */ }
+  /* Tema, dil ve bellekteki bütün kopyalar için tek güvenilir yol. */
+  history.replaceState(null, "", adres);
+  location.reload();
+}
+/** Faz 267'den önceki sürümün paketi (tur "itucap-sync"): yalnız taşıdığı alanlar. */
+async function eskiPaketiUygula(paket){
   const s = paket.setup || {};
-  if(s.anadalProgram){
-    son = await api("/api/programs", {
-      anadalProgram: s.anadalProgram,
-      secondKind: s.secondKind || "",
-      secondPrograms: s.secondPrograms || [],
-      programCodes: s.programCodes || [],
-    });
-  }
-  if(Array.isArray(paket.transcript)){
-    son = await api("/api/transcript", {items: paket.transcript, replace: true});
-  }
-  if(s.donem){
-    son = await api("/api/donem", {donem: s.donem, capBaslangic: s.capBaslangic || 0});
-  }
-  if(s.maxLoad && !s.maxLoadAuto){
-    son = await api("/api/maxload", {maxLoad: s.maxLoad});
-  }
-  if(Array.isArray(paket.picks) && paket.picks.length){
-    son = await api("/api/picks", {picks: paket.picks});
-  }
-  if(LIVE && paket.local) _kvGonder(paket.local);
-  STAJ_KAYIT = null;
-  if(/^#sync=/.test(location.hash || "")) history.replaceState(null, "", location.href.split("#")[0]);
-  if(son) applyState(son);
-  else location.reload();
+  if(s.anadalProgram) await api("/api/programs", {anadalProgram: s.anadalProgram, secondKind: s.secondKind || "",
+    secondPrograms: s.secondPrograms || [], programCodes: s.programCodes || []});
+  if(Array.isArray(paket.transcript)) await api("/api/transcript", {items: paket.transcript, replace: true});
+  if(s.donem) await api("/api/donem", {donem: s.donem, capBaslangic: s.capBaslangic || 0});
+  if(s.maxLoad && !s.maxLoadAuto) await api("/api/maxload", {maxLoad: s.maxLoad});
+  if(Array.isArray(paket.picks) && paket.picks.length) await api("/api/picks", {picks: paket.picks});
+}
+/** Aktarımdan sonraki ilk açılışta bir kez söyle. */
+function aktarimBildir(){
+  try{
+    if(!sessionStorage.getItem("itucap.aktarildi")) return;
+    sessionStorage.removeItem("itucap.aktarildi");
+  }catch(e){ return; }
+  say2("Aktarım tamamlandı");
 }
 function sifreliAktarimDialog(gelenKod){
   const kisaKod = String(gelenKod || "").trim();
-  const s = aktifDurumPaketiTopla();
-  openDialog(`
-    <div class="eyebrow">Cihazlar arası aktarım</div>
-    <h2>Şifreli QR kod ve bağlantı</h2>
-    <div class="aciklama">Transkriptiniz, programlarınız ve tarayıcı kayıtlarınız <b>yalnızca bu tarayıcıda</b> parolanızla (AES-256-GCM) şifrelenir; sunucuya gönderilmez.</div>
-    <div class="sifreliiki">
-      <section class="sifrelikutu">
-        <h3>1. Bu cihazdan dışa aktar</h3>
-        <div class="meta">Mevcut: <b class="mono">${esc(s.setup.anadalProgram || "bölüm yok")}</b> · <b class="mono">${s.transcript.length}</b> ders · <b class="mono">${s.picks.length}</b> seçili CRN</div>
+  const s = SETUP || {transcript: []}, dolu = tasinacakVeri();
+  const dosya = calismaAktifDosyaIdleri().length;
+  const dosyaNotu = n => n ? `<p class="meta">${n} çalışma dosyası (görsel/PDF) bağlantıya sığmaz; onlar, “Çalışma dosyalarını dahil et” seçilerek alınan tam yedekle taşınır.</p>` : "";
+  const uret = `<section class="sifrelikutu">
+        <h3>Bu cihazdan gönder</h3>
+        ${dolu ? `<div class="meta">Transkript, programlar, tercihler, kilitler, denklikler, devam, takvim ve notlar: girdiğiniz her şey pakete girer.</div>
+        ${dosyaNotu(dosya)}
         <label class="field"><span>Aktarım parolası (en az 4 karakter)</span>
           <input type="password" id="syncSifreUret" autocomplete="new-password" placeholder="Güçlü bir aktarım parolası belirleyin">
         </label>
@@ -1566,80 +1594,98 @@ function sifreliAktarimDialog(gelenKod){
           <button type="button" class="ghost primary" id="syncUretBtn">Şifreli QR ve bağlantı üret</button>
         </div>
         <div id="syncCikti" hidden>
+          <div class="qrkutu" id="syncQrKutu"></div>
+          <p class="meta" id="syncQrNot"></p>
           <label class="field"><span>Şifreli aktarım bağlantısı (#sync=…)</span>
             <input type="text" id="syncBaglantiMetin" class="mono" readonly>
           </label>
           <div class="sifrelidugmeler">
             <button type="button" class="ghost mini" id="syncKopyalaBtn">Bağlantıyı kopyala</button>
           </div>
-          <div class="qrkutu" id="syncQrKutu"></div>
         </div>
-        <div class="msg" id="syncUretHata" role="status"></div>
-      </section>
-      <section class="sifrelikutu">
-        <h3>2. Başka cihazdan yükle</h3>
-        <label class="field"><span>Şifreli bağlantı veya #sync kodu</span>
+        <div class="msg" id="syncUretHata" role="status"></div>`
+        : `<div class="meta">Bu cihazda henüz taşınacak veri yok.</div>`}
+      </section>`;
+  const al = `<section class="sifrelikutu">
+        <h3>Bu cihaza al</h3>
+        ${kisaKod ? `<div class="meta">Paket bağlantıyla geldi. Gönderen cihazda belirlediğiniz parolayı girin.</div>` : ""}
+        <label class="field"${kisaKod ? " hidden" : ""}><span>Şifreli bağlantı veya #sync kodu</span>
           <textarea id="syncGelenKod" rows="3" class="mono" placeholder="https://…#sync=v1.… veya v1.…">${esc(kisaKod)}</textarea>
         </label>
         <label class="field"><span>Çözme parolası</span>
           <input type="password" id="syncSifreCoz" autocomplete="off" placeholder="Gönderen cihazda belirlediğiniz parola">
         </label>
         <div class="sifrelidugmeler">
-          <button type="button" class="ghost" id="syncCozBtn">Paketi çöz ve önizle</button>
+          <button type="button" class="ghost${kisaKod ? " primary" : ""}" id="syncCozBtn">Paketi çöz ve önizle</button>
         </div>
         <div id="syncOnizleme" class="syncozet" hidden></div>
         <div class="msg" id="syncCozHata" role="status"></div>
-      </section>
-    </div>`);
-  let cozulenPaket = null;
+      </section>`;
+  openDialog(`
+    <div class="eyebrow">Cihazlar arası aktarım</div>
+    <h2>Şifreli QR kod ve bağlantı</h2>
+    <div class="aciklama">Verileriniz bu tarayıcıda, parolanızla şifrelenir (AES-256-GCM); hiçbir sunucuya gönderilmez.</div>
+    <div class="sifreliiki${kisaKod ? " tek" : ""}">${kisaKod ? al : uret + al}</div>`);
+  if(kisaKod) $("#syncSifreCoz").focus();
+  else if(dolu) sifreliUretBagla();
+  $("#syncCozBtn").addEventListener("click", async () => {
+    const err = $("#syncCozHata"), box = $("#syncOnizleme");
+    err.textContent = ""; box.hidden = true;
+    let p;
+    try{ p = await sifreliPaketCoz($("#syncGelenKod").value, $("#syncSifreCoz").value); }
+    catch(e){ err.textContent = e.message; return; }
+    const o = paketOzeti(p);
+    box.innerHTML = `<b>Paket çözüldü</b>
+      <ul class="syncliste">${[o.anadal || "bölüm yok", ...o.satir].map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${dosyaNotu(o.dosya)}
+      ${dolu ? `<p class="uyari">Bu cihazdaki kayıtlar silinir, yerine bunlar gelir (şu an: ${esc(s.anadalProgram || "bölüm yok")}, ${s.transcript.length} ders).</p>` : ""}
+      <div class="sifrelidugmeler">
+        ${dolu && window.__ITUCAP_YEDEK__ ? `<button type="button" class="ghost" id="syncOnceYedek">Önce mevcut verileri indir</button>` : ""}
+        <button type="button" class="ghost primary" id="syncUygulaBtn">Bu cihaza uygula</button>
+      </div>
+      <p class="meta" id="syncBekle" role="status"></p>`;
+    box.hidden = false;
+    const y = $("#syncOnceYedek");
+    if(y) y.addEventListener("click", () => window.__ITUCAP_YEDEK__.indir({materyalDahil: false}));
+    $("#syncUygulaBtn").addEventListener("click", async () => {
+      const b = $("#syncUygulaBtn"); b.disabled = true; b.textContent = "Uygulanıyor…";
+      if(siteMi()) $("#syncBekle").textContent = "Bu cihazda ilk açılışsa hesaplayıcı hazırlanırken yarım dakika sürebilir.";
+      try{ await aktifDurumPaketiUygula(p); }
+      catch(e){
+        b.disabled = false; b.textContent = "Bu cihaza uygula";
+        $("#syncBekle").textContent = ""; err.textContent = e.message;
+      }
+    });
+  });
+}
+function sifreliUretBagla(){
   $("#syncUretBtn").addEventListener("click", async () => {
-    const err = $("#syncUretHata"); err.textContent = "";
-    const par = $("#syncSifreUret").value;
+    const err = $("#syncUretHata"), b = $("#syncUretBtn"); err.textContent = "";
+    b.disabled = true;
     try{
-      const kod = await sifreliPaketUret(aktifDurumPaketiTopla(), par);
+      const kod = await sifreliPaketUret(await aktifDurumPaketiTopla(), $("#syncSifreUret").value);
       const url = `${location.href.split("#")[0]}#sync=${kod}`;
       $("#syncBaglantiMetin").value = url;
-      const svg = qrSvgUret(url);
-      $("#syncQrKutu").innerHTML = svg || `<div class="meta">Paket boyutu (${url.length} bayt) tek QR kod sınırını aşıyor; bağlantıyı kopyalayıp güvenle paylaşabilirsiniz.</div>`;
       $("#syncCikti").hidden = false;
+      $(".sifreliiki").classList.add("tek");              // QR okunacak kadar büyük olsun
+      const kutu = $("#syncQrKutu");
+      kutu.hidden = false;
+      const svg = qrSvgUret(url, kutu.clientWidth - 16);
+      kutu.innerHTML = svg;
+      kutu.hidden = !svg;
+      aracKaydir("#syncQrKutu", $("#detail"));
+      $("#syncQrNot").textContent = svg
+        ? "Öbür cihazın kamerasıyla okutun, açılan sayfada aynı parolayı girin. iPhone’da ana ekrandaki uygulamaya almak için bağlantıyı kopyalayıp uygulamada bu pencereye yapıştırın."
+        : "Verileriniz tek bir QR koda sığmıyor. Bağlantıyı kopyalayıp öbür cihaza gönderin ya da tam yedek dosyasını kullanın.";
       say2("Şifreli aktarım paketi oluşturuldu");
     }catch(e){
       err.textContent = e.message;
-    }
+    }finally{ b.disabled = false; }
   });
   $("#syncKopyalaBtn").addEventListener("click", () => {
     const metin = $("#syncBaglantiMetin").value || "";
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(metin).catch(() => {});
     say2("Şifreli aktarım bağlantısı kopyalandı");
-  });
-  $("#syncCozBtn").addEventListener("click", async () => {
-    const err = $("#syncCozHata"); const box = $("#syncOnizleme");
-    err.textContent = ""; box.hidden = true; cozulenPaket = null;
-    try{
-      const p = await sifreliPaketCoz($("#syncGelenKod").value, $("#syncSifreCoz").value);
-      cozulenPaket = p;
-      const nDers = (p.transcript || []).length;
-      const nSecim = (p.picks || []).length;
-      const anadal = (p.setup && p.setup.anadalProgram) || "bölüm yok";
-      box.innerHTML = `<div><b>Paket çözüldü</b> (${esc(p.tarih || "")}): <b class="mono">${esc(anadal)}</b> · <b class="mono">${nDers}</b> ders · <b class="mono">${nSecim}</b> seçili şube.</div>
-        <div class="sifrelidugmeler" style="margin-top:var(--sp-2)">
-          <button type="button" class="ghost primary" id="syncUygulaBtn">Bu cihaza uygula</button>
-        </div>`;
-      box.hidden = false;
-      $("#syncUygulaBtn").addEventListener("click", async () => {
-        const b = $("#syncUygulaBtn"); b.disabled = true; b.textContent = "Uygulanıyor…";
-        try{
-          await aktifDurumPaketiUygula(cozulenPaket);
-          $("#detail").close();
-          say2("Şifreli aktarım tamamlandı");
-        }catch(e){
-          b.disabled = false; b.textContent = "Bu cihaza uygula";
-          err.textContent = e.message;
-        }
-      });
-    }catch(e){
-      err.textContent = e.message;
-    }
   });
 }
 

@@ -368,8 +368,7 @@ function dersOncesiRing(id, baslangic, pay){
 const ringSaat = dk => hhmm(dk % (24 * 60));
 const RING_PAY_DK = 15;
 function ringDialog(){
-  let durak = "";
-  try{ durak = localStorage.getItem("itucap.ringDurak") || ""; }catch(e){ durak = ""; }
+  let durak = localStorage_get("ringDurak") || "";
   if(!RING_DURAKLAR.some(d => d.id === durak)) durak = "arikapi";
   const t = new Date(), gun = ((t.getDay() + 6) % 7) + 1, dk = t.getHours() * 60 + t.getMinutes();
   const ciz = () => {
@@ -408,7 +407,7 @@ function ringDialog(){
     <p class="hint">Kaynak: İTÜ Mobil uygulamasındaki ring tablosu (hafta içi, Aralık 2026). Yalnız Ayazağa yerleşke içi ring. Duraklar arası yolculuk süresi ve hafta sonu tarifesi bilinmiyor; ${RING_PAY_DK} dk pay bir kabuldür. Güncel saatler için İTÜ Mobil esastır.</p>`);
   $("#ringDurak").addEventListener("change", (e) => {
     durak = e.target.value;
-    try{ localStorage.setItem("itucap.ringDurak", durak); }catch(_){ /* gizli sekme */ }
+    localStorage_set("ringDurak", durak);
     $("#ringSonuc").innerHTML = ciz();
   });
 }

@@ -422,7 +422,7 @@ button.kders:hover{border-color:var(--accent);color:var(--accent)}
   text-transform:uppercase;color:var(--seal);margin-bottom:6px}
 .field .hint{font-size:var(--fs-sm);color:var(--ink-3);margin-top:4px;letter-spacing:var(--ls-0);
   text-transform:none;font-weight:400}
-select,input[type=text],input[type=search],input[type=number],textarea{
+select,input:is([type=text],[type=search],[type=number],[type=password],[type=url]),textarea{
   font:inherit;font-size:var(--fs-lg);width:100%;padding:8px 10px;color:var(--ink);
   background:var(--surface);border:1px solid var(--border-control);border-radius:var(--r)}
 textarea{font-family:var(--font-mono);font-size:var(--fs-md);min-height:130px;
@@ -3034,13 +3034,20 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .dilekcedugmeler{display:flex;gap:var(--sp-2);flex-wrap:wrap}
 .dilekcebaski{white-space:pre-wrap;font-family:var(--font-sans);font-size:var(--fs-md);line-height:var(--lh-loose)}
 .sifreliiki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);margin-top:var(--sp-3)}
+.sifreliiki.tek{grid-template-columns:minmax(0,1fr)}
 .sifrelikutu{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-2);align-content:start}
 .sifrelikutu h3{margin:0;font-size:var(--fs-md)}
 .sifrelidugmeler{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+#syncCikti:not([hidden]){display:grid;gap:var(--sp-2)}
 .qrkutu{margin-top:var(--sp-2);padding:var(--sp-2);background:var(--surface);border:var(--line-hair) solid var(--border);
   border-radius:var(--r-sm);display:flex;justify-content:center}
-.qrsvg{max-width:14rem;width:100%;height:auto;display:block}
+.qrsvg{max-width:100%;height:auto;display:block}
+.syncozet p{margin:var(--sp-2) 0 0}
+.syncozet .uyari{color:var(--warn)}
+.syncliste{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin:var(--sp-2) 0;padding:0;list-style:none}
+.syncliste li{padding:2px var(--sp-2);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface-2)}
+.veriyedek [data-sil=evet]{background:var(--danger);border-color:var(--danger);color:var(--surface)}
 .syncozet{padding:var(--sp-2);border-left:var(--line-accent) solid var(--ok);background:var(--surface);
   border-radius:var(--r-sm);font-size:var(--fs-sm)}
 .savedcalisma{margin-top:var(--sp-2);display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
