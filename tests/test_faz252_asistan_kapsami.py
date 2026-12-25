@@ -6,6 +6,7 @@ nerede" → şu anki dersin yeri). Buradaki tablolar hem doğru cevabı hem "cev
 """
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -178,4 +179,8 @@ def test_CANLI_oneri_dugmesi(cevaplar):
     metin, tur, adres = cevaplar["oner"]
     assert metin == "Cevaplanmasını istediğim soru: kantin nerede"
     assert tur == "true" and adres.startswith("https://github.com/")
-    assert [u for u in cevaplar["istek"] if "kantin" in u] == [], "soru kendiliğinden bir yere gitti"
+    # Faz 288: tek istek aracın KENDİSİNE, katalog araması. Sitede o da ağa
+    # çıkmıyor (test_faz288 … ag_istegi_yok); GitHub'a düğmeye basmadan giden yok.
+    disari = [u for u in cevaplar["istek"] if "kantin" in u
+              and not re.match(r"http://127\.0\.0\.1:\d+/api/(katalog|courses) ", u)]
+    assert disari == [], "soru kendiliğinden bir yere gitti"

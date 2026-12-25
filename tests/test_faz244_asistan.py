@@ -6,6 +6,7 @@ assistant"*. Ölçüm (aynı gün, Ctrl+K'ya 16 gündelik soru): 12'si
 yeni hesap yok, tanınmayan soruya cevap uydurulmuyor.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -114,7 +115,7 @@ with sync_playwright() as p:
     pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
     r["enter"] = pg.inner_text("#detail h2")
     pg.keyboard.press("Escape")
-    pg.evaluate("hizliAraDialog('hava nasıl')"); pg.wait_for_timeout(100)
+    pg.evaluate("hizliAraDialog('hava nasıl')"); pg.wait_for_selector("#paletSonuc .sorular")      # Faz 288: önce katalog aranıyor
     r["bilinmeyen"] = pg.inner_text("#detail")
     pg.fill("#paletAra", "BLG 223E"); r["kod"] = pg.evaluate("[document.querySelector('#paletCevap').innerText, document.querySelector('#paletSonuc .etkin').innerText]")
     pg.fill("#paletAra", "blg 223e bırakırsam ne olur")
@@ -159,4 +160,7 @@ def test_CANLI_sorular():
     assert r["tasma"] <= 0
     assert "Ask or search for anything" in r["alan"] and "What if I drop" in r["alan"]
     # Soru metni hiçbir isteğin adresinde ya da gövdesinde yok.
-    assert [u for u in r["istek"] if "finallerim" in u or "hava" in u or "olur" in u] == []
+    # Cevabı olan soru hiçbir yere gitmiyor; cevapsızda aracın kendi katalog
+    # araması çalışıyor (Faz 288; sitede o da tarayıcının içinde, ağa çıkmadan).
+    assert [u for u in r["istek"] if "finallerim" in u or "olur" in u] == []
+    assert all(re.match(r"http://127\.0\.0\.1:\d+/api/(katalog|courses) ", u) for u in r["istek"] if "hava" in u)

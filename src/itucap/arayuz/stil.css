@@ -2601,6 +2601,7 @@ h1 .kurum{color:var(--seal)}
   width:100%;padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);
   border-radius:var(--r-sm);background:var(--surface);color:var(--ink);text-align:left;
   font-size:var(--fs-sm);cursor:pointer}
+.paletkod{white-space:nowrap}      /* Faz 288 — kod iki satıra bölünmesin */
 .paletoge:hover,.paletoge.etkin{border-color:var(--seal);background:var(--seal-soft)}
 .resimonizleme[data-bicim="duvar"] img{max-height:460px;width:auto;margin:0 auto}
 /* ★ FAZ 171 — Vize, ödev, proje, lab ve sınav takvimi (GG/AA/YYYY). */
@@ -3062,6 +3063,8 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   background:color-mix(in oklab,var(--accent),var(--tonhedef) var(--tonoran))}
 .calismadersmetin{display:grid;gap:0;line-height:var(--lh-snug)}
 .calismadersad{font-size:var(--fs-xs);color:var(--ink-3);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Faz 288 — süzgeç satırı sarılıyor: 320 px'te bütün sayfayı 33 px taşırıyordu. */
+.calismasuzbar .radios{flex-wrap:wrap}
 .calismaarac{margin-top:var(--sp-3);display:grid;gap:var(--sp-2)}
 .calismaozetbar{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-2)}

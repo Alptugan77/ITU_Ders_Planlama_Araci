@@ -19,6 +19,9 @@ from .normalize import strip_accents
 
 T = TypeVar("T")
 _ROMA = {"1": "i", "2": "ii", "3": "iii", "4": "iv", "5": "v", "6": "vi"}
+# Faz 288: dil derslerinin adı katalogda yalnız İngilizce ("German I").
+_DIL = {"alm": "almanca", "cin": "cince", "fra": "fransizca", "isp": "ispanyolca", "spa": "ispanyolca",
+        "ita": "italyanca", "jpn": "japonca", "kor": "korece", "rus": "rusca"}
 _KOD = re.compile(r"[a-z]{2,4}\d{1,4}[a-z]{0,2}|[a-z]{2,4}")
 
 
@@ -72,9 +75,12 @@ def ara(q: str, satirlar: Iterable[T], kod: Callable[[T], str], ad: Callable[[T]
     q, liste = katla(q), list(satirlar)
     if not q:
         return []
+    def tam_ad(s: T) -> str:
+        return f"{katla(ad(s))} {_DIL.get(katla(kod(s))[:3], '')}".strip()
+
     for hosgor in (False, True):
         bulunan = [(p, not once(s), kod(s), i) for i, s in enumerate(liste)
-                   if (p := _puan(q, katla(kod(s)), katla(ad(s)), hosgor)) is not None]
+                   if (p := _puan(q, katla(kod(s)), tam_ad(s), hosgor)) is not None]
         if bulunan:
             return [liste[i] for *_, i in sorted(bulunan)]
     return []
