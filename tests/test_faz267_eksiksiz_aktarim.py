@@ -32,7 +32,7 @@ sunucu, ortam = F266.sunucu, F266.ortam
 # ---------------------------------------------------------------- tarayıcı kaydı
 # Yedeğe bilerek girmeyen kayıtlar. Yeni bir kayıt ya yedeğe ya buraya yazılır.
 GIRMEYEN = {
-    "heroKapali", "sonrakiKapali", "yenilikGoruldu", "yedekErtele", "aracSon",     # bir kez gösterilenler
+    "heroKapali", "sonrakiKapali", "derslerimKapali", "yenilikGoruldu", "yedekErtele", "aracSon",     # bir kez gösterilenler
     "sonYedek", "sonYedekDers",                                                    # bu cihazın yedeği
     "kontenjanAnlik", "hizliCebim", "sonFinal",                                    # veriden yeniden üretilenler
 }

@@ -2107,7 +2107,8 @@ function renderHero(){
   /* ★ TEK birincil eylem: sıradaki ilk yapılmamış adım. Yedi düğme arasından
      hangisine basılacağını kullanıcıya seçtirmek, "nasıl yapacağımı
      anlayamıyorum" hissinin ana kaynağıydı. */
-  const sonraki = O.steps.find(s => !s.done);
+  const dersGir = acik && dersleriBilinmiyor();         // Faz 285: dönem içinde ilk iş alınan dersler
+  const sonraki = dersGir ? null : O.steps.find(s => !s.done);
   /* Motor gerçekten çıktı üretiyor mu — ayar dolu olması yetmiyor. */
   const calisiyorMu = () => (M().schedules || []).length > 0
     || (M().candidates || []).length > 0;
@@ -2125,8 +2126,8 @@ function renderHero(){
   box.innerHTML = acik ? `
     <button type="button" class="kapatx kosede" data-kapat="1" aria-label="Bu adımları atla"
       title="Bu adımları atla"><span aria-hidden="true">×</span></button>
-    <h2>${calisiyorMu() ? "Program oluşturuldu" : "Program oluşturulamadı"}</h2>
-    <p class="lead">${calisiyorMu()
+    <h2>${dersGir ? "Bu dönem hangi dersleri alıyorsunuz?" : calisiyorMu() ? "Program oluşturuldu" : "Program oluşturulamadı"}</h2>
+    <p class="lead">${dersGir ? `Kayıt dönemi bitti; aşağıdaki haftalık program aracın önerisidir.` : calisiyorMu()
       ? `Aşağıdaki adımlar <b>isteğe bağlıdır</b>; tamamlandığında öneriler durumunuza göre
          yeniden oluşturulur.`
       /* ★★ İnceleme B1: bu cümle ızgara BOŞ ve "öneri üretilemedi" yazarken
@@ -2134,7 +2135,8 @@ function renderHero(){
          değil. */
       : `<b>Öneri üretilemedi.</b> ${esc(DATA.emptyReason
           || "Aday ders bulunamadı. Başarılan dersleri ve yarıyıl bilgisini giriniz.")}`}</p>
-    <ul class="heroadim">${istege.map(adimHTML).join("")}</ul>
+    <ul class="heroadim">${dersGir ? `<li>${derslerimDugme()}
+        <span class="meta"><b>1 dakika</b> · <span>Bugün, finaller ve devam takibi size göre çalışır.</span></span></li>` : ""}${istege.map(adimHTML).join("")}</ul>
     ${LIVE ? "" : `<div class="herofoot">${SALT_OKUNUR}</div>`}` : `
     <div class="sechead"><div class="eyebrow">Ders Planlama Aracı</div><div class="rule"></div></div>
     <h2>Hoş geldiniz</h2>
@@ -2399,6 +2401,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-25", faz: 285, baslik: "Aracın önerisi artık sizin programınızmış gibi görünmüyor",
+   metin: "Dönem içinde derslerinizi girmediyseniz araç önce onları soruyor; almadığınız derslerin yoklaması, finali ve “Sıradaki” satırı gösterilmiyor.",
+   ac: "derslerimDialog"},
   {tarih: "2026-12-25", faz: 284, baslik: "Ders araması Türkçe harflerle ve yazım hatasıyla da buluyor",
    metin: "“istatistik”, “çevre”, “şehir” yazınca dersler artık çıkıyor; “mat103”, “fizik 1” ve “istatstik” de. “Başarılan dersler” penceresindeki arama da sitede artık çalışıyor.",
    ac: "katalogDialog"},
@@ -2728,6 +2733,7 @@ function renderSonraki(){
      durumda demektir — o zaman gösterilebilir. */
   const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
   /* Faz 140 — yeni dönem kartı varken "program hazır" demek yanlış olur. */
+  if(!heroDuruyor && LIVE && !DATA.yeniDonem && derslerimNotu(el)) return;     // Faz 285
   if(heroDuruyor || !LIVE || localStorage_get("sonrakiKapali") || DATA.yeniDonem){
     el.hidden = true; return;
   }

@@ -180,7 +180,7 @@ _CANLI = r'''
 import sys, os, json
 sys.path.insert(0, os.environ["ITUCAP_SRC"]); sys.path.insert(0, os.environ["ITUCAP_TOOLS"])
 import vitrin
-adres, h = vitrin.ac()
+adres, h = vitrin.ac(kayitli=True)
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b = p.chromium.launch()

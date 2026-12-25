@@ -81,7 +81,7 @@ def test_her_adimin_KENDI_eylem_adi_var(dbs):
     # dönem biliniyorsa "Plandan işaretle" geçmiş dönemlerin zorunlularını
     # ÖNERİ olarak tikliyor; ters sırada o öneri yapılamıyor.
     assert [a["cta"] for a in adimlar] == ["Bölümünüzü seçin", "Yarıyılınızı seçin",
-                                           "Dersleri girin"]
+                                           "Geçtiğiniz dersleri girin"]
     assert all(a["cta"] != "Aç" for a in adimlar)
 
 

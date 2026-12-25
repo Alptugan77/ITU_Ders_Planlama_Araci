@@ -52,6 +52,7 @@ with sync_playwright() as p:
     for ad, w, mob in (("TEL", 390, True), ("TAB", 900, False), ("MASA", 1440, False)):
         c = b.new_context(viewport={"width": w, "height": 900}, is_mobile=mob, has_touch=mob)
         pg = c.new_page()
+        pg.clock.set_fixed_time("2026-10-05T10:00:00+03:00")     # Faz 285: ekle-bırak haftası, öneri öğrencinin programı olabilir
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
         pg.evaluate("() => gorunumAc('schedSection')"); pg.wait_for_timeout(300)

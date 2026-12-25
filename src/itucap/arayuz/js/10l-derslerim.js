@@ -14,10 +14,36 @@ let _derslerimIstek = 0, _derslerimZaman = 0;
 /** Süren dönemin ekle-bırakı bitti, finalleri bitmedi: artık önerinin değil,
     alınan derslerin zamanı. Takvim bilinmiyorsa false. */
 function donemKaydiBitti(an = SIMDI()){
-  const b = gunKodu(an.tarih), tk = AKADEMIK_TAKVIM[DATA.term];
-  if(!tk || b < tk.bas || b > tk.final[1]) return false;
+  const b = an.tarih ? gunKodu(an.tarih) : "", tk = AKADEMIK_TAKVIM[DATA.term];
+  if(!tk || !b || b < tk.bas || b > tk.final[1]) return false;
   const eb = KAYIT_TAKVIMI.find(([a, , ad]) => a >= tk.bas && a <= tk.son && /ekle-bırak/.test(ad));
   return !!eb && b > eb[1];
+}
+
+/* ★★ FAZ 285 — ÖNERİ, ÖĞRENCİNİN PROGRAMI GİBİ DURMASIN. Dönem ortasında ilk
+   kez gelen kişi hiç almadığı derslerin "Geldim" düğmesini, "Sıradaki" satırını
+   ve finallerini görüyordu. */
+/** Kayıt bitti, dersler sürüyor, ama öğrencinin aldığı dersler girilmemiş. */
+function dersleriBilinmiyor(an = SIMDI()){ return LIVE && donemKaydiBitti(an) && devamDersleri().kaynak !== "kayitli"; }
+/** Üstelik ızgarada aracın KENDİ önerisi var (düzenlenmiş ya da bağlantıyla
+    gelmiş program öğrencinin olabilir). */
+function oneriDuruyor(an = SIMDI()){ return dersleriBilinmiyor(an) && (izgaraKaynagi() || {tur: ""}).tur === "oneri"; }
+function derslerimDugme(sinif = "ghost primary"){ return `<button type="button" class="${sinif}" data-derslerim>Derslerimi gir</button>`; }
+document.addEventListener("click", ev => {
+  const t = /** @type {any} */ (ev.target);
+  if(t && t.closest && t.closest("[data-derslerim]")) derslerimDialog();
+});
+/** Haftalık programın üstündeki satır. "Program hazır, sonraki adımlar"ın
+    yerine geçiyor; kapatılınca o dönem ikisi de gelmiyor. */
+function derslerimNotu(el){
+  if(!dersleriBilinmiyor()) return false;
+  el.hidden = localStorage_get("derslerimKapali") === DATA.term;
+  el.innerHTML = `<b>Bu program aracın önerisidir.</b>
+    <span class="derslerimnot">Aldığınız dersleri girerseniz Bugün, finaller ve devam takibi size göre çalışır.</span>
+    <div class="sonrakiliste">${derslerimDugme()}
+      <button type="button" class="kapat kapatx" data-kapat="1" aria-label="Kapat" title="Kapat"><span aria-hidden="true">×</span></button></div>`;
+  el.querySelector("[data-kapat]").addEventListener("click", () => { localStorage_set("derslerimKapali", DATA.term); renderSonraki(); });
+  return true;
 }
 
 /** Yapıştırılan metindeki CRN'ler ve ders kodları (OBS tablosu, düz liste). */

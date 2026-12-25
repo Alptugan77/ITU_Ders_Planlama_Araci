@@ -120,7 +120,7 @@ with sync_playwright() as p:
     o["havuz"] = pg.evaluate("[...new Set(MODES.flatMap(m => m.candidates.map(c => c.course)))]")
     pg.evaluate("gorunumAc('bugunSection')")
     o["dugmeler"] = pg.evaluate("[...document.querySelectorAll('.bgsimdi.bos button')].map(x => x.textContent)")
-    pg.click("[data-bg-dersler]")
+    pg.click(".bgsimdi.bos [data-derslerim]")
     # 1. ara, şube seç
     pg.fill("#drsAra", "blg 2"); pg.click("[data-drs-kod='BLG 222E']")
     pg.wait_for_selector(".drssube input")

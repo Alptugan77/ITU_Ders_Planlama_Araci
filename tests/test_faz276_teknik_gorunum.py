@@ -86,7 +86,7 @@ _CANLI = r"""
 import sys, json
 sys.path[:0] = ["src", "tools"]
 import vitrin
-adres, h = vitrin.ac()
+adres, h = vitrin.ac(kayitli=True)
 from playwright.sync_api import sync_playwright
 YAZILAR = '''async o => { const y = [], asil = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function(m, ...a){ y.push(m); return asil.call(this, m, ...a); };

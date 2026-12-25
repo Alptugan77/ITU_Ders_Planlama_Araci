@@ -26,7 +26,7 @@ _CANLI = r"""
 import sys, json
 sys.path[:0] = ["src", "tools"]
 import vitrin
-adres, h = vitrin.ac()
+adres, h = vitrin.ac(kayitli=True)
 from playwright.sync_api import sync_playwright
 r = {}
 OLC = '''() => { const d = document.querySelector('#finalBody .finalkatla');
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     for ad, w, mob in (("tel", 390, True), ("masa", 1440, False)):
         c = b.new_context(viewport={"width": w, "height": 900}, is_mobile=mob, has_touch=mob)
         t = c.new_page(); t.on("pageerror", lambda e: hata.append(str(e)))
-        t.goto(adres, wait_until="networkidle"); t.wait_for_timeout(700)
+        t.goto(adres, wait_until="networkidle"); t.evaluate("gorunumAc('schedSection')"); t.wait_for_timeout(700)
         r[ad] = t.evaluate(OLC)
         if ad == "tel":
             t.click("#finalBody summary"); t.wait_for_timeout(150)

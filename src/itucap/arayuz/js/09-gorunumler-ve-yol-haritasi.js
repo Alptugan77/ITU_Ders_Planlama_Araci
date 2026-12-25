@@ -1333,7 +1333,7 @@ function renderRoadmap(){
       belirtilmiş, ancak başarılan dersler girilmemiştir. Bu durumda planın
       <b>tamamı</b> kalan ders olarak sayılacağından hatalı bir bitiş tarihi
       hesaplanır.${LIVE || window.__ITUCAP_API__ ? ` <button class="ghost"
-      data-setup="plan" style="margin-left:8px">Dersleri girin</button>` : ""}</div>`;
+      data-setup="plan" style="margin-left:8px">Geçtiğiniz dersleri girin</button>` : ""}</div>`;
     $("#roadmapBody").querySelectorAll("[data-setup]").forEach(b =>
       b.addEventListener("click", () => checklistDialog()));
     return;

@@ -58,7 +58,7 @@ _CANLI = r'''
 import sys, os, json, datetime
 sys.path.insert(0, os.environ["ITUCAP_SRC"]); sys.path.insert(0, os.environ["ITUCAP_TOOLS"])
 import vitrin
-adres, h = vitrin.ac()
+adres, h = vitrin.ac(kayitli=True)
 from playwright.sync_api import sync_playwright
 OKU = """() => { const k = document.querySelector('#devamBody .devamkart');
   return {ders: k.dataset.ders, oran: k.querySelector('.devamoran').textContent.trim(),

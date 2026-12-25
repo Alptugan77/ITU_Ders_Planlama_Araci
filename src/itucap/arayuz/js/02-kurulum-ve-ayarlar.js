@@ -1858,7 +1858,7 @@ function renderLoad(){
           <b>GNO bilinmemektedir</b>; başarılan dersler henüz girilmemiştir.
           Dersler girildiğinde kredi sınırı değişebilir.
           ${LIVE ? `<button class="ghost" data-setup="plan"
-            style="margin-left:6px">Dersleri girin</button>` : ""}</div>` : ""}
+            style="margin-left:6px">Geçtiğiniz dersleri girin</button>` : ""}</div>` : ""}
         ${L.noGrades ? `<div class="note" style="margin-bottom:8px">
           <b>GNO bilinmemektedir.</b> Başarılan dersler girilmiş, ancak hiçbirinin
           harf notu girilmemiştir; notu bilinmeyen ders ortalamaya katılmaz. Notlar

@@ -23,7 +23,7 @@ TAM = {
     "Hoş geldiniz": "Welcome",
     "Bölümünüzü seçin": "Choose your programme",
     "Yarıyılınızı seçin": "Choose your semester",
-    "Dersleri girin": "Enter your courses",
+    "Geçtiğiniz dersleri girin": "Enter the courses you passed",
     "10 saniye": "10 seconds",
     "5 saniye": "5 seconds",
     "1 dakika": "1 minute",

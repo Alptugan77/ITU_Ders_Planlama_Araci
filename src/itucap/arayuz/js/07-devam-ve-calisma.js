@@ -180,6 +180,14 @@ function renderDevam(){
     if(typeof GORUNUM !== "undefined" && GORUNUM) renderSecNav();
   }
   if(gizli){ $("#devamBody").innerHTML = ""; $("#devamBugun").innerHTML = ""; return; }
+  /* Faz 285: hiç almadığı derslerin "Geldim" düğmesi yerine tek adım. Daha
+     önce bu listeye işaret koymuş kişinin kaydı kaybolmuyor. */
+  if(oneriDuruyor() && !liste.some(p => { const k = devamDersKaydi(p.cand.course, false); return k.g || k.y || Object.keys(k.d).length; })){
+    $("#devamKaynak").innerHTML = "";
+    $("#devamBugun").innerHTML = `<div class="derslerimbos"><p>Devamsızlığınızı burada tutmak için önce bu dönem aldığınız dersleri girin.</p>${derslerimDugme()}</div>`;
+    $("#devamBody").innerHTML = "";
+    return;
+  }
   const takvim = !!AKADEMIK_TAKVIM[DATA.term];
   $("#devamKaynak").innerHTML = (kaynak === "kayitli"
       ? `<span>Kaydedilen programdaki dersler.</span>`
@@ -1618,7 +1626,8 @@ function calismaDonemSecici(donemler, donem, kaynak){
       <select id="calismaDonemSec">${donemler.map(t =>
         `<option value="${esc(t)}"${t === donem ? " selected" : ""}>${esc(calismaDonemAdi(t))}</option>`).join("")}</select></label>` : "")
     + (kaynak !== "program" ? `<span>Kaydedilen programdaki dersler.</span>`
-    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
+    : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`
+      + (dersleriBilinmiyor() ? ` ${derslerimDugme("ghost mini")}` : ""))
     + takvimEksikNotu(donem);
   const ds = $("#calismaDonemSec");
   if(ds) ds.addEventListener("change", () => {

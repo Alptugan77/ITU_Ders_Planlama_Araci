@@ -3716,3 +3716,9 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
 .drscip button,.drs button{min-height:var(--hit-touch-sm);padding-inline:var(--sp-4)}
 .drsalt{position:sticky;bottom:0;padding-block:var(--sp-4);background:var(--surface);border-top:var(--line-hair) solid var(--border)}
 .drsalt .bad{color:var(--danger)}
+/* ★★ FAZ 285 — önerinin öğrencinin programı gibi durmaması. */
+.derslerimnot{color:var(--ink-2);font-size:var(--fs-md)}
+@media (max-width:700px){.derslerimnot{display:none}}
+.derslerimbos{display:grid;gap:var(--sp-5);justify-items:start;max-width:var(--measure);padding:var(--sp-6) 0}
+.derslerimbos p{margin:0;font-size:var(--fs-lg)}
+.derslerimbos button{min-height:var(--hit-touch);padding-inline:var(--sp-6)}
