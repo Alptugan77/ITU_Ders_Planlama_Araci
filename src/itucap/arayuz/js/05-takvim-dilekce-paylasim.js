@@ -668,13 +668,17 @@ function danismanSorulari(){
   return q;
 }
 
+/** Bölümün açık adı ("HTAE" → "Harita Mühendisliği"); bilinmiyorsa kodu. */
+function bolumAdi(kod){
+  const p = ((SETUP && SETUP.programs) || []).find(x => x.code === kod && x.name);
+  return p ? p.name : kod;
+}
 function danismanOzeti(){
   const t = totals(), R = DATA.roadmap, g = DATA.gpa, F = DATA.secondFloor;
-  const ikinci = SECONDS().map(x => `${esc(x.label)} ${esc(x.program)}`).join(" · ");
   const saat = p => p.sec.meetings.length ? p.sec.meetings.map(m =>
-    `${DAYS[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}`).join(", ") : "saat yok";
+    `<span class="dsaat">${DAYS[m.day - 1]} ${hhmm(m.start)}–${hhmm(m.end)}</span>`).join(", ") : "saat yok";
   const satirlar = picks().map(p => `<tr><td class="mono"><b>${esc(p.cand.course)}</b></td>
-    <td>${esc(p.cand.name)}</td><td>${esc(p.cand.role === "PLAN_DISI" ? "plan dışı" : p.cand.role)}</td>
+    <td>${esc(p.cand.name)}</td><td>${{PLAN_DISI: "plan dışı", ANADAL: "anadal", YANDAL: "yandal"}[p.cand.role] || esc(rolYazi(p.cand.role))}</td>
     <td class="mono">${p.cand.credits}<span class="dozetkr"> kredi</span></td><td class="mono">${esc(p.sec.crn)}${
       p.sec.capacity && yerSayisi(p.sec) === 0 ? ` <span class="uyari">dolu</span>${
         (b => b ? `<div class="meta">boş şube: ${esc(b.crn)}</div>` : "")(bosSube(p.cand.course))}` : ""}</td>
@@ -701,12 +705,21 @@ function danismanOzeti(){
       ? ` — plandakinden ${p.finish.index - p.nominal.index} dönem geç` : " — plandakiyle aynı") : ""}</li>`)
     .join("") : "";
   const sorular = danismanSorulari();
+  /* ★ Faz 281 — teknik resim anteti: belge adı üstte, altında bölme bölme künye. */
+  const bolme = (/** @type {string} */ ad, /** @type {string} */ deger) =>
+    `<div><span class="meta">${ad}</span><b>${deger}</b></div>`;
   return `<div class="dozet">
-    <div class="eyebrow">Danışman görüşmesi · ${esc(DATA.termLabel || "")}</div>
-    <h2 tabindex="-1" autofocus>Danışman özeti</h2>
-    <div class="meta">Anadal <b>${esc(DATA.anadal || "")}</b>${ikinci ? " · " + ikinci : ""}${
-      DATA.donem ? ` · <b>${DATA.donem}.</b> yarıyıl` : ""} · hazırlandı
-      ${esc(simdiYazi())}</div>
+    <div class="dantet">
+      <div class="dantetad"><h2 tabindex="-1" autofocus>Danışman özeti</h2>
+        <span class="meta">__AD_TAM__</span></div>
+      <div class="dantetbolme">
+        ${bolme("Anadal", esc(bolumAdi(DATA.anadal || "")))}
+        ${SECONDS().map(x => bolme(esc(x.label), esc(bolumAdi(x.program)))).join("")}
+        ${DATA.donem ? bolme("Yarıyıl", `<span class="mono">${DATA.donem}</span>`) : ""}
+        ${bolme("Dönem", `<span class="mono">${esc(DATA.termLabel || "")}</span>`)}
+        ${bolme("Hazırlandı", `<span class="mono">${esc(simdiYazi())}</span>`)}
+      </div>
+    </div>
     <h3>Bu dönemin programı</h3>
     ${satirlar ? `<table><thead><tr><th>Ders</th><th>Ad</th><th>Program</th><th>Kr</th>
       <th>CRN</th><th>Saat</th><th>Tahmini zorluk</th></tr></thead><tbody>${satirlar}</tbody></table>`
@@ -870,7 +883,7 @@ function danismanDialog(){
    dış kaynağı reddediyor), hiçbir yere gönderilmiyor.
    Renkler SAYFANIN: jetonlar `:root`tan, blok zemini ve yazısı ızgaradaki
    bloğun HESAPLANMIŞ renginden (ton merdiveni dahil) — resim ekrandaki
-   temayla aynı. ⚠️ İçinde yalnız ders, şube, saat ve bina var; not,
+   temayla aynı. ⚠️ İçinde yalnız bölüm, ders, şube, saat ve bina var; not,
    transkript, GNO YOK. */
 async function resimIndir(opt = {}){
   const ps = picks();
@@ -921,45 +934,61 @@ async function resimIndir(opt = {}){
   const duvar = opt.bicim === "duvar";
   const dikey = opt.bicim === "dikey";
   const dar = dikey || duvar;
-  const O = 2, G = dar ? 540 : 1100, SOL = dar ? 44 : 56, PAY = dar ? 14 : 16;
+  /* ★★ Faz 281 — PAFTA (25.12.2026: "framed margin, a crisp border header with
+     your semester and major … frame it"). Çerçeve, orta işaretleri, üstte üç
+     bölmeli antet, altta renk açıklaması ve tarih. Duvar kâğıdında çerçeve yok:
+     kilit ekranının saati ve düğmeleri üstüne biniyordu. */
+  const CER = duvar ? 0 : dikey ? 9 : 16, ANT = duvar ? 0 : dikey ? 70 : 78;
+  const O = 2, G = dar ? 540 : 1100, PAY = duvar ? 14 : CER + (dikey ? 10 : 18), SOL = PAY + (dar ? 34 : 44);
   const SAAT_PAY = duvar ? 250 : 0;
-  const UST = duvar ? SAAT_PAY + 76 : 104, GUN_UST = 30, KOSE = 6;
-  const altSatir = (saatsiz.length ? 22 : 0) + 64;
+  const UST = duvar ? SAAT_PAY + 76 : CER + ANT + 8, GUN_UST = 30, KOSE = 5;
+  const altSatir = (saatsiz.length ? 22 : 0) + (dikey ? 82 : 64) + CER;
   const DK = duvar
     ? Math.min(1.45, Math.max(0.72, (1170 - UST - GUN_UST - altSatir - 84) / Math.max(240, son - bas)))
-    : (dikey ? 1.45 : 1.1);
+    : (dikey ? 1.45 : 1.2);                       // 1.2: bir saatlik blokta CRN satırı da sığıyor
   const Y = duvar ? 1170 : UST + GUN_UST + (son - bas) * DK + altSatir;
   const tuval = document.createElement("canvas");
   tuval.width = G * O; tuval.height = Math.ceil(Y) * O;
   const c = tuval.getContext("2d");
   c.scale(O, O);
   c.fillStyle = j("ground"); c.fillRect(0, 0, G, Y);
+  const sigdir = (m, font, genislik) => {
+    c.font = font;
+    while(m.length > 1 && c.measureText(m).width > genislik) m = m.slice(0, -2) + "…";
+    return m;
+  };
   const yaz = (metin, x, y, font, renk, genislik) => {
-    c.font = font; c.fillStyle = renk;
     /* ★ Faz 162 — resim de seçili dilde (sözlük aynı: `cevir`). */
     let m = dilde(String(metin));
-    if(genislik) while(m.length > 1 && c.measureText(m).width > genislik) m = m.slice(0, -2) + "…";
+    if(genislik) m = sigdir(m, font, genislik);
+    c.font = font; c.fillStyle = renk;
     c.fillText(m, x, y);
+  };
+  /** Metni en çok `n` satıra böl; sığmayan kuyruk son satırda "…". */
+  const satirlara = (metin, font, genislik, n) => {
+    c.font = font;
+    const cikti = [""];
+    for(const s of dilde(String(metin)).split(" ")){
+      const son = cikti[cikti.length - 1], aday = son ? son + " " + s : s;
+      if(!son || cikti.length === n || c.measureText(aday).width <= genislik) cikti[cikti.length - 1] = aday;
+      else cikti.push(s);
+    }
+    return cikti.map(m => sigdir(m, font, genislik));
   };
   const yuvarlak = (x, y, w, h, r) => {
     c.beginPath();
     if(c.roundRect) c.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2)); else c.rect(x, y, w, h);
   };
-  const t = totals();
-  /* Üst bant: duvar kâğıdında kilit ekranı saati için üst 250px boş bırakılır. */
-  const basY = duvar ? SAAT_PAY + 24 : 36;
-  yaz("Haftalık ders programı", PAY, basY, `700 ${dar ? 18 : 22}px ${SANS}`, j("ink"));
-  yaz(`${DATA.termLabel || ""} · ${t.n} ders · ${t.load}${DATA.maxLoad ? " / " + DATA.maxLoad : ""} ${
-      DATA.unitLabel || ""}`, PAY, basY + 24, `500 13px ${SANS}`, j("ink-2"));
-  /* Ad yer tutucudan (bkz. test_ad.py — ad değişince sayfada eski ad kalmasın). */
-  if(!duvar) yaz(`${dikey ? "__AD_TAM__ — " : ""}CRN'leri kayıttan önce OBS'de doğrulayınız`, PAY, 80,
-      `400 11px ${SANS}`, j("ink-3"), G - 2 * PAY);
-  if(!dar){
-    /* Uygulama simgesi, küçük: geometri itucap/simge_sekli.py'de (üreteçle
-       aynı liste). Zemin her temada simgenin kendi rengi. */
-    const ix = G - PAY - 32, iy = 16, k = 32 / 512;
+  const hat = (x1, y1, x2, y2, renk, kalin) => {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = renk; c.lineWidth = kalin; c.stroke(); c.lineWidth = 1;
+  };
+  /* Uygulama simgesi: geometri itucap/simge_sekli.py'de (üreteçle aynı liste).
+     Zemin her temada simgenin kendi rengi. */
+  const simge = (ix, iy, boy) => {
+    const k = boy / 512;
     const P = ([x, y]) => /** @type {[number, number]} */ ([ix + x * k, iy + y * k]);
-    c.fillStyle = "__SIMGE_ZEMIN__"; yuvarlak(ix, iy, 32, 32, 7); c.fill();
+    c.fillStyle = "__SIMGE_ZEMIN__"; yuvarlak(ix, iy, boy, boy, boy * .2); c.fill();
     SIMGE_BLOK.forEach((s) => {
       const renk = SIMGE_RENK[s[s.length - 1]];
       c.fillStyle = renk; c.strokeStyle = renk;
@@ -971,24 +1000,68 @@ async function resimIndir(opt = {}){
         else { c.save(); c.lineWidth = s[2] * k; c.lineCap = c.lineJoin = "round"; c.stroke(); c.restore(); }
       }
     });
-    c.textAlign = "right";
-    yaz("__AD_TAM__", ix - 10, iy + 21, `600 13px ${SANS}`, j("ink-2"));
-    c.textAlign = "left";
+  };
+  const t = totals();
+  const yuk = `${t.load}${DATA.maxLoad ? "/" + DATA.maxLoad : ""}`;
+  if(duvar){
+    /* Üst bant: kilit ekranı saati için üst 250px boş bırakılır. */
+    yaz("Haftalık ders programı", PAY, SAAT_PAY + 24, `700 18px ${SANS}`, j("ink"));
+    yaz(`${DATA.termLabel || ""} · ${t.n} ders · ${yuk} ${DATA.unitLabel || ""}`,
+        PAY, SAAT_PAY + 48, `500 13px ${SANS}`, j("ink-2"));
+  }else{
+    /* Çerçeve ve ortadaki dört işaret: teknik resim paftasının katlama ve hizalama çizgileri. */
+    const cizgi = j("ink"), ince = j("border-strong"), g = G - 2 * CER, ty = CER + ANT;
+    c.strokeStyle = cizgi; c.lineWidth = 1.5; c.strokeRect(CER, CER, g, Y - 2 * CER); c.lineWidth = 1;
+    [[G / 2, 2, G / 2, CER + 5], [G / 2, Y - 2, G / 2, Y - CER - 5],
+     [2, Y / 2, CER + 5, Y / 2], [G - 2, Y / 2, G - CER - 5, Y / 2]]
+      .forEach(([x1, y1, x2, y2]) => hat(x1, y1, x2, y2, cizgi, 1.5));
+    hat(CER, ty, G - CER, ty, cizgi, 1.5);
+    /* Antet: kimin aracı | ne, hangi dönem, hangi bölüm | kaç ders, ne kadar yük. */
+    const b1 = CER + (dikey ? 126 : 210), b2 = G - CER - (dikey ? 128 : 236);
+    hat(b1, CER, b1, ty, ince, 1); hat(b2, CER, b2, ty, ince, 1);
+    if(dikey){
+      simge(PAY, CER + 12, 24);
+      yaz("__AD_TAM__", PAY, CER + 56, `700 14px ${SANS}`, j("ink"), b1 - PAY - 6);
+    }else{
+      simge(PAY, CER + 19, 40);
+      yaz("__AD_TAM__", PAY + 52, CER + 38, `700 19px ${SANS}`, j("ink"));
+      yaz("__AD_ACILIM_DUZ__", PAY + 52, CER + 56, `500 12px ${SANS}`, j("ink-2"), b1 - PAY - 58);
+    }
+    const mx = b1 + (dikey ? 10 : 18), mg = b2 - mx - 8;
+    yaz(DATA.termLabel || "", mx, CER + (dikey ? 20 : 22), `600 ${dikey ? 11 : 12.5}px ${MONO}`, j("ink-2"), mg);
+    yaz("Haftalık ders programı", mx, CER + (dikey ? 40 : 45), `700 ${dikey ? 16 : 21}px ${SANS}`, j("ink"), mg);
+    /* Bölümlerin açık adı; sığmıyorsa kısaltmaları (yarım kalmış ad değil). */
+    const bolum = (/** @type {(k: string) => string} */ ad) =>
+      [ad(DATA.anadal || ""), ...SECONDS().map(x => `${dilde(x.label)} ${ad(x.program)}`)].filter(Boolean).join(" · ");
+    const by = `500 ${dikey ? 11 : 12.5}px ${SANS}`;
+    c.font = by;
+    yaz(c.measureText(bolum(bolumAdi)).width <= mg ? bolum(bolumAdi) : bolum(k => k),
+        mx, CER + (dikey ? 57 : 64), by, j("ink-2"), mg);
+    const olcu = [[iki("Ders", "Courses"), String(t.n), .42], [buyukBas(DATA.unitLabel || "Kredi"), yuk, .58]];
+    let ox = b2;
+    olcu.forEach(([ad, deger, pay], i) => {
+      const w = (G - CER - b2) * /** @type {number} */ (pay);
+      if(i) hat(ox, CER, ox, ty, ince, 1);
+      yaz(ad, ox + (dikey ? 8 : 16), CER + (dikey ? 25 : 28), `500 ${dikey ? 11 : 12.5}px ${SANS}`, j("ink-2"), w - 10);
+      yaz(deger, ox + (dikey ? 8 : 16), CER + (dikey ? 48 : 56), `600 ${dikey ? 15 : 22}px ${MONO}`, j("ink"), w - (dikey ? 12 : 24));
+      ox += w;
+    });
   }
   const sw = (G - SOL - PAY) / 5;
   const x0 = (gun) => SOL + (gun - 1) * sw;
   const y0 = (dak) => UST + GUN_UST + (dak - bas) * DK;
-  c.lineWidth = 1;
   DAYS.forEach((d, i) => yaz(d, x0(i + 1) + 4, UST + 18, `600 12px ${SANS}`, j("ink-2")));
-  /* Izgara sönük: saat başı ince hat, gün ayracı yok — bloklar okunuyor. */
-  c.strokeStyle = j("border");
-  c.beginPath(); c.moveTo(SOL, UST + GUN_UST - .5); c.lineTo(G - PAY, UST + GUN_UST - .5);
-  c.strokeStyle = j("border-strong"); c.stroke(); c.strokeStyle = j("border");
-  for(let m = bas + 60; m <= son; m += 60){
-    c.beginPath(); c.moveTo(SOL, y0(m) + .5); c.lineTo(G - PAY, y0(m) + .5); c.stroke();
-  }
-  for(let m = bas; m < son; m += 60)
-    yaz(hhmm(m), PAY, y0(m) + 12, `400 ${dar ? 10 : 11}px ${MONO}`, j("ink-3"));
+  /* Saat başı ince hat, buçuklarda noktalı kâğıt; saat, hattın hizasında yazıyor. */
+  hat(SOL, UST + GUN_UST - .5, G - PAY, UST + GUN_UST - .5, j("border-strong"), 1);
+  for(let m = bas + 60; m <= son; m += 60) hat(SOL, y0(m) + .5, G - PAY, y0(m) + .5, j("border"), 1);
+  c.fillStyle = j("border-strong");
+  const adim = sw / Math.round(sw / (30 * DK));
+  for(let m = bas + 30; m < son; m += 60)
+    for(let x = SOL; x <= G - PAY + 1; x += adim){ c.beginPath(); c.arc(x, y0(m), .8, 0, 7); c.fill(); }
+  c.textAlign = "right";
+  for(let m = bas; m <= son; m += 60)
+    yaz(hhmm(m), SOL - 7, y0(m) + 3.5, `500 ${dar ? 9.5 : 11}px ${MONO}`, j("ink-2"));
+  c.textAlign = "left";
   const BOS = 2;                                 // blok arası: arka arkaya iki ders ayrışsın
   mesgul.forEach(b => {
     const x = x0(b.day) + BOS, y = y0(b.start) + BOS, w = sw - 2 * BOS, h = (b.end - b.start) * DK - 2 * BOS;
@@ -1024,25 +1097,48 @@ async function resimIndir(opt = {}){
       const serit = c.fillStyle;
       c.fillStyle = zemin; yuvarlak(x, y, w, h, KOSE); c.fill();
       c.save(); yuvarlak(x, y, w, h, KOSE); c.clip();
-      if(B && B.cevrimici){
-        c.setLineDash([4, 3]); c.strokeStyle = serit; c.lineWidth = 1.5;
-        yuvarlak(x + .75, y + .75, w - 1.5, h - 1.5, KOSE); c.stroke(); c.setLineDash([]); c.lineWidth = 1;
-      }
+      c.strokeStyle = serit; c.lineWidth = 1.5;
+      if(B && B.cevrimici) c.setLineDash([4, 3]);
+      yuvarlak(x + .75, y + .75, w - 1.5, h - 1.5, KOSE); c.stroke(); c.setLineDash([]); c.lineWidth = 1;
       c.fillStyle = serit; c.fillRect(x, y, 4, h);
-      const ic = w - 16;
-      yaz(p.cand.course, x + 10, y + 17, `700 ${dar ? 11 : 12}px ${MONO}`, yazi, ic);
+      const ic = w - 16, kodYazi = `700 ${dar ? 11 : 12.5}px ${MONO}`, adYazi = `400 11px ${SANS}`;
+      yaz(p.cand.course, x + 10, y + 17, kodYazi, yazi, ic);
+      /* İkinci programın dersi yalnız renkle ayrılmasın: adı da yazıyor. */
+      const etiket = p.cand.role === "CAP" ? dilde("ÇAP") : p.cand.role === "YANDAL" ? dilde("yandal") : "";
+      c.font = kodYazi;
+      const kodEn = c.measureText(p.cand.course).width, etYazi = `700 ${dar ? 8.5 : 10}px ${SANS}`;
+      c.font = etYazi;
+      const etEn = etiket ? c.measureText(etiket).width : 0;
+      const ustte = kodEn + etEn + 4 <= w - 17;      // dar sütunda etiket altta, dersliğin yanında
+      if(etiket && ustte) yaz(etiket, x + w - 7 - etEn, y + 16.5, etYazi, yazi);
       /* ★ Faz 127 (kullanıcı isteği 29.09.2026: "ders bloklarının içine saat
          aralığını yazar mısın") — ızgaradaki blokta vardı, resimde yoktu.
          Ders adından ÖNCE: en kısa (1 saatlik) blokta da görünsün. */
       if(h > 24) yaz(`${hhmm(m.start)}–${hhmm(m.end)}`, x + 10, y + 31,
                      `600 ${dar ? 10 : 11}px ${MONO}`, yazi, ic);
-      if(h > 42) yaz(p.cand.name || "", x + 10, y + 46, `400 11px ${SANS}`, yazi, ic);
-      if(h > 58) yaz(`CRN ${p.sec.crn} · ${p.sec.online ? "çevrimiçi" : yerYazi(m)}`,
-                     x + 10, y + 61, `400 10px ${MONO}`, yazi, ic);
+      /* Yer varsa ad kırpılmıyor, alt satıra geçiyor; derslik en altta kutusunda. */
+      const kutulu = h > 82, yer = p.sec.online ? "çevrimiçi" : yerYazi(m);
+      let sy = y + 46;
+      if(h > 42) satirlara(p.cand.name || "", adYazi, ic, kutulu ? Math.max(1, Math.floor((h - 72) / 14)) : 1)
+        .forEach(s => { yaz(s, x + 10, sy, adYazi, yazi); sy += 14; });
+      const crn = `CRN ${p.sec.crn}`, crnYazi = `400 10px ${MONO}`, crnYer = `${crn} · ${dilde(yer)}`;
+      c.font = crnYazi;
+      const birlikte = !kutulu && c.measureText(crnYer).width <= ic;
+      if(h > 62) yaz(birlikte ? crnYer : crn, x + 10, sy + 1, crnYazi, yazi, ic);
+      if(h > 76 && !kutulu && !birlikte) yaz(yer, x + 10, sy + 14, crnYazi, yazi, ic);
+      if(kutulu && yer){
+        const yy = `600 ${dar ? 9.5 : 10.5}px ${MONO}`, metin = sigdir(dilde(yer), yy, ic - 8);
+        c.font = yy;
+        const kutuEn = c.measureText(metin).width + 9;
+        c.strokeStyle = yazi; c.globalAlpha = .55; c.strokeRect(x + 10.5, y + h - 23.5, kutuEn, 16);
+        c.globalAlpha = 1;
+        yaz(metin, x + 15, y + h - 12, yy, yazi);
+        if(etiket && !ustte) yaz(etiket, x + w - 7 - etEn, y + h - (kutuEn + etEn + 6 <= w - 17 ? 12 : 29), etYazi, yazi);
+      }
       c.restore();
     });
   });
-  let ay = y0(son) + 24;
+  let ay = y0(son) + 26;
   if(saatsiz.length){
     yaz(`Saati olmayan: ${saatsiz.map(p => p.cand.course + " (CRN " + p.sec.crn
           + (p.sec.sinav ? ", " + p.sec.sinav.toLowerCase() : "") + ")").join(", ")}`,
@@ -1054,19 +1150,23 @@ async function resimIndir(opt = {}){
   let lx = PAY;
   const roller = ["ANADAL", "CAP", "YANDAL"].filter(r => saatli.some(p => p.cand.role === r));
   roller.forEach(r => {
-    c.fillStyle = j(rolRenk[r]); yuvarlak(lx, ay - 9, 10, 10, 3); c.fill();
+    c.fillStyle = j(rolRenk[r]); yuvarlak(lx, ay - 9, 10, 10, 2); c.fill();
     const ad = dilde(r === "ANADAL" ? "anadal" : r === "CAP" ? "ÇAP" : "yandal");
     yaz(ad, lx + 15, ay, `500 12px ${SANS}`, j("ink-2"));
     c.font = `500 12px ${SANS}`; lx += 15 + c.measureText(ad).width + 18;
   });
   if(mesgul.length){
-    c.fillStyle = j("surface-2"); yuvarlak(lx, ay - 9, 10, 10, 3); c.fill();
+    c.fillStyle = j("surface-2"); yuvarlak(lx, ay - 9, 10, 10, 2); c.fill();
     c.strokeStyle = j("border-strong"); c.stroke();
     yaz("meşgul saat", lx + 15, ay, `500 12px ${SANS}`, j("ink-2"));
   }
+  const dip = `400 11px ${SANS}`, uyari = "CRN'leri kayıttan önce OBS'de doğrulayınız";
+  if(!dar){
+    c.textAlign = "right"; yaz(uyari, G - PAY, ay, dip, j("ink-3")); c.textAlign = "left";
+  }
   ay += 22;
-  yaz(`Oluşturuldu: ${simdiYazi()} · kontenjan ve saatler değişebilir`,
-      PAY, ay, `400 11px ${SANS}`, j("ink-3"), G - 2 * PAY);
+  yaz(`Oluşturuldu: ${simdiYazi()} · kontenjan ve saatler değişebilir`, PAY, ay, dip, j("ink-3"), G - 2 * PAY);
+  if(dikey) yaz(uyari, PAY, ay + 18, dip, j("ink-3"), G - 2 * PAY);
   if(opt.onizleme) return tuval;
   const blob = await new Promise(r => tuval.toBlob(r, "image/png"));
   if(!blob) throw new Error("tarayıcı resmi oluşturamadı");
@@ -1105,7 +1205,7 @@ function resimDialog(){
   const paylasVar = !!(navigator.canShare && window.File);
   openDialog(`<div class="eyebrow">Program resmi</div>
     <h2 style="margin-bottom:4px">Resim olarak kaydet</h2>
-    <p class="modenote" style="margin:2px 0 10px">Resimde yalnızca dersler, şubeler, saatler
+    <p class="modenote" style="margin:2px 0 10px">Resimde bölümünüz, dersler, şubeler, saatler
       ve derslikler bulunur; notlarınız ve transkriptiniz <b>eklenmez</b>. Duvar kâğıdı
       biçimi (9:19.5) kilit ekranı saati için üstte boşluk bırakır.</p>
     <div class="resimayar">${grup("tema", "Tema", [["light", "Açık"], ["dark", "Koyu"]])}
@@ -2021,7 +2121,7 @@ function crnDialog(){
             <input type="checkbox" data-kg-onay="${esc(p.sec.crn)}"${ok ? " checked" : ""} aria-label="${esc(p.cand.course)} kayıt oldu">
             <b class="mono">${esc(p.sec.crn)}</b>
             <b class="mono">${esc(p.cand.course)}</b>
-            <span class="tag ${p.cand.role === "ANADAL" ? "ANADAL" : "CAP"}">${esc(p.cand.role)}</span>
+            <span class="tag ${p.cand.role === "ANADAL" ? "ANADAL" : "CAP"}">${esc(rolYazi(p.cand.role))}</span>
             <span class="meta mono">${esc(saat)} · <span class="${p.sec.free ? "" : "over"}">${p.sec.free ? p.sec.free + " boş" : "dolu"}</span></span>${subeHizRozet(p.sec)}
           </label>
           <span style="display:flex;gap:var(--sp-1);flex-wrap:wrap">

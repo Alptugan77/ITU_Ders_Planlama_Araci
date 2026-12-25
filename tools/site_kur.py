@@ -978,6 +978,9 @@ _LOADER_CSS = """
   color:var(--ink);min-height:26px}
 #yukleniyor .cubuk{height:10px;background:var(--surface-2);margin-top:14px;
   overflow:hidden;position:relative;border:1px solid var(--border);border-radius:var(--r-sm)}
+/* Faz 280 — onda birlik bölmeler: çubuk bir cetvel, yüzde yazmadan okunuyor. */
+#yukleniyor .cubuk::before{content:"";position:absolute;inset:0;z-index:1;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--ground) calc(10% - 1px) 10%)}
 #yukleniyor .cubuk i{display:block;height:100%;width:0;background:var(--seal);
   transition:width .35s ease}
 /* Bayt akmıyor ama iş sürüyor (derleme, hesap): kayan şerit — çubuk
@@ -992,23 +995,33 @@ _LOADER_CSS = """
   font-variant-numeric:tabular-nums}
 #yukleniyor .yukUyari{font-size:15px;line-height:1.5;color:var(--warn-ink);
   margin-top:8px}
+/* ★ Faz 280 — kontrol listesi: kutu, iş, noktalı çizgi, sağda ölçü. Sağdaki sayı
+   işin KENDİ sayısı: beklerken boyu, inerken inen / toplam, bitince süresi.
+   İşaretler yazı değil çizim: eş aralıklı tiplerin bir kısmında "✓" yok, yedek
+   yazı tipi onu "√" gibi çiziyordu. */
 #yukleniyor .yukListe{list-style:none;margin:24px 0 0;padding:16px 0 0;
-  border-top:1px solid var(--border);display:grid;gap:8px}
-#yukleniyor .yukListe li{font-size:15px;color:var(--ink-3);display:flex;
-  gap:10px;align-items:baseline}
-/* ⚠️ İşaretler eş aralıklı yazı tipinde DEĞİL: Geist Mono'da "✓" yok,
-   yedek yazı tipi onu "√" gibi çiziyordu (ekran görüntüsünde görüldü). */
-#yukleniyor .yukListe li::before{content:"○";width:1.1em;flex:none;
-  font-family:system-ui,"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",
-    sans-serif;font-weight:700}
+  border-top:1px solid var(--border);display:grid;gap:9px}
+#yukleniyor .yukListe li{font-size:15px;color:var(--ink-2);display:flex;
+  gap:8px;align-items:center}
+#yukleniyor .yukListe li::before{content:"";width:17px;height:17px;flex:none;box-sizing:border-box;
+  margin-right:3px;border:1.5px solid var(--ink-3);border-radius:min(var(--r-sm),5px)}
+#yukleniyor .yukListe .sure{flex:1;display:flex;align-items:center;gap:8px;white-space:nowrap;
+  font-weight:400;font-size:13px;color:var(--ink-2);font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums}
+#yukleniyor .yukListe .sure::before{content:"";flex:1;min-width:14px;height:0;
+  border-bottom:1.5px dotted var(--border-strong,var(--border))}
 #yukleniyor .yukListe li[data-durum="simdi"]{color:var(--ink);font-weight:600}
-#yukleniyor .yukListe li[data-durum="simdi"]::before{content:"●";color:var(--seal)}
-#yukleniyor .yukListe li[data-durum="bitti"]{color:var(--ink-2)}
-#yukleniyor .yukListe li[data-durum="bitti"]::before{content:"✓";color:var(--anadal)}
+#yukleniyor .yukListe li[data-durum="simdi"]::before{border-color:var(--seal);
+  background:linear-gradient(var(--seal),var(--seal)) center/7px 7px no-repeat}
+#yukleniyor .yukListe li[data-durum="simdi"] .sure{color:var(--ink)}
+#yukleniyor .yukListe li[data-durum="bitti"]{color:var(--ink)}
+#yukleniyor .yukListe li[data-durum="bitti"]::before{border:0;background:var(--anadal);
+  -webkit-mask:var(--yuk-tik) center/100% no-repeat;mask:var(--yuk-tik) center/100% no-repeat}
 #yukleniyor .yukListe li[data-durum="hata"]{color:var(--danger);font-weight:600}
-#yukleniyor .yukListe li[data-durum="hata"]::before{content:"✕"}
-#yukleniyor .yukListe .sure{margin-left:auto;font-weight:400;font-size:13px;
-  color:var(--ink-3);font-family:var(--font-mono)}
+#yukleniyor .yukListe li[data-durum="hata"]::before{border-color:var(--danger);
+  background:linear-gradient(45deg,transparent 45%,var(--danger) 45% 55%,transparent 55%),
+    linear-gradient(-45deg,transparent 45%,var(--danger) 45% 55%,transparent 55%)}
+#yukleniyor{--yuk-tik:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath fill-rule='evenodd' d='M3 0h11a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3zm4.2 12.9 6.4-6.9-1.6-1.5-4.9 5.3-2.2-2.1-1.5 1.6z'/%3E%3C/svg%3E")}
 #yukKabin{margin:20px 0 0;padding:14px 16px;background:var(--hucre);
   border:1px solid var(--border);border-radius:var(--r-lg)}
 #yukKabinBas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
@@ -1057,7 +1070,8 @@ _LOADER_CSS = """
 @media (forced-colors:active){
   #yukleniyor .cubuk{border-color:CanvasText;background:Canvas}
   #yukleniyor .cubuk i{background:Highlight}
-  #yukleniyor .cubuk.calisiyor::after{display:none}}
+  #yukleniyor .cubuk::before,#yukleniyor .cubuk.calisiyor::after{display:none}
+  #yukleniyor .yukListe li::before{forced-color-adjust:none}}
 </style>
 """
 

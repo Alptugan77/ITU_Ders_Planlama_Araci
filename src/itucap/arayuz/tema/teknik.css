@@ -1,0 +1,93 @@
+/* ★ TEKNİK (Faz 282) — çizim masası. Krem kareli kâğıt, mürekkep çerçeveler,
+   köşede damga gibi ad. Gece aynı pafta ozalite (blueprint) çekilmiş. Dolgu
+   yerine çizgi: dersin rengi çerçevesinde ve kalın sol kenarında. */
+@media screen{
+:root[data-tasarim="teknik"]:not(#_){
+  --cerceve:1.5px solid var(--ink);
+  & body{background:linear-gradient(var(--desen) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--desen) 1px,transparent 1px) 50% 0/24px 24px,var(--ground)}
+  & :is(h1,h2){letter-spacing:var(--ls-tight);word-spacing:.08em}      /* Archivo'nun boşluğu dar */
+  & .mono{word-spacing:-.15em}
+
+  /* Ad damgası ve antet. */
+  & body header{border-image:none;background:none;border-bottom:0}
+  & header .adkutu{padding:var(--sp-1) var(--sp-5);background:var(--surface);border:var(--line-rule) solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+  & header .adsimge{display:none}
+  & header h1#doctitle{color:var(--nokta)}
+  & header h1#doctitle .kurum{color:var(--ink);font-weight:inherit}
+
+  /* Çerçeveler: denetimler çizgili, dolgusuz; seçili olan koyu çizgili. */
+  & .ghost:not(.primary,[aria-pressed="true"]),& .ibtn,& .sorucip,& .candbar .tickbox.secim{background:var(--surface);border-color:var(--border-strong)}
+  & .ghost:not(.primary,[aria-pressed="true"]):hover{background:var(--surface-2);border-color:var(--ink)}
+  & .ghost.primary{border-color:var(--ink)}
+  & header .basdugme .ghost:not(#hizliAraBtn),& header .ghost.vericip:not(.primary){background:none;border-color:transparent}
+  & :is(.tabs,.modes,.radios){background:var(--surface);border-color:var(--border-strong)}
+  & :is(.tab[aria-selected="true"],.modebtn[aria-pressed="true"],.radios button[aria-pressed="true"],.candbar .tickbox.secim:has(input:checked)):not(#_){
+    color:var(--ink);background:var(--surface-2);box-shadow:inset 0 0 0 var(--line-hair) var(--ink)}
+  & .bgsoralan{background:var(--surface);border:var(--cerceve)}
+  & .note{border:var(--line-hair) solid var(--border-strong);background:var(--surface)}
+
+  /* "Şimdi": paftadaki tek gölgeli kart. */
+  & .bgsimdi{border:var(--line-rule) solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:var(--sp-8) var(--sp-9)}
+  & .bgsimdi .bgana{font-weight:800;letter-spacing:var(--ls-tight)}
+  & .bgcubuk i{height:var(--sp-5);background:repeating-linear-gradient(90deg,var(--border-strong) 0 1px,transparent 1px 10%);border:var(--line-hair) solid var(--ink);border-radius:var(--r-sm)}
+  & .bgcubuk i b{border-radius:var(--r-sm);background:repeating-linear-gradient(135deg,var(--ink) 0 1.5px,transparent 1.5px 5px);border-right:var(--line-rule) solid var(--nokta)}
+  & .bgbolum li{border-top:0;border-bottom:var(--line-hair) solid var(--border)}
+  & .bgbolum>h3{padding-bottom:var(--sp-3);border-bottom:var(--cerceve)}
+  & :is(.bgtarih,.finaltarih) b{font-family:var(--font-mono)}
+  & .bgdurum{gap:0}
+  & .bgdurum button{margin:0 -1px -1px 0;background:var(--surface);border:var(--line-hair) solid var(--border-strong);border-radius:var(--r-sm)}
+
+  /* Haftalık program: çerçeveli pafta. Blok kâğıt renginde, rengi çizgide. */
+  & table.grid{background:var(--surface);border:var(--cerceve)}
+  & table.grid thead th{padding-block:var(--sp-4);background:var(--surface-2);border-bottom:var(--cerceve);font-family:var(--font-mono);color:var(--ink);font-weight:600;text-align:center}
+  & table.grid :is(td,th)+:is(td,th){border-left:var(--line-hair) solid var(--border)}
+  & table.grid td.hour{background:var(--surface);text-align:right;padding-right:var(--sp-4)}
+  & :is(.blk,.mhblk,.daylist .row):not(.mesgul){--soft:var(--surface);--tonoran:0%;border:var(--cerceve);border-color:var(--accent);border-left-width:var(--line-head)}
+  & :is(.blk,.mhblk,.daylist .row).online:not(.mesgul){border-style:dashed;border-left-style:solid;outline:0;box-shadow:none}
+  & :is(.blk,.mhblk,.daylist .row).mesgul{border:var(--line-hair) dashed var(--border-strong)}
+  & .mhblk[data-role]:not(.mesgul){padding:0 0 0 var(--sp-1);border-width:var(--line-hair) var(--line-hair) var(--line-hair) var(--line-accent);font-size:var(--fs-xs);letter-spacing:var(--ls-tight)}
+  @media (max-width:380px){& .mhblk[data-role]:not(.mesgul){border-width:var(--line-hair) 0 var(--line-hair) var(--line-rule);font-weight:500;word-spacing:-.1em}}
+  & .mhgun{background-color:var(--surface);outline:var(--line-hair) solid var(--border)}
+  & .daylist h3{border-bottom:var(--cerceve)}
+  & .prgyan{padding:var(--sp-8);background:var(--surface);border:var(--cerceve)}
+
+  /* İlerleme: kadran. */
+  & .panels>.panel{padding:var(--sp-9);background:var(--surface);border:var(--cerceve)}
+  & .cizim{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-10)}
+  & .cizimanahtar{flex-direction:column;margin:0}
+  & .cizim path{fill:none;stroke:var(--border-strong);stroke-width:1}
+  & .cizim path.cz-tamam{fill:var(--accent);stroke:var(--accent)}
+  & .cizim path.cz-bu{stroke:var(--accent)}
+  & .cizim .tktara{fill:var(--accent)}
+  & .cizim .tksayi{font:800 26px var(--font-display);fill:var(--ink)}
+  & .cizim .tkalt{font:500 12px var(--font-mono);fill:var(--ink-2)}
+  & .cizimanahtar span::before{width:var(--sp-6);border-radius:var(--r-sm);border-color:var(--accent)}
+  & .cizimanahtar .cz-bu::before{background:repeating-linear-gradient(135deg,var(--accent) 0 1.5px,transparent 1.5px 4px)}
+  & .cizimanahtar .cz-kalan::before{border-color:var(--border-strong)}
+  & :is(.tier li,.tbders){background-color:var(--surface);border-color:var(--border-strong)}
+  & .tier li[data-s="READY"]{border:var(--cerceve);border-color:var(--cap)}
+  & dialog{border:var(--line-rule) solid var(--ink)}
+
+  /* Ray: seçili sayfa kırmızı kalemle işaretli. */
+  & .ray a[aria-current="page"]:not(#_){color:var(--ink);background:none;box-shadow:inset var(--line-accent) 0 0 var(--nokta)}
+
+  @media (min-width:701px){
+    & body header{border-bottom:var(--cerceve)}
+    /* Kesim işaretleri: baskı paftasının köşeleri. */
+    & header .basdugme #hizliAraBtn:is(#hizliAraBtn,:hover){position:relative;overflow:visible;border:var(--cerceve);
+      background:conic-gradient(from 90deg at 1.5px 1.5px,transparent 90deg,var(--ink) 0) -6px -6px/0 0,var(--surface)}
+    & header #hizliAraBtn::before{content:"";position:absolute;inset:-7px;pointer-events:none;
+      background:linear-gradient(var(--ink) 0 0) 0 0,linear-gradient(var(--ink) 0 0) 0 0,linear-gradient(var(--ink) 0 0) 100% 0,linear-gradient(var(--ink) 0 0) 100% 0,
+        linear-gradient(var(--ink) 0 0) 0 100%,linear-gradient(var(--ink) 0 0) 0 100%,linear-gradient(var(--ink) 0 0) 100% 100%,linear-gradient(var(--ink) 0 0) 100% 100%;
+      background-size:10px 1.5px,1.5px 10px;background-repeat:no-repeat}
+    & header .prg{font-family:var(--font-mono)}
+    & .ray{border-right:var(--line-hair) solid var(--border-strong)}
+  }
+  @media (max-width:700px){
+    & header .adkutu{justify-self:start;padding:0 var(--sp-4);box-shadow:3px 3px 0 var(--ink)}
+    & .ray{border-top:var(--cerceve);box-shadow:none}
+    & .ray a[aria-current="page"]:not(#_){box-shadow:inset 0 var(--line-accent) 0 var(--nokta)}
+    & .ray a[aria-current="page"] .raysimge{color:var(--ink);background:none}
+  }
+}
+}

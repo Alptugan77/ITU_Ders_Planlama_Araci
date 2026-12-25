@@ -52,6 +52,7 @@
   & .daylist .row :is(.blkad,small){color:var(--ink-2);font-size:var(--fs-md)}
   & .daylist .row .rsaat{display:none}
   & :is(.blk,.mhblk){border-radius:var(--r-sm)}
+  & .mhblk:not(.mesgul){padding-right:0;letter-spacing:var(--ls-tight)}
 
   /* İlerleme: sekiz dönem sekiz durak; ikinci program kendi hattında. */
   & .panels>.panel{padding:0 0 var(--sp-10);background:none}

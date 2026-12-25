@@ -19,7 +19,7 @@ def _resim():
 def test_RESIM_blokta_saat_addan_once():
     r = _resim()
     saat = r.index("yaz(`${hhmm(m.start)}–${hhmm(m.end)}`")
-    ad = r.index('yaz(p.cand.name || ""')
+    ad = r.index('satirlara(p.cand.name || ""')          # Faz 281: ad alt satıra geçebiliyor
     assert r.index("yaz(p.cand.course") < saat < ad
     assert "if(h > 24) yaz(`${hhmm(m.start)}" in r          # 1 saatlik blokta da (66 px)
 
@@ -29,4 +29,4 @@ def test_RESIM_mesgul_blokta_saat():
 
 
 def test_IZGARA_blokta_saat_duruyor():
-    assert '<small class="mono">${hhmm(c.m.start)}–${hhmm(c.m.end)}' in K
+    assert '<span class="bsaat">${hhmm(c.m.start)}–${hhmm(c.m.end)}</span>' in K

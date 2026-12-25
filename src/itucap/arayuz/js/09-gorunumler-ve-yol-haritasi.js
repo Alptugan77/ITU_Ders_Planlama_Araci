@@ -142,6 +142,7 @@ function gorunumAc(id, odakla){
   if(id === "araclarSection" && typeof renderAraclar === "function") renderAraclar();
   if(id === "setupbar" && typeof yerelDepoDurumYenile === "function") void yerelDepoDurumYenile();
   if(typeof ilgiliAraclar === "function") ilgiliAraclar(id);   // Faz 205
+  araSorusuYaz();                                              // Faz 279
   if(odakla){
     /* ⚠️ Görünüm değişince sayfa kaydırılmıyor — KAYDIRMAMAK bu değişikliğin
        amacı. Ama ekran okuyucu ve klavye kullanıcısı için odağın nereye
@@ -1345,7 +1346,7 @@ function renderRoadmap(){
     return;
   }
   const rolTag = (r) => r ? `<span class="tag ${r === "ANADAL" || r === "CAP"
-    || r === "YANDAL" ? r : "PLAN_DISI"}">${esc(r === "PLAN_DISI" ? "plan dışı" : r)}</span>` : "";
+    || r === "YANDAL" ? r : "PLAN_DISI"}">${esc(r === "PLAN_DISI" ? "plan dışı" : rolYazi(r))}</span>` : "";
   const programlar = (R.programs || []).map(p => {
     const gec = p.finish && p.nominal ? p.finish.index - p.nominal.index : null;
     return `<article class="yhprogram" data-role="${esc(p.role)}">

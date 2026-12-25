@@ -98,7 +98,9 @@ def ac(k):
     declared.DEFAULT_PATH = k / "config" / "denklikler.toml"
     return server.State(label="ben")
 def bak(st):
-    d = st.snapshot(); d.pop("token"); return json.loads(json.dumps(d, default=str))
+    d = st.snapshot(); d.pop("token")
+    d.pop("generatedAt")          # sayfanın üretildiği dakika; iki ölçüm arasında dakika dönebiliyor
+    return json.loads(json.dumps(d, default=str))
 st = ac(kok); D = lambda y, **k: st.dispatch(y, k)
 crn = {r[0]: r[1] for r in st.con.execute("SELECT course_code, crn FROM lesson")}
 P = lambda *d: [{"course": c, "crn": crn[c]} for c in d]

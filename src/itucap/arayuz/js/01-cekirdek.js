@@ -357,7 +357,7 @@ function lejantOgeleri(){
     const renk = RENK.mod === "ders" ? aileSeridi(RENK.aile[o.role]) : `var(--${rol})`;
     return `<span class="dot${RENK.mod === "ders" ? " aile" : ""}"><i style="background:${renk}"></i>${
       o.program ? `<b>${esc(o.program)}</b> ` : ""}${esc(o.label)}</span>`;
-  }).join("");
+  }).join("") + isaretLejanti();
 }
 
 function renkPenceresi(){
@@ -418,7 +418,7 @@ function renderHeader(){
     ...SECONDS().map(s => [s.role, `${s.program} ${s.label}`])].filter(Boolean);
   $("#eyebrow").innerHTML = [
     programlar.map(([rol, ad]) => `<span class="prg" data-role="${esc(rol)}">${esc(ad)}</span>`).join(`<span class="prgara"> + </span>`),
-    donemYazi() ? `<span>${esc(donemYazi())}</span>` : ""].filter(Boolean).join(`<span class="prgara"> · </span>`);
+    donemYazi() ? `<span class="donemi">${esc(donemYazi())}</span>` : ""].filter(Boolean).join(`<span class="prgara"> · </span>`);
   if(DATA.termLabel) $("#eyebrow").title = "OBS dönem kodu: " + DATA.term;
   /* ★ Başlıkta program adı YOK (kullanıcı isteği 23.08.2026): araç ÇAP'a
      özel değil, yandalda ve ÇAP'sız kullanımda da aynı araç. Hangi programa

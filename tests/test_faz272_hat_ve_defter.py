@@ -15,8 +15,8 @@ KOK = Path(__file__).resolve().parents[1]
 JS = UI.uygulama_js()
 
 
-def test_DORT_secenek_varsayilan_ari():
-    assert list(T.TASARIMLAR) == ["ari", "hat", "defter", "klasik"]
+def test_BES_secenek_varsayilan_ari():
+    assert list(T.TASARIMLAR) == ["ari", "hat", "defter", "teknik", "klasik"]
     assert T.TASARIM_VARSAYILAN == "ari"
     for ad in ("hat", "defter"):
         assert (UI.TEMA_DIZINI / f"{ad}.css").is_file()

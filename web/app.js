@@ -141,6 +141,28 @@ const alinanToplam = () =>
 const pyodideIndi = () => PYODIDE_ADLARI.every(k =>
   !(k in IZ.beklenen) || (IZ.alinan[k] || 0) >= IZ.beklenen[k]);
 
+/* Faz 280 — her adımın KENDİ baytı: [inen, toplam]. Boyu bilinmeyen adım [0, 0]. */
+function asamaBayt(ad){
+  const adimi = (/** @type {string} */ k) =>
+    PYODIDE_ADLARI.includes(k) ? "python" : k === "katalog.sqlite3.gz" ? "katalog" : "motor";
+  let inen = 0, toplam = 0;
+  for(const k of Object.keys(IZ.beklenen)) if(adimi(k) === ad){
+    toplam += IZ.beklenen[k]; inen += IZ.alinan[k] || 0;
+  }
+  return [inen, toplam];
+}
+/** Kontrol listesinin sağ sütunu: beklerken boy, inerken inen / toplam. */
+function listeYaz(){
+  for(const ad of ASAMALAR){
+    const li = listeOgesi(ad), s = li && li.querySelector(".sure");
+    if(!s || (li.dataset.durum !== "bekliyor" && li.dataset.durum !== "simdi")) continue;
+    const [inen, toplam] = asamaBayt(ad);
+    const m = toplam < 5e4 ? "" : li.dataset.durum === "simdi" && inen < toplam
+      ? `${mb(inen)} / ${mb(toplam)} MB` : mb(toplam) + " MB";
+    if(s.textContent !== m) s.textContent = m;
+  }
+}
+
 function listeOgesi(ad){
   return document.querySelector(`#yukListe li[data-a="${ad}"]`);
 }
@@ -178,6 +200,7 @@ function ciz(){
   const kap = el("yukCubukKap"), cubuk = el("yukCubuk");
   const o = oran();
   cipYaz();
+  listeYaz();
   if(cubuk) cubuk.style.width = (o * 100).toFixed(1) + "%";
   const yuzde = Math.round(o * 100);
   if(kap && yuzde !== IZ.yuzde){

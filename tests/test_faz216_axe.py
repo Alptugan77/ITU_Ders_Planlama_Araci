@@ -47,7 +47,7 @@ def test_duzeltmeler_yerinde():
     assert 'class="raysade" data-sade data-alt="1"\n      role="button" aria-pressed=' in K
     # label-content-name-mismatch: ad görünen yazıyla başlıyor.
     # Faz 238: simge önde (aria-hidden), ad yine görünen "Ara" yazısıyla başlıyor.
-    assert '<span class="ustyazi">Ara</span> <kbd' in K
+    assert '<span class="ustyazi">Ara</span> <span class="arasoru"' in K
     assert 'aria-label="EN: switch the interface to English"' in K
     assert '<small aria-hidden="true">${n || "–"}</small><b class="sr-only"' in K
 

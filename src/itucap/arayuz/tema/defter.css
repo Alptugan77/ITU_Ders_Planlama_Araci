@@ -59,6 +59,7 @@
   & .cizimanahtar .cz-kalan::before{background:var(--border-strong)}
 
   @media (min-width:701px){
+    & header .eyebrow.eyebrow{align-self:center}
     & .ray{background:var(--ground);border-right:2px solid var(--danger);padding-right:var(--sp-6)}
     & .ray a[aria-current="page"]{border-radius:var(--r-lg)}
     & .bgsimdi:has(.bgcubuk){padding:var(--sp-3) 0 0}
