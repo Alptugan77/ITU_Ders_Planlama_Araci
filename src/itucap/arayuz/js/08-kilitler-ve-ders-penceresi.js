@@ -2399,6 +2399,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-25", faz: 284, baslik: "Ders araması Türkçe harflerle ve yazım hatasıyla da buluyor",
+   metin: "“istatistik”, “çevre”, “şehir” yazınca dersler artık çıkıyor; “mat103”, “fizik 1” ve “istatstik” de. “Başarılan dersler” penceresindeki arama da sitede artık çalışıyor.",
+   ac: "katalogDialog"},
   {tarih: "2026-12-25", faz: 283, baslik: "Derslerinizi bir kez girin, gerisi kendiliğinden gelsin",
    metin: "Bugün, finaller ve devam takibi aldığınız derslere göre çalışır. Artık hepsini tek pencereden girebilirsiniz: ders kodu, adı ya da CRN yazın ya da OBS’den kopyaladığınız listeyi yapıştırın. Aracın önermediği bir dersi kaydedince programdan düşmesi de düzeltildi.",
    ac: "derslerimDialog"},

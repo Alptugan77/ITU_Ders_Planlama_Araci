@@ -83,8 +83,8 @@ PYODIDE_VERSION = "314.0.5"
 # masaüstüne özgü olanlar (`watch` — masaüstü bildirimi) DIŞARIDA: hem gereksiz
 # hem bağımlılık taşıyorlar.
 ENGINE = ["__init__", "aktarim", "basvuru", "bos_derslik", "canli_kontenjan", "ceviri", "changes", "config", "db", "declared",
-          "discover", "ders_katalog", "finaller", "gecmis_hoca", "gno_kurtarma", "intibak", "istek", "kayit_denetimi",
-          "konu_arama", "konu_tema", "mezuniyet", "normalize",
+          "ders_arama", "discover", "ders_katalog", "finaller", "gecmis_hoca", "gno_kurtarma", "intibak", "istek",
+          "kayit_denetimi", "konu_arama", "konu_tema", "mezuniyet", "normalize",
           "not_sonrasi", "notlar", "pdf_transkript", "plans",
           "policy", "prereq", "progress", "recommend", "rules", "sequence", "server",
           "simge_sekli", "sinif", "student", "takvim_kapsami", "tasarim", "ui", "yatay_tahmin", "yaz_okulu", "yolharitasi"]

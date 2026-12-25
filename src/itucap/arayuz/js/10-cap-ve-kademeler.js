@@ -467,20 +467,19 @@ function renderTiers(){
   const temBtn = $("#tierTemizle");
   const araUygula = (kaydir) => {
     if(!araInp) return;
-    const q = (araInp.value || "").trim().toLocaleLowerCase("tr");
+    const q = hosgorKatla(araInp.value), bitisik = q.replace(/ /g, "");       // Faz 284
     if (!q){ tierFocusSec(null); return; }
-    const tam = tumDersler.find(d => d.course.toLocaleLowerCase("tr") === q);
-    const eslesen = tam || tumDersler.find(d =>
-      d.course.toLocaleLowerCase("tr").startsWith(q)
-      || d.name.toLocaleLowerCase("tr").includes(q));
+    const kodu = d => hosgorKatla(d.course).replace(/ /g, "");
+    const eslesen = tumDersler.find(d => kodu(d) === bitisik) || tumDersler.find(d => kodu(d).startsWith(bitisik))
+      || tumDersler.find(d => hosgorKatla(d.name).includes(q));
     if (eslesen) tierFocusSec(eslesen.course, kaydir);
   };
   if (araInp){
     araInp.addEventListener("change", () => araUygula(true));
     araInp.addEventListener("input", () => {
-      const q = (araInp.value || "").trim().toLocaleLowerCase("tr");
+      const q = hosgorKatla(araInp.value).replace(/ /g, "");
       if (!q) { tierFocusSec(null); return; }
-      const tam = tumDersler.find(d => d.course.toLocaleLowerCase("tr") === q);
+      const tam = tumDersler.find(d => hosgorKatla(d.course).replace(/ /g, "") === q);
       if (tam) tierFocusSec(tam.course, false);
     });
     araInp.addEventListener("keydown", e => {

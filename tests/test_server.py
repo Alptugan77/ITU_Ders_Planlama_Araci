@@ -269,10 +269,10 @@ def test_index_serves_html_with_token(live):
 
 
 def test_course_search(live):
-    _state, _base, get, _post = live
-    _code, data = get("/api/courses?q=MAT")
+    _state, _base, _get, post = live
+    _code, data = post("/api/courses", {"q": "MAT"})                     # Faz 284: GET değil, sitede de çalışıyor
     assert {c["code"] for c in data["results"]} == {"MAT 103E", "MAT 104E"}
-    assert get("/api/courses?q=M")[1]["results"] == []       # tek harf aranmaz
+    assert post("/api/courses", {"q": "M"})[1]["results"] == []       # tek harf aranmaz
 
 
 # ------------------------------------------------------------- güvenlik

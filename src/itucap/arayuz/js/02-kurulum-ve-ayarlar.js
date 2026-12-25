@@ -807,10 +807,10 @@ function programDialog(){
        süzgeç yazarken kullanıcının seçimi sessizce düşerdi. */
     const anadalQ = $("#fAnadalQ");
     if(anadalQ) anadalQ.addEventListener("input", () => {
-      const q = anadalQ.value.trim().toLocaleLowerCase("tr");
+      const q = hosgorKatla(anadalQ.value);                     // Faz 284: "insaat" → "İnşaat"
       const secili = $("#fAnadal").value;
       const uyan = codes.filter(c => !q
-        || label(c).toLocaleLowerCase("tr").includes(q) || c === secili);
+        || hosgorKatla(label(c)).includes(q) || c === secili);
       $("#fAnadal").innerHTML =
         (secili ? "" : `<option value="">— bölüm seçiniz —</option>`)
         + uyan.map(c => `<option value="${esc(c)}"${c === secili ? " selected" : ""}
@@ -1576,8 +1576,8 @@ function courseDialogSetup(){
       const q = $("#trSearch").value.trim();
       if(q.length < 2){ $("#trHits").hidden = true; return; }
       timer = setTimeout(async () => {
-        const res = await fetch("/api/courses?q=" + encodeURIComponent(q));
-        const {results} = await res.json();
+        const {results} = await api("/api/courses", {q});       // Faz 284: sitede de çalışsın
+        if($("#trSearch").value.trim() !== q) return;            // geciken eski cevap
         const have = new Set(rows.map(r => r.course));
         $("#trHits").hidden = false;
         $("#trHits").innerHTML = results.length ? results.map(c => `

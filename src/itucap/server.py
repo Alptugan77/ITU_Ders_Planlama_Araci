@@ -39,12 +39,13 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Iterable
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 from . import changes as CH
 from . import kayit_denetimi as KD
 from . import not_sonrasi as NS
 from . import config, db, declared
+from . import ders_arama as DA
 from . import policy as POL
 from . import recommend as REC
 from . import rules as R
@@ -83,7 +84,7 @@ def can_refresh() -> bool:
 # ⚠️ Bu listeye bir uç eklemek "bu uç durumu DEĞİŞTİRMİYOR" demektir.
 # Yazan bir ucu buraya koymak, kullanıcının değişikliği yaptığını ama
 # ekranda göremediği bir hata üretir — sessiz ve bulması zor.
-READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/ders", "/api/crn",
+READ_ONLY_PATHS = frozenset({"/api/katalog", "/api/courses", "/api/ders", "/api/crn",
                              "/api/transcript/preview", "/api/transcript/pdf",
                              "/api/capbitis", "/api/tercih/onizle", "/api/yolharitasi",
                              "/api/yoletki",
@@ -423,6 +424,10 @@ class State:
                 b.get("bu") or [], b.get("maxLoad") or 0)}
         if path == "/api/katalog":
             return {"katalog": self.search_catalog(str(b.get("q") or ""))}
+        if path == "/api/courses":
+            # ★★ Faz 284 — "Aldığınız dersler" penceresindeki arama. Yalnız GET
+            # olarak vardı; statik sitede ağa çıkıp 404 alıyor, hiç çalışmıyordu.
+            return {"results": self.search_courses(str(b.get("q") or ""))}
         if path == "/api/ders":
             return {"crn": self.course_sections(str(b.get("course") or ""))}
         if path == "/api/watch":
@@ -705,13 +710,8 @@ class State:
         query = (query or "").strip()
         if len(query) < 2:
             return []
-        like = f"%{query}%"
-        rows = self.con.execute(
-            """SELECT code, name, credits, ects FROM course
-               WHERE code LIKE ? OR name LIKE ?
-               ORDER BY (code LIKE ?) DESC, code LIMIT ?""",
-            (like, like, f"{query}%", limit)).fetchall()
-        return [dict(r) for r in rows]
+        rows = self.con.execute("SELECT code, name, credits, ects FROM course").fetchall()
+        return [dict(r) for r in DA.ara(query, rows, lambda r: r["code"], lambda r: r["name"] or "")[:limit]]
 
     # ------------------------------------------------------------- yazma
     def save_transcript(self, items: list[dict], replace: bool,
@@ -1340,8 +1340,8 @@ class State:
         q = (q or "").strip()
         if len(q) < 2:
             return {"items": [], "total": 0, "note": "en az iki harf yaz"}
-        like = f"%{q.lower()}%"
         # Eş kodun adı da aransın: 'MAT 271E' için 'MAT 271'in adı.
+        # Faz 284: süzme burada değil `ders_arama`da (Türkçe harf, "mat103").
         satirlar = self.con.execute(
             """SELECT c.code, COALESCE(c.name,'') AS name,
                       COALESCE(c.credits,0) AS credits, COALESCE(c.ects,0) AS ects,
@@ -1356,27 +1356,13 @@ class State:
                     (CASE WHEN c.code LIKE '%E'
                           THEN substr(c.code, 1, length(c.code)-1)
                           ELSE c.code || 'E' END)
-               WHERE lower(c.code) LIKE ?
-                  OR lower(c.name) LIKE ?
-                  OR lower(COALESCE(es.name,'')) LIKE ?
-               GROUP BY c.code
-               ORDER BY (lower(c.code) LIKE ?) DESC, c.code
-               LIMIT ?""",
-            (like, like, like, f"{q.lower()}%", self.KATALOG_LIMIT + 1)).fetchall()
+               GROUP BY c.code""").fetchall()
+        # Hangi ders planında var? Rolü doğru yazabilmek ve öne alabilmek için.
+        rol_of = self.plan_rolleri()
+        satirlar = DA.ara(q, satirlar, lambda r: r["code"], lambda r: f"{r['name']} {r['alt_name']}",
+                          once=lambda r: r["code"] in rol_of)
         kesildi = len(satirlar) > self.KATALOG_LIMIT
         satirlar = satirlar[:self.KATALOG_LIMIT]
-        # Hangi ders planında var? Rolü doğru yazabilmek için.
-        from .plans import anadal_plan as _anadal_plan
-        from .plans import resolve_seconds as _resolve_seconds
-
-        settings = self.settings()
-        rol_of: dict[str, str] = {}
-        for plan_id, rol in ((_anadal_plan(self.con, settings), "ANADAL"),
-                             *((s["planId"], s["role"])
-                               for s in _resolve_seconds(self.con, settings))):
-            if plan_id:
-                for kod in self._plan_codes(plan_id):
-                    rol_of.setdefault(kod, rol)
         # ★ Faz 37 — katalogda ilan edilmiş kredi tabanı arama sonucunda da
         # taşınıyor. Plan DIŞI ekleme kullanıcının açık kararı, o yüzden
         # ENGELLEMİYORUZ; ama tabanı tutmadığı bir dersi hiç uyarmadan
@@ -1924,7 +1910,6 @@ class Handler(BaseHTTPRequestHandler):
         if not self._valid_host():
             return self._error(403, "geçersiz Host başlığı")
         url = urlparse(self.path)
-        query = parse_qs(url.query)
         try:
             if url.path in ("/", "/index.html"):
                 with self.state.lock:
@@ -1933,10 +1918,6 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/state":
                 with self.state.lock:
                     return self._json(self.state.snapshot())
-            if url.path == "/api/courses":
-                with self.state.lock:
-                    return self._json({"results": self.state.search_courses(
-                        (query.get("q") or [""])[0])})
             if url.path == "/api/health":
                 return self._json({"ok": True})
             # Faz 130 — ana ekran simgesi ve tanımı. Kişisel veri yok; ad
