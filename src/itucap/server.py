@@ -1176,7 +1176,8 @@ class State:
                 "alts": {a["name"]: KD.denetle(self.con, ile(a)) for a in alts}}
 
     def kayitli_subeler(self, data: dict) -> list[dict]:
-        """★★ Faz 283 — kaydedilen ama öneri havuzunda OLMAYAN şubeler.
+        """★★ Faz 283 — kaydedilen ama HİÇBİR kipin öneri havuzunda olmayan
+        şubeler (yalnız bir kipte olmayanı Faz 49 zaten gösteriyor).
 
         Havuz motorun önerdiği dersler: plan dışı seçmeli, (transkript
         girilmediği için) önşartı eksik görünen ya da daha önce geçilmiş bir
@@ -1188,7 +1189,7 @@ class State:
                    for p in kayit.get("picks") or []}
         havuzlar = [{(c["course"], s["crn"]) for c in m.get("candidates") or [] for s in c.get("sections") or []}
                     for m in data.get("modes") or [data]]
-        eksik = sorted({i for i in istenen if any(i not in h for h in havuzlar)})
+        eksik = sorted(i for i in istenen if all(i not in h for h in havuzlar))
         if not eksik:
             return []
         # CRN başka derse geçmiş olabilir: ders de tutmalı (denetim onu ayrıca söylüyor).

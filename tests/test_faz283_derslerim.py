@@ -44,6 +44,13 @@ def test_HAVUZDA_olmayan_kayitli_sube_veriliyor():
     assert [x["crn"] for x in r] == ["12486", "22222"]
 
 
+def test_BASKA_KIPTE_olan_ders_havuz_disi_sayilmiyor():
+    """Faz 49 onu "bu kipte yok" notuyla gösteriyor; her kipe katmak notu siliyordu."""
+    st, d = _Sahte(), _data([("BLG 212E", "12486")])
+    d["modes"].append({"candidates": [{"course": "BLG 212E", "sections": [{"crn": "12486"}]}]})
+    assert st.kayitli_subeler(d) == []
+
+
 def test_havuzdaki_ders_icin_sorgu_yok():
     st = _Sahte()
     assert st.kayitli_subeler(_data([("GEO 303E", "13524")])) == [] and st.sorulan == []

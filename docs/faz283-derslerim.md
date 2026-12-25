@@ -17,11 +17,12 @@ ders. Kaydeder kaydetmez programdan düşüyordu; hepsi böyleyse araç **kendi
 | sayfa yeniden açılınca | motorun önerisi | üç ders |
 | devam takibinin kaynağı | "öneri" | "kayıtlı" |
 
-* `server.kayitli_subeler`: kayıtlı ve alternatif programlardaki, herhangi bir
-  kipin havuzunda olmayan şubeler (`savedSections`). CRN başka bir derse
+* `server.kayitli_subeler`: kayıtlı ve alternatif programlardaki, hiçbir kipin
+  havuzunda olmayan şubeler (`savedSections`). Yalnız bir kipte olmayan ders
+  eskisi gibi "bu kipte yok" notuyla duruyor (Faz 49). CRN başka bir derse
   geçmişse verilmiyor; onu kayıt denetimi (Faz 163) söylüyor.
-* `kayitliSubeleriKat` (04-…js): açılışta, kip seçilmeden **önce** her kipin
-  havuzuna katıyor. Hiçbir slotu doldurmuyor (`slotId: 0`, `pool: ""`).
+* `kayitliSubeleriKat` (04-…js): açılışta, kip seçilmeden **önce** havuza
+  katıyor. Hiçbir slotu doldurmuyor (`slotId: 0`, `pool: ""`).
 
 ## 2. Aldığı dersleri girmenin yolu yoktu
 
