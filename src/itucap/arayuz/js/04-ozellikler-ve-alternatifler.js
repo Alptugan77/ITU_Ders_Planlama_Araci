@@ -1403,15 +1403,16 @@ function havuzDisiAday(x, sec, neden){
    havuzunda aranıyor; motorun önermediği ders (plan dışı seçmeli, önşartı
    eksik görünen, tekrar alınan) kaydedilir kaydedilmez düşüyor, hepsi
    böyleyse ızgaraya, Bugün'e, finallere ve devama motorun önerisi
-   geliyordu. Sunucu bu şubeleri `savedSections` ile veriyor; her kipin
-   havuzuna, kip seçilmeden ÖNCE katılıyor. */
+   geliyordu. Sunucu bu şubeleri `savedSections` ile veriyor; kip seçilmeden
+   ÖNCE havuza katılıyorlar. Dersi bir kip tanıyorsa yalnız o kipe: "bu kipte
+   yok" notu (Faz 49) kaybolmasın. */
 function kayitliSubeleriKat(){
   (DATA.savedSections || []).forEach(x => {
     const sec = subeNesnesi(x), yeni = havuzDisiAday(x, sec, "kaydettiğiniz programda");
-    MODES.forEach(m => {
-      const c = (m.candidates = m.candidates || []).find(y => y.course === x.course);
-      if(!c) m.candidates.push(yeni);
-      else if(!(c.sections = c.sections || []).some(s => s.crn === x.crn)) c.sections.push(sec);
+    const taniyan = MODES.map(m => (m.candidates = m.candidates || []).find(y => y.course === x.course)).filter(Boolean);
+    if(!taniyan.length) MODES.forEach(m => m.candidates.push(yeni));
+    new Set(taniyan).forEach(c => {
+      if(!(c.sections = c.sections || []).some(s => s.crn === x.crn)) c.sections.push(sec);
     });
   });
 }
