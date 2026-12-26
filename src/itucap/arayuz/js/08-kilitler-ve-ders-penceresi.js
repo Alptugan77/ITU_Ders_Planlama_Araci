@@ -2402,6 +2402,12 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 295, baslik: "Dersler dönem dönem de dizilebiliyor",
+   metin: "Kademeler sayfasında “Dönemler”e basınca dersler, ders planınızdaki yarıyıllara göre sıralanıyor; seçmeliler de kendi yarıyılında, önşart hatları yerinde. ÇAP ve yandalda yarıyıl yazmadığından dersler yol haritanızdaki dönemlerde.",
+   ac: "tierSection"},
+  {tarih: "2026-12-26", faz: 294, baslik: "Önşart haritası telefonda da, anadalda da",
+   metin: "Kademeler sayfası telefonda da bilgisayardaki gibi: dersler satır satır, aralarında önşart hatları. Anadalınızın dersleri de aynı haritada; birbirine bağlı dersler yan yana duruyor. Bir derse basınca zinciri kalıyor, ayrıntısı altta açılıyor.",
+   ac: "tierSection"},
   {tarih: "2026-12-26", faz: 293, baslik: "Yol haritası sıradaki dönemle başlıyor",
    metin: "Ekle-bırak bitince yol haritasında önce gelecek dönemin dersleri ve kayıt gününüz geliyor; artık alınamayacak dersleri önermiyor. Aday dersler sayfası da listenin kapanan döneme ait olduğunu yazıyor.",
    ac: "roadmapSection"},
@@ -2848,6 +2854,7 @@ function yerelDegisti(anahtarlar){
     }catch(e){}
   }
   if(s.has("izgaraYogunluk")) GRID_YOGUNLUK = localStorage_get("izgaraYogunluk") === "siki" ? "siki" : "rahat";
+  if(s.has("kademeDizi")) tierDizi = localStorage_get("kademeDizi") === "donem" ? "donem" : "kademe";
   if(s.has("dersRenk")) RENK = renkAyariUygula();
   if(s.has("tema")){
     const t = localStorage_get("tema");

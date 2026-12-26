@@ -764,17 +764,6 @@ td .zorluk,.yhdonem li>.zorluk{margin-left:6px}
      `min-height` 24px, yani bu satır da iki fazdır ölüydü. */
   .tier li span.dispre{min-height:32px;padding:0 10px;
     display:inline-flex;align-items:center}
-  .tiers{gap:8px}
-  /* Faz 80 — tek sütunda çizgiler dinlenmede gizli; odakta yalnız zincir. */
-  .tierlinks path{display:none}
-  .tierlinks circle{display:none}
-  .tierstage.focus .tierlinks path.line.on{display:inline}
-  .tierstage.focus .tierlinks circle.on{display:inline}
-  /* ⚠️ Faz 131 — bu satır da ÖLÜYDÜ (dördüncü "ölü kural", bkz. yukarıdaki
-     `span.` notu): temel `.tier li{width:196px}` kaynakta sonra geliyor ve
-     aynı özgüllükte. Ölçüldü (390px): kart 196px, satırın %60'ı; sağ taraf
-     boş kalıyor, ders adları "…" ile kesiliyordu. `ul>` ile özgüllük artıyor. */
-  .tier ul>li{width:100%}
   /* Aday tablosu 6 sütunla telefona sığmıyordu; kutusunun içinde yana
      kayıyordu ama asıl iş burada yapılıyor — kaydırarak kullanılmamalı.
      Plan ve AKTS sütunları düşüyor: rol zaten ders hücresindeki etikette,
@@ -1275,7 +1264,7 @@ table.cmp .meta.arti{color:var(--ok)}
    uzun plan yatay kaydırma istiyordu ve kademe sırası okunmuyordu; aşağı
    akınca sıra doğal olarak okunuyor ve aralara nefes payı sığıyor.
    Bağlantı çizgileri sahnenin İÇİNDE kalmaya devam ediyor. */
-.tierstage{position:relative;display:flex;flex-direction:column;gap:40px}
+.tierstage{position:relative}
 /* ★ Çizgiler kutuların ÜSTÜNDE (z-index:2 > .tier'in 1'i). Altında kalınca
    birden çok kademe atlayan ya da sarmış satıra giden bağlar kutuların
    arkasında kayboluyordu — "bağlar tam bağlanmıyor" (kullanıcı 27.08.2026).
@@ -1300,10 +1289,10 @@ table.cmp .meta.arti{color:var(--ok)}
   letter-spacing:var(--ls-eyebrow);text-transform:uppercase;
   font-family:var(--font-display);
   padding-bottom:6px;border-bottom:2px solid var(--border-strong)}
-.tier ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.tier ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--sutun),minmax(0,196px));gap:0 var(--oluk)}
 .tier li{font-size:var(--fs-sm);padding:8px 10px;border-radius:var(--r);background:var(--surface-2);
   border:1px solid var(--border);border-left:3px solid var(--border-strong);
-  display:flex;flex-direction:column;gap:4px;cursor:pointer;width:196px;
+  display:flex;flex-direction:column;gap:4px;cursor:pointer;min-width:0;
   transition:opacity var(--dur-fast),box-shadow var(--dur-fast)}
 .tier li:hover{box-shadow:var(--shadow-lift)}
 .tier li .top{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
@@ -1325,15 +1314,13 @@ table.cmp .meta.arti{color:var(--ok)}
 .tier li .disout{font-size:var(--fs-xs);color:var(--ink-2);line-height:var(--lh-snug);
   border-top:1px dashed var(--border);padding-top:4px}
 .tier li .disout .mono{color:var(--ink)}
-.tier li[data-s="DONE"]{opacity:.5;border-left-color:var(--ok)}
+.tier li[data-s="DONE"]{background:var(--surface);color:var(--ink-2);border-left-color:var(--ok)}
 /* Faz 80 — ders adı (tek satır), kademenin dönemi, katlanmış kademe. */
 .tier li .tad{font-size:var(--fs-xs);color:var(--ink-2);font-weight:400;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tier > h3 .tierdonem{float:right;color:var(--ink-3);font-weight:600;letter-spacing:var(--ls-0);
+.tier > h3 :is(.tierkredi,.tierdurum,.tierdonem,.tierdonemk){color:var(--ink-3);font-weight:600;letter-spacing:var(--ls-0);
   text-transform:none;font-family:var(--font-sans)}
-.tier.bitti > h3{color:var(--ink-3);border-bottom-width:1px}
-.tierbitti{font-size:var(--fs-sm);color:var(--ink-3);line-height:var(--lh-normal)}
-.tier li[data-s="DONE"] .top{text-decoration:line-through}
+.tier.bitti > h3{color:var(--ink-3)}
 /* Alınabilir = önşartların tamamı sağlanmış, BU DÖNEM alınabilir. */
 .tier li[data-s="READY"]{background:var(--cap-soft);color:var(--cap-ink);font-weight:600;
   border-color:var(--cap);border-left-color:var(--cap)}
@@ -2577,7 +2564,7 @@ h1 .kurum{color:var(--seal)}
 .tierdetaybas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
   gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .tierzincir{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-4)}
-.tierzincir h4{margin:0 0 var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2);
+.tierzincir h3{margin:0 0 var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2);
   letter-spacing:var(--ls-eyebrow);text-transform:uppercase}
 .tierchipler{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .tierchip{padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--border);
@@ -3708,20 +3695,67 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
 .tierlinks circle.cik{fill:var(--hat)}
 .tier li .top{justify-content:flex-start;align-items:center}
 .tier li .top>:last-child{margin-left:auto}
-.tbders{display:inline-flex;align-items:center;gap:var(--sp-3)}
-.tier li[data-s="DONE"] .top{text-decoration:none}
-@media (min-width:701px){
-  .tierstage{gap:var(--sp-13)}
-  .tier{display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:var(--sp-10);align-items:start}
-  .tier>h3{display:grid;gap:var(--sp-1);margin:0;padding:var(--sp-3) 0 0;border:0}
-  .tier>h3 .tierdonem{float:none}
-  .tier ul,.tierbitti{display:flex;flex-wrap:wrap;gap:var(--sp-12) var(--sp-11)}
-  .tbders{box-sizing:border-box;width:196px;padding:var(--sp-4) var(--sp-5);border:var(--line-hair) solid var(--border);border-radius:var(--r);color:var(--ink-2)}
-  .tbara{display:none}
-}
+/* ★★ FAZ 294 — ÖNŞART HARİTASI. Satır ve sütun yerlerini `haritaYerlesimi`
+   veriyor; `--ust` satırın üstündeki boşluk, içinden geçecek hat sayısına göre
+   (`drawTierGroupLinks`). `--etiket` kademe adının, `--oluk` kart arasının yeri. */
+.tierstage{--etiket:168px;--oluk:28px;--ust:0px;--sutun:4}
+.tierbant+.tierbant{margin-top:var(--sp-10);padding-top:var(--sp-10);border-top:var(--line-hair) dashed var(--border-strong)}
+.tierbant .tier{display:grid;grid-template-columns:var(--etiket) minmax(0,1fr);padding-top:var(--ust)}
+.tierbant .tier>h3{display:grid;align-content:start;gap:var(--sp-1);margin:0;padding:var(--sp-3) var(--sp-3) 0 0;border:0}
+.tierbant .tier li[data-r]:not([data-r="0"]){margin-top:var(--ust)}
+.tierdonemk{display:none}
+.tier.bagsiz{margin-top:var(--sp-10);padding-top:var(--sp-4);border-top:var(--line-hair) dashed var(--border-strong)}
+.tier.bagsiz>summary{cursor:pointer;font-size:var(--fs-md);font-weight:600;color:var(--ink-2)}
+.tier.bagsiz ul{gap:var(--sp-5) var(--oluk);margin-top:var(--sp-5)}
+.tiergroup>h3{margin-bottom:var(--sp-7)}
+#tierSec{display:none}
+/* ★★ FAZ 295 — DÖNEM DÖNEM. Aynı kartlar ve hatlar; satır plandaki yarıyıl. Bir
+   dönem birkaç satır tuttuğundan aralarında ince çizgi var. */
+.tieradk{display:none}
+.tierstage[data-dizi="donem"] :is(.tierad,.tieradk)::first-letter{text-transform:uppercase}
+.tierstage[data-dizi="donem"] .tier:not(:last-child){padding-bottom:var(--sp-5);border-bottom:var(--line-hair) dashed var(--border-strong)}
+.tier li.tsec{background:none;border:var(--line-hair) dashed var(--border-strong);color:var(--ink-2);cursor:default}
+.tier li.tsec:hover{box-shadow:none}
+.tier li.tsec[data-s="DONE"]{border-style:solid}
 @media (max-width:700px){
-  .tierstage{padding-right:var(--sp-10)}
+  .tierad:has(+.tieradk){display:none}
+  .tieradk{display:inline}
+  /* Bilgisayardaki harita, dar: kartta durak, kod ve ad. Kredi, "önce …" ve
+     açılmama nedeni derse basınca altta açılan ayrıntıda. */
+  #tierSec{display:flex;margin-top:var(--sp-4)}
+  #tierSec button{flex:1 1 0;min-height:var(--hit-touch)}
+  .tiergroup:not([data-secili]),.tiergroup>h3{display:none}
+  .tiergroup+.tiergroup{margin-top:0;padding-top:0;border-top:0}
+  .tierstage{--etiket:44px;--oluk:14px}
+  .tierbant .tier>h3{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0 0 0 var(--sp-7);writing-mode:vertical-rl;transform:rotate(180deg);
+    font-size:var(--fs-xs);line-height:var(--lh-snug);letter-spacing:var(--ls-0);text-transform:none;white-space:nowrap}
+  .tierbant .tier>h3 :is(.tierkredi,.tierdonem){display:none}
+  .tierbant .tier>h3 .tierdonemk{display:inline}
+  .tier ul{grid-template-columns:repeat(var(--sutun),minmax(0,1fr))}
+  .tier.bagsiz>summary{min-height:var(--hit-touch);align-content:center}
+  .tier ul>li{gap:0;min-height:var(--sp-13);padding:var(--sp-2) var(--sp-2) var(--sp-3);font-size:var(--fs-xs);border-left-width:var(--line-hair)}
+  .tier ul>li .top{gap:var(--sp-2)}
+  .tier ul>li .tkod{white-space:nowrap}
+  .tier ul>li .durak{width:var(--sp-6);height:var(--sp-6)}
+  /* Üstten pay: `overflow:hidden` Ö, Ü ve İ'nin noktasını kesiyordu. */
+  .tier ul>li .tad{padding-top:var(--sp-1);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:var(--lh-tight);letter-spacing:var(--ls-tight);hyphens:auto;overflow-wrap:anywhere}
+  .tier ul>li :is(.tkr,.dep,.dispre,.disout,.tkapali){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tierlinks path.casing{stroke-width:5}
+  .tierlinks path.line{stroke-width:2.2}
+  .tierstage.focus .tierlinks path.line.on{stroke-width:3}
+  .tierlinks circle{stroke-width:2}
+  /* Ayrıntı ekranın altında: üstte açılınca harita parmağın altından kayıyordu. */
+  #zincirEtki{display:none}
+  .tierdetay{position:fixed;z-index:var(--z-perde);inset-inline:var(--sp-4);bottom:calc(var(--sp-14) + env(safe-area-inset-bottom,0px));max-height:44vh;overflow-y:auto;overscroll-behavior:contain;
+    margin:0;padding:var(--sp-5) var(--sp-6);font-size:var(--fs-md);line-height:var(--lh-normal);background:var(--surface);box-shadow:var(--shadow-toast)}
+  .tierdetaybas{flex-wrap:nowrap;align-items:start}
+  .tierdetaybas>.tierchipler{flex:0 0 auto;flex-direction:column}
+  .tierdetay .tierzincir{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-6)}
+  .tierdetay .tierzincir h3{letter-spacing:var(--ls-0);text-transform:none}
+  .tierdetay button{min-height:var(--hit-touch-sm)}
 }
+@media (max-width:380px){.tier ul>li .tkod{letter-spacing:var(--ls-tight);word-spacing:-.12em}}
+@media (min-width:701px){.tdrisk,.tierstage:not([data-dizi="donem"]) .tier.bitti .tad{display:none}}
 /* ★★ FAZ 281 — DANIŞMAN ÖZETİNİN ANTETİ. Kâğıtta da ekranda da aynı künye:
    belge adı ve aracın adı üstte, altında bölme bölme program ve dönem. */
 .dantet{margin-bottom:var(--sp-8);border:var(--line-rule) solid var(--ink);border-radius:var(--r-sm)}

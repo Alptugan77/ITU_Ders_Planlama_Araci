@@ -64,7 +64,7 @@
   & .cizimanahtar span::before{width:var(--sp-6);border-radius:var(--r-sm);border-color:var(--accent)}
   & .cizimanahtar .cz-bu::before{background:repeating-linear-gradient(135deg,var(--accent) 0 1.5px,transparent 1.5px 4px)}
   & .cizimanahtar .cz-kalan::before{border-color:var(--border-strong)}
-  & :is(.tier li,.tbders){background-color:var(--surface);border-color:var(--border-strong)}
+  & .tier li{background-color:var(--surface);border-color:var(--border-strong)}
   & .tier li[data-s="READY"]{border:var(--cerceve);border-color:var(--cap)}
   & dialog{border:var(--line-rule) solid var(--ink)}
 

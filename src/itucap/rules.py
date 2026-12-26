@@ -803,6 +803,7 @@ def plan_progress(con: sqlite3.Connection, plan_id: int, grades: Mapping[str, st
     done = ects_done = ects_total = cr_done = cr_total = 0
     by_category: dict[str, list[int]] = {}
     open_slots: list[int] = []
+    slot_courses: dict[int, str] = {}      # Faz 295 — dolu yuvayı hangi ders doldurdu
     open_required = 0
     yuvalar = plan_yuvalari(con, plan_id, grades, equivalences)
     havuz = havuz_yukleri(con, plan_id)
@@ -831,6 +832,7 @@ def plan_progress(con: sqlite3.Connection, plan_id: int, grades: Mapping[str, st
         bucket[1] += 1
         if result.satisfied:
             done += 1
+            slot_courses[slot[0]] = result.course or ""
             ects_done += ects
             cr_done += credits
             bucket[0] += 1
@@ -859,6 +861,7 @@ def plan_progress(con: sqlite3.Connection, plan_id: int, grades: Mapping[str, st
         "percent_slots": round(100 * done / len(slots), 1) if slots else 0.0,
         "by_category": {k: tuple(v) for k, v in sorted(by_category.items())},
         "open_slots": open_slots,
+        "slot_courses": slot_courses,
         "estimated": yaklasik,                 # Faz 257 — toplamlar ≈
         "surplus": list(yuvalar.fazla),        # Faz 256 — yuvası kalmayan seçmeli
     }

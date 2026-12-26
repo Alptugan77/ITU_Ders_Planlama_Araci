@@ -187,9 +187,9 @@ def test_iki_zincirin_kritik_yolu_da_hesaplaniyor(dbs):
 # ------------------------------------------------------------- kademeler
 def test_her_program_kendi_kademelerinde(dbs):
     gruplar = _collect(dbs)["tierGroups"]
-    assert [g["role"] for g in gruplar] == ["CAP", "YANDAL"]
+    assert [g["role"] for g in gruplar] == ["ANADAL", "CAP", "YANDAL"]      # anadal: Faz 294
     dersler = [{c["course"] for t in g["tiers"] for c in t["courses"]} for g in gruplar]
-    assert dersler == [{"BLG 212E", "BLG 351E"}, {"ECN 201", "ECN 301"}]
+    assert dersler == [{"GEO 303E"}, {"BLG 212E", "BLG 351E"}, {"ECN 201", "ECN 301"}]
 
 
 def test_kademeler_BIRLESTIRILMIYOR(dbs):
@@ -264,7 +264,7 @@ def test_tek_program_davranisi_DEGISMEDI(dbs):
                         program_codes=["HTAE", "BLG"])
     data = UI.collect(con, ucon, sid, s, 10, 20)          # eski konumsal çağrı
     assert [p["role"] for p in data["panels"]] == ["ANADAL", "CAP"]
-    assert len(data["tierGroups"]) == 1
+    assert [g["role"] for g in data["tierGroups"]] == ["ANADAL", "CAP"]
 
 
 def test_tek_yandal_eski_cagriyla_da_dogru(dbs):

@@ -152,11 +152,12 @@ def test_ust_cubuk_opak(dbs):
 
 # --------------------------------------------------------- 3. kademe düzeni
 def test_kademeler_asagi_doguru(dbs):
+    """Faz 294: sahne düz blok akışı (kademeler alt alta); aralarındaki boşluk
+    içinden geçen hat kadar, ama en az 14px (telefon) / 24px açılıyor."""
     html = UI.render(_collect(dbs))
     kural = re.search(r"\.tierstage\{[^}]*\}", html, re.S).group(0)
-    assert "flex-direction:column" in kural
-    assert re.search(r"gap:(\d+)px", kural) and int(
-        re.search(r"gap:(\d+)px", kural).group(1)) >= 24
+    assert "display:" not in kural and "flex-direction:row" not in kural
+    assert "(dar ? 14 : 24) + Math.max(1, serit[no])" in html
 
 
 # ------------------------------------------------- 4. kaydedilen program
