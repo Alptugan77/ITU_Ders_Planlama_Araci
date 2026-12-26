@@ -158,7 +158,7 @@ def test_CANLI_sorular():
     assert r["dersSonuc"][0] == "BLG 223E"
     assert "ekilirsem" in r["git"], r["git"]
     assert r["tasma"] <= 0
-    assert "Ask or search for anything" in r["alan"] and "What if I drop" in r["alan"]
+    assert "Ask or search for anything" in r["alan"] and "When are my finals?" in r["alan"]      # Faz 289: mevsimine göre
     # Soru metni hiçbir isteğin adresinde ya da gövdesinde yok.
     # Cevabı olan soru hiçbir yere gitmiyor; cevapsızda aracın kendi katalog
     # araması çalışıyor (Faz 288; sitede o da tarayıcının içinde, ağa çıkmadan).

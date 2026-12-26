@@ -211,10 +211,12 @@ function bugunBasHTML(an, liste){
 
 /** Faz 244 — sor alanı. Örnekler bu ekranda YAZMAYAN şeyleri soruyor;
     cevabı zaten görünen bir soruyu önermek yer kaplardı. */
-function bugunSorHTML(liste){
-  const o = [];
+function bugunSorHTML(an, liste){
+  const o = [], b = gunKodu(an.tarih);
   const d = liste.find(p => p.cand.role !== "SERBEST");
-  if(d) o.push([`${d.cand.course} bırakılırsa ne olur?`, `What if I drop ${d.cand.course}?`], SORU_ORNEKLERI[5]);
+  /* Faz 289 — mevsimine göre: finaller yakınsa finaller, ders hâlâ bırakılabiliyorsa bırakma. Biri de iş. */
+  if(d) o.push(finallerim(liste, b, an.dk).some(({f}) => gunFarki(f.date, b) <= 21) ? SORU_ORNEKLERI[1]
+    : birakmaPencereleri(an).some(([, son]) => son >= b) ? [`${d.cand.course} bırakılırsa ne olur?`, `What if I drop ${d.cand.course}?`] : SORU_ORNEKLERI[0], ...isOnerileri(an, liste).slice(0, 1));
   const g = gnoHedefSorusu();
   if(g) o.push(g);
   if(!d) o.unshift(SORU_ORNEKLERI[2], SORU_ORNEKLERI[6]);
@@ -307,7 +309,7 @@ function renderBugun(){
           ${derslerimDugme("ghost")}</div></div>`;
   const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, liste)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
   const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
-  kok.innerHTML = bas + bugunSorHTML(liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
+  kok.innerHTML = bas + bugunSorHTML(an, liste.length ? liste : hepsi) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
 }
 document.addEventListener("click", ev => {
   const t = /** @type {any} */ (ev.target);
@@ -663,7 +665,7 @@ const SORU_ORNEKLERI = [["Yarın ne dersim var?", "What classes do I have tomorr
 /** @type {[RegExp, Function][]} */
 const GENEL_SORULAR = [
   [/ (neler sor|ne sor|ne yapabilirsin|what can (i ask|you)|yardim|help)/, () => ({bas: iki("Örneğin şunları sorabilirsiniz:", "For example, you can ask:"),
-    satir: SORU_ORNEKLERI.map(o => iki(o[0], o[1]))})],
+    satir: [...SORU_ORNEKLERI, ...isOnerileri(SIMDI(), bugunDersleri())].map(o => iki(o[0], o[1]))})],
   [/ (yeme[kg]|menu|kafeterya|canteen|cafeteria|lunch|dinner|(what|something) to eat)/, (q, an) => menuCevabi(q, an)],
   [/ (duyuru|announcement)/, (q, an) => { const l = sonDuyurular(an, 45);
     return {bas: l.length ? iki("Son Öğrenci İşleri duyuruları:", "Latest Student Affairs announcements:") : iki("Duyurular şu an alınamadı.", "Announcements aren't available right now."),
@@ -771,6 +773,8 @@ function bitirmeCevabi(){
 function asistanCevapla(soru, an = SIMDI()){
   const q = ` ${hosgorKatla(soru)} `;
   if(q.trim().length < 3) return null;
+  const is = isCevabi(soru, an);                                                  // Faz 289: "… ekle", "gelmedim"
+  if(is) return is;
   const liste = bugunDersleri();
   const d = soruDersi(q, sinavListesi(liste, an.tarih));
   if(d){
@@ -785,12 +789,15 @@ function asistanCevapla(soru, an = SIMDI()){
     const c = fn(q, an, liste);
     if(c) return c.kaydet && kayitsizCevap(q, an) || c;
   }
-  return konuDersi(q, String(soru));
+  return isCevabi(soru, an, true) || konuDersi(q, String(soru));
 }
 function asistanHTML(c){
   if(!c) return "";
   return `<div class="asistan" data-cevirme><p class="asbas">${esc(c.bas)}</p>${
     (c.satir || []).filter(Boolean).length ? `<ul>${c.satir.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${
-    c.git ? `<button type="button" class="ghost mini" data-as-git>${esc(c.git.ad)}</button>` : ""}</div>`;
+    (c.secim || []).length ? `<div class="assecim">${c.secim.map((x, i) => `<button type="button" class="sorucip" data-as-secim="${i}">${esc(x.ad)}</button>`).join("")}</div>` : ""}${
+    c.is || c.geri || c.git ? `<div class="asdugme">${c.is ? `<button type="button" class="ghost primary" data-as-is>${esc(c.is.ad)}</button>` : ""}${
+      c.geri ? `<button type="button" class="ghost mini" data-as-geri>${esc(iki("Geri al", "Undo"))}</button>` : ""}${
+      c.git ? `<button type="button" class="ghost mini" data-as-git>${esc(c.git.ad)}</button>` : ""}</div>` : ""}</div>`;
 }
 

@@ -3389,7 +3389,8 @@ dialog:has(#paletAra){margin-top:var(--sp-12)}
 .asistan{margin:0 0 var(--sp-3);padding:var(--sp-5) var(--sp-6);background:var(--seal-soft);border-radius:var(--r)}
 .asbas{margin:0;font-size:var(--fs-lg);font-weight:700;line-height:var(--lh-snug)}
 .asistan ul{margin:var(--sp-2) 0 0;padding:0;list-style:none;display:grid;gap:var(--sp-1);color:var(--ink-2);font-size:var(--fs-md)}
-.asistan button{margin-top:var(--sp-4);background:var(--surface)}
+.asistan button{background:var(--surface)}
+.asdugme,.assecim{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
 /* Faz 246 — yemekhane ve duyurular */
 .bgmenu,.bgduyuru{list-style:none;margin:0;padding:0}
 .bgmenu li{display:grid;gap:var(--sp-1);line-height:var(--lh-snug)}

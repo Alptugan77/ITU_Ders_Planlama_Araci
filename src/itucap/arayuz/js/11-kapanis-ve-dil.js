@@ -606,15 +606,29 @@ function hizliAraDialog(soru = ""){
     <div id="paletSonuc" class="paletlist" role="listbox" aria-label="Arama sonuçları"></div>`);
   const inp = $("#paletAra"), kutu = $("#paletSonuc"), cevapKutu = $("#paletCevap");
   const sorCipleri = () => `<div class="sorular" data-cevirme><span class="meta">${esc(iki("Şunları da sorabilirsiniz:", "You can also ask:"))}</span>
-    ${soruCipleri(soruOnerileri(), "data-sor")}</div>`;
-  const cevapCiz = () => {
-    const q = (inp.value || "").trim();
-    cevap = q ? asistanCevapla(q) : null;
+    ${soruCipleri(soruOnerileri(), "data-sor")}<span class="meta">${esc(iki("Ya da yazın, ben yapayım:", "Or type it and I'll do it:"))}</span>${soruCipleri(isOnerileri(SIMDI(), bugunDersleri()), "data-sor")}</div>`;
+  /** `hazir`: işin ardından gelen cevap; yazılan metinden hesaplanmıyor (Faz 289). */
+  const cevapCiz = (hazir = null) => {
+    const q = hazir ? "" : (inp.value || "").trim();
+    cevap = hazir || (q ? asistanCevapla(q) : null);
     cevapKutu.innerHTML = cevap ? asistanHTML(cevap) : q ? "" : sorCipleri();
     /* Cevap varken yazım hatasına yakın sonuçlar gürültü; ders kodu varsa
        sonuçlar yalnız o dersi arıyor. */
     const {liste} = hosgorSuz(tum, cevap && cevap.kod || q, o => o.ara, katliOnbellek);
     secIdx = cevap && (/\s/.test(q) || !liste.length) ? -1 : 0;
+  };
+  const yaz = s => { inp.value = s; cevapCiz(); katalogIste(); ciz(); inp.focus(); };
+  const goster = c => { inp.value = ""; cevapCiz(c); katalogIste(); ciz(); inp.focus(); };
+  /** İşi yapar ya da geri alır; sonucu aynı kutuya yazar. */
+  const isYap = async (f, sonra) => {
+    const b = cevapKutu.querySelector("[data-as-is],[data-as-geri]"), eski = b && b.textContent;
+    if(b){ if(b.disabled) return; b.disabled = true; }
+    try{
+      const bekle = f();
+      if(bekle && bekle.then && b){ b.textContent = iki("Kaydediliyor…", "Saving…"); await bekleBoyansin(); }
+      const c = sonra(await bekle);
+      if(cevapKutu.isConnected) goster(c);
+    }catch(err){ if(b){ b.disabled = false; b.textContent = eski; hataBildir(b, err); } }
   };
   const katalogIste = () => {
     clearTimeout(katZaman);
@@ -634,7 +648,7 @@ function hizliAraDialog(soru = ""){
     const bulunan = qRaw ? paletBirlestir(hosgorSuz(tum, qRaw, o => o.ara, katliOnbellek), kat, katSoz)
       : {liste: tum.filter(o => o.grup === "Bölümler" || o.grup === "Hızlı işlemler"), yakin: false};
     const yakin = bulunan.yakin && !cevap;
-    gorunen = bulunan.yakin && cevap ? [] : bulunan.liste.slice(0, cevap ? 6 : qRaw ? 24 + kat.length : 16);
+    gorunen = cevap && (cevap.is || cevap.secim || cevap.geri || cevap.bitti) || bulunan.yakin && cevap ? [] : bulunan.liste.slice(0, cevap ? 6 : qRaw ? 24 + kat.length : 16);
     if(secIdx >= gorunen.length) secIdx = cevap ? -1 : 0;
     if(!gorunen.length){
       /* Faz 252 — cevabı olmayan soru: isteyen, metni kendisi görüp gönderir. */
@@ -661,10 +675,13 @@ function hizliAraDialog(soru = ""){
   if(inp){
     inp.addEventListener("input", () => { cevapCiz(); katalogIste(); ciz(); });
     $("#detail").querySelectorAll("#paletCevap,#paletSonuc").forEach(k => k.addEventListener("click", ev => {
-      const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git],[data-soru-oner]");
+      const b = /** @type {any} */ (ev.target).closest("[data-sor],[data-as-git],[data-soru-oner],[data-as-is],[data-as-geri],[data-as-secim]");
       if(!b) return;
       if(b.hasAttribute("data-soru-oner")){ geriBildirimDialog("oneri", `${iki("Cevaplanmasını istediğim soru", "Question I'd like answered")}: ${inp.value.trim()}`); return; }
-      if(b.dataset.sor){ inp.value = b.dataset.sor; cevapCiz(); katalogIste(); ciz(); inp.focus(); }
+      if(b.dataset.sor) yaz(b.dataset.sor);
+      else if(b.dataset.asSecim){ const x = cevap.secim[+b.dataset.asSecim]; if(x.soru) yaz(x.soru); else goster(x.cevap()); }
+      else if(b.hasAttribute("data-as-is")) void isYap(cevap.is.yap, c => c);
+      else if(b.hasAttribute("data-as-geri")) void isYap(cevap.geri, () => ({bitti: true, bas: iki("Geri alındı.", "Undone."), satir: []}));
       else if(cevap && cevap.git) cevap.git.ac();
     }));
     inp.addEventListener("keydown", (e) => {
@@ -678,7 +695,8 @@ function hizliAraDialog(soru = ""){
         e.preventDefault();
         const o = gorunen[secIdx];
         if(o && o.eylem) o.eylem();
-        else if(cevap && cevap.git) cevap.git.ac();
+        else if(cevap && cevap.is) void isYap(cevap.is.yap, c => c);
+        else if(cevap && !cevap.geri && !cevap.secim && cevap.git) cevap.git.ac();
       }
     });
   }
