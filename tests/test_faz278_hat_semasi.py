@@ -32,7 +32,7 @@ for(let t = 0; t < 400; t++){
   for(let k = 1; k < kademe; k++) satir[k].forEach(b => { const n = r(3);
     for(let i = 0; i < n; i++){ const o = satir[r(k)], a = o[r(o.length)];
       if(!bag.some(x => x[0] === a && x[1] === b)) bag.push([a, b]); } });
-  const cikti = onsartHatlari(kutu, bag, tek);
+  const cikti = onsartHatlari(kutu, bag).hatlar;         // Faz 294: {serit, hatlar}
   sonuc.deneme++; sonuc.hat += cikti.length;
   if(cikti.length !== bag.length) sonuc.hata.push([t, "eksik hat"]);
   const yatay = [];

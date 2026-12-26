@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-26", faz: 294, baslik: "Önşart haritası telefonda da, anadalda da",
+   metin: "Kademeler sayfası telefonda da bilgisayardaki gibi: dersler satır satır, aralarında önşart hatları. Anadalınızın dersleri de aynı haritada; birbirine bağlı dersler yan yana duruyor. Bir derse basınca zinciri kalıyor, ayrıntısı altta açılıyor.",
+   ac: "tierSection"},
   {tarih: "2026-12-26", faz: 293, baslik: "Yol haritası sıradaki dönemle başlıyor",
    metin: "Ekle-bırak bitince yol haritasında önce gelecek dönemin dersleri ve kayıt gününüz geliyor; artık alınamayacak dersleri önermiyor. Aday dersler sayfası da listenin kapanan döneme ait olduğunu yazıyor.",
    ac: "roadmapSection"},

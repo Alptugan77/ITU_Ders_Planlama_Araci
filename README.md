@@ -378,6 +378,10 @@ them by name. New users start with a simple menu; **Tüm araçları göster**
 * **Courses you cannot take.** Why a course cannot be taken (prerequisite,
   quota, section closed to your program, not offered this term, credit
   threshold) is shown clearly, with the course name.
+* **Prerequisite map.** The courses of your major and of the double major or
+  minor in tiers, with lines from each course to the ones it opens, on the
+  phone as well. Pressing a course leaves only its chain. Each tier shows the
+  earliest term it can be taken in.
 * **Advisor summary.** A one-page printable summary for an advisor meeting:
   this term's timetable and CRNs, credit and GPA checks, estimated
   graduation and the actions that need a petition.

@@ -50,6 +50,7 @@ BOLUMLER: list[tuple[str, str | None]] = [
     ("10m-gundelik-sorular.js", "/* ★★ FAZ 287 — GÜNDELİK SORULAR."),
     ("10n-katalog-aramasi.js", "/* ★★ FAZ 288 — ARAMA KUTUSU BÜTÜN KATALOĞU ARIYOR."),
     ("10o-is-cumleleri.js", "/* ★★ FAZ 289 — SORU KUTUSU İŞ DE YAPIYOR."),
+    ("10p-onsart-haritasi.js", "/* ★★ FAZ 294 — ÖNŞART HARİTASI"),
     ("11-kapanis-ve-dil.js", "/* ★★ FAZ 55 — PENCERENİN DIŞINA TIKLAYINCA KAPANSIN"),
 ]
 

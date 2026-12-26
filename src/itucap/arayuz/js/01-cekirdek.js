@@ -411,7 +411,6 @@ document.addEventListener("click", ev => {
 
 function renderHeader(){
   LBL = DATA.secondLabel || "ÇAP";
-  const ikili = SECONDS().length > 1;
   /* Faz 272 — parçalar ayrı `span`: Hat temasında her program kendi hattının
      renginde bir rozet. Metin eskisiyle aynı ("HTAE + BLG ÇAP · 2026-2027 Güz"). */
   const programlar = [DATA.anadal ? ["ANADAL", DATA.anadal] : null,
@@ -427,7 +426,7 @@ function renderHeader(){
      `ui.AD_*` sabitleri. JS'ten ezmek ikinci bir kaynak demekti. */
   /* ★ C6 — başlık artık anadalı da kapsıyor. */
   $("#blockTitle").textContent = "Alınamayan dersler";
-  $("#tierTitle").textContent = ikili ? "Kademeler" : `${LBL} kademeleri`;
+  $("#tierTitle").textContent = "Kademeler";      // Faz 294: anadal da haritada
   $("#gen").textContent = veriTarihi();
   $("#kaynaklar").innerHTML = `<div><b>Veri kaynakları:</b> ders, şube ve kontenjan
       bilgileri ${disLink("ituHelperVeri", "İTÜ Helper açık veri reposundan")}; ders

@@ -160,31 +160,35 @@ function cekilmeDialog(basCourse){
 }
 
 /* --- #4 Önşart & mezuniyet gecikme etki paneli (Kademeler) --- */
+/** Dersin kalması mezuniyeti uzatır mı: "risk", "dusuk"; geçilmiş derste boş. */
+function zincirRiski(z, kademeSayisi){
+  if(!z || !z.ders || z.ders.status === "DONE") return "";
+  return z.derinlik + 1 >= kademeSayisi || z.derinlik >= 2 ? "risk" : "dusuk";
+}
+const ZINCIR_RISKI = {risk: "Mezuniyeti +1 dönem uzatabilir", dusuk: "Doğrudan uzama riski düşük"};
 function onsartEtkiGoster(kod){
   const el = $("#zincirEtki");
   if(!el) return;
   if(!kod){ el.hidden = true; el.innerHTML = ""; return; }
   let z = null, grp = null;
-  for(const g of (DATA.tierGroups || [])){
+  for(const g of [(DATA.tierGroups || [])[tierProgram], ...(DATA.tierGroups || [])].filter(Boolean)){
     const r = typeof tierYonluZincir === "function" ? tierYonluZincir(g.tiers, kod) : null;
     if(r && r.ders){ z = r; grp = g; break; }
   }
   if(!z){ el.hidden = true; el.innerHTML = ""; return; }
-  const toplamKademe = (grp.tiers || []).length;
-  const kalanZincir = z.derinlik + 1;
-  const gecikmeRiski = z.ders.status !== "done" && (kalanZincir >= toplamKademe || z.derinlik >= 2);
+  const risk = zincirRiski(z, (grp.tiers || []).length);
   el.hidden = false;
   el.innerHTML = `
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)">
       <div><b class="mono">${esc(kod)}</b>${z.ders.name ? ` · ${esc(z.ders.name)}` : ""}
-        <span class="chip">${gecikmeRiski ? "Mezuniyeti +1 dönem uzatabilir" : "Doğrudan uzama riski düşük"}</span></div>
+        ${risk ? `<span class="chip">${ZINCIR_RISKI[risk]}</span>` : ""}</div>
       <button type="button" class="ghost mini" id="zincirEtkiKapat">Kapat</button>
     </div>
     <div class="meta">
       <b>Önce gerekenler (${z.once.length}):</b> ${z.once.length ? z.once.map(esc).join(", ") : "yok"} ·
       <b>Bu dersin açtıkları (${z.sonra.length}):</b> ${z.sonra.length ? z.sonra.slice(0, 10).map(esc).join(", ") + (z.sonra.length > 10 ? ` +${z.sonra.length - 10}` : "") : "yok"}
     </div>
-    ${z.ders.status !== "done" ? `<div class="meta">Bu ders ertelenirse veya başarısız olunursa arkasındaki <b>${z.derinlik}</b> kademelik zincir bir sonraki döneme kayar.</div>` : ""}`;
+    ${risk ? `<div class="meta">Bu ders ertelenirse veya başarısız olunursa arkasındaki <b>${z.derinlik}</b> kademelik zincir bir sonraki döneme kayar.</div>` : ""}`;
   const kb = $("#zincirEtkiKapat");
   if(kb) kb.addEventListener("click", () => { el.hidden = true; el.innerHTML = ""; });
 }

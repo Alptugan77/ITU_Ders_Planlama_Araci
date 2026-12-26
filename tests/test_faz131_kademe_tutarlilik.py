@@ -96,14 +96,3 @@ def test_KADEME_gorunum_ve_efsane():
     assert '.tier li[data-s="READY_KAPALI"]{' in K
     # "Alınabilir" dolgusu yalnız gerçekten alınabilir olanda.
     assert '.tier li[data-s="READY"]{background:var(--cap-soft)' in K
-
-
-def test_TELEFON_kademe_karti_tam_genislik():
-    """`.tier li{width:100%}` telefon kuralı, kaynakta sonra gelen aynı
-    özgüllükteki temel `width:196px` yüzünden ÖLÜYDÜ (ölçüldü: 196/332px)."""
-    j = K.index(".tier ul>li{width:100%}")
-    i = K.rindex("@media", 0, j)
-    assert K[i:].startswith("@media (max-width:700px){")
-    assert "\n  .tier li{width:100%}" not in K, "ölü kural geri geldi"
-    temel = K.index(".tier li{font-size:var(--fs-sm);")
-    assert "width:196px" in K[temel:temel + 300]

@@ -368,6 +368,10 @@ göster** düğmesi öbür görünümleri geri getirir.
 * **Alınamayan dersler.** Bir dersin neden alınamadığı (önşart, kontenjan,
   programa kapalı şube, bu dönem açılmaması, kredi eşiği) dersin adıyla
   birlikte açıkça gösterilir.
+* **Önşart haritası.** Anadalın ve ÇAP/yandalın dersleri kademe kademe;
+  her dersten açtığı derslere hat çiziliyor, telefonda da. Bir derse
+  basınca yalnız zinciri kalıyor. Kademelerin yanında en erken alınabileceği
+  dönem yazıyor.
 * **Danışman özeti.** Danışman görüşmesi için tek sayfalık, yazdırılabilir
   bir özet hazırlanır: bu dönemin programı ve CRN'leri, kredi ve GNO
   denetimleri, tahmini bitiş ve dilekçe gerektiren işlemler.

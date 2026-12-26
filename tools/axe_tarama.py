@@ -59,6 +59,10 @@ SAHNELER = [
      "document.getElementById('yardimSection') && gorunumAc('yardimSection')"),
     ("gece-ders-penceresi", MASAUSTU, False, "dark", "tr",
      "gorunumAc('schedSection'); courseDialog(picks()[0].cand.course)"),
+    # ★ Faz 294 — önşart haritası; telefonda altta açılan ayrıntıyla.
+    ("kademeler", MASAUSTU, False, "light", "tr", "gorunumAc('tierSection')"),
+    ("telefon-kademeler", TELEFON, True, "light", "en",
+     "gorunumAc('tierSection'); tierFocusSec('BLG 223E', true)"),
 ]
 
 

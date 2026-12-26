@@ -166,6 +166,8 @@ $("#blockSection").hidden = !DATA.blockers.length;
 let tierFocus = null;   /* tıkla-kilit */
 let tierHover = null;   /* üstüne-gel önizleme; kilit yoksa geçerli */
 let tierSenaryoKip = false;
+/* Faz 294 — telefonda gösterilen program (`#tierSec`); masaüstünde hepsi alt alta. */
+let tierProgram = 0;
 /** @type {Set<string>} */
 const tierSimGec = new Set();
 /** @type {Set<string>} */
@@ -304,18 +306,31 @@ function tierYonluZincir(tiers, code){
 }
 
 function tierFocusSec(code, kaydir = false){
+  const gruplar = DATA.tierGroups || [], var_ = g => g && (g.tiers || []).some(t => t.courses.some(c => c.course === code));
+  if(code && !var_(gruplar[tierProgram])) tierProgramSec(Math.max(0, gruplar.findIndex(var_)));
   tierFocus = code || null;
   tierHover = null;
   paintTierFocus();
   onsartEtkiGoster(tierFocus);
-  if (kaydir && code){
-    const hedef = document.querySelector(`#tierGroups .tier li[data-c="${CSS.escape(code)}"]`);
-    const kap = hedef && hedef.closest(".tiers");
-    if (hedef && kap){
-      const kr = kap.getBoundingClientRect(), hr = hedef.getBoundingClientRect();
-      kap.scrollTo({left: Math.max(0, kap.scrollLeft + hr.left - kr.left - 32), behavior: "smooth"});
-    }
-  }
+  if(kaydir && code) tierGoster(code);
+}
+/** Dersi ekrana getirir. Telefonda ayrıntı ekranın altında duruyor (`.tierdetay`);
+    kart onun arkasında kalmasın. */
+function tierGoster(code){
+  const li = [...document.querySelectorAll(`#tierGroups .tier li[data-c="${CSS.escape(code)}"]`)].find(e => e.closest(".tiergroup")?.clientWidth);
+  if(!li) return;
+  const kapali = li.closest("details:not([open])");
+  if(kapali) kapali.setAttribute("open", "");
+  const r = li.getBoundingClientRect(), kutu = $("#tierDetay"), k = kutu && !kutu.hidden && getComputedStyle(kutu).position === "fixed" ? kutu.getBoundingClientRect().top : innerHeight;
+  if(r.top >= 80 && r.bottom <= k - 16) return;
+  scrollTo({top: Math.max(0, scrollY + r.top - Math.max(80, (k - r.height) / 2)), behavior: "smooth"});
+}
+/** Telefonda bir program gösteriliyor: iki harita alt alta iki bin piksel ediyordu. */
+function tierProgramSec(i){
+  tierProgram = i;
+  document.querySelectorAll("#tierSec button").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+  document.querySelectorAll("#tierGroups .tiergroup").forEach((g, j) => g.toggleAttribute("data-secili", j === i));
+  drawTierLinks();
 }
 
 function tierSenaryoUygula(){
@@ -330,7 +345,7 @@ function tierSenaryoUygula(){
   const degisiklikVar = tierSimGec.size > 0 || tierSimKal.size > 0;
   if(sifirBtn) sifirBtn.hidden = !(tierSenaryoKip && degisiklikVar);
 
-  const gruplar = (DATA.tierGroups || []).filter(g => (g.tiers || []).length);
+  const gruplar = DATA.tierGroups || [];
   /** @type {Object<string, string>} */
   const tumDurum = {};
   /** @type {string[]} */
@@ -417,10 +432,11 @@ function renderTiers(){
   tierSenaryoKip = false;
   tierSimGec.clear();
   tierSimKal.clear();
-  const gruplar = (DATA.tierGroups || []).filter(g => (g.tiers || []).length);
-  /* ★ İkinci program yoksa bu bölümün gösterecek bir şeyi yok. Boş kart
-     bırakmak, aracı "ÇAP aracı" gibi gösteriyordu — oysa normal ders
-     seçimi için de kullanılabilir olması gerekiyor. */
+  /* Dersi olmayan program gelmiyor (`ui.collect`): sıra numarası her yerde aynı. */
+  const gruplar = DATA.tierGroups || [];
+  if(tierProgram >= gruplar.length) tierProgram = 0;
+  /* ★ Program seçilmediyse bu bölümün gösterecek bir şeyi yok. (Faz 294'e
+     kadar yalnız ikinci programı olanlarda açılıyordu.) */
   const sec = $("#tierSection");
   if (sec) sec.hidden = !gruplar.length;
   if (!gruplar.length){ wrap.innerHTML = ""; return; }
@@ -434,7 +450,9 @@ function renderTiers(){
     tumDersler.push({course: c.course, name: c.name || ""});
   })));
   tumDersler.sort((a, b) => a.course.localeCompare(b.course, "tr"));
-  const araBar = `
+  const araBar = `${gruplar.length > 1 ? `
+    <div class="radios" id="tierSec" role="group" aria-label="Haritası gösterilen program">${gruplar.map((g, i) =>
+      `<button type="button" aria-pressed="${i === tierProgram}"><span>${esc(g.label || g.role)}</span> <span class="mono">${esc(g.program || "")}</span></button>`).join("")}</div>` : ""}
     <div class="tierara">
       <input type="search" id="tierAra" list="tierListe" autocomplete="off"
         placeholder="Ders kodu veya adı ile zincir bul (örn. MAT 103E)…"
@@ -455,14 +473,14 @@ function renderTiers(){
   /* ★ Her programın KENDİ sahnesi. Tek sahnede birleştirseydik iki ayrı
      programın zincirleri birbirine bağlıymış gibi görünürdü. */
   wrap.innerHTML = araBar + gruplar.map((g, i) => `
-    <section class="tiergroup" data-g="${i}">
+    <section class="tiergroup" data-g="${i}"${i === tierProgram ? " data-secili" : ""}>
       ${gruplar.length > 1 ? `<h3><span class="tag ${g.role === "ANADAL" ? "ANADAL" : "CAP"}"
         >${esc(g.label || g.role)}</span> ${esc(g.program || "")}</h3>` : ""}
       <div class="tiers"><div class="tierstage" id="tierStage${i}">
-        <svg class="tierlinks" id="tierLinks${i}" aria-hidden="true"></svg>
       </div></div>
       <div class="tierfoot" id="tierFoot${i}"></div>
     </section>`).join("");
+  document.querySelectorAll("#tierSec button").forEach((b, i) => b.addEventListener("click", () => tierProgramSec(i)));
   const araInp = /** @type {HTMLInputElement | null} */ ($("#tierAra"));
   const temBtn = $("#tierTemizle");
   const araUygula = (kaydir) => {
@@ -504,9 +522,9 @@ function renderTiers(){
      "En erken": dersin açıldığı yarıyıl daha da geciktirebilir.
    · TAMAMLANMIŞ kademe tek satıra katlanıyor — üstü çizili kutular ekranın
      yarısını kaplıyordu; bağları "önce …" metninde zaten yazıyor.
-   · Dar ekranda (tek sütun) çizgiler dinlenmede GİZLİ, bir derse dokununca
-     yalnız o zincirin çizgileri çıkıyor: 390px'te bütün bağlar sağdaki
-     oluğa üst üste biniyor, okunmayan bir yumak oluşuyordu. */
+   · (Faz 294'te kalktı) Dar ekranda tek sütun ve dinlenmede gizli çizgiler:
+     390px'te bütün bağlar sağdaki oluğa üst üste biniyordu. Artık yerleşim
+     hesaplanıyor (`haritaYerlesimi`) ve telefonda da harita var. */
 function donemIleri(kod, n){
   let y = +String(kod).slice(0, 4), s = String(kod).slice(4);
   if(!y || !["10", "20"].includes(s)) return "";
@@ -527,26 +545,40 @@ function kademeDurumu(c){
                                         && KADEME_ARZ_ENGELI.includes(x.reason));
   return b ? {s: "READY_KAPALI", not: LABELS[b.reason][0]} : {s: "READY", not: ""};
 }
-function renderTierGroup(grup, i){
-  const stage = $("#tierStage" + i);
-  /* Faz 254: geçilmiş sayılan kademe katlanmıyor ama "bu dönem" sonrakidir. */
-  const ilkAcik = grup.tiers.findIndex(t => !t.courses.every(c => c.status === "DONE"));
-  const cols = grup.tiers.map((t, j) => kademeBitti(t) ? `
-    <div class="tier bitti">
-      <h3>Kademe ${t.tier} · tamamlandı</h3>
-      <div class="tierbitti">${t.courses.map(c => `<span class="mono tbders" data-c="${esc(c.course)}"
-        title="${esc(c.name || c.course)}"><i class="durak" data-s="DONE"></i>${esc(c.course)}</span>`).join('<span class="tbara"> · </span>')}</div>
-    </div>` : `
-    <div class="tier">
-      <h3>Kademe ${t.tier} · ${t.courses.reduce((a,c)=>a+c.credits,0)} kredi${
-        ilkAcik >= 0 && j >= ilkAcik && DATA.term ? `<span class="tierdonem"
-          title="Her kademe en az bir dönem sürer; dersin açıldığı yarıyıl bu tarihi geciktirebilir">
-          ${j === ilkAcik ? "bu dönem" : "en erken " + esc(donemIleri(DATA.term, j - ilkAcik))}</span>` : ""}</h3>
-      <ul>${t.courses.map(c => { const kd = kademeDurumu(c); return `<li data-s="${kd.s}" data-c="${esc(c.course)}"
+/** "2027-2028 Güz" → "2027 Güz", "2026-2027 Bahar" → "2027 Bahar" (telefonun dar başlığı). */
+const donemKisa = ad => ad.replace(/^(\d+)-(\d+) (.+)$/, (_, a, b, y) => `${y === "Güz" ? a : b} ${y}`);
+/* ★ Faz 294 — bir ders en erken KAÇ DÖNEM sonra alınabilir (0 = bu dönem).
+   Eskiden bütün kademe için tek tarih, ilk açık kademeden sayılıyordu; anadalda
+   aynı kademede hem geçilmiş hem alınabilir hem bekleyen ders var ve kart
+   "alınabilir" derken başlık iki yıl sonrasını yazıyordu. */
+function enErkenDonem(tiers){
+  /** @type {Record<string, any>} */
+  const ders = {}, sonuc = {};
+  tiers.forEach(t => t.courses.forEach(c => { ders[c.course] = c; }));
+  const bul = (k, yol) => {
+    if(k in sonuc) return sonuc[k];
+    if(yol.includes(k)) return 0;                      // döngü emniyeti
+    const c = ders[k];
+    if(c.status === "DONE") return sonuc[k] = -1;
+    const once = (c.needs || []).filter(n => ders[n]).map(n => bul(n, [...yol, k]));
+    return sonuc[k] = c.status === "READY" ? 0 : Math.max(c.status === "PENDING" ? 1 : 0, 1 + Math.max(-1, ...once));
+  };
+  Object.keys(ders).forEach(k => bul(k, []));
+  return sonuc;
+}
+/** Haritanın sütun sayısı, kartların durduğu alanın genişliğinden. */
+function tierSutunSay(stage){
+  const dar = matchMedia("(max-width:700px)").matches, st = getComputedStyle(stage), oluk = parseFloat(st.getPropertyValue("--oluk")) || 0;
+  const en = stage.clientWidth - (parseFloat(st.getPropertyValue("--etiket")) || 0);
+  return stage.clientWidth ? Math.max(2, Math.min(6, Math.floor((en + oluk) / ((dar ? 82 : 156) + oluk)))) : dar ? 3 : 4;
+}
+function tierKartHTML(c, konum = ""){
+  const kd = kademeDurumu(c);
+  return `<li data-s="${kd.s}" data-c="${esc(c.course)}"${konum}
             title="${esc(c.name || c.course)}${kd.not ? " — önşartı tamam; " + esc(kd.not) : ""}">
         <span class="top"><i class="durak" data-s="${kd.s}"></i><span class="mono tkod">${esc(c.course)}</span>
-        <span class="mono" style="color:var(--ink-3)">${c.credits}</span></span>
-        ${c.name ? `<span class="tad">${esc(c.name)}</span>` : ""}
+        <span class="mono tkr" style="color:var(--ink-3)">${c.credits}</span></span>
+        ${c.name ? `<span class="tad"${/\dEL?$/.test(c.course) ? ' lang="en"' : ""}>${esc(c.name)}</span>` : ""}
         ${(c.needs && c.needs.length)
             ? `<span class="dep">önce <b>${c.needs.map(esc).join("</b> · <b>")}</b></span>` : ""}
         ${(c.outside && c.outside.length)
@@ -555,18 +587,49 @@ function renderTierGroup(grup, i){
                <span class="disout" hidden>plan dışı: <span class="mono">${c.outside.map(esc).join(" · ")}</span></span>` : ""}
         ${kd.not ? `<span class="tkapali">önşartı tamam · ${esc(kd.not)}</span>` : ""}${
           c.assumed ? `<span class="tkapali">geçilmiş sayılıyor</span>` : ""}
-      </li>`; }).join("")}</ul>
-    </div>`).join("");
-  stage.innerHTML = `<svg class="tierlinks" id="tierLinks${i}" aria-hidden="true"></svg>` + cols;
+      </li>`;
+}
+function renderTierGroup(grup, i){
+  const stage = $("#tierStage" + i), sutun = tierSutunSay(stage);
+  stage.dataset.sutun = String(sutun);
+  const bag = onsartSadele(grup.tiers), bagli = new Set(bag.flat()), erken = enErkenDonem(grup.tiers);
+  /** @type {Record<string, any>} */
+  const ders = {};
+  grup.tiers.forEach(t => t.courses.forEach(c => { ders[c.course] = c; }));
+  const kademeHTML = satirlar => {
+    const l = satirlar.flatMap(s => s.hucre).filter(Boolean).map(k => ders[k]), bitti = kademeBitti({courses: l});
+    const n = Math.min(...l.filter(c => c.status !== "DONE").map(c => erken[c.course])), donem = isFinite(n) && DATA.term ? donemIleri(DATA.term, n) : "";
+    return `
+    <div class="tier${bitti ? " bitti" : ""}">
+      <h3><span class="tierad">Kademe ${satirlar[0].kademe}</span>${bitti ? `<span class="tierdurum">tamamlandı</span>`
+        : `<span class="tierkredi">${l.reduce((a, c) => a + c.credits, 0)} kredi</span>`}${donem ? `<span class="tierdonem"
+          title="Her kademe en az bir dönem sürer; dersin açıldığı yarıyıl bu tarihi geciktirebilir">${
+          n ? "en erken " + esc(donem) : "bu dönem"}</span><span class="tierdonemk" aria-hidden="true">${
+          n ? esc(donemKisa(donem)) : "bu dönem"}</span>` : ""}</h3>
+      <ul style="--sutun:${sutun}">${satirlar.map((s, r) => s.hucre.map((k, c) => k
+        ? tierKartHTML(ders[k], ` data-r="${r}" style="grid-area:${r + 1}/${c + 1}"`) : "").join("")).join("")}</ul>
+    </div>`;
+  };
+  const bantlar = haritaYerlesimi(grup.tiers, bag, sutun).map(satir => `<div class="tierbant">${
+    [...new Set(satir.map(s => s.kademe))].map(k => kademeHTML(satir.filter(s => s.kademe === k))).join("")}</div>`).join("");
+  /* Plan içinde hiçbir derse bağlı olmayanlar haritaya hat vermiyor; anadalda
+     sayıları on beşi bulduğundan kapalı duruyor. */
+  const tek = grup.tiers.flatMap(t => t.courses).filter(c => !bagli.has(c.course));
+  const acik = stage.querySelector(".bagsiz") ? !!stage.querySelector(".bagsiz[open]") : tek.length <= 6 || !bantlar;
+  stage.innerHTML = `<svg class="tierlinks" id="tierLinks${i}" aria-hidden="true"></svg>${bantlar}${tek.length ? `
+    <details class="tier bagsiz"${acik ? " open" : ""}><summary>${tek.length === 1 ? "Plan içinde önşart bağı olmayan 1 ders" : `Plan içinde önşart bağı olmayan ${tek.length} ders`}</summary>
+      <ul style="--sutun:${sutun}">${tek.map(c => tierKartHTML(c)).join("")}</ul></details>` : ""}`;
 
   stage.querySelectorAll(".tier li").forEach(li => {
     li.addEventListener("click", () => {
       const code = li.dataset.c;
+      tierProgram = i;
       tierFocus = (tierFocus === code) ? null : code;
       tierHover = null;
       const araInp = $("#tierAra");
       if (araInp) araInp.value = tierFocus || "";
       paintTierFocus();
+      if (tierFocus) tierGoster(tierFocus);
     });
     /* Üstüne gelince önizleme; tıklayınca kilit. Kilit varken hover karışmaz
        ki dokunmatikte de (hover yok) tıkla-kilit tek davranış olsun. */
@@ -595,53 +658,73 @@ function renderTierGroup(grup, i){
     });
   });
 
-  const bagli = grup.tiers.reduce((a,t) =>
+  const onsartli = grup.tiers.reduce((a,t) =>
     a + t.courses.filter(c => (c.needs||[]).length).length, 0);
   const disari = new Set();
   grup.tiers.forEach(t => t.courses.forEach(c => (c.outside||[]).forEach(x => disari.add(x))));
   $("#tierFoot" + i).innerHTML =
-    `${bagli} ders plan içinden bir önşarta bağlıdır` +
-    (disari.size ? ` · ${disari.size} önşart plan dışındandır (anadalda alınmış olabilir)` : "") +
+    `${onsartli} ders plan içinden bir önşarta bağlıdır` +
+    (disari.size ? ` · ${disari.size} önşart plan dışındandır${grup.role === "ANADAL" ? "" : " (anadalda alınmış olabilir)"}` : "") +
     ` · kademe 0: hemen alınabilir. Planların önşart zincirleri
       ${disLink("ituHelperOnsart", "İTÜ Helper Önşart Zinciri")} sayfasında da incelenebilir.`;
 }
 
 function drawTierLinks(){
-  (DATA.tierGroups || []).forEach((g, i) => drawTierGroupLinks(g, i));
+  let yeniden = false;
+  (DATA.tierGroups || []).forEach((g, i) => {
+    const stage = $("#tierStage" + i);
+    if(!stage || !stage.clientWidth) return;       /* kapalı bölüm ya da telefonda seçili olmayan program */
+    if(stage.dataset.sutun !== String(tierSutunSay(stage))){ renderTierGroup(g, i); yeniden = true; }
+    drawTierGroupLinks(g, i);
+  });
+  if(yeniden) tierSenaryoUygula();                 /* kartlar yenilendi: senaryo renkleri geri */
   paintTierFocus();
 }
 
 function drawTierGroupLinks(grup, i){
   const stage = $("#tierStage" + i), svg = $("#tierLinks" + i);
   if (!stage || !svg) return;
-  const box = stage.getBoundingClientRect();
-  /** @type {Record<string, {x:number,l:number,r:number,t:number,b:number}>} */
-  const at = {};
-  /* Telefonda tamamlananlar tek satırda yan yana; hat yalnız kartlar arasında
-     ("önce …" yazısı bağı zaten söylüyor). */
-  const dar = matchMedia("(max-width:700px)").matches;
-  stage.querySelectorAll(dar ? ".tier li[data-c]" : ".tier li[data-c],.tbders[data-c]").forEach(el => {
-    const r = el.getBoundingClientRect(), li = /** @type {any} */ (el);
-    at[li.dataset.c] = {x: r.left - box.left + r.width / 2, l: r.left - box.left, r: r.right - box.left,
-                        t: r.top - box.top, b: r.bottom - box.top};
+  const dar = matchMedia("(max-width:700px)").matches, tum = onsartSadele(grup.tiers || []);
+  const hatlar = [...stage.querySelectorAll(".tierbant")].flatMap(bant => {
+    const kartlar = /** @type {HTMLElement[]} */ ([...bant.querySelectorAll("li[data-c]")]);
+    const olc = () => {
+      const box = stage.getBoundingClientRect();
+      /** @type {Record<string, {x:number,l:number,r:number,t:number,b:number}>} */
+      const at = {};
+      kartlar.forEach(li => {
+        const r = li.getBoundingClientRect();
+        at[li.dataset.c || ""] = {x: r.left - box.left + r.width / 2, l: r.left - box.left, r: r.right - box.left,
+                                  t: r.top - box.top, b: r.bottom - box.top};
+      });
+      return at;
+    };
+    const at = olc(), bag = tum.filter(([a, b]) => at[a] && at[b]);   /* ders çizilmemişse çizgi de yok */
+    /* Boşluk, içinden geçecek yatay hat kadar açılıyor; sonra bir kez daha ölçülüyor. */
+    const {serit} = onsartHatlari(at, bag);
+    let no = -1;
+    bant.querySelectorAll(".tier").forEach(t => {
+      const satir = new Set([...t.querySelectorAll("li[data-r]")].map(li => +(li.getAttribute("data-r") || 0)));
+      [...satir].sort((x, y) => x - y).forEach(r => {
+        const bosluk = no < 0 ? 0 : (dar ? 14 : 24) + Math.max(1, serit[no]) * (dar ? 7 : 9);
+        no++;
+        if(!r) /** @type {HTMLElement} */ (t).style.setProperty("--ust", bosluk + "px");
+        else t.querySelectorAll(`li[data-r="${r}"]`).forEach(li => /** @type {HTMLElement} */ (li).style.setProperty("--ust", bosluk + "px"));
+      });
+    });
+    return onsartHatlari(olc(), bag).hatlar;
   });
-  svg.setAttribute("width", stage.scrollWidth);
-  svg.setAttribute("height", stage.scrollHeight);
+  svg.setAttribute("width", stage.clientWidth);
+  svg.setAttribute("height", stage.clientHeight);
   /* ★ Her bağ İKİ yol: önce zemin renginde KILIF (casing), sonra çizgi.
      Bütün kılıflar bütün çizgilerin ALTINDA olsun diye ayrı biriktirip
      kılıf+çizgi sırayla değil, önce hepsi-kılıf sonra hepsi-çizgi basılıyor;
-     yoksa sonraki kılıf önceki çizgiyi örterdi.
-     ★ Faz 278 — yolları `onsartHatlari` veriyor (10k-teknik.js); uçlarda
-     durak: önşartta dolu, derste halka. */
-  const bag = /** @type {[string, string][]} */ ([]);
-  (grup.tiers || []).forEach(t => t.courses.forEach(c => (c.needs || []).forEach(dep => {
-    if(at[dep] && at[c.course]) bag.push([dep, c.course]);   /* ders çizilmemişse çizgi de yok */
-  })));
-  const hatlar = onsartHatlari(at, bag, dar), kaynak = [...new Set(hatlar.map(h => h.a))];
-  const oz = h => `data-a="${esc(h.a)}" data-b="${esc(h.b)}" style="--hat:${hatRengi(grup.role, kaynak.indexOf(h.a))}"`;
+     yoksa sonraki kılıf önceki çizgiyi örterdi. Uçlarda durak: önşartta dolu,
+     derste halka (Faz 278). */
+  const renk = hatRenkleri(hatlar, grup.role), cap = dar ? 3.4 : 4.5;
+  const oz = h => `data-a="${esc(h.a)}" data-b="${esc(h.b)}" style="--hat:${renk[h.a]}"`;
   svg.innerHTML = hatlar.map(h => `<path class="casing" d="${h.d}"></path>`).join("")
     + hatlar.map(h => `<path class="line" d="${h.d}" ${oz(h)}></path>`).join("")
-    + hatlar.map(h => `<circle class="uc cik" cx="${h.ilk[0]}" cy="${h.ilk[1]}" r="4.5" ${oz(h)}></circle><circle class="uc gir" cx="${h.son[0]}" cy="${h.son[1]}" r="4.5" ${oz(h)}></circle>`).join("");
+    + hatlar.map(h => `<circle class="uc cik" cx="${h.ilk[0]}" cy="${h.ilk[1]}" r="${cap}" ${oz(h)}></circle><circle class="uc gir" cx="${h.son[0]}" cy="${h.son[1]}" r="${cap}" ${oz(h)}></circle>`).join("");
 }
 
 function renderTierDetay(code){
@@ -649,8 +732,9 @@ function renderTierDetay(code){
   if (temBtn) temBtn.hidden = !code;
   if (!kutu) return;
   if (!code){ kutu.hidden = true; kutu.innerHTML = ""; return; }
-  const gruplar = (DATA.tierGroups || []).filter(g => (g.tiers || []).length);
-  const g = gruplar.find(x => (x.tiers || []).some(t => (t.courses || []).some(c => c.course === code)));
+  /* Ders iki planda da olabilir: ayrıntı, seçildiği haritanınki. */
+  const gruplar = DATA.tierGroups || [];
+  const g = [gruplar[tierProgram], ...gruplar].find(x => x && (x.tiers || []).some(t => (t.courses || []).some(c => c.course === code)));
   if (!g){ kutu.hidden = true; kutu.innerHTML = ""; return; }
   const z = tierYonluZincir(g.tiers, code), d = z.ders;
   if (!d){ kutu.hidden = true; kutu.innerHTML = ""; return; }
@@ -660,6 +744,7 @@ function renderTierDetay(code){
     : kd.s === "READY" ? "Alınabilir"
     : kd.s === "READY_KAPALI" ? `Önşartı tamam · ${kd.not}`
     : "Önşart bekliyor";
+  const risk = zincirRiski(z, g.tiers.length);
   const programda = sel.some(x => x.course === code);
   const aday = candOf(code);
   const chipCiz = (liste, dogrudan) => liste.length
@@ -679,7 +764,8 @@ function renderTierDetay(code){
       <div>
         <b class="mono">${esc(d.course)}</b>
         ${d.name ? ` · ${esc(d.name)}` : ""}
-        <span class="chip">${esc(durumAd)}</span>
+        <span class="chip">${esc(durumAd)}</span>${risk === "risk" ? `
+        <span class="chip tdrisk">${ZINCIR_RISKI.risk}</span>` : ""}
         <span class="meta"> · Kademe ${d.tier} · ${d.credits} kredi${
           z.derinlik ? ` · en fazla ${z.derinlik} kademe zincir açar` : ""}</span>
       </div>
@@ -691,12 +777,12 @@ function renderTierDetay(code){
     </div>
     <div class="tierzincir">
       <div>
-        <h4>Önce gerekenler (${z.once.length})</h4>
+        <h3>Önce gerekenler (${z.once.length})</h3>
         ${chipCiz(z.once, z.dogrudanOnce)}
         ${disOn}
       </div>
       <div>
-        <h4>Bu dersin açtıkları (${z.sonra.length})</h4>
+        <h3>Bu dersin açtıkları (${z.sonra.length})</h3>
         ${chipCiz(z.sonra, z.dogrudanSonra)}
       </div>
     </div>`;
