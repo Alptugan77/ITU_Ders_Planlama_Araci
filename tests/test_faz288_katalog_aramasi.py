@@ -50,8 +50,17 @@ with sync_playwright() as p:
     r["tasma"] = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
     istek = []
     pg.on("request", lambda q: istek.append(q.url.split("/api/")[1]) if "/api/" in q.url else None)
+    # Kendi listesinde eşleşme varken "aranıyor" yazmıyor: istekler bitene kadar bekle,
+    # yoksa yavaş makinede ikinci istek (`courses`) sonraki soruya sayılıyordu (Faz 289, CI).
+    suren = set()
+    pg.on("request", lambda q: suren.add(q) if "/api/" in q.url else None)
+    for olay in ("requestfinished", "requestfailed"):
+        pg.on(olay, lambda q: suren.discard(q))
     def sor(q):
-        pg.fill("#paletAra", q); pg.clock.run_for(300); pg.wait_for_load_state("networkidle")
+        pg.fill("#paletAra", q); pg.clock.run_for(300)
+        sakin = 0
+        while sakin < 4:
+            pg.wait_for_timeout(30); sakin = 0 if suren else sakin + 1
         pg.wait_for_function("() => !/aranıyor/.test(document.querySelector('#paletSonuc').textContent)")
         return pg.evaluate(OKU)
     pg.evaluate("hizliAraDialog()")
