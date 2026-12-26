@@ -660,9 +660,16 @@ function bildirimBolgesi(){
   return el;
 }
 
-function say2(text){
+/** @param {string} text  @param {() => void} [geri] verilirse "Geri al" düğmesi (Faz 291) */
+function say2(text, geri){
   const el = bildirimBolgesi();
   el.textContent = text;
+  if(geri){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ghost mini"; b.textContent = "Geri al";
+    b.addEventListener("click", () => { geri(); el.classList.remove("acik"); el.textContent = ""; });
+    el.append(" ", b);
+  }
   el.classList.add("acik");
   clearTimeout(_bildirimZaman);
   _bildirimZaman = setTimeout(() => el.classList.remove("acik"), 6000);
