@@ -3069,14 +3069,19 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .calismaozetbar{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-2)}
 .calismaozetmetin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--ink-2)}
-.calismailerleme{height:6px;border-radius:var(--r-round);background:var(--border);overflow:hidden}
-.calismailerleme i{display:block;height:100%;background:var(--ok);border-radius:var(--r-round)}
+.calismailerleme{height:6px;border-radius:var(--r-sm);background:var(--border);overflow:hidden}
+.calismailerleme i{display:block;height:100%;background:var(--ok);border-radius:var(--r-sm)}
 .calismasuzbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
 .calismasuzbar input[type="search"]{flex:1 1 200px;min-width:0;padding:var(--sp-2) var(--sp-3);
   border:var(--line-hair) solid var(--border-control);border-radius:var(--r-sm);
   background:var(--surface);color:var(--ink);font-size:var(--fs-sm)}
 .calismaarsivdugmeler{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
 .calismaliste{display:grid;gap:var(--sp-2);margin-top:var(--sp-3)}
+.calismanot textarea{min-height:76px}
+.pomodorodugme .radios button{white-space:nowrap}
+.calismaodak .calismahafta{border-color:var(--seal);background:var(--surface)}
+.calismaoteki{margin:var(--sp-6) 0 0;font-size:var(--fs-lg)}
+.calismadaha>summary{cursor:pointer;padding:var(--sp-3) 0;font-size:var(--fs-sm);color:var(--ink-2);min-height:var(--hit-min)}
 .calismahafta{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);overflow:hidden}
 .calismahafta[data-surukle="1"]{border-color:var(--seal);background:var(--seal-soft)}
 .calismahaftabas{list-style:none;cursor:pointer;padding:var(--sp-3);display:flex;align-items:center;
@@ -3291,7 +3296,7 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   background:var(--surface);color:var(--ink);font:inherit}
 .depoekbilgi{margin-top:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-3)}
 @media (max-width:700px){
-  .pomodorobar,.kartbar,.mezkontrol,.essartsatir,.fckontrol,.gkkontrol{flex-direction:column;align-items:stretch}
+  .pomodorobar,.mezkontrol,.essartsatir,.fckontrol,.gkkontrol{flex-direction:column;align-items:stretch}
 }
 /* ★ Faz 236 — "Diğer işlemler" menüsü ve tek uyarı kutusu. Yan panel
    yükleme bitince çiziliyor; ertelenen katmanda durabilir (yükleyici bütçesi). */

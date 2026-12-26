@@ -359,13 +359,14 @@ function calismaHaftaAraliklari(term){
     }
     if(!acikGun) continue;
     const cum = new Date(pzt); cum.setDate(pzt.getDate() + 4);
+    const paz = new Date(pzt); paz.setDate(pzt.getDate() + 6);
     const basIso = gunKodu(pzt);
     const sonIso = cum <= sonSinir ? gunKodu(cum) : sonAcik;
     out[no] = {
       bas: basIso,
       son: sonIso,
       yazi: typeof aralikYazi === "function" ? aralikYazi(basIso, sonIso) : `${basIso}–${sonIso}`,
-      buHafta: bugun >= basIso && bugun <= sonIso,
+      buHafta: bugun >= basIso && bugun <= gunKodu(paz),              // hafta sonu da o hafta (Faz 290)
     };
     no++;
   }
@@ -496,6 +497,7 @@ const _CALISMA_URL_HARITA = new Map();
 let CALISMA_AKTIF_DERS = "";
 let CALISMA_FILTRE = "hepsi";
 let CALISMA_ARAMA = "";
+let CALISMA_DAHA = false;                      // araçlar kutusu açık mı (Faz 290)
 let CALISMA_SIKISTIR = true;
 const CALISMA_ACIK_HAFTA = new Map();
 let CALISMA_SURUKLE_HAFTA = null;
@@ -699,19 +701,32 @@ function calismaDersleri(){
   });
   return {kaynak, liste};
 }
+/* ★ Faz 290 — sayfa bu haftayla başlıyor. Ölçüm (26.12.2026, telefon): kayıtlı
+   öğrencide 15 hafta formu açık geliyordu, önce "Genel" ile 1. hafta; 12.
+   haftaya beş ekran kaydırmak gerekiyordu. Ötekiler kapalı; içinde ne olduğu
+   (konu, dosya sayısı, durum) kapalıyken de satırında yazıyor. */
+/** Öndeki bölüm: bu hafta; dersler bittiyse final hazırlığı. Dönem dışında null. */
+function calismaOdakBolumu(araliklar, term = calismaDonemAnahtari()){
+  const h = Object.entries(araliklar), b = gunKodu(new Date()), tk = AKADEMIK_TAKVIM[term];
+  const aktif = h.find(([, v]) => v.buHafta);
+  if(aktif) return Number(aktif[0]);
+  if(!h.length) return null;
+  if(b < h[0][1].bas) return 1;
+  if(tk && tk.final && b > h[h.length - 1][1].son) return b <= tk.final[1] ? 16 : null;
+  const sonraki = h.find(([, v]) => v.bas > b);              // ara tatil haftası
+  return sonraki ? Number(sonraki[0]) : null;
+}
 function calismaAcikSet(ders, araliklar){
-  if(!CALISMA_ACIK_HAFTA.has(ders)){
-    const s = new Set([0]);
-    const aktif = Object.entries(araliklar || {}).find(([, v]) => v.buHafta);
-    s.add(aktif ? Number(aktif[0]) : 1);
-    const weeks = ((calismaMetaOku()[calismaDonemAnahtari()] || {})[ders] || {}).weeks || {};
-    Object.entries(weeks).forEach(([k, w]) => {
-      if((w.dosyalar || []).length || (w.konu || "").trim() || (w.not || "").trim())
-        s.add(Number(k));
-    });
-    CALISMA_ACIK_HAFTA.set(ders, s);
-  }
+  if(!CALISMA_ACIK_HAFTA.has(ders)) CALISMA_ACIK_HAFTA.set(ders, new Set([calismaOdakBolumu(araliklar)].filter(x => x !== null)));
   return CALISMA_ACIK_HAFTA.get(ders);
+}
+/** İlk açılışta seçili ders: finaller yakınsa ilk finali olan, değilse bugün son girilen ya da sıradaki ders. */
+function calismaIlkDers(liste){
+  const an = SIMDI(), b = gunKodu(an.tarih), l = liste.filter(p => (p.sec.meetings || []).length || (p.sec.finals || []).length);
+  const final = finallerim(l, b, an.dk)[0];
+  if(final && gunFarki(final.f.date, b) <= 21) return final.p.cand.course;
+  const girilen = gununDersleri(an.tarih, l).filter(({m}) => m.start <= an.dk).pop(), s = girilen || siradakiDers(an, l);
+  return (s ? s.p : liste[0]).cand.course;
 }
 function calismaDerseGit(ders){
   CALISMA_AKTIF_DERS = String(ders || "");
@@ -1609,7 +1624,8 @@ function sinavKapsamHTML(ders, no, araliklar, obsKonu){
   return `<div class="sinavkapsam">
     <div class="sinavkapsambas"><b>${esc(baslik)}</b>
       <span class="meta">${esc(`${cal} / ${k.haftalar.length} çalışıldı`)}</span></div>
-    ${k.haftalar.length ? `<ul class="sinavkapsamliste">${k.haftalar.map(h => `<li class="${esc(h.durum)}">
+    ${k.haftalar.length && !k.haftalar.some(h => h.konu || h.durum !== "yok") ? `<div class="meta">Aşağıdaki haftalara konu ya da durum girdikçe sınava giren konular burada toplanır.</div>`
+    : k.haftalar.length ? `<ul class="sinavkapsamliste">${k.haftalar.map(h => `<li class="${esc(h.durum)}">
       <span class="mono">${esc(`${h.no}. hafta`)}</span>
       <span${h.kaynak === "obs" ? ' class="obs" data-cevirme title="OBS ders planındaki konu"' : ""}>${
         h.konu ? esc(h.konu) : `<span class="meta">konu girilmemiş</span>`}</span>
@@ -1650,19 +1666,17 @@ function renderCalisma(){
   }
   if(gizli){
     $("#calismaDersSec").innerHTML = "";
-    $("#calismaArac").innerHTML = "";
     $("#calismaBody").innerHTML = "";
     return;
   }
   calismaDonemSecici(donemler, donem, kaynak);
   if(!liste.length){                                  // Faz 253: dönem seçici yine duruyor
     $("#calismaDersSec").innerHTML = "";
-    $("#calismaArac").innerHTML = "";
     $("#calismaBody").innerHTML = `<div class="empty">Bu dönem için kaydedilmiş program ya da not yok.</div>`;
     return;
   }
   if(!CALISMA_AKTIF_DERS || !liste.some(x => x.cand.course === CALISMA_AKTIF_DERS))
-    CALISMA_AKTIF_DERS = liste[0].cand.course;
+    CALISMA_AKTIF_DERS = calismaIlkDers(liste);
   const aktifDers = CALISMA_AKTIF_DERS;
   const araliklar = calismaHaftaAraliklari(calismaDonemAnahtari());
   const acikHaftalar = calismaAcikSet(aktifDers, araliklar);
@@ -1699,21 +1713,41 @@ function renderCalisma(){
   const hedefSa = calismaHedefSaat(aktifDers);
   const filtreBtn = (k, ad) => `<button type="button" data-calisma-filtre="${k}"
     aria-pressed="${CALISMA_FILTRE === k}">${ad}</button>`;
-  $("#calismaArac").innerHTML = `
+  const suzuyor = !!(CALISMA_ARAMA || CALISMA_FILTRE !== "hepsi");
+  const aracHTML = `
     <div class="calismaozetbar">
       <div class="calismaozetmetin">
-        <b class="mono">${esc(aktifDers)}</b>
-        <span><b class="mono">${dersOz.gorselSayisi}</b> görsel</span>
-        <span aria-hidden="true">·</span>
-        <span><b class="mono">${dersOz.belgeSayisi}</b> dosya</span>
-        <span aria-hidden="true">·</span>
-        <span class="mono">${esc(boyutFormatla(dersOz.toplamBayt))}</span>
-        <span aria-hidden="true">·</span>
         <span><b class="mono">${dersOz.calisilanHafta}</b> / 14 hafta çalışıldı</span>
+        ${dersOz.gorselSayisi ? `<span aria-hidden="true">·</span><span><b class="mono">${dersOz.gorselSayisi}</b> görsel</span>` : ""}
+        ${dersOz.belgeSayisi ? `<span aria-hidden="true">·</span><span><b class="mono">${dersOz.belgeSayisi}</b> dosya</span>` : ""}
+        ${dersOz.toplamBayt ? `<span aria-hidden="true">·</span><span class="mono">${esc(boyutFormatla(dersOz.toplamBayt))}</span>` : ""}
       </div>
       <div class="calismailerleme" role="img" aria-label="Haftalık çalışma ilerlemesi %${yuzde}"><i style="width:${yuzde}%"></i></div>
     </div>
-    <div class="calismasuzbar">
+    <div class="kartbar">
+      <div class="meta">${dersKart.length ? `<b class="mono">${vadeKart.length}</b> kart tekrara hazır · <span class="mono">${dersKart.length}</span> toplam kart` : "Tekrar kartınız yok"}</div>
+      <div class="kartdugmeler">
+        ${dersKart.length ? `<button type="button" class="ghost mini" id="calismaKartCalis">Kart çalış</button>` : ""}
+        <button type="button" class="ghost mini" id="calismaKartEkle">+ Kart ekle</button>
+      </div>
+    </div>
+    <div class="pomodorobar">
+      <div>
+        <span class="pomodorosure mono" id="pomoSure">${esc(pomoSaatMetni(_POMO_KALAN_SN))}</span>
+        <span class="meta"> · Bu hafta: <b class="mono">${dersSa}</b> sa / ≈ <b class="mono">${hedefSa}</b> sa hedef</span>
+      </div>
+      <div class="pomodorodugme">
+        <div class="radios" role="group" aria-label="Pomodoro süresi">
+          <button type="button" id="pomoMod25" aria-pressed="${_POMO_MOD_DK === 25 ? "true" : "false"}">25 dk</button>
+          <button type="button" id="pomoMod50" aria-pressed="${_POMO_MOD_DK === 50 ? "true" : "false"}">50 dk</button>
+        </div>
+        <button type="button" class="ghost mini" id="pomoBaslat">${_POMO_CALISIYOR ? "Duraklat" : "Başlat"}</button>
+        <button type="button" class="ghost mini" id="pomoSifirla">Sıfırla</button>
+        <button type="button" class="ghost mini" id="pomoHizliEkle">+25 dk</button>
+      </div>
+    </div>
+    <details class="calismadaha" id="calismaDaha"${suzuyor || CALISMA_DAHA ? " open" : ""}><summary>Haftalarda ara, dışa aktar, paylaş</summary>
+      <div class="calismasuzbar">
       <div class="radios" role="group" aria-label="Haftaları süz">
         ${filtreBtn("hepsi", "Tümü")}
         ${filtreBtn("dosyali", "Dosyası olanlar")}
@@ -1737,43 +1771,18 @@ function renderCalisma(){
         <button type="button" class="ghost mini" id="calismaPaketYukle">Paket içe aktar…</button>
       </div>
     </div>
-    <div class="kartbar">
-      <div class="meta"><b class="mono">${vadeKart.length}</b> kart tekrara hazır · <span class="mono">${dersKart.length}</span> toplam kart</div>
-      <div class="kartdugmeler">
-        <button type="button" class="ghost mini" id="calismaKartCalis">Kart çalış</button>
-        <button type="button" class="ghost mini" id="calismaKartEkle">+ Kart ekle</button>
-      </div>
-    </div>
-    <div class="pomodorobar">
-      <div>
-        <span class="pomodorosure mono" id="pomoSure">${esc(pomoSaatMetni(_POMO_KALAN_SN))}</span>
-        <span class="meta"> · Bu hafta: <b class="mono">${dersSa}</b> sa / ≈ <b class="mono">${hedefSa}</b> sa hedef</span>
-      </div>
-      <div class="pomodorodugme">
-        <div class="radios" role="group" aria-label="Pomodoro süresi">
-          <button type="button" id="pomoMod25" aria-pressed="${_POMO_MOD_DK === 25 ? "true" : "false"}">25 dk</button>
-          <button type="button" id="pomoMod50" aria-pressed="${_POMO_MOD_DK === 50 ? "true" : "false"}">50 dk</button>
-        </div>
-        <button type="button" class="ghost mini" id="pomoBaslat">${_POMO_CALISIYOR ? "Duraklat" : "Başlat"}</button>
-        <button type="button" class="ghost mini" id="pomoSifirla">Sıfırla</button>
-        <button type="button" class="ghost mini" id="pomoHizliEkle">+25 dk</button>
-      </div>
-    </div>
+    </details>
     <div class="meta" id="calismaIslemDurum" role="status" aria-live="polite"></div>`;
 
   const haftalar = CALISMA_BOLUMLERI.filter(h =>
     calismaHaftaEslesirMi(calismaHaftaKaydi(aktifDers, h.no, false), h.ad, CALISMA_FILTRE, CALISMA_ARAMA));
 
-  if(!haftalar.length){
-    $("#calismaBody").innerHTML = `<div class="empty">Süzgece uyan hafta bulunmamaktadır.</div>`;
-    return;
-  }
-
-  $("#calismaBody").innerHTML = `<div class="calismaliste">${haftalar.map(h => {
+  const odak = suzuyor ? null : calismaOdakBolumu(araliklar);
+  const haftaHTML = h => {
     const w = calismaHaftaKaydi(aktifDers, h.no, false);
     const aralik = araliklar[h.no];
     const durum = w.durum || "yok";
-    const acik = acikHaftalar.has(h.no) || !!(CALISMA_ARAMA || CALISMA_FILTRE !== "hepsi");
+    const acik = acikHaftalar.has(h.no) || suzuyor;
     const ozMetin = calismaHaftaDurumMetni(w);
     const gorseller = (w.dosyalar || []).filter(d => d.kind === "gorsel");
     const belgeler = (w.dosyalar || []).filter(d => d.kind !== "gorsel");
@@ -1855,7 +1864,12 @@ function renderCalisma(){
           </li>`).join("")}</ul>` : ""}
       </div>
     </details>`;
-  }).join("")}</div>`;
+  };
+  const oteki = haftalar.filter(h => h.no !== odak);
+  $("#calismaBody").innerHTML = (odak === null ? "" : `<div class="calismaliste calismaodak">${haftalar.filter(h => h.no === odak).map(haftaHTML).join("")}</div>`)
+    + `<div id="calismaArac" class="calismaarac">${aracHTML}</div>`
+    + (!haftalar.length ? `<div class="empty">Süzgece uyan hafta bulunmamaktadır.</div>`
+      : `${suzuyor ? "" : `<h3 class="calismaoteki">${odak === null ? "Haftalar" : "Öteki haftalar"}</h3>`}<div class="calismaliste">${oteki.map(haftaHTML).join("")}</div>`);
   calismaGorselleriYukle();
 }
 
@@ -2079,6 +2093,7 @@ document.addEventListener("focusout", ev => {
 
 document.addEventListener("toggle", ev => {
   const k = ev.target;
+  if(k && k.id === "calismaDaha"){ CALISMA_DAHA = k.open; return; }
   if(!k || !k.matches || !k.matches("#calismaBody [data-calisma-hafta]")) return;
   if(!CALISMA_AKTIF_DERS) return;
   const s = calismaAcikSet(CALISMA_AKTIF_DERS, {});
