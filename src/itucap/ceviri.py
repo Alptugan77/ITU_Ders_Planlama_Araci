@@ -451,8 +451,6 @@ TAM = {
     "Akademik": "Academic",
     "Final": "Final",
     "Seçili gün:": "Selected day:",
-    "Bu güne vize, ödev veya teslim eklemek için sağdaki formu kullanınız.":
-        "Use the form on the right to add a midterm, assignment, or deadline for this day.",
     "Bu süzgece uyan vize, ödev veya teslim kaydı bulunmamaktadır.":
         "No midterms, assignments, or deadlines match this filter.",
     "Yayınlanan sitede yalnızca çerezsiz, anonim ziyaretçi sayacı (Cloudflare "

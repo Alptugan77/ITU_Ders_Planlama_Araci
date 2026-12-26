@@ -2608,7 +2608,7 @@ h1 .kurum{color:var(--seal)}
 .tkust{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
   gap:var(--sp-3);margin-bottom:var(--sp-4)}
 .tkozet{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
-.tkduzen{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:var(--sp-6);
+.tkduzen{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.25fr);gap:var(--sp-6);
   align-items:start}
 .tkduzen>*{min-width:0}
 @media (max-width:960px){.tkduzen{grid-template-columns:minmax(0,1fr)}}
@@ -2644,24 +2644,29 @@ h1 .kurum{color:var(--seal)}
   border-radius:var(--r);background:var(--surface-2)}
 .tkgundetay h4{margin:0 0 var(--sp-2);font-size:var(--fs-sm);display:flex;flex-wrap:wrap;
   justify-content:space-between;align-items:center;gap:var(--sp-2)}
-.tkformkart{padding:var(--sp-5);border:var(--line-hair) solid var(--border);
-  border-radius:var(--r);background:var(--surface-2)}
-.tkformkart h3{margin:0 0 var(--sp-3);font-size:var(--fs-md)}
 .tkformgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);align-items:start}
 .tkformgrid .tam{grid-column:1 / -1}
 .tkformgrid label{display:grid;gap:var(--sp-1);align-content:start;font-size:var(--fs-xs);color:var(--ink-2)}
 .tkhizlitarih{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)}
 .tkhata{color:var(--danger);font-size:var(--fs-xs);margin-top:var(--sp-2)}
-.tksuz{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-5) 0 var(--sp-3)}
+.tksuz{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-2) 0}
 .tksuz button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
 .tksuz select{width:auto;min-width:150px;max-width:240px;padding:var(--sp-1) var(--sp-3);font-size:var(--fs-xs)}
-.tkajanda{display:grid;gap:var(--sp-2)}
+.tkajanda{display:grid;gap:var(--sp-3)}
+.tkajanda h3{margin:0;font-size:var(--fs-md)}
+.tkgunblok{display:grid;gap:var(--sp-1)}
+.tkgunblok h4{margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-sm)}
+.tkgunbas{padding:var(--sp-1) 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tkgunbas:hover{text-decoration:underline}
+.tkbaslik{color:var(--ink);font-size:var(--fs-sm)}
+.tkformalt{margin-top:var(--sp-3)}
+.bildirim.acik button{pointer-events:auto;background:none;color:inherit;border-color:currentColor;margin-left:var(--sp-2)}
 .tkkart{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
   gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--border);
   border-radius:var(--r-sm);background:var(--surface);font-size:var(--fs-sm)}
 .tkkart.tamam{opacity:.72;background:var(--surface-2)}
 .tkkart.tamam .tkbaslik{text-decoration:line-through}
-.tkkartsol{display:flex;align-items:flex-start;gap:var(--sp-3);min-width:0;flex:1 1 240px}
+.tkkartsol{display:flex;align-items:flex-start;gap:var(--sp-3);min-width:0;flex:1 1 180px}
 .tkkartsag{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
 .tknot{font-size:var(--fs-xs);color:var(--ink-3);margin-top:var(--sp-1)}
 .yaklasan{margin-top:var(--sp-5);padding:var(--sp-4) var(--sp-5);border:var(--line-hair) solid var(--border);
@@ -2827,10 +2832,9 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   display:grid;gap:var(--sp-2)}
 .kgyedeksatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);
   font-size:var(--fs-xs)}
-.tkyogun{margin-bottom:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:var(--line-hair) solid var(--warn);
+.tkyogun{padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--warn);
   border-left:var(--line-accent) solid var(--warn);border-radius:var(--r-sm);background:var(--warn-soft);
   font-size:var(--fs-sm);display:grid;gap:var(--sp-2)}
-.tkyogunsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
 /* Faz 263 — danışman özetinin yedi sütunu telefonda satır satır (baskı hep tablo). */
 .dozetkr{display:none}
 @media screen and (max-width:700px){
@@ -3151,7 +3155,7 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   .dpfinal input[type="checkbox"]{width:22px;height:22px}
   .tksuz select{width:100%;max-width:none;min-height:36px;padding:var(--sp-2) var(--sp-3)}
   .tkgun{min-height:var(--sp-12);padding:var(--sp-1)}
-  .tkolay{font-size:var(--fs-xs)}
+  .tkolay{height:6px;padding:0;text-indent:200%;background:currentColor!important}      /* Faz 291: 46 px'e "Güz fi…" sığmıyor, renk yetiyor; ayrıntı güne basınca */
   .tkformgrid,.dersnotgrid{grid-template-columns:minmax(0,1fr)}
   .arkadasgrid{grid-template-columns:minmax(0,1fr)}
   /* ★ Faz 179 — haftalık çalışmanın tür seçicisi telefonda 28px'ti (Faz 50 tabanı 34) */
@@ -3460,7 +3464,7 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
   transform-origin:left;transition:transform var(--dur-base)}
 .motorcip.hata button{grid-column:1/-1;justify-self:start;margin-top:var(--sp-2)}
 @media (max-width:700px){
-  .motorcip{bottom:calc(64px + var(--sp-4) + env(safe-area-inset-bottom,0px))}
+  .motorcip,.bildirim{bottom:calc(64px + var(--sp-4) + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){.motorcipCubuk{transition:none}}
 @media (forced-colors:active){.motorcipCubuk{background:Highlight}}

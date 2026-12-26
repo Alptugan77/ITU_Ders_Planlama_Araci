@@ -4,9 +4,8 @@ let TK_DURUM = {
   ay: new Date().getMonth(),       // 0..11
   seciliGun: gunKodu(new Date()),  // YYYY-MM-DD
   durumSuz: "yaklasan",            // yaklasan | hepsi | tamam
-  turSuz: "",                      // "" | vize | odev | proje | lab | quiz | diger
+  turSuz: "",                      // "" | vize | odev | proje | lab | quiz | diger | final
   dersSuz: "",                     // "" | ders kodu
-  duzenleId: null,
 };
 
 function tkTakvimOlayHaritasi(){
@@ -299,17 +298,174 @@ function topluTakvimDialog(){
   });
 }
 
+/* ★ Faz 291 — tarih hep GG/AA/YYYY (Faz 171), yanında haftanın günü. */
+const tkTarihYazi = iso => `<span class="mono">${esc(isoToDmy(iso))}</span> ${GUN_TAM[haftaGunu(tarihG(iso)) - 1]}`;
+
+/** Sınavlar ve kişisel tarihler tek listede; OBS'den gelen final düzenlenmiyor. */
+function tkAjandaOgeleri(){
+  const cakisan = new Set(finalYogunlukHesapla(finalSatirlari()).cakisan.flatMap(x => x.courses));
+  return [
+    ...kisiselTarihler().map(k => ({...k, tur: KISISEL_TUR[k.kind] || "Etkinlik", saat: k.time || "", baslik: k.title, kisisel: true, cakisan: false})),
+    ...finalSatirlari().map(({p, f}) => ({id: "", date: f.date, kind: "final", tur: f.kind === "ek" ? "Ek sınav" : "Final", course: p.cand.course,
+      time: hhmm(f.start), saat: f.end ? `${hhmm(f.start)}–${hhmm(f.end)}` : hhmm(f.start), baslik: p.cand.name || "", title: `Final: ${p.cand.course}`,
+      place: f.place || "", note: "", weight: "", done: false, kisisel: false, cakisan: cakisan.has(p.cand.course)})),
+  ].sort((x, y) => x.date.localeCompare(y.date) || (x.time || "99").localeCompare(y.time || "99"));
+}
+
+function tkAjandaHTML(bugun){
+  const bugunIso = gunKodu(bugun), hepsi = tkAjandaOgeleri(), D = TK_DURUM;
+  const suzulu = D.durumSuz !== "yaklasan" || D.turSuz || D.dersSuz;
+  const liste = hepsi.filter(k =>
+    (D.durumSuz !== "yaklasan" || !k.done && k.date >= bugunIso) && (D.durumSuz !== "tamam" || k.done) &&
+    (!D.turSuz || k.kind === D.turSuz) && (!D.dersSuz || k.course === D.dersSuz));
+  const yogun = takvimYogunlukAnalizi(hepsi.filter(k => !k.done && k.date >= bugunIso));
+  const gunler = [...new Set(liste.map(k => k.date))];
+  const dersler = [...new Set([...tkDersSecenekleri(), ...hepsi.map(x => x.course).filter(Boolean)])].sort((x, y) => x.localeCompare(y, "tr"));
+  const satir = k => `<div class="tkkart${k.done ? " tamam" : ""}">
+      <div class="tkkartsol">
+        ${k.kisisel ? `<input type="checkbox" data-tktamam="${esc(k.id)}"${k.done ? " checked" : ""} aria-label="${esc(k.title)} tamamlandı olarak işaretle">` : ""}
+        <div>
+          <div>${k.saat ? `<b class="mono">${esc(k.saat)}</b> ` : ""}<span class="chip">${esc(k.tur)}</span>
+            ${k.course ? `<b class="mono">${esc(k.course)}</b>` : ""}${k.weight ? ` <span class="chip">%${esc(k.weight)}</span>` : ""}${
+            k.cakisan ? ` <span class="chip bad">saati çakışıyor</span>` : ""}</div>
+          <div class="tknot">${[k.baslik && `<span class="tkbaslik">${esc(k.baslik)}</span>`, ...[k.place, k.note].filter(Boolean).map(esc)].filter(Boolean).join(" · ")}</div>
+        </div>
+      </div>
+      ${k.kisisel ? `<div class="tkkartsag">
+        <button type="button" class="ghost mini" data-tkduzenle="${esc(k.id)}">Düzenle</button>
+        <button type="button" class="ghost mini" data-tksil="${esc(k.id)}" aria-label="${esc(k.title)} kaydını sil">×</button>
+      </div>` : ""}
+    </div>`;
+  return `<div class="tkajanda" id="tkListe">
+    <h3>${suzulu ? "Süzülen tarihler" : "Yaklaşan tarihler"}</h3>
+    ${yogun.yogunHaftalar.length && !suzulu ? `<div class="tkyogun" id="tkYogunluk">${yogun.yogunHaftalar.slice(0, 2).map(w =>
+      `<div>Yoğun hafta: <b class="mono">${esc(isoToDmy(w.bas))} – ${esc(isoToDmy(w.son))}</b>, <span>${w.sayi} sınav/teslim</span></div>`).join("")}</div>` : ""}
+    ${gunler.map(g => { const o = liste.filter(k => k.date === g); return `<section class="tkgunblok">
+      <h4><button type="button" class="tkgunbas" data-tkgun="${esc(g)}" title="Aylık takvimde göster">${tkTarihYazi(g)}</button>
+        <span class="meta">${o.length > 1 ? `<span class="chip unknown">aynı gün ${o.length} kayıt</span> ` : ""}<span>${esc(tkKalanGun(g, bugun))}</span></span></h4>
+      ${o.map(satir).join("")}</section>`; }).join("")
+      || `<div class="empty">${suzulu ? "Bu süzgece uyan vize, ödev veya teslim kaydı bulunmamaktadır."
+        : "Yaklaşan sınav ya da teslim yok. “+ Tarih ekle” ile vize ve ödevlerinizi yazabilirsiniz."}</div>`}
+    ${hepsi.length ? `<details class="calismadaha" id="tkSuz"${suzulu ? " open" : ""}><summary>Süz</summary>
+      <div class="tksuz">
+        ${[["yaklasan", "Yaklaşan"], ["hepsi", "Tümü"], ["tamam", "Tamamlanan"]].map(([k, ad]) =>
+          `<button type="button" class="ghost mini" data-tkdurum="${k}" aria-pressed="${D.durumSuz === k}">${ad}</button>`).join("")}
+        <select id="tkTurSuz" aria-label="Türe göre süz">
+          <option value="">Tüm türler</option>
+          ${[...Object.entries(KISISEL_TUR), ["final", "Final"]].map(([k, v]) => `<option value="${k}"${D.turSuz === k ? " selected" : ""}>${v}</option>`).join("")}
+        </select>
+        ${dersler.length ? `<select id="tkDersSuz" aria-label="Derse göre süz">
+          <option value="">Tüm dersler</option>
+          ${dersler.map(c => `<option value="${esc(c)}"${D.dersSuz === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
+        </select>` : ""}
+      </div></details>` : ""}
+  </div>`;
+}
+
+/** Vize/teslim ekleme ve düzenleme penceresi. */
+function tkFormDialog(kayit, iso){
+  const k = kayit || {course: "", kind: "vize", title: "", date: iso || gunKodu(new Date()), time: "", place: "", weight: "", note: ""};
+  openDialog(`
+    <div class="eyebrow">Vize ve teslim takvimi</div>
+    <h2>${kayit ? "Kaydı düzenle" : "Yeni vize / teslim ekle"}</h2>
+    <form id="tkForm">
+      <div class="tkformgrid">
+        <label>Ders
+          <select id="tkDers">
+            <option value="">Genel</option>
+            ${[...new Set([...tkDersSecenekleri(), k.course].filter(Boolean))].map(c => `<option value="${esc(c)}"${k.course === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
+          </select>
+        </label>
+        <label>Tür
+          <select id="tkTur">
+            ${Object.entries(KISISEL_TUR).map(([x, v]) => `<option value="${x}"${k.kind === x ? " selected" : ""}>${v}</option>`).join("")}
+          </select>
+        </label>
+        <label class="tam">Başlık
+          <input type="text" id="tkBaslik" required placeholder="Örn. 1. Vize, Ödev 2, Lab Raporu" value="${esc(k.title)}">
+        </label>
+        <label>Tarih (GG/AA/YYYY)
+          <input type="text" id="tkTarih" class="mono" inputmode="numeric" maxlength="10" required
+            placeholder="GG/AA/YYYY" value="${esc(isoToDmy(k.date))}">
+          <span class="tkhizlitarih">
+            <button type="button" class="ghost mini" data-tkhizli="0">Bugün</button>
+            <button type="button" class="ghost mini" data-tkhizli="1">Yarın</button>
+            <button type="button" class="ghost mini" data-tkhizli="7">+7 gün</button>
+          </span>
+        </label>
+        <label>Saat (SS:DD)
+          <input type="text" id="tkSaat" class="mono" inputmode="numeric" maxlength="5"
+            placeholder="Örn. 14:30" value="${esc(k.time || "")}">
+        </label>
+      </div>
+      <details class="tkekalan"${k.place || k.weight || k.note ? " open" : ""}>
+        <summary>Ayrıntılar (yer, ağırlık %, not)</summary>
+        <div class="tkformgrid">
+          <label>Yer / Derslik
+            <input type="text" id="tkYer" placeholder="Örn. MED A11" value="${esc(k.place || "")}">
+          </label>
+          <label>Ağırlık %
+            <input type="number" id="tkAgirlik" min="0" max="100" step="1" placeholder="Örn. 20" value="${esc(k.weight || "")}">
+          </label>
+          <label class="tam">Not
+            <input type="text" id="tkNot" placeholder="Konu kapsamı, teslim bağlantısı vb." value="${esc(k.note || "")}">
+          </label>
+        </div>
+      </details>
+      <div id="tkHata" class="tkhata" role="alert" hidden></div>
+      <div class="tkformalt">
+        <button type="submit" class="ghost primary">${kayit ? "Güncelle" : "Ekle"}</button>
+      </div>
+    </form>`);
+  const tkT = $("#tkTarih"), tkS = $("#tkSaat");
+  const hataYaz = m => { const h = $("#tkHata"); h.hidden = false; h.textContent = m; };
+  tkT.addEventListener("input", () => { tkT.value = dmyOtomatikBicim(tkT.value); });
+  tkS.addEventListener("input", () => { tkS.value = saatOtomatikBicim(tkS.value); });
+  $("#tkForm").querySelectorAll("[data-tkhizli]").forEach(b => b.addEventListener("click", () => {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + Number(b.dataset.tkhizli || 0));
+    tkT.value = isoToDmy(gunKodu(d));
+  }));
+  $("#tkForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const baslik = ($("#tkBaslik").value || "").trim(), tarih = dmyToIso(tkT.value);
+    const saatHam = (tkS.value || "").trim(), saat = gecerliSaat(saatHam);
+    if(!baslik) return hataYaz("Lütfen bir başlık giriniz.");
+    if(!tarih) return hataYaz("Geçerli bir tarih giriniz (GG/AA/YYYY, örn. 15/11/2026).");
+    if(saatHam && !saat) return hataYaz("Saat SS:DD biçiminde olmalıdır (örn. 14:30).");
+    const agirlik = ($("#tkAgirlik").value || "").trim();
+    const y = {
+      id: kayit ? kayit.id : ("kt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6)),
+      course: $("#tkDers").value || "",
+      kind: $("#tkTur").value || "vize",
+      title: baslik, date: tarih, time: saat,
+      place: ($("#tkYer").value || "").trim(),
+      weight: agirlik ? Math.max(0, Math.min(100, Number(agirlik))) : "",
+      note: ($("#tkNot").value || "").trim(),
+      done: !!(kayit && kayit.done),
+    };
+    const liste = kisiselTarihler();
+    kisiselTarihKaydet(kayit ? liste.map(x => x.id === y.id ? y : x) : [...liste, y]);
+    tkGunSec(tarih);
+    $("#detail").close();
+    renderTakvim(); renderYaklasanTarihler(); raySayilari();
+    say2(kayit ? "Kayıt güncellendi" : "Takvime eklendi");
+  });
+}
+function tkGunSec(iso){
+  const d = tarihG(iso);
+  TK_DURUM.yil = d.getFullYear(); TK_DURUM.ay = d.getMonth(); TK_DURUM.seciliGun = iso;
+}
+
+/* ★ Faz 291 — önce tarihler. Eskiden sayfa yoğunluk uyarısı (üç düğme) ve sekiz
+   alanlı formla açılıyordu; finaller yalnız ızgaradaydı, altındaki liste
+   "kayıt bulunmamaktadır" diyordu. Form artık pencerede. */
 function renderTakvim(){
   const kutu = $("#takvimBody");
   if(!kutu) return;
   const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
   const bugunIso = gunKodu(bugun);
-  const liste = kisiselTarihler();
-  const yaklasanSay = liste.filter(k => !k.done && k.date >= bugunIso).length;
-  const tamamSay = liste.filter(k => k.done).length;
-  const finalSay = finalSatirlari().length;
   const harita = tkTakvimOlayHaritasi();
-  const dersSec = tkDersSecenekleri();
 
   /* Aylık ızgara: Pazartesi başlangıçlı 6 hafta (42 hücre) veya 5 hafta. */
   const y = TK_DURUM.yil, a = TK_DURUM.ay;
@@ -339,51 +495,22 @@ function renderTakvim(){
 
   const secOlaylar = harita.get(TK_DURUM.seciliGun) || [];
   const gunDetay = `<div class="tkgundetay">
-    <h4><span>Seçili gün: <span class="mono">${esc(isoToDmy(TK_DURUM.seciliGun))}</span></span>
-      <span class="meta">${secOlaylar.length ? `${secOlaylar.length} kayıt` : "Kayıt yok"}</span></h4>
+    <h4><span>${tkTarihYazi(TK_DURUM.seciliGun)}</span>
+      <button type="button" class="ghost mini" id="tkGuneEkle">+ Bu güne ekle</button></h4>
     ${secOlaylar.length ? `<div class="takvimlist">${secOlaylar.map(o => `<div class="takvimsatir">
       <div><span class="chip">${esc(o.tur === "final" ? "Final" : o.tur === "akademik" ? "Akademik" : (KISISEL_TUR[o.tur] || "Etkinlik"))}</span>
         ${o.course ? `<b class="mono">${esc(o.course)}</b> · ` : ""}<span>${esc(o.baslik)}</span>${
           o.place ? ` <span class="meta">· ${esc(o.place)}</span>` : ""}${
           o.weight ? ` <span class="meta">· %${esc(o.weight)}</span>` : ""}</div>
       <div class="mono">${esc(o.time || "tüm gün")}</div>
-    </div>`).join("")}</div>` : `<div class="meta">Bu güne vize, ödev veya teslim eklemek için sağdaki formu kullanınız.</div>`}
+    </div>`).join("")}</div>` : `<div class="meta">Kayıt yok</div>`}
   </div>`;
 
-  const duzenlenen = TK_DURUM.duzenleId ? liste.find(x => x.id === TK_DURUM.duzenleId) : null;
-  const varsayilanTarih = isoToDmy(duzenlenen ? duzenlenen.date : (TK_DURUM.seciliGun || bugunIso));
-
-  /* Ajanda süzgeci */
-  const suzulen = liste.filter(k => {
-    if(TK_DURUM.durumSuz === "yaklasan" && (k.done || k.date < bugunIso)) return false;
-    if(TK_DURUM.durumSuz === "tamam" && !k.done) return false;
-    if(TK_DURUM.turSuz && k.kind !== TK_DURUM.turSuz) return false;
-    if(TK_DURUM.dersSuz && k.course !== TK_DURUM.dersSuz) return false;
-    return true;
-  });
-
-  const tumDersSuz = [...new Set([...dersSec, ...liste.map(x => x.course).filter(Boolean)])]
-    .sort((x, y) => x.localeCompare(y, "tr"));
-
-  const yogun = takvimYogunlukAnalizi([
-    ...liste.filter(k => !k.done && k.date >= bugunIso),
-    ...finalSatirlari().map(({p, f}) => ({date: f.date, title: `Final: ${p.cand.course}`, course: p.cand.course, kind: "final", done: false})),
-  ]);
-  const yogunHTML = (yogun.ayniGun.length || yogun.yogunHaftalar.length) ? `<div class="tkyogun" id="tkYogunluk">
-    <b>Sınav / teslim yoğunluk uyarısı</b>
-    ${yogun.ayniGun.slice(0, 3).map(g => `<div class="tkyogunsatir">
-      <span><b class="mono">${esc(isoToDmy(g.date))}</b> — aynı günde <b>${g.ogeler.length}</b> sınav/teslim:
-        ${g.ogeler.map(o => esc(o.course || o.title)).join(", ")}</span>
-      <button type="button" class="ghost mini" data-tkgun="${esc(g.date)}">Güne git</button>
-    </div>`).join("")}
-    ${yogun.yogunHaftalar.slice(0, 2).map(w => `<div class="tkyogunsatir">
-      <span>Yoğun hafta (<b class="mono">${esc(isoToDmy(w.bas))} – ${esc(isoToDmy(w.son))}</b>):
-        <b>${w.sayi}</b> sınav/teslim (${w.dersler.slice(0, 4).map(esc).join(", ")}${w.dersler.length > 4 ? ` +${w.dersler.length - 4}` : ""})</span>
-      <button type="button" class="ghost mini" data-tkgun="${esc(w.bas)}">Haftaya git</button>
-    </div>`).join("")}
-  </div>` : "";
-
-  const ekAcik = !!(duzenlenen && (duzenlenen.place || duzenlenen.weight || duzenlenen.note));
+  /* Yeniden çizim odağı düşürmesin: basılan düğme (gün, süzgeç, ok) geri odaklanıyor. */
+  const o = /** @type {HTMLElement|null} */ (document.activeElement);
+  const icinde = !!o && kutu.contains(o);
+  const odak = icinde ? (o.id ? `#${o.id}`
+    : o.dataset.tkgun ? `.${o.classList[0]}[data-tkgun="${o.dataset.tkgun}"]` : o.dataset.tkdurum ? `[data-tkdurum="${o.dataset.tkdurum}"]` : "") : "";
   kutu.innerHTML = `
     <div class="tkust">
       <div class="basliksatir" style="margin-bottom:0">
@@ -391,17 +518,15 @@ function renderTakvim(){
         ${bilgiDugmeHTML("tkBilgi", "Takvim açıklaması")}
       </div>
       <div class="tkozet">
-        <span class="chip">${yaklasanSay} yaklaşan</span>
-        ${tamamSay ? `<span class="chip">${tamamSay} tamamlandı</span>` : ""}
-        ${finalSay ? `<span class="chip">${finalSay} final</span>` : ""}
+        <button type="button" class="ghost primary" id="tkEkleBtn">+ Tarih ekle</button>
+        <button type="button" class="ghost" id="tkIcsBtn">Takvime aktar (.ics)</button>
         <button type="button" class="ghost" id="tkTopluBtn">Toplu içe aktar</button>
-        <button type="button" class="ghost primary" id="tkIcsBtn">Takvime aktar (.ics)</button>
       </div>
     </div>
     ${bilgiKutuHTML("tkBilgi", `<p class="aciklama">Vize, ödev, proje, lab ve quiz tarihlerinizi <b>GG/AA/YYYY</b> biçiminde ekleyin;
       OBS final sınavları ve İTÜ akademik takvimi aynı takvimde birleşir. Veriler yalnız bu cihazda saklanır.</p>`)}
-    ${yogunHTML}
     <div class="tkduzen">
+      ${tkAjandaHTML(bugun)}
       <div>
         <div class="tkaybas">
           <h3>${esc(TK_AYLAR[a])} ${y}</h3>
@@ -417,205 +542,30 @@ function renderTakvim(){
         </div>
         ${gunDetay}
       </div>
-      <div class="tkformkart">
-        <h3>${duzenlenen ? "Kaydı düzenle" : "Yeni vize / teslim ekle"}</h3>
-        <form id="tkForm">
-          <div class="tkformgrid">
-            <label>Ders
-              <select id="tkDers">
-                <option value="">Genel</option>
-                ${dersSec.map(c => `<option value="${esc(c)}"${duzenlenen && duzenlenen.course === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
-              </select>
-            </label>
-            <label>Tür
-              <select id="tkTur">
-                ${Object.entries(KISISEL_TUR).map(([k, v]) => `<option value="${k}"${(duzenlenen ? duzenlenen.kind : "vize") === k ? " selected" : ""}>${v}</option>`).join("")}
-              </select>
-            </label>
-            <label class="tam">Başlık
-              <input type="text" id="tkBaslik" required placeholder="Örn. 1. Vize, Ödev 2, Lab Raporu"
-                value="${esc(duzenlenen ? duzenlenen.title : "")}">
-            </label>
-            <label>Tarih (GG/AA/YYYY)
-              <input type="text" id="tkTarih" class="mono" inputmode="numeric" maxlength="10" required
-                placeholder="GG/AA/YYYY" value="${esc(varsayilanTarih)}">
-              <span class="tkhizlitarih">
-                <button type="button" class="ghost mini" data-tkhizli="0">Bugün</button>
-                <button type="button" class="ghost mini" data-tkhizli="1">Yarın</button>
-                <button type="button" class="ghost mini" data-tkhizli="7">+7 gün</button>
-              </span>
-            </label>
-            <label>Saat (SS:DD)
-              <input type="text" id="tkSaat" class="mono" inputmode="numeric" maxlength="5"
-                placeholder="Örn. 14:30" value="${esc(duzenlenen ? (duzenlenen.time || "") : "")}">
-            </label>
-          </div>
-          <details class="tkekalan"${ekAcik ? " open" : ""}>
-            <summary>Ayrıntılar (yer, ağırlık %, not)</summary>
-            <div class="tkformgrid">
-              <label>Yer / Derslik
-                <input type="text" id="tkYer" placeholder="Örn. MED A11"
-                  value="${esc(duzenlenen ? (duzenlenen.place || "") : "")}">
-              </label>
-              <label>Ağırlık %
-                <input type="number" id="tkAgirlik" min="0" max="100" step="1" placeholder="Örn. 20"
-                  value="${esc(duzenlenen && duzenlenen.weight ? duzenlenen.weight : "")}">
-              </label>
-              <label class="tam">Not
-                <input type="text" id="tkNot" placeholder="Konu kapsamı, teslim bağlantısı vb."
-                  value="${esc(duzenlenen ? (duzenlenen.note || "") : "")}">
-              </label>
-            </div>
-          </details>
-          <div id="tkHata" class="tkhata" role="alert" hidden></div>
-          <div style="display:flex;gap:var(--sp-2);margin-top:var(--sp-3)">
-            <button type="submit" class="ghost primary">${duzenlenen ? "Güncelle" : "Ekle"}</button>
-            ${duzenlenen ? `<button type="button" class="ghost" id="tkVazgec">Vazgeç</button>` : ""}
-          </div>
-        </form>
-      </div>
-    </div>
-    <div class="tksuz">
-      ${[["yaklasan", "Yaklaşan"], ["hepsi", "Tümü"], ["tamam", "Tamamlanan"]].map(([k, ad]) =>
-        `<button type="button" class="ghost mini" data-tkdurum="${k}" aria-pressed="${TK_DURUM.durumSuz === k}">${ad}</button>`).join("")}
-      <span class="meta">·</span>
-      <button type="button" class="ghost mini" data-tktur="" aria-pressed="${TK_DURUM.turSuz === ""}">Tüm türler</button>
-      ${Object.entries(KISISEL_TUR).map(([k, v]) =>
-        `<button type="button" class="ghost mini" data-tktur="${k}" aria-pressed="${TK_DURUM.turSuz === k}">${v}</button>`).join("")}
-      ${tumDersSuz.length ? `<select id="tkDersSuz" aria-label="Derse göre süz">
-        <option value="">Tüm dersler</option>
-        ${tumDersSuz.map(c => `<option value="${esc(c)}"${TK_DURUM.dersSuz === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
-      </select>` : ""}
-    </div>
-    <div class="tkajanda" id="tkListe">
-      ${suzulen.length ? suzulen.map(k => `<div class="tkkart${k.done ? " tamam" : ""}">
-        <div class="tkkartsol">
-          <input type="checkbox" data-tktamam="${esc(k.id)}"${k.done ? " checked" : ""}
-            aria-label="${esc(k.title)} tamamlandı olarak işaretle">
-          <div>
-            <div>
-              <span class="chip">${esc(KISISEL_TUR[k.kind] || "Etkinlik")}</span>
-              ${k.course ? `<b class="mono">${esc(k.course)}</b> · ` : ""}
-              <span class="tkbaslik">${esc(k.title)}</span>
-              ${k.weight ? `<span class="chip">%${esc(k.weight)}</span>` : ""}
-            </div>
-            ${k.place || k.note ? `<div class="tknot">${[k.place, k.note].filter(Boolean).map(esc).join(" · ")}</div>` : ""}
-          </div>
-        </div>
-        <div class="tkkartsag">
-          <span class="mono">${esc(isoToDmy(k.date))}${k.time ? " " + esc(k.time) : ""}</span>
-          <span class="meta">(${esc(tkKalanGun(k.date, bugun))})</span>
-          <button type="button" class="ghost mini" data-tkduzenle="${esc(k.id)}">Düzenle</button>
-          <button type="button" class="ghost mini" data-tksil="${esc(k.id)}" aria-label="${esc(k.title)} kaydını sil">×</button>
-        </div>
-      </div>`).join("")
-      : `<div class="empty">Bu süzgece uyan vize, ödev veya teslim kaydı bulunmamaktadır.</div>`}
     </div>`;
+  /* Silinen satırın düğmesi artık yok: odak sayfanın başındaki düğmeye. */
+  if(icinde) /** @type {HTMLElement} */ (odak && kutu.querySelector(odak) || $("#tkEkleBtn")).focus({preventScroll: true});
 
-  const topluBtn = $("#tkTopluBtn");
-  if(topluBtn) topluBtn.addEventListener("click", topluTakvimDialog);
-  const icsBtn = $("#tkIcsBtn");
-  if(icsBtn) icsBtn.addEventListener("click", takvimDialog);
-  const onceki = $("#tkOnceki"), sonraki = $("#tkSonraki"), bugBtn = $("#tkBugun");
-  if(onceki) onceki.addEventListener("click", () => {
-    if(TK_DURUM.ay === 0){ TK_DURUM.ay = 11; TK_DURUM.yil--; } else TK_DURUM.ay--;
-    renderTakvim();
-  });
-  if(sonraki) sonraki.addEventListener("click", () => {
-    if(TK_DURUM.ay === 11){ TK_DURUM.ay = 0; TK_DURUM.yil++; } else TK_DURUM.ay++;
-    renderTakvim();
-  });
-  if(bugBtn) bugBtn.addEventListener("click", () => {
-    const n = new Date();
-    TK_DURUM.yil = n.getFullYear(); TK_DURUM.ay = n.getMonth(); TK_DURUM.seciliGun = gunKodu(n);
-    renderTakvim();
-  });
-  kutu.querySelectorAll("[data-tkgun]").forEach(b => b.addEventListener("click", () => {
-    TK_DURUM.seciliGun = b.dataset.tkgun;
-    const d = tarihG(b.dataset.tkgun);
-    TK_DURUM.yil = d.getFullYear(); TK_DURUM.ay = d.getMonth();
-    renderTakvim();
-  }));
-  const tkT = $("#tkTarih"), tkS = $("#tkSaat");
-  if(tkT) tkT.addEventListener("input", () => { tkT.value = dmyOtomatikBicim(tkT.value); });
-  if(tkS) tkS.addEventListener("input", () => { tkS.value = saatOtomatikBicim(tkS.value); });
-  kutu.querySelectorAll("[data-tkhizli]").forEach(b => b.addEventListener("click", () => {
-    const d = new Date(); d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() + Number(b.dataset.tkhizli || 0));
-    if(tkT) tkT.value = isoToDmy(gunKodu(d));
-  }));
-  const vazgec = $("#tkVazgec");
-  if(vazgec) vazgec.addEventListener("click", () => { TK_DURUM.duzenleId = null; renderTakvim(); });
-  const form = $("#tkForm");
-  if(form) form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const baslik = ($("#tkBaslik").value || "").trim();
-    const iso = dmyToIso($("#tkTarih").value);
-    const saatHam = ($("#tkSaat").value || "").trim();
-    const saat = gecerliSaat(saatHam);
-    const hata = $("#tkHata");
-    if(!baslik){
-      if(hata){ hata.hidden = false; hata.textContent = "Lütfen bir başlık giriniz."; }
-      return;
-    }
-    if(!iso){
-      if(hata){ hata.hidden = false; hata.textContent = "Geçerli bir tarih giriniz (GG/AA/YYYY, örn. 15/11/2026)."; }
-      return;
-    }
-    if(saatHam && !saat){
-      if(hata){ hata.hidden = false; hata.textContent = "Saat SS:DD biçiminde olmalıdır (örn. 14:30)."; }
-      return;
-    }
-    const agirlikRaw = ($("#tkAgirlik").value || "").trim();
-    const agirlik = agirlikRaw ? Math.max(0, Math.min(100, Number(agirlikRaw))) : "";
-    const kayit = {
-      id: duzenlenen ? duzenlenen.id : ("kt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6)),
-      course: $("#tkDers").value || "",
-      kind: $("#tkTur").value || "vize",
-      title: baslik,
-      date: iso,
-      time: saat,
-      place: ($("#tkYer").value || "").trim(),
-      weight: agirlik,
-      note: ($("#tkNot").value || "").trim(),
-      done: duzenlenen ? !!duzenlenen.done : false,
-    };
-    const yeniListe = duzenlenen
-      ? liste.map(x => x.id === duzenlenen.id ? kayit : x)
-      : [...liste, kayit];
-    kisiselTarihKaydet(yeniListe);
-    const hd = tarihG(iso);
-    TK_DURUM.yil = hd.getFullYear(); TK_DURUM.ay = hd.getMonth();
-    TK_DURUM.seciliGun = iso; TK_DURUM.duzenleId = null;
-    renderTakvim(); renderYaklasanTarihler(); raySayilari();
-  });
-  kutu.querySelectorAll("[data-tkdurum]").forEach(b => b.addEventListener("click", () => {
-    TK_DURUM.durumSuz = b.dataset.tkdurum; renderTakvim();
-  }));
-  kutu.querySelectorAll("[data-tktur]").forEach(b => b.addEventListener("click", () => {
-    TK_DURUM.turSuz = b.dataset.tktur; renderTakvim();
-  }));
-  const dersSuz = $("#tkDersSuz");
-  if(dersSuz) dersSuz.addEventListener("change", () => {
-    TK_DURUM.dersSuz = dersSuz.value; renderTakvim();
-  });
-  kutu.querySelectorAll("[data-tktamam]").forEach(cb => cb.addEventListener("change", () => {
-    const id = cb.dataset.tktamam;
-    kisiselTarihKaydet(kisiselTarihler().map(x => x.id === id ? Object.assign({}, x, {done: cb.checked}) : x));
-    renderTakvim(); renderYaklasanTarihler(); raySayilari();
-  }));
-  kutu.querySelectorAll("[data-tkduzenle]").forEach(b => b.addEventListener("click", () => {
-    TK_DURUM.duzenleId = b.dataset.tkduzenle;
-    const h = kisiselTarihler().find(x => x.id === TK_DURUM.duzenleId);
-    if(h){ const d = tarihG(h.date); TK_DURUM.yil = d.getFullYear(); TK_DURUM.ay = d.getMonth(); TK_DURUM.seciliGun = h.date; }
-    renderTakvim();
-  }));
-  kutu.querySelectorAll("[data-tksil]").forEach(b => b.addEventListener("click", () => {
-    const id = b.dataset.tksil;
-    if(TK_DURUM.duzenleId === id) TK_DURUM.duzenleId = null;
-    kisiselTarihKaydet(kisiselTarihler().filter(x => x.id !== id));
-    renderTakvim(); renderYaklasanTarihler(); raySayilari();
-  }));
+  const bas = (id, f) => { const b = $(id); if(b) b.addEventListener("click", f); };
+  bas("#tkEkleBtn", () => tkFormDialog(null, TK_DURUM.seciliGun >= bugunIso ? TK_DURUM.seciliGun : bugunIso));
+  bas("#tkGuneEkle", () => tkFormDialog(null, TK_DURUM.seciliGun));
+  bas("#tkTopluBtn", topluTakvimDialog);
+  bas("#tkIcsBtn", takvimDialog);
+  const ayGit = n => { const d = new Date(TK_DURUM.yil, TK_DURUM.ay + n, 1); TK_DURUM.yil = d.getFullYear(); TK_DURUM.ay = d.getMonth(); renderTakvim(); };
+  bas("#tkOnceki", () => ayGit(-1));
+  bas("#tkSonraki", () => ayGit(1));
+  bas("#tkBugun", () => { tkGunSec(gunKodu(new Date())); renderTakvim(); });
+  const her = (sec, olay, f) => kutu.querySelectorAll(sec).forEach(b => b.addEventListener(olay, () => f(/** @type {any} */ (b))));
+  her("[data-tkgun]", "click", b => { tkGunSec(b.dataset.tkgun); renderTakvim(); });
+  her("[data-tkdurum]", "click", b => { TK_DURUM.durumSuz = b.dataset.tkdurum; renderTakvim(); });
+  her("#tkTurSuz", "change", b => { TK_DURUM.turSuz = b.value; renderTakvim(); });
+  her("#tkDersSuz", "change", b => { TK_DURUM.dersSuz = b.value; renderTakvim(); });
+  const yaz = liste => { kisiselTarihKaydet(liste); renderTakvim(); renderYaklasanTarihler(); raySayilari(); };
+  const geriliYaz = (ileti, f) => { const once = kisiselTarihler(); yaz(f(once)); say2(ileti, () => yaz(once)); };
+  her("[data-tktamam]", "change", b => geriliYaz(b.checked ? "Tamamlandı olarak işaretlendi" : "Yeniden açıldı",
+    once => once.map(x => x.id === b.dataset.tktamam ? {...x, done: b.checked} : x)));
+  her("[data-tkduzenle]", "click", b => { const k = kisiselTarihler().find(x => x.id === b.dataset.tkduzenle); if(k) tkFormDialog(k); });
+  her("[data-tksil]", "click", b => geriliYaz("Kayıt silindi", once => once.filter(x => x.id !== b.dataset.tksil)));
 }
 
 /* ---------- ★★ FAZ 61 — DANIŞMAN ÖZETİ ----------
