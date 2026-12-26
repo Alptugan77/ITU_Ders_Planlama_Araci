@@ -168,6 +168,8 @@ let tierHover = null;   /* üstüne-gel önizleme; kilit yoksa geçerli */
 let tierSenaryoKip = false;
 /* Faz 294 — telefonda gösterilen program (`#tierSec`); masaüstünde hepsi alt alta. */
 let tierProgram = 0;
+/* Faz 295 — satırlar kademe mi, dönem mi (`#tierDizi`). Tercih saklanıyor. */
+let tierDizi = localStorage_get("kademeDizi") === "donem" ? "donem" : "kademe";
 /** @type {Set<string>} */
 const tierSimGec = new Set();
 /** @type {Set<string>} */
@@ -462,6 +464,10 @@ function renderTiers(){
       <button type="button" class="ghost mini" id="tierTemizle" hidden>Seçimi temizle</button>
     </div>
     <div class="tiersenaryobar">
+      <div class="radios" id="tierDizi" role="group" aria-label="Dersler neye göre dizilsin">
+        <button type="button" data-dizi="kademe" aria-pressed="${tierDizi === "kademe"}">Kademeler</button>
+        <button type="button" data-dizi="donem" aria-pressed="${tierDizi === "donem"}">Dönemler</button>
+      </div>
       <div class="radios" role="group" aria-label="Önşart inceleme kipi">
         <button type="button" id="tierKipIncele" aria-pressed="true">İncele</button>
         <button type="button" id="tierKipSenaryo" aria-pressed="false">Senaryo</button>
@@ -481,6 +487,7 @@ function renderTiers(){
       <div class="tierfoot" id="tierFoot${i}"></div>
     </section>`).join("");
   document.querySelectorAll("#tierSec button").forEach((b, i) => b.addEventListener("click", () => tierProgramSec(i)));
+  document.querySelectorAll("#tierDizi button").forEach(b => b.addEventListener("click", () => tierDiziSec(b.getAttribute("data-dizi") || "")));
   const araInp = /** @type {HTMLInputElement | null} */ ($("#tierAra"));
   const temBtn = $("#tierTemizle");
   const araUygula = (kaydir) => {
@@ -573,6 +580,9 @@ function tierSutunSay(stage){
   return stage.clientWidth ? Math.max(2, Math.min(6, Math.floor((en + oluk) / ((dar ? 82 : 156) + oluk)))) : dar ? 3 : 4;
 }
 function tierKartHTML(c, konum = ""){
+  if(c.secmeli) return `<li class="tsec" data-s="${c.status}" data-k="${esc(c.course)}"${konum} title="${esc(c.label)}">
+        <span class="top"><i class="durak" data-s="${c.status}"></i><span class="${c.kod ? "mono " : ""}tkod">${esc(c.kod || "Seçmeli")}</span><span class="mono tkr" style="color:var(--ink-3)">${c.credits || ""}</span></span>
+        <span class="tad">${esc(c.name)}</span></li>`;
   const kd = kademeDurumu(c);
   return `<li data-s="${kd.s}" data-c="${esc(c.course)}"${konum}
             title="${esc(c.name || c.course)}${kd.not ? " — önşartı tamam; " + esc(kd.not) : ""}">
@@ -589,14 +599,43 @@ function tierKartHTML(c, konum = ""){
           c.assumed ? `<span class="tkapali">geçilmiş sayılıyor</span>` : ""}
       </li>`;
 }
+/** Haritanın satırları ve hatları, seçili diziye göre. */
+function tierDuzeni(grup){
+  if(tierDizi !== "donem") return {kaynak: "", satir: grup.tiers, bag: onsartSadele(grup.tiers)};
+  const d = donemSatirlari(grup, DATA.roadmap, DATA.term, DATA.donem);
+  return {...d, bag: donemBaglari(d.satir)};
+}
+/** Kademe / dönem düğmesi. Seçili ders ve senaryo duruyor. */
+function tierDiziSec(dizi){
+  tierDizi = dizi === "donem" ? "donem" : "kademe";
+  localStorage_set("kademeDizi", tierDizi);
+  document.querySelectorAll("#tierDizi button").forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-dizi") === tierDizi)));
+  (DATA.tierGroups || []).forEach((g, i) => renderTierGroup(g, i));
+  drawTierLinks();
+  tierSenaryoUygula();
+}
 function renderTierGroup(grup, i){
   const stage = $("#tierStage" + i), sutun = tierSutunSay(stage);
   stage.dataset.sutun = String(sutun);
-  const bag = onsartSadele(grup.tiers), bagli = new Set(bag.flat()), erken = enErkenDonem(grup.tiers);
+  stage.dataset.dizi = tierDizi;
+  const {kaynak, satir, bag} = tierDuzeni(grup), bagli = new Set(bag.flat()), erken = enErkenDonem(grup.tiers);
   /** @type {Record<string, any>} */
   const ders = {};
-  grup.tiers.forEach(t => t.courses.forEach(c => { ders[c.course] = c; }));
-  const kademeHTML = satirlar => {
+  satir.forEach(t => t.courses.forEach(c => { ders[c.course] = c; }));
+  const kartlarHTML = satirlar => `<ul style="--sutun:${sutun}">${satirlar.map((s, r) => s.hucre.map((k, c) => k
+        ? tierKartHTML(ders[k], ` data-r="${r}" style="grid-area:${r + 1}/${c + 1}"`) : "").join("")).join("")}</ul>`;
+  const donemHTML = satirlar => {
+    const t = satir.find(x => x.tier === satirlar[0].kademe), bitti = kademeBitti(t);
+    const eksik = t.courses.some(c => c.secmeli && !c.credits), kredi = t.courses.reduce((a, c) => a + c.credits, 0);
+    return `
+    <div class="tier${bitti ? " bitti" : ""}">
+      <h3><span class="tierad">${esc(t.ad)}</span>${t.kisa === t.ad ? "" : `<span class="tieradk">${esc(t.kisa)}</span>`}${
+        bitti && t.tier >= 0 ? `<span class="tierdurum">tamamlandı</span>` : ""}<span class="tierkredi">${eksik ? "en az " : ""}${kredi} kredi</span>${
+        t.not ? `<span class="tierdonem">${t.not}</span><span class="tierdonemk" aria-hidden="true">${t.not}</span>` : ""}</h3>
+      ${kartlarHTML(satirlar)}
+    </div>`;
+  };
+  const kademeHTML = kaynak ? donemHTML : satirlar => {
     const l = satirlar.flatMap(s => s.hucre).filter(Boolean).map(k => ders[k]), bitti = kademeBitti({courses: l});
     const n = Math.min(...l.filter(c => c.status !== "DONE").map(c => erken[c.course])), donem = isFinite(n) && DATA.term ? donemIleri(DATA.term, n) : "";
     return `
@@ -606,21 +645,20 @@ function renderTierGroup(grup, i){
           title="Her kademe en az bir dönem sürer; dersin açıldığı yarıyıl bu tarihi geciktirebilir">${
           n ? "en erken " + esc(donem) : "bu dönem"}</span><span class="tierdonemk" aria-hidden="true">${
           n ? esc(donemKisa(donem)) : "bu dönem"}</span>` : ""}</h3>
-      <ul style="--sutun:${sutun}">${satirlar.map((s, r) => s.hucre.map((k, c) => k
-        ? tierKartHTML(ders[k], ` data-r="${r}" style="grid-area:${r + 1}/${c + 1}"`) : "").join("")).join("")}</ul>
+      ${kartlarHTML(satirlar)}
     </div>`;
   };
-  const bantlar = haritaYerlesimi(grup.tiers, bag, sutun).map(satir => `<div class="tierbant">${
+  const bantlar = haritaYerlesimi(satir, bag, sutun, !!kaynak).map(satir => `<div class="tierbant">${
     [...new Set(satir.map(s => s.kademe))].map(k => kademeHTML(satir.filter(s => s.kademe === k))).join("")}</div>`).join("");
   /* Plan içinde hiçbir derse bağlı olmayanlar haritaya hat vermiyor; anadalda
      sayıları on beşi bulduğundan kapalı duruyor. */
-  const tek = grup.tiers.flatMap(t => t.courses).filter(c => !bagli.has(c.course));
+  const tek = kaynak ? [] : grup.tiers.flatMap(t => t.courses).filter(c => !bagli.has(c.course));
   const acik = stage.querySelector(".bagsiz") ? !!stage.querySelector(".bagsiz[open]") : tek.length <= 6 || !bantlar;
   stage.innerHTML = `<svg class="tierlinks" id="tierLinks${i}" aria-hidden="true"></svg>${bantlar}${tek.length ? `
     <details class="tier bagsiz"${acik ? " open" : ""}><summary>${tek.length === 1 ? "Plan içinde önşart bağı olmayan 1 ders" : `Plan içinde önşart bağı olmayan ${tek.length} ders`}</summary>
       <ul style="--sutun:${sutun}">${tek.map(c => tierKartHTML(c)).join("")}</ul></details>` : ""}`;
 
-  stage.querySelectorAll(".tier li").forEach(li => {
+  stage.querySelectorAll(".tier li[data-c]").forEach(li => {
     li.addEventListener("click", () => {
       const code = li.dataset.c;
       tierProgram = i;
@@ -658,6 +696,14 @@ function renderTierGroup(grup, i){
     });
   });
 
+  if(kaynak){
+    const ad = esc(grup.label || "Bu program");
+    $("#tierFoot" + i).innerHTML = kaynak === "plan" ? "Yarıyıllar resmî ders planındaki gibi."
+      : kaynak === "yol" ? `<span>${ad} planında yarıyıl yazmıyor; dersler yol haritanızdaki dönemlere göre dizildi.</span> <button type="button" class="ghost mini" data-yolagit>Yol haritasını aç</button>`
+      : `${ad} planında yarıyıl yazmıyor; her ders, önşartlarına göre alınabileceği en erken dönemde.`;
+    $("#tierFoot" + i).querySelector("[data-yolagit]")?.addEventListener("click", () => gorunumAc("roadmapSection", true));
+    return;
+  }
   const onsartli = grup.tiers.reduce((a,t) =>
     a + t.courses.filter(c => (c.needs||[]).length).length, 0);
   const disari = new Set();
@@ -684,16 +730,16 @@ function drawTierLinks(){
 function drawTierGroupLinks(grup, i){
   const stage = $("#tierStage" + i), svg = $("#tierLinks" + i);
   if (!stage || !svg) return;
-  const dar = matchMedia("(max-width:700px)").matches, tum = onsartSadele(grup.tiers || []);
+  const dar = matchMedia("(max-width:700px)").matches, tum = tierDuzeni(grup).bag;
   const hatlar = [...stage.querySelectorAll(".tierbant")].flatMap(bant => {
-    const kartlar = /** @type {HTMLElement[]} */ ([...bant.querySelectorAll("li[data-c]")]);
+    const kartlar = /** @type {HTMLElement[]} */ ([...bant.querySelectorAll("li[data-r]")]);
     const olc = () => {
       const box = stage.getBoundingClientRect();
       /** @type {Record<string, {x:number,l:number,r:number,t:number,b:number}>} */
       const at = {};
       kartlar.forEach(li => {
         const r = li.getBoundingClientRect();
-        at[li.dataset.c || ""] = {x: r.left - box.left + r.width / 2, l: r.left - box.left, r: r.right - box.left,
+        at[li.dataset.c || li.dataset.k || ""] = {x: r.left - box.left + r.width / 2, l: r.left - box.left, r: r.right - box.left,
                                   t: r.top - box.top, b: r.bottom - box.top};
       });
       return at;
@@ -766,7 +812,7 @@ function renderTierDetay(code){
         ${d.name ? ` · ${esc(d.name)}` : ""}
         <span class="chip">${esc(durumAd)}</span>${risk === "risk" ? `
         <span class="chip tdrisk">${ZINCIR_RISKI.risk}</span>` : ""}
-        <span class="meta"> · Kademe ${d.tier} · ${d.credits} kredi${
+        <span class="meta"> · ${d.term ? d.term + ". yarıyıl · " : ""}Kademe ${d.tier} · ${d.credits} kredi${
           z.derinlik ? ` · en fazla ${z.derinlik} kademe zincir açar` : ""}</span>
       </div>
       <div class="tierchipler">

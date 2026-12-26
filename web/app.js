@@ -1007,7 +1007,7 @@ async function calistir(){
     "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
     "calismaKartlar", "calismaSure",
     "intibak", "yatayTahmin", "yazPlan", "ringDurak", "bosDerslik",
-    "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade",
+    "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade", "kademeDizi",
   ];
   const yerelTopla = () => {
     const out = {};

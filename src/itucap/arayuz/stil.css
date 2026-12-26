@@ -3709,7 +3709,17 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
 .tier.bagsiz ul{gap:var(--sp-5) var(--oluk);margin-top:var(--sp-5)}
 .tiergroup>h3{margin-bottom:var(--sp-7)}
 #tierSec{display:none}
+/* ★★ FAZ 295 — DÖNEM DÖNEM. Aynı kartlar ve hatlar; satır plandaki yarıyıl. Bir
+   dönem birkaç satır tuttuğundan aralarında ince çizgi var. */
+.tieradk{display:none}
+.tierstage[data-dizi="donem"] :is(.tierad,.tieradk)::first-letter{text-transform:uppercase}
+.tierstage[data-dizi="donem"] .tier:not(:last-child){padding-bottom:var(--sp-5);border-bottom:var(--line-hair) dashed var(--border-strong)}
+.tier li.tsec{background:none;border:var(--line-hair) dashed var(--border-strong);color:var(--ink-2);cursor:default}
+.tier li.tsec:hover{box-shadow:none}
+.tier li.tsec[data-s="DONE"]{border-style:solid}
 @media (max-width:700px){
+  .tierad:has(+.tieradk){display:none}
+  .tieradk{display:inline}
   /* Bilgisayardaki harita, dar: kartta durak, kod ve ad. Kredi, "önce …" ve
      açılmama nedeni derse basınca altta açılan ayrıntıda. */
   #tierSec{display:flex;margin-top:var(--sp-4)}
@@ -3723,11 +3733,12 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
   .tierbant .tier>h3 .tierdonemk{display:inline}
   .tier ul{grid-template-columns:repeat(var(--sutun),minmax(0,1fr))}
   .tier.bagsiz>summary{min-height:var(--hit-touch);align-content:center}
-  .tier ul>li{gap:var(--sp-1);min-height:var(--sp-13);padding:var(--sp-2) var(--sp-2) var(--sp-3);font-size:var(--fs-xs);border-left-width:var(--line-hair)}
+  .tier ul>li{gap:0;min-height:var(--sp-13);padding:var(--sp-2) var(--sp-2) var(--sp-3);font-size:var(--fs-xs);border-left-width:var(--line-hair)}
   .tier ul>li .top{gap:var(--sp-2)}
   .tier ul>li .tkod{white-space:nowrap}
   .tier ul>li .durak{width:var(--sp-6);height:var(--sp-6)}
-  .tier ul>li .tad{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:var(--lh-tight);letter-spacing:var(--ls-tight);hyphens:auto;overflow-wrap:anywhere}
+  /* Üstten pay: `overflow:hidden` Ö, Ü ve İ'nin noktasını kesiyordu. */
+  .tier ul>li .tad{padding-top:var(--sp-1);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:var(--lh-tight);letter-spacing:var(--ls-tight);hyphens:auto;overflow-wrap:anywhere}
   .tier ul>li :is(.tkr,.dep,.dispre,.disout,.tkapali){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .tierlinks path.casing{stroke-width:5}
   .tierlinks path.line{stroke-width:2.2}
@@ -3744,7 +3755,7 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
   .tierdetay button{min-height:var(--hit-touch-sm)}
 }
 @media (max-width:380px){.tier ul>li .tkod{letter-spacing:var(--ls-tight);word-spacing:-.12em}}
-@media (min-width:701px){.tdrisk,.tier.bitti .tad{display:none}}
+@media (min-width:701px){.tdrisk,.tierstage:not([data-dizi="donem"]) .tier.bitti .tad{display:none}}
 /* ★★ FAZ 281 — DANIŞMAN ÖZETİNİN ANTETİ. Kâğıtta da ekranda da aynı künye:
    belge adı ve aracın adı üstte, altında bölme bölme program ve dönem. */
 .dantet{margin-bottom:var(--sp-8);border:var(--line-rule) solid var(--ink);border-radius:var(--r-sm)}

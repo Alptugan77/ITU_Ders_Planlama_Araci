@@ -63,6 +63,8 @@ SAHNELER = [
     ("kademeler", MASAUSTU, False, "light", "tr", "gorunumAc('tierSection')"),
     ("telefon-kademeler", TELEFON, True, "light", "en",
      "gorunumAc('tierSection'); tierFocusSec('BLG 223E', true)"),
+    ("telefon-kademeler-donem", TELEFON, True, "light", "tr",       # Faz 295
+     "gorunumAc('tierSection'); tierDiziSec('donem')"),
 ]
 
 

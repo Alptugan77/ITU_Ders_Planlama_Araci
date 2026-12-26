@@ -44,8 +44,9 @@ function onsartSadele(tiers){
     @param {Array<{tier: number, courses: Array<{course: string}>}>} tiers
     @param {[string, string][]} bag
     @param {number} sutun
+    @param {boolean} [hepsi] tek bant, bağı olmayanlar da içinde (Faz 295: dönem dönem)
     @returns {Array<Array<{kademe: number, hucre: (string|null)[]}>>} bant → satır → hücre */
-function haritaYerlesimi(tiers, bag, sutun){
+function haritaYerlesimi(tiers, bag, sutun, hepsi = false){
   /** @type {Record<string, number>} */
   const kademe = {};
   /** @type {Record<string, string>} */
@@ -56,12 +57,12 @@ function haritaYerlesimi(tiers, bag, sutun){
   tiers.forEach(t => t.courses.forEach(c => { kademe[c.course] = t.tier; kok[c.course] = c.course; }));
   bag.forEach(([a, b]) => { kok[bul(a)] = bul(b); });
   Object.keys(kademe).filter(k => bagli.has(k)).forEach(k => (grup[bul(k)] = grup[bul(k)] || []).push(k));
-  const parca = Object.values(grup).map(uye => {
+  const parca = (hepsi ? [Object.keys(kademe)] : Object.values(grup)).map(uye => {
     /** @type {Record<number, number>} */
     const say = {};
     uye.forEach(k => { say[kademe[k]] = (say[kademe[k]] || 0) + 1; });
     const enCok = Math.max(...Object.values(say));
-    return {uye, en: Math.min(sutun, enCok), genis: enCok > sutun, sol: 0};
+    return {uye, en: hepsi ? sutun : Math.min(sutun, enCok), genis: hepsi || enCok > sutun, sol: 0};
   }).sort((p, q) => q.uye.length - p.uye.length);
   /** @type {Array<{en: number, genis: boolean, parca: typeof parca}>} */
   const bant = [];
@@ -101,7 +102,7 @@ function haritaYerlestir(uye, bag, kademe, satir, sol, en){
     const hucre = [];
     satir.forEach((s, i) => { if(s.kademe === k) for(let c = 0; c < en; c++) hucre.push([i, sol + c]); });
     uye.filter(u => kademe[u] === k).map(u => {
-      const ust = bag.filter(([, b]) => b === u).map(([a]) => yer[a][1]);
+      const ust = bag.filter(([a, b]) => b === u && yer[a]).map(([a]) => yer[a][1]);
       return {u, x: ust.length ? ust.reduce((t, c) => t + c, 0) / ust.length : sol + en, n: bag.filter(b => b.includes(u)).length};
     }).sort((p, q) => p.x - q.x || q.n - p.n || (p.u < q.u ? -1 : 1)).forEach((o, i) => koy(hucre[i], o.u));
     return hucre;
@@ -117,6 +118,64 @@ function haritaYerlestir(uye, bag, kademe, satir, sol, en){
       if(y < boy - 1e-9){ boy = y; degisti = true; } else { koy(p, a); koy(q, b); }
     })));
   }
+}
+
+/* ★★ FAZ 295 — AYNI DERSLER DÖNEM DÖNEM (kullanıcı 26.12.2026: "can you add a
+   option to list them term by term too").
+
+   Kademe "en erken ne zaman" diyor; öğrencinin elindeki resmî ders planı ise
+   yarıyıl yarıyıl. Anadalda satırlar o yarıyıllar ve planın TAMAMI içinde:
+   bağı olmayan dersler ve seçmeliler de kendi yarıyılında.
+
+   ÇAP/yandal planında yarıyıl yazmıyor (OBS düz liste veriyor), uydurmuyoruz:
+   ders yol haritasında hangi döneme konduysa orada. Yol haritası yoksa
+   önşartlarına göre alınabileceği en erken dönemde. Hangisi olduğu altta yazıyor. */
+/** @param {any} grup  `DATA.tierGroups` ögesi
+    @param {any} yol  `DATA.roadmap`
+    @param {string} term  bu dönemin kodu @param {number} simdi  öğrencinin yarıyılı
+    @returns {{kaynak: "plan"|"yol"|"erken", satir: Array<{tier: number, ad: string, kisa: string, not: string, courses: any[]}>}} */
+function donemSatirlari(grup, yol, term, simdi){
+  const dersler = grup.tiers.flatMap(t => t.courses);
+  const secmeli = (grup.electives || []).map(e => ({course: "#" + e.id, secmeli: true, kod: e.course, name: e.name || e.label, label: e.label, term: e.term,
+    credits: e.credits || 0, status: e.done ? "DONE" : "SECMELI", needs: []}));
+  const hepsi = [...dersler, ...secmeli];
+  /** @type {Record<number, {tier: number, ad: string, kisa: string, not: string, courses: any[]}>} */
+  const satir = {};
+  const koy = (tier, ad, kisa, not, c) => { (satir[tier] = satir[tier] || {tier, ad, kisa, not, courses: []}).courses.push(c); };
+  const bitir = kaynak => ({kaynak, satir: Object.values(satir).sort((a, b) => a.tier - b.tier)});
+  if(hepsi.some(c => c.term)){
+    hepsi.forEach(c => c.term ? koy(c.term, `${c.term}. yarıyıl`, `${c.term}. yarıyıl`, c.term === simdi ? "bu dönem" : "", c)
+      : koy(99, "Yarıyılı yazmayan", "Yarıyılsız", "", c));
+    return bitir("plan");
+  }
+  const donemler = (yol && yol.terms) || [], erken = enErkenDonem(grup.tiers);
+  /** @type {Record<string, number>} */
+  const yer = {};
+  /** @type {Record<string, number[]>} */
+  const havuz = {};
+  donemler.forEach((t, i) => t.items.forEach(o => {
+    if(o.slotId) yer["#" + o.slotId] = i;
+    if(o.course) yer[o.course] = i;
+    else if((o.roles || []).includes(grup.role)) (havuz[o.pool] = havuz[o.pool] || []).push(i);
+  }));
+  hepsi.forEach(c => {
+    if(c.status === "DONE"){ koy(-1, "Alınanlar", "Alınanlar", "", c); return; }
+    const i = donemler.length ? yer[c.course] ?? yer["#" + c.slot] ?? (c.secmeli ? (havuz[c.label] || []).shift() : undefined)
+      : c.secmeli ? undefined : erken[c.course];
+    const ad = i === undefined ? "" : donemler.length ? donemler[i].label : donemIleri(term, i);
+    if(i === undefined || !ad) koy(999, "Dönemi belli olmayan", "Belirsiz", "", c);
+    else koy(i, ad, donemKisa(ad), i ? "" : "bu dönem", c);
+  });
+  return bitir(donemler.length ? "yol" : "erken");
+}
+/** Dönem dizisinde hat yalnız önceki dönemden sonrakine: "veya"lı önşartta iki
+    ders aynı dönemde durabiliyor, aralarına hat çizmek "biri olmadan öbürü olmaz"
+    derdi. @param {Array<{tier: number, courses: any[]}>} satir */
+function donemBaglari(satir){
+  /** @type {Record<string, number>} */
+  const yer = {};
+  satir.forEach(t => t.courses.forEach(c => { yer[c.course] = t.tier; }));
+  return onsartSadele(satir.map(t => ({courses: t.courses.map(c => ({course: c.course, needs: (c.needs || []).filter(n => yer[n] < t.tier)}))})));
 }
 
 /** Kart ölçülerinden hat yolları. Yalnız yatay ve dikey; hiçbiri kart kesmiyor.

@@ -640,7 +640,7 @@ TAM.update({
     "değil": "not",
     "ve": "and",
     "veya": "or",
-    "önce": "before",
+    "önce": "needs",
     "öğleden sonra": "afternoon",
     "Öğleden sonra olsun": "Prefer afternoon",
     "otomatik": "automatic",

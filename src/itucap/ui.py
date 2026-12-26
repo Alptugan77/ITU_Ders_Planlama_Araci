@@ -740,6 +740,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
     gereken_dersler: set[str] = set()
 
     panels = []
+    dolu_yuva: dict[int, dict[int, str]] = {}          # Faz 295: plan → {yuva: ders}
     for plan_id, role in ((anadal_id, "ANADAL"),
                           *((s["planId"], s["role"]) for s in seconds)):
         if plan_id is None:
@@ -749,6 +750,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             continue                     # plan silinmiş/çekilmemiş -> panelsiz devam
         gereken_dersler |= _dolmamis(con, plan_id, plan_notlari, equivalences)
         stats = R.plan_progress(con, plan_id, grades, equivalences)
+        dolu_yuva[plan_id] = stats["slot_courses"]
         open_codes = [r[0] for r in con.execute(
             """SELECT course_code FROM plan_slot WHERE id IN (%s)
                AND course_code IS NOT NULL ORDER BY term_no IS NULL, term_no, position"""
@@ -1353,6 +1355,9 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                 opens.setdefault(dep, []).append(st.course)
         tiers: dict[int, list] = {}
         planda = R.prereq_view(dict.fromkeys(R.plan_codes(con, plan_id, esler=True), "AA")) if anadal else {}
+        yuva = {r[0]: (r[1], r[2]) for r in con.execute(                    # Faz 295
+            "SELECT course_code, id, term_no FROM plan_slot WHERE plan_id=? AND slot_kind='REQUIRED'",
+            (plan_id,))} if plan_id else {}
         for st in steps:
             tiers.setdefault(st.tier, []).append(
                 {"course": st.course, "name": names.get(st.course, ""),
@@ -1360,16 +1365,28 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                  "status": st.status, "unlocks": st.unlocks,
                  "assumed": st.status == "DONE" and st.course not in kesin,
                  "needs": st.blockers, "opens": sorted(opens.get(st.course, [])),
+                 "slot": yuva.get(st.course, (0, None))[0],
+                 "term": yuva.get(st.course, (0, None))[1],
                  "outside": [] if anadal and _plan_yetiyor(st.course, planda)
                  else st.external[:6]})
         return [{"tier": k, "courses": v} for k, v in sorted(tiers.items())]
+
+    def _secmeliler(plan_id):
+        """Faz 295 — dönem dönem dizide planın seçmeli yuvaları da duruyor."""
+        dolu = dolu_yuva.get(plan_id, {})
+        return [{"id": r[0], "label": r[1] or r[2] or "Seçmeli", "term": r[3], "credits": r[4] or 0,
+                 "done": r[0] in dolu, "course": dolu.get(r[0], ""), "name": names.get(dolu.get(r[0], ""), "")}
+                for r in con.execute(
+                    """SELECT id, pool_label_raw, pool_category, term_no, credits FROM plan_slot
+                       WHERE plan_id=? AND slot_kind='ELECTIVE_POOL'
+                       ORDER BY term_no IS NULL, term_no, position""", (plan_id,))]
 
     tier_groups = [{"role": "ANADAL", "label": "Anadal", "program": settings.anadal_program,
                     "planId": anadal_id, "tiers": _tiers_of(anadal_id, anadal=True)}]
     tier_groups += [{"role": s["role"], "label": s["label"],
                      "program": s["program"], "planId": s["planId"],
                      "tiers": _tiers_of(s["planId"])} for s in seconds]
-    tier_groups = [g for g in tier_groups if g["tiers"]]
+    tier_groups = [{**g, "electives": _secmeliler(g["planId"])} for g in tier_groups if g["tiers"]]
 
     yol_haritasi = _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds,
                                  grades, equivalences, donem, limit_credits, load_rule,
@@ -3728,7 +3745,8 @@ __STIL_CSS____TEMA_CSS__</style>
       bağlarını</b> gösterir: yukarıdaki ders geçilmeden aşağıdaki alınamaz. Bir
       derse basıldığında yalnızca o dersin zinciri kalır, ikinci basışta hepsi
       geri gelir. Zincirin zaten gösterdiği dolaylı önşartlar için ayrıca çizgi
-      çizilmez.</div>
+      çizilmez. <b>Dönemler</b> seçilince aynı dersler ders planındaki yarıyıllara
+      göre, seçmelilerle birlikte dizilir.</div>
   </div>
   <div class="tierlegend" aria-hidden="true">
     <span><i class="durak" data-s="DONE"></i> alınmış</span>

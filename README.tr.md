@@ -371,7 +371,8 @@ göster** düğmesi öbür görünümleri geri getirir.
 * **Önşart haritası.** Anadalın ve ÇAP/yandalın dersleri kademe kademe;
   her dersten açtığı derslere hat çiziliyor, telefonda da. Bir derse
   basınca yalnız zinciri kalıyor. Kademelerin yanında en erken alınabileceği
-  dönem yazıyor.
+  dönem yazıyor. *Dönemler* aynı dersleri dönem dönem diziyor: anadal
+  planındaki yarıyıllara göre, seçmelilerle birlikte.
 * **Danışman özeti.** Danışman görüşmesi için tek sayfalık, yazdırılabilir
   bir özet hazırlanır: bu dönemin programı ve CRN'leri, kredi ve GNO
   denetimleri, tahmini bitiş ve dilekçe gerektiren işlemler.
