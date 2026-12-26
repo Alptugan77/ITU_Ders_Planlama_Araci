@@ -127,9 +127,9 @@ with sync_playwright() as p:
     pg.evaluate("DATA.donem = 1; DATA.donemSource = 'beyan'; DATA.sinif = {...DATA.sinif, kayitNeden: ''}")
     out["ilk"] = [pg.evaluate("i => { useMode(i); return [M().key, document.querySelector('#modeNote').innerText]; }", i)
                   for i in range(pg.evaluate("DATA.modes.length"))]
-    out["gno"] = ["GNO" in pg.evaluate("bugunDurumHTML()"), "GNO" in pg.evaluate("bugunSorHTML([])")]
+    out["gno"] = ["GNO" in pg.evaluate("bugunDurumHTML()"), "GNO" in pg.evaluate("bugunSorHTML(SIMDI(), [])")]
     pg.evaluate("DATA.gpa = {value: 0, credits: 0}")
-    out["notsuz"] = ["GNO" in pg.evaluate("bugunDurumHTML()"), "GNO" in pg.evaluate("bugunSorHTML([])")]
+    out["notsuz"] = ["GNO" in pg.evaluate("bugunDurumHTML()"), "GNO" in pg.evaluate("bugunSorHTML(SIMDI(), [])")]
     out["lab"] = pg.evaluate("""[["FIZ 101"], ["FIZ 101E"], []].map(x => essartEksikleri([...x, "FIZ 101EL"].map(course => ({course})),
       [{course: "FIZ 101EL", coreqRequires: ["FIZ 101"]}, {course: "FIZ 101"}, {course: "FIZ 101E"}]).length)""")
     b.close()
