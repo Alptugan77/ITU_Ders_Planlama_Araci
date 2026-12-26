@@ -84,6 +84,9 @@ function devamHesap(p){
   const durum = kalan < 0 ? "asti" : kalan <= 1 && hak > 0 ? "sinir" : "iyi";
   return {ders, esik, ot, g, y, iptal, bos, toplam, gecmis, hak, kalan, oran, durum};
 }
+/* ★ Faz 292 — ders tek satır; tarihleri ve sınırı satıra basınca açılıyor.
+   Eskiden sekiz dersin bütün tarihleri (109 düğme) açıktı: telefonda beş ekran. */
+const DEVAM_ACIK = new Map();            // ders kodu → açık mı (seçilmediyse yalnız sayaç kipinde açık)
 const DEVAM_DURUM = {iyi: "yolunda", sinir: "sınırda", asti: "sınır aşıldı"};
 function devamOturumEtiket(o){
   const d = tarihG(o.iso);
@@ -100,26 +103,33 @@ function devamKart(p){
   const esikSec = [50, 60, 70, 75, 80, 85, 90, 100].map(v =>
     `<option value="${v}"${v === h.esik ? " selected" : ""}>%${v}${
       v === 70 ? " · teorik" : v === 80 ? " · uygulama" : ""}</option>`).join("");
-  const kullanilan = Math.min(h.y, h.hak);
+  const isaretli = h.g + h.y > 0, kullanilan = Math.min(h.y, h.hak);
   const olcek = h.hak ? Math.min(100, Math.round(100 * h.y / h.hak)) : (h.y ? 100 : 0);
   const coklu = (p.sec.meetings || []).length > 1 &&
     new Set(p.sec.meetings.map(m => m.day)).size < p.sec.meetings.length;
-  return `<article class="devamkart ${h.durum}" data-ders="${esc(h.ders)}">
-    <div class="devamust"><b class="mono">${esc(h.ders)}</b>
-      <span class="devamad">${esc(p.cand.name || "")}</span>
+  const oran = h.oran === null ? "—" : DIL === "en" ? h.oran + "%" : "%" + h.oran;
+  const acik = DEVAM_ACIK.has(h.ders) ? DEVAM_ACIK.get(h.ders) : !h.ot;
+  return `<details class="devamkart ${h.durum}" data-ders="${esc(h.ders)}"${acik ? " open" : ""}>
+    <summary>
+      <span class="devamust"><b class="mono">${esc(h.ders)}</b> <span class="devamad">${esc(p.cand.name || "")}</span></span>
+      <span class="devamkalan">${h.kalan < 0 ? `<b class="mono">${-h.kalan}</b> <span>fazla — VF riski</span>`
+        : `<b class="mono">${h.kalan}</b> <span>hak kaldı</span>`}</span>
+      <span class="devamolcek" aria-hidden="true"><i style="width:${olcek}%"></i></span>
+      <span class="devamkisa">${[isaretli && h.durum !== "iyi" ? `<span class="devamdurum">${DEVAM_DURUM[h.durum]}</span>` : "",
+        isaretli ? `<span><b class="mono">${h.y}</b> <span>gelmedi</span></span>` : "<span>henüz işaret yok</span>",
+        h.bos && isaretli ? `<span><b class="mono">${h.bos}</b> <span>işaretlenmedi</span></span>` : ""].filter(Boolean).join('<span aria-hidden="true">·</span>')}</span>
+    </summary>
+    <div class="devamorta">
+      <b class="mono devamoran">${oran}</b>
+      <span class="devamdurum${isaretli ? "" : " bos"}">${isaretli ? DEVAM_DURUM[h.durum] : "henüz işaret yok"}</span>
       <label class="devamesik"><span>Sınır</span>
         <select data-devam-esik="${esc(h.ders)}" aria-label="${esc(h.ders)} devam sınırı">${esikSec}</select></label>
-    </div>
-    <div class="devamorta">
-      <b class="mono devamoran">${h.oran === null ? "—" : DIL === "en" ? h.oran + "%" : "%" + h.oran}</b>
-      <span class="devamdurum${h.g + h.y ? "" : " bos"}">${h.g + h.y ? DEVAM_DURUM[h.durum] : "henüz işaret yok"}</span>
     </div>
     <div class="devamsay"><span><b class="mono">${h.g}</b> <span>geldi</span></span>
       <span aria-hidden="true">·</span><span><b class="mono">${h.y}</b> <span>gelmedi</span></span>${
       h.bos ? `<span aria-hidden="true">·</span><span><b class="mono">${h.bos}</b> <span>işaretlenmedi</span></span>` : ""}${
       h.iptal ? `<span aria-hidden="true">·</span><span><b class="mono">${h.iptal}</b> <span>yapılmadı</span></span>` : ""}
     </div>
-    <div class="devamolcek" role="img" aria-label="devamsızlık hakkı ${kullanilan} / ${h.hak}"><i style="width:${olcek}%"></i></div>
     <div class="devamhak"><span>Kullanılan devamsızlık hakkı</span>
       <span><b class="mono">${kullanilan}</b> / <b class="mono">${h.hak}</b></span>
       <span aria-hidden="true">·</span>${h.kalan < 0
@@ -127,7 +137,7 @@ function devamKart(p){
         : `<span><b class="mono">${h.kalan}</b> <span>hak kaldı</span></span>`}
       <span aria-hidden="true">·</span><span><b class="mono">${h.toplam}</b> <span>ders</span></span>
     </div>
-    ${h.ot ? `<ol class="devamot" aria-label="${esc(h.ders)} oturumları">${h.ot.map(o => {
+    ${h.ot ? `${DEVAM_LEJANT}<ol class="devamot" aria-label="${esc(h.ders)} oturumları">${h.ot.map(o => {
       const s = kayit.d[o.k] || "", gelecek = o.iso > bugun && s !== "i";
       return `<li><button type="button" class="${s}" data-devam-ot="${o.k}"
         ${gelecek ? "disabled" : ""} aria-label="${esc(devamOturumAria(o, s))}"
@@ -146,7 +156,33 @@ function devamKart(p){
           <b class="mono">${h.y}</b>
           <button type="button" class="ghost mini" data-devam-say="y+" aria-label="gelmedi bir artır">+</button></span>
       </div>`}
-  </article>`;
+  </details>`;
+}
+const DEVAM_LEJANT = `<div class="devamlejant"><span>Tarihe dokununca sırayla:</span>
+      <span><i class="ornek g" aria-hidden="true"></i><span>geldim</span></span>
+      <span><i class="ornek y" aria-hidden="true"></i><span>gelmedim</span></span>
+      <span><i class="ornek i" aria-hidden="true"></i><span>yapılmadı</span></span>
+      <span><i class="ornek" aria-hidden="true"></i><span>işaretlenmedi</span></span></div>`;
+/** Bir oturumun Geldim / Gelmedim / Yapılmadı satırı. */
+function devamSatirHTML({p, o}, ne){
+  const ders = p.cand.course, s = devamDersKaydi(ders, false).d[o.k] || "";
+  const dugme = (v, ad) => `<button type="button" class="ghost mini" aria-pressed="${s === v}"
+      data-devam-bugun="${v}" data-ders="${esc(ders)}" data-ot="${o.k}">${ad}</button>`;
+  return `<div class="devamsatir"><span class="ne"><b class="mono">${esc(ders)}</b>
+        <span class="saat mono">${ne || `${hhmm(o.m.start)}–${hhmm(o.m.end)}`}</span></span>
+      <span class="devamsec" role="group" aria-label="${esc(ders)} ${esc(devamOturumEtiket(o))}">${
+        dugme("g", "Geldim")}${dugme("y", "Gelmedim")}${dugme("i", "Yapılmadı")}</span></div>`;
+}
+/** Faz 292 — son 7 günde işaretlenmeyen dersler (bugün hariç, yeniden eskiye). */
+let DEVAM_SON_ACIK = false;
+function devamSonHTML(liste){
+  const bugun = devamBugunIso(), bas = devamIso(gunEkle(tarihG(bugun), -7));
+  const satir = liste.flatMap(p => (devamOturumlari(p.sec) || [])
+    .filter(o => o.iso >= bas && o.iso < bugun && !devamDersKaydi(p.cand.course, false).d[o.k]).map(o => ({p, o})))
+    .sort((a, b) => b.o.iso.localeCompare(a.o.iso) || a.o.m.start - b.o.m.start);
+  return satir.length ? `<details class="devamson" id="devamSon"${DEVAM_SON_ACIK ? " open" : ""}>
+    <summary>Son 7 günde işaretlenmeyen <b class="mono">${satir.length}</b> ders</summary>
+    ${satir.map(x => devamSatirHTML(x, `${DAYS[x.o.m.day - 1]} ${hhmm(x.o.m.start)}`)).join("")}</details>` : "";
 }
 function devamBugunHTML(liste){
   const tk = AKADEMIK_TAKVIM[DATA.term];
@@ -160,15 +196,7 @@ function devamBugunHTML(liste){
   const d = tarihG(bugun);
   const baslik = `<h3>Bugün · ${d.getDate()} ${AYLAR[d.getMonth()]} ${GUN_TAM[(d.getDay() + 6) % 7]}</h3>`;
   if(!satir.length) return `<div class="devambugun">${baslik}<span class="bos">Bugün dersiniz yok.</span></div>`;
-  return `<div class="devambugun">${baslik}${satir.map(({p, o}) => {
-    const s = devamDersKaydi(p.cand.course, false).d[o.k] || "";
-    const dugme = (v, ad) => `<button type="button" class="ghost mini" aria-pressed="${s === v}"
-      data-devam-bugun="${v}" data-ders="${esc(p.cand.course)}" data-ot="${o.k}">${ad}</button>`;
-    return `<div class="devamsatir"><span class="ne"><b class="mono">${esc(p.cand.course)}</b>
-        <span class="saat mono">${hhmm(o.m.start)}–${hhmm(o.m.end)}</span></span>
-      <span class="devamsec" role="group" aria-label="${esc(p.cand.course)} bugün">${
-        dugme("g", "Geldim")}${dugme("y", "Gelmedim")}${dugme("i", "Yapılmadı")}</span></div>`;
-  }).join("")}</div>`;
+  return `<div class="devambugun">${baslik}${satir.map(x => devamSatirHTML(x)).join("")}</div>`;
 }
 function renderDevam(){
   const sec = $("#devamSection");
@@ -194,14 +222,17 @@ function renderDevam(){
       : `<span>Kaydedilmiş program yok; haftalık programdaki dersler gösteriliyor.</span>`)
     + (takvim ? "" : ` <span>Bu dönemin akademik takvimi bilinmediği için sayaç kullanılıyor.</span>`
        + takvimEksikNotu());
-  $("#devamBugun").innerHTML = devamBugunHTML(liste) + (takvim ? `
-    <div class="devamlejant"><span>Tarihe dokununca sırayla:</span>
-      <span><i class="ornek g" aria-hidden="true"></i><span>geldim</span></span>
-      <span><i class="ornek y" aria-hidden="true"></i><span>gelmedim</span></span>
-      <span><i class="ornek i" aria-hidden="true"></i><span>yapılmadı</span></span>
-      <span><i class="ornek" aria-hidden="true"></i><span>işaretlenmedi</span></span></div>` : "");
-  $("#devamBody").innerHTML = liste.map(devamKart).join("");
+  $("#devamBugun").innerHTML = devamBugunHTML(liste) + devamSonHTML(liste);
+  const bos = liste.reduce((a, p) => a + devamHesap(p).bos, 0);
+  $("#devamBody").innerHTML = liste.map(devamKart).join("") + (bos ? `<div class="devamaltrac"><button type="button" class="ghost"
+    data-devam-hepsi="*">Bütün işaretsizleri “geldim” say (${bos})</button></div>` : "");
 }
+/* Çizim bütün satırları yeniden kuruyor; açık kalanlar burada tutuluyor. */
+document.addEventListener("toggle", ev => {
+  const d = /** @type {any} */ (ev.target);
+  if(d.id === "devamSon") DEVAM_SON_ACIK = d.open;
+  else if(d.matches && d.matches("#devamBody .devamkart") && d.isConnected) DEVAM_ACIK.set(d.dataset.ders, d.open);
+}, true);
 /* Tek dinleyici: kart her çizimde yeniden kuruluyor. Odak, çizimden sonra
    aynı düğmeye geri konuyor (klavyeyle art arda işaretlenebilsin). */
 function devamOdakGeri(sec){
@@ -214,6 +245,7 @@ document.addEventListener("click", ev => {
   if(!b) return;
   const kart = b.closest("[data-ders]");
   const ders = b.dataset.ders || (kart && kart.dataset.ders);
+  if(b.dataset.devamHepsi){ devamHepsiGeldi(b.dataset.devamHepsi); return; }
   if(!ders) return;
   const k = devamDersKaydi(ders, true);
   let odak = null;
@@ -226,12 +258,6 @@ document.addEventListener("click", ev => {
     const v = b.dataset.devamBugun;
     if(k.d[b.dataset.ot] === v) delete k.d[b.dataset.ot]; else k.d[b.dataset.ot] = v;
     odak = `#devamBugun [data-ders="${CSS.escape(ders)}"][data-devam-bugun="${v}"]`;
-  }else if(b.dataset.devamHepsi){
-    const p = devamDersleri().liste.find(x => x.cand.course === ders);
-    const bugun = devamBugunIso();
-    ((p && devamOturumlari(p.sec)) || []).forEach(o => {
-      if(o.iso <= bugun && !k.d[o.k]) k.d[o.k] = "g";
-    });
   }else if(b.dataset.devamSay){
     const [alan, yon] = [b.dataset.devamSay[0], b.dataset.devamSay[1]];
     k[alan] = Math.max(0, (k[alan] || 0) + (yon === "+" ? 1 : -1));
@@ -241,6 +267,19 @@ document.addEventListener("click", ev => {
   renderDevam();
   devamOdakGeri(odak);
 });
+/** Bugüne kadarki işaretsizleri "geldim" yapar: tek ders ya da "*" (hepsi); geri alınabiliyor. */
+function devamHepsiGeldi(hangi){
+  const once = JSON.stringify(DEVAM_KAYIT), bugun = devamBugunIso();
+  let n = 0;
+  devamDersleri().liste.filter(p => hangi === "*" || p.cand.course === hangi).forEach(p => (devamOturumlari(p.sec) || []).forEach(o => {
+    const k = devamDersKaydi(p.cand.course, true);
+    if(o.iso <= bugun && !k.d[o.k]){ k.d[o.k] = "g"; n++; }
+  }));
+  const ciz = () => { devamKaydet(); renderDevam(); renderDevamRiskSerit(); renderBugun(); };
+  ciz();
+  devamOdakGeri(hangi === "*" ? "#devamBody summary" : `#devamBody [data-ders="${CSS.escape(hangi)}"] summary`);
+  say2(`${n} ders “geldim” olarak işaretlendi`, () => { DEVAM_KAYIT = JSON.parse(once); ciz(); });
+}
 document.addEventListener("change", ev => {
   const s = ev.target.closest && ev.target.closest("#devamSection [data-devam-esik]");
   if(!s) return;

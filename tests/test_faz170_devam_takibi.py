@@ -79,6 +79,7 @@ with sync_playwright() as p:
     pg.evaluate("gorunumAc('devamSection', true)"); pg.wait_for_timeout(200)
     print("ILK:" + json.dumps(pg.evaluate(OKU)))
     ot = lambda i: pg.locator("#devamBody .devamkart").first.locator("[data-devam-ot]:not([disabled])").nth(i)
+    pg.locator("#devamBody .devamkart summary").first.click()      # Faz 292: tarihler satıra basınca
     ot(0).click()                                  # geldim
     ot(1).click(); ot(1).click()                   # gelmedim
     ot(2).click(); ot(2).click(); ot(2).click()    # yapılmadı
@@ -86,6 +87,7 @@ with sync_playwright() as p:
     pg.reload(wait_until="networkidle"); pg.wait_for_timeout(800)
     pg.evaluate("gorunumAc('devamSection', true)"); pg.wait_for_timeout(200)
     print("YENI:" + json.dumps(pg.evaluate(OKU)))
+    pg.locator("#devamBody .devamkart summary").first.click()
     pg.locator("#devamBody [data-devam-esik]").first.select_option("80")
     print("ESIK:" + json.dumps(pg.evaluate(OKU)))
     pg.click("#ustMenuBtn")                     # Faz 238: telefonda dil "⋯" menüsünde
