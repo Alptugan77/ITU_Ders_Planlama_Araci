@@ -57,7 +57,9 @@ with sync_playwright() as p:
     # takvimi bilinmeyen dönem: sayaç kipinde satırlar açık
     pg.evaluate("(() => { delete AKADEMIK_TAKVIM[DATA.term]; renderDevam(); })()")
     r["sayac"] = [x["acik"] for x in pg.evaluate(SATIR)]
-    # bugün dersi olan gün: yalnız bugünküler üstte
+    # bugün dersi olan gün: yalnız bugünküler üstte. Yeni sunucu: kayıtlar sunucuya 150 ms gecikmeyle
+    # gidiyor, yavaş makinede ikinci tarayıcı yukarıdaki "hepsi geldim"in geri alınmamış hâlini görüyordu.
+    srv.shutdown(); kok, srv = vitrin.ac(kayitli=True)
     pg = ac("2026-11-04T12:45:00+03:00"); r["bugun"] = pg.evaluate("[...document.querySelectorAll('.devambugun .ne')].map(x => x.innerText.replace(/\\s+/g, ' ').trim())")
     pg.click("#ustMenuBtn"); pg.click("#dilBtn"); pg.wait_for_timeout(300); r["en"] = pg.inner_text("#devamSection")
     srv.shutdown(); b.close()
