@@ -2277,15 +2277,30 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .devamsec{display:inline-flex;gap:var(--sp-2);flex-wrap:wrap}
 .devamsec button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);
   border-color:var(--seal)}
-.devamliste{margin-top:var(--sp-8);display:grid;gap:var(--sp-8);
+.devamliste{margin-top:var(--sp-4);display:grid;gap:var(--sp-2);
   grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--sp-14) * 4)),1fr))}
-.devamkart{border:var(--line-hair) solid var(--border);border-radius:var(--r-lg);
-  border-top:var(--line-head) solid var(--seal);
-  padding:var(--sp-7) var(--sp-8);display:flex;flex-direction:column;gap:var(--sp-5);
-  background:var(--surface);min-width:0}
-.devamust{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-4)}
-.devamad{color:var(--ink-2);font-size:var(--fs-md);flex:1 1 auto;min-width:0}
-.devamesik{display:inline-flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);
+/* Faz 292 — ders tek satır (<details>); içi basınca açılıyor. */
+.devamkart{border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
+  background:var(--surface);min-width:0;align-self:start}
+.devamkart>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:var(--sp-2) var(--sp-4);align-items:baseline;padding:var(--sp-4) var(--sp-5)}
+.devamkart>summary::-webkit-details-marker{display:none}
+.devamkart>summary>.devamolcek,.devamkart>summary>.devamkisa{grid-column:1/-1}
+.devamkart>:not(summary){margin:0 var(--sp-5) var(--sp-4)}
+.devamkalan{font-size:var(--fs-sm);color:var(--ink-2);white-space:nowrap}
+.devamkalan b{font-size:var(--fs-lg);color:var(--ink)}
+.devamkart.asti .devamkalan,.devamkart.asti .devamkalan b{color:var(--danger)}
+.devamkisa{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);font-size:var(--fs-sm);color:var(--ink-2)}
+.devamust{display:flex;align-items:baseline;gap:var(--sp-3);min-width:0;white-space:nowrap}
+.devamkisa::after{content:"▸";margin-left:auto;color:var(--ink-3)}
+.devamkart[open]>summary>.devamkisa::after{content:"▾"}
+.devamliste>.devamaltrac{grid-column:1/-1;margin-top:var(--sp-2)}
+@media (max-width:700px){.devamsatir .ne{flex:1 1 88px;flex-direction:column;gap:0}.devamsatir{column-gap:var(--sp-3)}}
+.devamson{margin-top:var(--sp-4);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);padding:0 var(--sp-5)}
+.devamson>summary{cursor:pointer;padding:var(--sp-4) 0;font-size:var(--fs-md)}
+.devamson>.devamsatir{padding:var(--sp-3) 0;border-top:var(--line-hair) solid var(--border)}
+.devamad{color:var(--ink-2);font-size:var(--fs-md);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.devamesik{display:inline-flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);margin-left:auto;
   color:var(--ink-3)}
 .devamesik select{font:inherit;color:var(--ink);background:var(--surface);
   border:var(--line-hair) solid var(--border-control);border-radius:var(--r-sm);
@@ -2323,7 +2338,7 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .devamot button:disabled{cursor:default;border-color:var(--border);color:var(--ink-3);
   opacity:var(--op-disabled)}
 .devamlejant{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);font-size:var(--fs-sm);
-  color:var(--ink-3);margin-top:var(--sp-8)}
+  color:var(--ink-3)}
 .devamlejant .ornek{display:inline-block;width:var(--sp-6);height:var(--sp-4);
   vertical-align:middle;margin-right:var(--sp-2);border-radius:var(--r-sm);
   border:var(--line-hair) dashed var(--border-strong)}

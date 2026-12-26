@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-26", faz: 292, baslik: "Devam takibi tek ekranda",
+   metin: "Her ders tek satır: kalan hakkınız ve durumu. Tarihler satıra basınca açılıyor. Son 7 günde işaretlemediğiniz dersler ayrı listede; işaretsizlerin hepsini tek düğmeyle “geldim” sayabilir, geri alabilirsiniz.",
+   ac: "devamSection"},
   {tarih: "2026-12-26", faz: 291, baslik: "Sınav takvimi tarihlerinizle açılıyor",
    metin: "Finaller, vizeler ve teslimler gün gün sıralı; aynı güne düşenler ve yoğun haftalar yanında yazıyor. Ekleme formu “+ Tarih ekle” düğmesinde, telefonda aylık takvim renk çizgileriyle.",
    ac: "takvimSection"},
