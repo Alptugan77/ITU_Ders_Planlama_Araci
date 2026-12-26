@@ -6,7 +6,7 @@ TAM = {
     "sıradaki dönem": "next term",
     "Ders taşı": "Move courses",
     "Ders kaydınız:": "Your registration:",
-    "Gelecek dönemin planı": "Next term's plan",
+    "Gelecek dönem": "Next term",
     "Kalan finaller için günlük çalışma planı çıkarın": "Make a daily study plan for your remaining finals",
     "Yol haritası sıradaki dönemle başlıyor": "The roadmap starts with your next term",
     "Ekle-bırak bitince yol haritasında önce gelecek dönemin dersleri ve kayıt gününüz geliyor; artık alınamayacak dersleri önermiyor. Aday dersler sayfası da listenin kapanan döneme ait olduğunu yazıyor.":
@@ -14,6 +14,5 @@ TAM = {
 }
 SOZCUK: dict[str, str] = {}
 KALIPLAR: list[tuple[str, str]] = [
-    (rf"^Bu döneme ders ekleme (\d+) ({_AY}) günü bitti; liste o dönemin dersleri\.$",
-     "Adding courses for this term ended on $1 $2; the list shows that term's courses."),
+    (rf"^Ders ekleme (\d+) ({_AY}) günü bitti\.$", "Adding courses ended on $1 $2."),
 ]

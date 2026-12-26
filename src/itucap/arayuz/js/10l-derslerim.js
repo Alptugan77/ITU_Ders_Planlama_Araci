@@ -24,17 +24,18 @@ function kayitKapandi(an = SIMDI()){
 function donemKaydiBitti(an = SIMDI()){
   return !!kayitKapandi(an) && gunKodu(an.tarih) <= AKADEMIK_TAKVIM[DATA.term].final[1];
 }
-/** Faz 293 — ders listelerinin üstünde: bu liste kapanmış dönemin; sıradaki iş gelecek dönem. */
+/** Faz 293 — ders listelerinde: bu liste kapanmış dönemin; sıradaki iş gelecek dönem.
+    Aday derslerde sayının satırında duruyor: ayrı kutu telefonda listeyi aşağı itiyordu. */
 function renderKayitKapandi(){
   const son = kayitKapandi();
-  ["candSection", "blockSection"].forEach(id => {
-    const bas = document.querySelector(`#${id} .basliksatir, #${id} h2`);
+  ["#candCount", "#blockTitle"].forEach(s => {
+    const bas = $(s);
     if(!bas) return;
-    let el = document.querySelector(`#${id} > .kapandinot`);
-    if(!el){ el = document.createElement("div"); el.className = "note kapandinot"; bas.after(el); }
-    /** @type {HTMLElement} */ (el).hidden = !son;
-    el.innerHTML = son ? `<span>Bu döneme ders ekleme ${esc(gunYazi(son))} günü bitti; liste o dönemin dersleri.</span>
-      ${DATA.roadmap && !DATA.roadmap.noTranscript ? `<button type="button" class="ghost mini" data-kapandi>Gelecek dönemin planı</button>` : ""}` : "";
+    let el = /** @type {HTMLElement|null} */ (bas.parentElement.querySelector(":scope > .kapandinot"));
+    if(!el){ el = document.createElement("div"); el.className = "kapandinot"; bas.after(el); }
+    el.hidden = !son;
+    el.innerHTML = son ? `<span>Ders ekleme ${esc(gunYazi(son))} günü bitti.</span>
+      ${DATA.roadmap && !DATA.roadmap.noTranscript ? `<button type="button" data-kapandi>Gelecek dönem</button>` : ""}` : "";
   });
 }
 document.addEventListener("click", ev => {

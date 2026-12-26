@@ -21,8 +21,8 @@
   Öteki dönemler aşağıda eskisi gibi.
 - **"Ders taşı"**: dönem seçimleri kartın düğmesiyle açılıyor (her zaman, yalnız kapalı
   dönemde değil).
-- **Aday dersler ve Alınamayan dersler**: ekleme gününün bittiğini söyleyen satır ve
-  gelecek dönemin planına giden düğme.
+- **Aday dersler ve Alınamayan dersler**: ekleme gününün bittiğini söyleyen tek satır ve
+  gelecek dönemin planına giden düğme (telefonda listeyi aşağı itmesin diye tek satır).
 - **"Program hazır, sonraki adımlar"** şeridi kayıt kapandıktan sonra çıkmıyor.
 - Finaller sürerken yapılacaklar satırı "Finaller yaklaşıyor" yerine "Kalan finaller için
   günlük çalışma planı çıkarın" diyor.

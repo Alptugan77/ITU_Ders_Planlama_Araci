@@ -111,7 +111,7 @@ def test_CANLI_ekle_birak_surerken_degismedi(r):
 
 def test_CANLI_ingilizce(r):
     liste, kart = r["en"]
-    assert "Adding courses for this term ended on 9 October" in liste and "Next term's plan" in liste, liste
+    assert "Adding courses ended on 9 October." in liste and "Next term" in liste, liste
     assert "next term" in kart and "Your registration:" in kart and "Move courses" in kart, kart
 
 

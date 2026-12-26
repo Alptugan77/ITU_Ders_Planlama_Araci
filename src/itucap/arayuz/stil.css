@@ -1396,7 +1396,11 @@ table.cmp .meta.arti{color:var(--ok)}
 .yhdonem.sirada>h3{font-size:var(--fs-md)}
 .yhdonem.sirada ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:var(--sp-3) var(--sp-5)}
 .yhkayit{margin-top:var(--sp-2);font-size:var(--fs-sm)}
-.kapandinot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2) var(--sp-4);margin-top:var(--sp-4)}
+.kapandinot{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-3);font-size:var(--fs-sm);color:var(--ink-3)}
+.kapandinot[hidden]{display:none}
+.kapandinot button{position:relative;min-height:var(--hit-min);color:var(--accent);text-decoration:underline;text-underline-offset:.2em}
+.kapandinot button::after{content:"";position:absolute;inset:calc(var(--sp-4) * -1) calc(var(--sp-3) * -1)}
+@media (max-width:700px){.candbar .kapandinot{order:4}.candbar:has(.kapandinot:not([hidden])) .candcount{flex:0 0 auto}}
 .yhdonem.yaz{border-style:dashed;border-color:var(--warn)}
 .yhyaz{margin-top:14px}
 .yhdugmeler{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
