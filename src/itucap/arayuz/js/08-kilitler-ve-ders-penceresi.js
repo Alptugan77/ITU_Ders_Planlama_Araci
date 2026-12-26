@@ -1418,7 +1418,8 @@ function slotDialog(day, min){
    bir çakışma mantığı yazılmadı — aralık, zaten kayıtlı bir ders gibi
    `build_schedules(fixed=…)` ile veriliyor (bkz. REC.busy_sections). İki
    ayrı çakışma tanımı olsaydı biri düzelirken öbürü unutulurdu. */
-function busyDialog(day, min, remove){
+/** `on`: soru kutusundan gelen bitiş ve ad (Faz 289). @param {{bit?: number, ad?: string}} [on] */
+function busyDialog(day, min, remove, on = {}){
   if(remove){
     const b = (DATA.busy || []).find(x => x.raw === remove) || {};
     openDialog(`
@@ -1440,7 +1441,7 @@ function busyDialog(day, min, remove){
     return;
   }
   // Varsayılan aralık: tıklanan hücreden 2 saat. Kullanıcı daraltabilir.
-  const bas = min, bit = Math.min(24*60, min + 120);
+  const bas = min, bit = on.bit || Math.min(24*60, min + 120);
   openSetup(`
     <div class="eyebrow">Kurulum</div>
     <h2 style="margin-bottom:4px">Bu saati derse kapat</h2>
@@ -1462,7 +1463,7 @@ function busyDialog(day, min, remove){
       <select id="fTur">${Object.entries(MESGUL_TURLERI).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
     </label>
     <label class="field" style="margin-top:12px"><span>Açıklama</span>
-      <input type="text" id="fAd" maxlength="40" placeholder="staj, kulüp toplantısı, çalışma, spor…">
+      <input type="text" id="fAd" maxlength="40" value="${esc(on.ad || "")}" placeholder="staj, kulüp toplantısı, çalışma, spor…">
       <span class="hint">İsteğe bağlıdır; ızgarada ve .ics takviminde bu metin gösterilir.</span></label>`, () => {
     let gun = day;
     $("#fGun").querySelectorAll("button").forEach(b =>
@@ -2401,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-26", faz: 289, baslik: "Yazın, ben yapayım",
+   metin: "Arama kutusuna “8 ocak 14:00 BLG 223E quiz ekle”, “bugün derse gitmedim” ya da “vizeden 75 aldım” yazın: takvime ekleniyor, yoklamaya işleniyor, puanınız kaydediliyor. Kaydetmeden önce gösteriliyor, sonra geri alınabiliyor.",
+   ac: "hizliAraDialog"},
   {tarih: "2026-12-25", faz: 288, baslik: "Arama kutusu artık bütün dersleri buluyor",
    metin: "“termodinamik”, “almanca”, “BLG 312E” ya da bir CRN yazın: listenizde olmayan dersler de çıkıyor, şubesini seçip programa ekleyebilirsiniz. Bu dönem açılmayan dersin içeriğine ve geçmişte kimin verdiğine de bakabilirsiniz.",
    ac: "hizliAraDialog"},
