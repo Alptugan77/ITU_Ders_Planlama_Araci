@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-26", faz: 290, baslik: "Haftalık çalışma bu haftayla başlıyor",
+   metin: "Sayfa açılınca bu haftanın notu, dosyaları ve durumu en üstte. Öteki haftalar tek satır; arama, dışa aktarma ve paylaşma tek kutuda. Finaller yaklaşınca ilk finali olan ders ve final hazırlığı önde geliyor.",
+   ac: "calismaSection"},
   {tarih: "2026-12-26", faz: 289, baslik: "Yazın, ben yapayım",
    metin: "Arama kutusuna “8 ocak 14:00 BLG 223E quiz ekle”, “bugün derse gitmedim” ya da “vizeden 75 aldım” yazın: takvime ekleniyor, yoklamaya işleniyor, puanınız kaydediliyor. Kaydetmeden önce gösteriliyor, sonra geri alınabiliyor.",
    ac: "hizliAraDialog"},

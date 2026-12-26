@@ -349,6 +349,10 @@ with sync_playwright() as p:
     # Tam sayfa yenileme sonrasında IndexedDB'den geri yükleme
     pg.reload(wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
     pg.evaluate("() => gorunumAc('calismaSection')")
+    # Faz 290: yenilemeden sonra günün dersi seçili ve yalnız bu haftanın kutusu
+    # açık; görsel test dersinin 1. haftasında
+    pg.click(f'[data-calisma-sec-ders="{aktif}"]')
+    pg.evaluate("document.querySelector(\"#calismaBody [data-calisma-hafta='1']\").open = true")
     pg.wait_for_function("""() => { const i = document.querySelector("#calismaBody img[data-calisma-img]");
       return !!(i && i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0); }""", timeout=20000)
     yenile_sonrasi = pg.evaluate("""() => {

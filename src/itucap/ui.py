@@ -3366,7 +3366,6 @@ __STIL_CSS____TEMA_CSS__</style>
   </div>
   <div id="calismaKaynak" class="calismakaynak"></div>
   <div id="calismaDersSec" class="calismadersbar" role="group" aria-label="Çalışılacak dersi seçiniz"></div>
-  <div id="calismaArac" class="calismaarac"></div>
   <div id="calismaBody"></div>
 </section>
 
