@@ -93,6 +93,7 @@ with sync_playwright() as p:
                         ("telefon", {"width": 390, "height": 844}, True)):
         ctx = b.new_context(viewport=vp, is_mobile=mob, has_touch=mob, color_scheme="light")
         pg = ctx.new_page()
+        pg.clock.set_fixed_time("2026-09-30T10:00:00+03:00")  # Faz 293: ekle-bırak sürerken
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(900)
         pg.evaluate("() => gorunumAc('roadmapSection')"); pg.wait_for_timeout(600)

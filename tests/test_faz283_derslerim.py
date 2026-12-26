@@ -88,7 +88,7 @@ def test_ALINAN_DERSLERIN_zamani(gun, bitti):
     """Ekle-bırak bitince Bugün "programa git" değil "Derslerimi gir" diyor."""
     ak, kayit = TAKVIM.yukle()
     sabit = f"const AKADEMIK_TAKVIM = {json.dumps(ak)}, KAYIT_TAKVIMI = {json.dumps(kayit)};\n"
-    js = (sabit + "const DATA = {term: '202710'}, SIMDI = () => null, gunKodu = d => d;\n" + _islev("donemKaydiBitti")
+    js = (sabit + "const DATA = {term: '202710'}, SIMDI = () => null, gunKodu = d => d;\n" + _islev("kayitKapandi") + "\n" + _islev("donemKaydiBitti")
           + f"\nconsole.log(JSON.stringify([donemKaydiBitti({{tarih: '{gun}'}}), (DATA.term = '209910', donemKaydiBitti({{tarih: '{gun}'}}))]))")
     assert _node(js) == [bitti, False]
 

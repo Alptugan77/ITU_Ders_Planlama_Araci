@@ -111,6 +111,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     pg = c.new_page()
+    pg.clock.set_fixed_time("2026-09-30T10:00:00+03:00")  # Faz 293: ekle-bırak sürerken
     hatalar = []; pg.on("pageerror", lambda e: hatalar.append(str(e)))
     istekler = []
     pg.on("request", lambda r: istekler.append(r.url.split("/")[-1]) if "/api/" in r.url else None)

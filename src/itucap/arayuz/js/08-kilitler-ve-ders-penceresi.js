@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-26", faz: 293, baslik: "Yol haritası sıradaki dönemle başlıyor",
+   metin: "Ekle-bırak bitince yol haritasında önce gelecek dönemin dersleri ve kayıt gününüz geliyor; artık alınamayacak dersleri önermiyor. Aday dersler sayfası da listenin kapanan döneme ait olduğunu yazıyor.",
+   ac: "roadmapSection"},
   {tarih: "2026-12-26", faz: 292, baslik: "Devam takibi tek ekranda",
    metin: "Her ders tek satır: kalan hakkınız ve durumu. Tarihler satıra basınca açılıyor. Son 7 günde işaretlemediğiniz dersler ayrı listede; işaretsizlerin hepsini tek düğmeyle “geldim” sayabilir, geri alabilirsiniz.",
    ac: "devamSection"},
@@ -2756,7 +2759,8 @@ function renderSonraki(){
   const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
   /* Faz 140 — yeni dönem kartı varken "program hazır" demek yanlış olur. */
   if(!heroDuruyor && LIVE && !DATA.yeniDonem && derslerimNotu(el)) return;     // Faz 285
-  if(heroDuruyor || !LIVE || localStorage_get("sonrakiKapali") || DATA.yeniDonem){
+  /* Faz 293: ekle-bırak bittiyse "program hazır, sonraki adımlar" kayıt günü listesine çağırıyordu. */
+  if(heroDuruyor || !LIVE || localStorage_get("sonrakiKapali") || DATA.yeniDonem || kayitKapandi()){
     el.hidden = true; return;
   }
   el.hidden = false;

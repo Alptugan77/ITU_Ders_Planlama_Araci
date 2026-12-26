@@ -11,14 +11,37 @@
 let DERSLERIM = [];
 let _derslerimIstek = 0, _derslerimZaman = 0;
 
+/** Aktif dönemin ekle-bırakının son günü, geçtiyse (Faz 293); geçmediyse ya da
+    takvimde yoksa "". O günden sonra bu döneme ders eklenemiyor. */
+function kayitKapandi(an = SIMDI()){
+  const b = an.tarih ? gunKodu(an.tarih) : "", tk = AKADEMIK_TAKVIM[DATA.term];
+  if(!tk || !b || b < tk.bas) return "";
+  const eb = KAYIT_TAKVIMI.find(([a, , ad]) => a >= tk.bas && a <= tk.son && /ekle-bırak/.test(ad));
+  return eb && b > eb[1] ? eb[1] : "";
+}
 /** Süren dönemin ekle-bırakı bitti, finalleri bitmedi: artık önerinin değil,
     alınan derslerin zamanı. Takvim bilinmiyorsa false. */
 function donemKaydiBitti(an = SIMDI()){
-  const b = an.tarih ? gunKodu(an.tarih) : "", tk = AKADEMIK_TAKVIM[DATA.term];
-  if(!tk || !b || b < tk.bas || b > tk.final[1]) return false;
-  const eb = KAYIT_TAKVIMI.find(([a, , ad]) => a >= tk.bas && a <= tk.son && /ekle-bırak/.test(ad));
-  return !!eb && b > eb[1];
+  return !!kayitKapandi(an) && gunKodu(an.tarih) <= AKADEMIK_TAKVIM[DATA.term].final[1];
 }
+/** Faz 293 — ders listelerinde: bu liste kapanmış dönemin; sıradaki iş gelecek dönem.
+    Aday derslerde sayının satırında duruyor: ayrı kutu telefonda listeyi aşağı itiyordu. */
+function renderKayitKapandi(){
+  const son = kayitKapandi();
+  ["#candCount", "#blockTitle"].forEach(s => {
+    const bas = $(s);
+    if(!bas) return;
+    let el = /** @type {HTMLElement|null} */ (bas.parentElement.querySelector(":scope > .kapandinot"));
+    if(!el){ el = document.createElement("div"); el.className = "kapandinot"; bas.after(el); }
+    el.hidden = !son;
+    el.innerHTML = son ? `<span>Ders ekleme ${esc(gunYazi(son))} günü bitti.</span>
+      ${DATA.roadmap && !DATA.roadmap.noTranscript ? `<button type="button" data-kapandi>Gelecek dönem</button>` : ""}` : "";
+  });
+}
+document.addEventListener("click", ev => {
+  const t = /** @type {any} */ (ev.target);
+  if(t && t.closest && t.closest("[data-kapandi]")) gorunumAc("roadmapSection", true);
+});
 
 /* ★★ FAZ 285 — ÖNERİ, ÖĞRENCİNİN PROGRAMI GİBİ DURMASIN. Dönem ortasında ilk
    kez gelen kişi hiç almadığı derslerin "Geldim" düğmesini, "Sıradaki" satırını
