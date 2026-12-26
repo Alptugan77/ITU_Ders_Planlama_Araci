@@ -1089,7 +1089,10 @@ table.list tr:hover td{background:var(--surface-2)}
 .veriyasi.stale{color:var(--warn);font-weight:600}
 .veriyasi .sitenot{margin-left:.6em;font-weight:400}
 /* Faz 149 — dersi döneme sabitleme seçimi: küçük, satırın sonunda. */
-.yhsabitsec{display:inline-block}
+.yhsabitsec{display:none}
+.yhdonem.tasi .yhsabitsec{display:inline-block}
+.yhtasi{margin-top:var(--sp-3)}
+.yhtasi[aria-pressed="true"]{background:var(--seal-soft)}
 .yhsabit{font-size:var(--fs-xs);min-height:0;padding:2px 6px;color:var(--ink-3);
   background:transparent;border:1px solid var(--border-control);border-radius:var(--r-sm)}
 .yhsabitnot{color:var(--ok);font-weight:600}
@@ -1388,6 +1391,12 @@ table.cmp .meta.arti{color:var(--ok)}
 .yhdonem{border:1px solid var(--border);padding:10px 12px;background:var(--surface-2)}
 .yhdonem.simdi{border-color:var(--seal);background:var(--seal-soft)}
 .yhdonem.bos{background:transparent;border-style:dashed}
+.yhsirada{margin-top:var(--sp-5)}
+.yhdonem.sirada{border-color:var(--seal);background:var(--surface)}
+.yhdonem.sirada>h3{font-size:var(--fs-md)}
+.yhdonem.sirada ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:var(--sp-3) var(--sp-5)}
+.yhkayit{margin-top:var(--sp-2);font-size:var(--fs-sm)}
+.kapandinot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2) var(--sp-4);margin-top:var(--sp-4)}
 .yhdonem.yaz{border-style:dashed;border-color:var(--warn)}
 .yhyaz{margin-top:14px}
 .yhdugmeler{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}

@@ -567,6 +567,9 @@ function yhSabitler(T){
   });
   return out;
 }
+/* Faz 293 — "başka döneme taşı…" listesi her dersin altında hep açıktı (sekiz
+   derste sekiz satır); artık kartın "Ders taşı" düğmesiyle çıkıyor. */
+const YH_TASI = new Set();
 function yhSabitSecimi(T, ders){
   const secili = yhSabitler(T)[ders] || "";
   const donemler = (T.terms || []).filter(t => !t.current && !t.summer && !t.skipped && t.code);
@@ -1386,6 +1389,7 @@ function renderRoadmap(){
   }).join("");
   /* ★★ Faz 185 — statik sitede bu iki hesap görünüm açılınca yapılıyor
      (`yolEtkiOto`); o sürede yerinde "hesaplanıyor" yazıyor. */
+  const kapandi = !!kayitKapandi();       // Faz 293: bu dönem artık ders alınamıyor
   const etkiBekliyor = R === T && T.whatIfPending;
   const etkiNotu = etkiBekliyor
     ? `<div class="note yhsimdi yhetkibekle" role="status">Bu dönem alınırsa bitişi
@@ -1393,7 +1397,7 @@ function renderRoadmap(){
     : (R === T && YOL_ETKI.harita === T && YOL_ETKI.hata
       ? `<div class="meta yhetkihata">Bu dönem alınacak ders ve yaz okulu önerileri
           hesaplanamadı: ${esc(YOL_ETKI.hata)}</div>` : "");
-  const simdi = (R.takeNow || []).length ? `<div class="note yhsimdi">
+  const simdi = !kapandi && (R.takeNow || []).length ? `<div class="note yhsimdi">
       <b>Bu dönem alınması bitişi değiştirecek ${R.takeNow.length > 1 ? "dersler" : "ders"}</b>
       ${R.takeNow.map(x => `<div class="yhsatir"><b class="mono">${esc(x.course)}</b>
         <span>${esc(x.name)}</span>${x.swap ? "" : ` — bu dönem alınırsa ${x.gains.map(g =>
@@ -1449,16 +1453,24 @@ function renderRoadmap(){
         dönemlerde açılacağı kesin değildir.</div>` : "";
   /* Faz 137 — sütun sayısı dengeli: 6 dönem 4+2 değil 3+3 (`--yhkol4` en
      çok dört sütun sığan genişlik, `--yhkol3` üç). */
-  const nD = (R.terms || []).length, kol = m => nD ? Math.ceil(nD / Math.ceil(nD / m)) : m;
-  const donemler = `<h3 class="yhbolum">Dönem planı</h3>` + gecmisAciklama
-    + `<div class="yhdonemler" style="--yhkol4:${kol(4)};--yhkol3:${kol(3)}">${(R.terms || []).map(t => `
-    <section class="yhdonem${t.current ? " simdi" : ""}${t.summer ? " yaz" : ""}${
+  /* ★ Faz 293 — ekle-bırak bittikten sonra kararı verilecek dönem sıradaki: kartı
+     bitiş kartlarının hemen altında. Telefonda dört ekran aşağıdaydı, üstünde artık
+     yapılamayacak bir "bu dönem alın" önerisi duruyordu. */
+  const sirada = kapandi ? (R.terms || []).find(t => !t.current && !t.summer && !t.skipped && t.items.length) : null;
+  const oteki = (R.terms || []).filter(t => t !== sirada);
+  const nD = oteki.length, kol = m => nD ? Math.ceil(nD / Math.ceil(nD / m)) : m;
+  const kayitGunu = sirada ? kayitGunum(gunKodu(new Date())) : null, siradaTk = sirada ? AKADEMIK_TAKVIM[sirada.code] : null;
+  const tasinir = t => !t.current && !t.summer && !t.skipped && t.items.some(i => i.course && !i.exchange);
+  const kart = t => `
+    <section class="yhdonem${t.current ? " simdi" : ""}${t.summer ? " yaz" : ""}${t === sirada ? " sirada" : ""}${YH_TASI.has(t.code) ? " tasi" : ""}${
       t.items.length ? "" : " bos"}${t.skipped ? " atlandi" : ""}">
-      <h3><span>${esc(t.label)}</span>${t.current
+      <h3><span>${esc(t.label)}</span>${t === sirada ? '<span class="chip credit">sıradaki dönem</span>' : t.current
         ? '<span class="chip credit">bu dönem</span>'
         : t.summer ? `<span class="chip">${t.plannedSummer ? "planlı yaz okulu" : "yaz okulu"}</span>` : ""}</h3>
       <div class="yhkredi"><span class="mono">${t.credits}</span> kredi${yhAkts(t)}${
         t.current ? ` · ${esc(R.source || "")}` : ""}</div>
+      ${t === sirada && kayitGunu && siradaTk && kayitGunu.iso <= siradaTk.son ? `<div class="yhkayit">Ders kaydınız: <b>${
+        esc(tarihYazi(tarihG(kayitGunu.iso)))}</b> <span class="mono">${esc(kayitGunu.saat)}</span></div>` : ""}
       ${!t.current && t.timeCheck ? `<div class="yhsaat">≈ <span class="mono">${
         Math.round((t.weeklyMinutes || 0) / 60)}</span> sa/hafta ders${t.items.length
         ? (t.timeCheck === "var"
@@ -1533,7 +1545,11 @@ function renderRoadmap(){
             bu dönemde İTÜ dersi planlanmamıştır.</div>`
         : `<div class="empty">Bu döneme yerleştirilen ders bulunmamaktadır; kalan dersler
             bu yarıyılda açılmamakta veya önşartları henüz tamamlanmamaktadır.</div>`}
-    </section>`).join("")}</div>`;
+      ${tasinir(t) ? `<button type="button" class="ghost mini yhtasi" data-yhtasi="${esc(t.code)}" aria-pressed="${YH_TASI.has(t.code)}">Ders taşı</button>` : ""}
+    </section>`;
+  const donemler = `<h3 class="yhbolum">Dönem planı</h3>` + gecmisAciklama
+    + `<div class="yhdonemler" style="--yhkol4:${kol(4)};--yhkol3:${kol(3)}">${oteki.map(kart).join("")}</div>`;
+  const siradaHTML = sirada ? `<div class="yhsirada">${kart(sirada)}</div>` : "";
   const kalan = (R.unplaced || []).length ? `<div class="note" style="margin-top:14px">
       <b>${R.unplaced.length} ders yerleştirilemedi</b>; bu nedenle bitiş hesaplanamamıştır:
       ${R.unplaced.map(u => `<div><b class="mono">${esc(u.course || u.pool)}</b>
@@ -1582,7 +1598,7 @@ function renderRoadmap(){
      şeridi (varsa) → bitiş kartları → katlı "Senaryoyu değiştir". Senaryo
      açıkken ya da kullanıcı açtıysa katlı açık kalıyor (`YH_AYAR_ACIK`). */
   const ayarlar = yhAyarKatli(`${yhOncelikPaneli(T, R)}${yhSenaryoPaneli(T)}`, R !== T);
-  body.innerHTML = `${serit}<div class="yhprogramlar">${programlar}</div>${ayarlar}${
+  body.innerHTML = `${serit}<div class="yhprogramlar">${programlar}</div>${siradaHTML}${ayarlar}${
     etkiNotu}${simdi}${varsayim}${stajUyari}${ingProjUyarilar}${zincir}${donemler}${kalan}${yhDegisimPaneli(T)}${yaz || kalmaHesaplanabilir()
       ? `<h3 class="yhbolum">Bitişi değiştirebilecek durumlar</h3>` : ""}${yaz}<div data-kalma="yh">${kalmaPanelIcerik()}</div>`;
   kalmaBagla(); kalmaOto();        // Faz 75
@@ -1608,6 +1624,11 @@ function renderRoadmap(){
     if(t) olasiProgramDialog(t, b);
   }));
   /* ★ Faz 149 — dersi bir döneme sabitle / sabiti kaldır. */
+  body.querySelectorAll("[data-yhtasi]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.yhtasi, ac = !YH_TASI.has(k);
+    if(ac) YH_TASI.add(k); else YH_TASI.delete(k);
+    b.setAttribute("aria-pressed", String(ac)); b.closest(".yhdonem").classList.toggle("tasi", ac);
+  }));
   body.querySelectorAll("select.yhsabit").forEach(sec => sec.addEventListener("change",
     () => yhSabitKaydet(sec.dataset.sabit, sec.value, sec)));
   body.querySelectorAll("[data-sabit-kaldir]").forEach(b => b.addEventListener("click",

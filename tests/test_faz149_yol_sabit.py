@@ -115,7 +115,10 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1440, "height": 900})
     pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
+    TASI = "li:has(select[data-sabit='GEO 401E'])"      # Faz 293: seçimler "Ders taşı" ile açılıyor
+    def tasi(): pg.locator(".yhdonem", has=pg.locator(TASI)).locator("[data-yhtasi]").click()
     pg.get_by_text("Yol haritası").first.click(); pg.wait_for_timeout(500)
+    o["kapali"] = pg.locator("select.yhsabit").evaluate_all("l => l.filter(x => x.checkVisibility()).length"); tasi()
     sec = pg.locator('select.yhsabit[data-sabit="GEO 401E"]')
     o["secenek"] = sec.locator("option").all_text_contents()[:3]
     sec.select_option("202720"); pg.wait_for_timeout(3000)
@@ -127,7 +130,7 @@ with sync_playwright() as p:
     o["secili"] = pg.locator('select.yhsabit[data-sabit="GEO 401E"] option:checked').inner_text()
     pg.reload(wait_until="networkidle"); pg.wait_for_timeout(800)
     o["yeniden"] = pg.evaluate("() => DATA.roadmap.pins.saved")
-    pg.get_by_text("Yol haritası").first.click(); pg.wait_for_timeout(500)
+    pg.get_by_text("Yol haritası").first.click(); pg.wait_for_timeout(500); tasi()
     pg.locator('select.yhsabit[data-sabit="GEO 401E"]').select_option(""); pg.wait_for_timeout(3000)
     o["kaldir"] = pg.evaluate("() => DATA.roadmap.pins.saved")
     t = b.new_page(viewport={"width": 390, "height": 844})
@@ -160,7 +163,7 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
              if ":" in s and s.split(":", 1)[0].isupper())
     assert c["HATA"].startswith("0"), c["HATA"]
     o = json.loads(c["SONUC"])
-    assert o["secenek"][0] == "başka döneme taşı…", o
+    assert o["kapali"] == 0 and o["secenek"][0] == "başka döneme taşı…", o
     assert o["kayit"] == ["GEO 401E@202720"] and o["yeniden"] == ["GEO 401E@202720"], o
     assert o["secili"].startswith("📌 "), o
     assert o["not"].startswith("elle bu döneme sabitlendi"), o

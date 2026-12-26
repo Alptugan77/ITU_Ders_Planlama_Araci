@@ -138,7 +138,7 @@ function bugunIsleri(an, liste){
   }
   const sinav = finallerim(liste, bugun, an.dk)[0];
   if(sinav && gunFarki(sinav.f.date, bugun) <= 21)
-    out.push({metin: "Finaller yaklaşıyor: günlük çalışma planı çıkarın", dugme: "Plan oluştur", ac: () => finalCalismaDialog()});
+    out.push({metin: evre && evre.tur === "final" ? "Kalan finaller için günlük çalışma planı çıkarın" : "Finaller yaklaşıyor: günlük çalışma planı çıkarın", dugme: "Plan oluştur", ac: () => finalCalismaDialog()});
   const kayit = KAYIT_TAKVIMI.find(([a, b, ad]) => /kaydı/.test(ad) && b >= bugun);
   out.push(...ekleBirakIsi(an), ...donemIsleri());                                 // Faz 255
   if(kayit && gunFarki(kayit[0], bugun) <= 21){
@@ -199,7 +199,7 @@ function bugunBasHTML(an, liste){
   }
   if(sinav){
     const g = tarihG(sinav.f.date);
-    return kutu(`<span>${esc(kacGun(sinav.f.date, bugun))}</span>`,
+    return kutu(`<span>${esc(basHarf(kacGun(sinav.f.date, bugun)))}</span>`,
       `${kod(sinav.p.cand.course)} <span>finali</span>`,
       `<span>${esc(tarihYazi(g))}</span> · <span class="mono">${hhmm(sinav.f.start)}–${hhmm(sinav.f.end)}</span> · <span class="yer">${esc(sinav.f.place || "yer bölümce duyurulacak")}</span>`);
   }
