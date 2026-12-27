@@ -50,7 +50,7 @@ function kayitKutuHTML(k, liste, haber = null){
   return `<div class="bgsimdi bgkayit"><span class="bgust"><span>${esc(ust)}</span></span>
     <strong class="bgana">${/herkese/.test(k.ad) ? "<span>Herkese açık kayıt</span>" : "<span>Ders kaydınız</span>"}</strong>
     <span class="bgalt">${zaman}${haber ? "" : liste.length ? ` · ${ozet}` : ` · <span>Kaydedilmiş programınız yok.</span>`}</span>${
-      haber ? `<span class="bgalt">${haber.metin}</span>` : ""}
+      haber ? `<span class="bgalt">${haber.metin}</span>` : liste.length ? kontenjanAniHTML() : ""}
     <span class="bgkayitdugme">${haber ? haber.dugme : liste.length
       ? `<button type="button" class="ghost primary" data-bg-crn>Kayıt günü listesi</button>`
       : `<button type="button" class="ghost primary" data-bg-git="schedSection">Programı kur</button>`}${

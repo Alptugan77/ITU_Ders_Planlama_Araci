@@ -54,17 +54,22 @@ function ekranMesgul(){
 }
 async function bildirimKontenjanTuru(simdi){
   if(!siteMi() || !DATA.liveSeatsSource || simdi - BILDIRIM_KONTENJAN_SON < BILDIRIM_KONTENJAN_MS) return 0;
-  const bildir = izlemeBildirimAcik();
-  if(!watching().size && !(bildir && picks().length)) return 0;
-  if(ekranMesgul()) return 0;                 // bir dakika sonra yeniden bakılıyor
+  const bildir = izlemeBildirimAcik(), kayit = kontenjanKendiliginden();                 // Faz 308
+  if(!watching().size && !(bildir && picks().length) && !kayit) return 0;
+  if(ekranMesgul() && !(kayit && kayitListesiAcik())) return 0;      // bir dakika sonra yeniden bakılıyor
   BILDIRIM_KONTENJAN_SON = simdi;
   let k;
   try{ k = await canliKontenjanCek(); }catch(e){ return 0; }
-  const haber = yerHaberIsle(k);
+  const dolan = programdaDolan(k, yerDurumOku().d), haber = yerHaberIsle(k);
+  kayitListesiTazele();
+  if(dolan.length){
+    if(bildir) dolan.forEach(x => bildirimGonder(dilde("Programınızdaki şube doldu"), `${x.course} · CRN ${x.crn}`, `doldu:${x.crn}`));
+    say2(`Programınızda dolan: ${dolan.map(x => x.course).join(", ")}`);
+  }
   if(!haber.length) return 0;
   if(bildir) haber.forEach(x =>
     bildirimGonder(dilde(x.yeni ? "Yeni şube açıldı" : "Şubede yer açıldı"), `${x.course} · CRN ${x.crn}`, `yer:${x.crn}`));
-  say2(`Yer açıldı: ${[...new Set(haber.map(x => x.course))].join(", ")}`);
+  if(!dolan.length) say2(`Yer açıldı: ${[...new Set(haber.map(x => x.course))].join(", ")}`);
   return haber.length;
 }
 /** Haftalık programın üstündeki kontenjan kutusuna giren satırlar. */

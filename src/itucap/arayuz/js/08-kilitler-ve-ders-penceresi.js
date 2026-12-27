@@ -2389,6 +2389,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-28", faz: 308, baslik: "Kayıt gününde kontenjan kendiliğinden güncel",
+   metin: "Kayıt ve ekle-bırak günlerinde kontenjan açılışta ve ekran açıkken beş dakikada bir alınıyor; sayının saati yanında yazıyor. Programınızdaki bir şube dolarsa haber veriliyor.",
+   ac: "bugunSection"},
   {tarih: "2026-12-27", faz: 305, baslik: "Aday dersler telefonda üçte bir kısaldı",
    metin: "Telefonda her aday ders üç satır: kod, ad ve puan; rozetler; gerekçe, kredi ve boş yer. İlk ekrana üç yerine beş ders sığıyor; dersin açtıkları derse dokununca açılan pencerede.",
    ac: "candSection"},
