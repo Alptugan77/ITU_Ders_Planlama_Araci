@@ -172,32 +172,32 @@ def test_1_yol_haritasi_ve_arayuz_baglantilari():
 
 
 # ================================================= #2 Kepler savaş modu (Node)
-def test_2_kepler_kitlik_sirasi_sekme_ve_plan_b():
-    mod = _blok("function subeHizEtiketi(sec){", "function keplerYedekZinciri(")
+def test_2_kepler_kitlik_sirasi_ve_sekme():
+    mod = _blok("function subeHizEtiketi(sec){", "function keplerYedekZinciri(") + _blok("const yuvalariOf = ", "function yuvaAta(")
     senaryo = r"""
     const esc = s => String(s);
     const ust = (a, b) => (a.meetings || []).some(x => (b.meetings || []).some(y =>
       x.day === y.day && x.start < y.end && y.start < x.end));
     const clash = (a, b) => ust(a, b);
     const toplant = (day) => [{day, start: 510, end: 689}];
-    const ADAYLAR = [{course: "ITB 202E", slots: ["S1"], sections: [
+    const mesgulCakisir = () => false;
+    const ADAYLAR = [{course: "ITB 202E", pool: "ITB Seçme", slotId: "S1", sections: [
       {crn: "10020", free: 9, meetings: toplant(1)},     // BLG 223E ile çakışıyor
       {crn: "10021", free: 4, meetings: toplant(4)},
     ]}];
     const M = () => ({candidates: ADAYLAR});
     const list = [
-      {cand: {course: "BLG 223E", role: "ANADAL", slots: []},
+      {cand: {course: "BLG 223E", role: "ANADAL"},
        sec: {crn: "10001", free: 20, velocity: {band: "rahat", snapshots: 3, delta: 1}, meetings: toplant(1)}},
-      {cand: {course: "MAT 271E", role: "ANADAL", slots: []},
+      {cand: {course: "MAT 271E", role: "ANADAL"},
        sec: {crn: "10002", free: 0, velocity: {band: "tukendi"}, meetings: toplant(2)}},
-      {cand: {course: "ITB 201E", role: "ANADAL", slots: ["S1"]},
+      {cand: {course: "ITB 201E", role: "ANADAL", pool: "ITB Seçme", slotIds: ["S1"]},
        sec: {crn: "10003", free: 2, velocity: {band: "kritik", snapshots: 1, delta: 0}, meetings: toplant(3)}},
     ];
     const alt = new Map([["MAT 271E", [{s: {crn: "10012", free: 5}, carpisan: []}]]]);
     const z = keplerYedekZinciri(list, alt);
     console.log(JSON.stringify({
       sira: z.oncelikSirasi.map(p => p.sec.crn), sekme: z.sekmeSatiri, bosluk: z.oncelikSatiri,
-      planB: z.planB, degisiklik: z.degisiklik,
       havuz: [...z.havuzYedek.entries()].map(([k, v]) => [k, v.map(x => x.sec.crn)]),
       etiketKritik: subeHizEtiketi(list[2].sec), etiketYok: subeHizEtiketi({}),
       rozetKritik: subeHizRozet(list[2].sec), rozetDengeli: subeHizRozet({velocity: {band: "dengeli"}}),
@@ -212,9 +212,6 @@ def test_2_kepler_kitlik_sirasi_sekme_ve_plan_b():
     assert r["sekme"] == "10002\t10003\t10001"
     assert r["bosluk"] == "10002 10003 10001"
     assert r["havuz"] == [["ITB 201E", ["10021"]]]           # 10020 çakıştığı için elendi
-    assert r["planB"] == "10012 10021 10001"
-    assert [(d["kind"], d["crn"]) for d in r["degisiklik"]] == [("sube", "10012"), ("havuz", "10021")]
-    assert r["degisiklik"][1]["toCourse"] == "ITB 202E"
     assert r["etiketKritik"]["band"] == "kritik" and r["etiketYok"] is None
     assert "hizkritik" in r["rozetKritik"] and r["rozetDengeli"] == "" and r["rozetRahatTek"] == ""
     assert "3 taramada +7 kayıt" in r["rozetHizli"]
