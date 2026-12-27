@@ -1123,7 +1123,7 @@ function renderAcikDenklik(){
     const baslik = acik.length && acik.every(k => k.notTakable)          // Faz 124
       ? "— denkliği bu dönem açık, ancak şartları sağlanmamaktadır:"
       : e.mode === "or"
-      ? (acik.length > 1 ? "— yerine şu açık derslerden <b>biri</b> alınabilir:"
+      ? (acik.length > 1 ? "— yerine şu açık derslerden biri alınabilir:"
                          : "— yerine bu açık ders alınabilir:")
       : "— denkliği açık:";
     return `<div class="denkrow">

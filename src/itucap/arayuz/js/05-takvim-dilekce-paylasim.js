@@ -2658,7 +2658,7 @@ function donemHTML(p){
   const zorunlu = acik.filter(o => o.required);
   const havuz = acik.length - zorunlu.length;
   return serit + grup(`Kalan zorunlu dersler (<b class="mono">${zorunlu.length}</b>)${
-      havuz ? ` · ayrıca <b class="mono">${havuz}</b> seçmeli yuva` : ""}`,
+      havuz ? ` <span>· ayrıca ${havuz} seçmeli yuva</span>` : ""}`,
     zorunlu.length ? zorunlu : acik);
 }
 

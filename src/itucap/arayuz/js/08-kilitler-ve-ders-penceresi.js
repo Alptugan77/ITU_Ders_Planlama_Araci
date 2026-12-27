@@ -640,11 +640,10 @@ function notDagilimi(cand){
      dağılımı çoğunlukla birkaç bütünlemeci demek — sayı var ama dersi
      anlatmıyor. Ölçüm: 176 dersin 36'sında güz verisi yok. */
   const yanlisMevsim = !!g.wantedSeason && donem.season !== g.wantedSeason;
-  const uyari = yanlisMevsim ? `<div class="ndmevsim">⚠ Bu ders için
-    <b>${esc(g.wantedSeason)}</b> dönemine ait dağılım bulunmamaktadır;
-    <b>${esc(donem.season)}</b> dönemi gösterilmektedir. Dersin olağan yarıyılı
-    dışında dersi çoğunlukla <b>tekrar alan öğrenciler</b> aldığından bu dağılım
-    dersin olağan dönemini yansıtmayabilir.</div>` : "";
+  const uyari = yanlisMevsim ? `<div class="ndmevsim">⚠ Bu ders için ${esc(g.wantedSeason)}
+    dönemine ait dağılım bulunmamaktadır; ${esc(donem.season)} dönemi gösterilmektedir.
+    <span>Dersin olağan yarıyılı dışında dersi çoğunlukla tekrar alan öğrenciler aldığından
+    bu dağılım dersin olağan dönemini yansıtmayabilir.</span></div>` : "";
 
   /* ★ Faz 161 — Çok dönemli eğilim (eskiden yeniye): geçme oranı, AA oranı ve ortalama. */
   const trendD = g.terms.filter(t => t && t.n > 0).slice().reverse();
@@ -2387,6 +2386,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 304, baslik: "Bütün sayfalar İngilizcede de tam",
+   metin: "Gerçek katalogla üç farklı bölümün öğrencisi olarak bütün sayfalar ve pencereler gezildi; İngilizcede Türkçe kalan metinler çevrildi, bina ve ders adlarının ortasındaki “ve” artık “and” olmuyor.",
+   ac: "yardimSection"},
   {tarih: "2026-12-27", faz: 303, baslik: "Yol haritası yeni dönemde de iki yarıyılı biliyor",
    metin: "Bahar programı ilan edilince güz şubelerinin saatleri siliniyordu ve yol haritası güz dönemlerini saatsiz planlıyordu. Artık biten dönemin saatleri saklanıyor: gelecek güz, bu güzün saatleriyle çakışmasız kuruluyor.",
    ac: "roadmapSection"},
