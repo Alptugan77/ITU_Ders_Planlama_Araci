@@ -32,10 +32,15 @@ concurrency:
   group: kontenjan-arsivi
   cancel-in-progress: false
 
+# Faz 315: `bash` adı yazılınca pipefail da açılır; `… | tee` hatayı yutmaz.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   arsivle:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 

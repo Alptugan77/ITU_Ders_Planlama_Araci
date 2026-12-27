@@ -1403,9 +1403,16 @@ def cmd_ders_icerik(args) -> int:
 def cmd_kontenjan_arsivle(args) -> int:
     """★ FAZ 198 — kayıt penceresinde itu-helper `lessons.psv`'den bir
     kontenjan görüntüsü arşive (dizin: `--kok`). Pencere dışında hiçbir şey
-    yapmaz (`--donem` ile zorlanabilir: deneme)."""
+    yapmaz (`--donem` ile zorlanabilir: deneme).
+
+    ★ Faz 315 — akış yarım saatte bir çalışıyor; kaynak o an yanıt vermiyorsa
+    15, 45 ve 90 sn sonra yeniden denenir. Yine olmazsa koşu uyarıyla biter:
+    bir okuma eksik kalır, sonraki yarım saat sonra alınır."""
+    import tempfile
+
     import httpx
 
+    from . import http
     from . import kontenjan_arsivi as KA
     from .canli_kontenjan import KAYNAK_URL
 
@@ -1419,11 +1426,17 @@ def cmd_kontenjan_arsivle(args) -> int:
     if not args.donem and not KA.pencere(datetime.now(timezone.utc)):
         print("⏸  kayıt penceresinde değiliz; arşivlenmedi")
         return 0
-    settings = config.Settings.load()
-    r = httpx.get(KAYNAK_URL, timeout=60, follow_redirects=True,
-                  headers={"User-Agent": settings.user_agent})
-    r.raise_for_status()
-    sonuc = KA.arsivle(kok, r.text, donem=args.donem)
+    with tempfile.TemporaryDirectory() as gecici:
+        try:
+            dosya = http.download(KAYNAK_URL, Path(gecici) / "lessons.psv",
+                                  config.Settings.load().user_agent, bekleme=(15, 45, 90))
+        except httpx.HTTPError as e:
+            print(f"::warning title=Kontenjan arşivi::okuma alınamadı: {type(e).__name__}: {str(e)[:200]}")
+            return 0
+        sonuc = KA.arsivle(kok, dosya.read_text(encoding="utf-8"), donem=args.donem)
+    if sonuc["durum"] == "bos":
+        print("::warning title=Kontenjan arşivi::dosyada kontenjan yok; arşivlenmedi")
+        return 0
     print(f"✅ {sonuc['durum']}: dönem {sonuc['donem']} · {sonuc['satir']} satır · {sonuc['dosya']}")
     return 0
 
