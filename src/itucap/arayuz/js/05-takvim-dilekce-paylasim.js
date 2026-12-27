@@ -1758,7 +1758,8 @@ function baglantidanYukle(){
        gelirse hangi ikisinin düştüğü yazmalı. */
     if(eksik.length) alertLine(
       `Bağlantıdaki ${eksik.length} CRN katalogda bulunamadı: ${eksik.join(", ")}`);
-  }).catch(err => alertLine("Bağlantı yüklenemedi: " + err.message));
+  }).catch(err => alertLine("Bağlantı yüklenemedi: " + err.message))
+    .finally(aktarimBildir);       // Faz 317: "Aktarım tamamlandı" program yerine oturunca
   return true;
 }
 
