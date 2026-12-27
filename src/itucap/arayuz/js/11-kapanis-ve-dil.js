@@ -148,17 +148,29 @@ function cevirBilesik(govde){
   });
   return degisti && !olmaz ? yeni.join("") : null;
 }
+/** ★ Faz 304 — kalıbın yakaladığı özel ad ("Bilgisayar ve Bilişim Binası",
+    "Makina Müh. Giriş ve Etik") sözcük sözcük çevrilmiyor: içindeki "ve"
+    İngilizcede "and" oluyordu. Yer tutucuyla geçip sonda geri konuyor. */
+const sozcukCevir = s => s.replace(CEVIRI_SOZCUK.re, x => CEVIRI_SOZCUK.s[x] ?? x);
+function kalipUygula(govde, re, yerine){
+  const adlar = [], m = govde.match(re);
+  const ic = yerine.replace(/\$(&|\d\d?)/g, (_, n) => {
+    const iki = n.length === 2 && +n >= m.length;            // "$10" onuncu öbek yoksa "$1" + "0"
+    const g = m[n === "&" ? 0 : iki ? +n[0] : +n] ?? "";
+    /* Sözlükteki adlar (resmî tatiller) çevrilmeye devam ediyor. */
+    const ad = / ve /.test(g) && ozelAd(g) && sozcukCevir(g) === g.replace(/ ve /g, " and ");
+    return (ad ? `\uE000${adlar.push(g) - 1}\uE001` : g) + (iki ? n[1] : "");
+  });
+  let out = sozcukCevir(ic);
+  for(const [pr, py] of CEVIRI_PARCA) out = out.replace(pr, py);
+  return govde.replace(re, () => out.replace(/\uE000(\d+)\uE001/g, (_, i) => adlar[i]));
+}
 /** Bütün metin (boşlukları tekleştirilmiş) → çeviri ya da null. */
 function cevirGovde(govde){
   let out = CEVIRI.tam[govde];
   if(out === undefined){
     for(const [re, yerine] of CEVIRI_KALIP){
-      if(re.test(govde)){
-        out = govde.replace(re, yerine)
-          .replace(CEVIRI_SOZCUK.re, m => CEVIRI_SOZCUK.s[m] ?? m);
-        for(const [pr, py] of CEVIRI_PARCA) out = out.replace(pr, py);
-        break;
-      }
+      if(re.test(govde)){ out = kalipUygula(govde, re, yerine); break; }
     }
   }
   if(out === undefined){

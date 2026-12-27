@@ -1770,11 +1770,11 @@ function renderFloor(){
     box.innerHTML = kuralSatiri({anahtar: "taban", ad: "İkinci anadal dönem tabanı", deger: "hesaplanamıyor", acik: true,
       govde: `<div>
       <b>İkinci anadal yarıyıl tabanı hesaplanamamaktadır.</b>
-      Yönerge, ÇAP'a <b>3.</b> yarıyılda başlayan öğrenci için her dönem en az
-      <b>6</b>, <b>5.</b> yarıyılda başlayan öğrenci için en az <b>9</b> kredi
-      şartı öngörmektedir; ancak başlanan yarıyıl belirtilmemiştir.
+      Yönerge, ÇAP'a 3. yarıyılda başlayan öğrenci için her dönem en az 6,
+      5. yarıyılda başlayan öğrenci için en az 9 kredi şartı öngörmektedir;
+      ancak başlanan yarıyıl belirtilmemiştir.
       ${LIVE
-        ? `Bu bilgi <b>Dönem</b> düğmesinden girilebilir.`
+        ? `Bu bilgi “Dönem” düğmesinden girilebilir.`
         : `Bu bilgi <span class="mono">config/settings.toml</span> dosyasındaki
            <span class="mono">${esc(F.setting)}</span> alanına yazılabilir.`}</div>`});
     return;
@@ -1989,8 +1989,8 @@ function renderGpa(){
       govde: `<div class="cats">${chips}</div>
     ${unverified || pending.length || tolerated.length || (g.conditional || []).length ? `<div class="esiknot">
       ${(g.conditional || []).length ? condText(g) : ""}
-      ${pending.length ? `<b>${pending.length}</b> eşik henüz hesaplanamamaktadır
-        (—): ${pending.map(t => esc(t.why || t.label)).join(" ")} ` : ""}
+      ${pending.length ? `<b>${pending.length}</b> <span>eşik henüz hesaplanamamaktadır (—):</span>
+        ${pending.map(t => `<span>${esc(t.why || t.label)}</span>`).join(" ")} ` : ""}
       ${tolerated.length ? `<b>¹</b> ${tolerated.map(t =>
         esc(t.label)).join(", ")}: yönerge, eşiğin altına bir defaya mahsus
         düşülmesine izin verir; ikinci kez düşülmesi durumunda kayıt silinir. ` : ""}

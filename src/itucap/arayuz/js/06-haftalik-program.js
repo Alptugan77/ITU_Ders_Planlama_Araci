@@ -1173,13 +1173,19 @@ setInterval(() => {
   miniSimdiTazele();
 }, 60000);
 
+/** ★ Faz 304 — haftalık programda işaretlenecek gün: dönem başlamadıysa ya da
+    dersler bittiyse 0 (ocakta bahar programında "Salı bugün" yazıyordu). */
+function programBugunu(){
+  const an = SIMDI(), d = takvimDurumu(an.tarih);
+  return !d || d.tur === "ders" || d.tur === "tatil" ? an.gun : 0;
+}
 /* ★★ FAZ 157 — TELEFONDA GÜNE ATLA. Gün listesi telefonda alt alta beş
    gün; dolu bir haftada sayfa ~4000px ve perşembeye inmek için uzun bir
    kaydırma gerekiyordu, nerede olduğunu gösteren bir şey de yoktu. Listenin
    üstünde yapışkan bir gün şeridi: her gün ders sayısıyla, bugün işaretli,
    kaydırdıkça bulunduğun gün seçili. Masaüstünde ızgara var, şerit yok. */
 function gunAtlaHTML(byDay){
-  const bugun = SIMDI().gun;
+  const bugun = programBugunu();
   return `<nav class="gunatla" aria-label="Güne git" title="Günler arasında kaydırın">${DAYS.map((g, i) => {
     const n = (byDay[i + 1] || []).filter(x => !x.busy).length;
     /* Faz 216 (axe, WCAG 2.5.3): `aria-label` görünen "Pzt 2"yle
@@ -1401,7 +1407,7 @@ function renderDayList(){
         clash.add(i); clash.add(j);
       }
     }
-    const ad = `${DAYS[d-1]}${d === SIMDI().gun ? ` <span class="bugun">bugün</span>` : ""}`;
+    const ad = `${DAYS[d-1]}${d === programBugunu() ? ` <span class="bugun">bugün</span>` : ""}`;
     const dersler = items.filter(x => !x.busy), katlanir = !!sirada && dersler.length > 0;
     const acik = !katlanir || (GUN_ACIK["gun" + d] ?? (d === (sirada.gun || SIMDI().gun)));
     out += `<section id="gun${d}"${acik ? "" : ` class="kapali"`}><h3>${katlanir
