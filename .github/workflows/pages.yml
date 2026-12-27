@@ -98,6 +98,15 @@ jobs:
           pip install -q -e ".[icons]"
           python -m itucap.pipeline finaller
 
+      # ★ Faz 222 — geçmiş görüntüler değişmiyor: indirilen CSV'ler önbellekte.
+      # Faz 307 — iki arşiv adımının da önünde: arşiv o an kapalıysa site eski
+      # saatlerle yayınlanır, saatsiz değil.
+      - uses: actions/cache@v4
+        with:
+          path: data/onceki_donem
+          key: itu-web-archive-${{ github.run_id }}
+          restore-keys: itu-web-archive-
+
       - name: Öbür mevsimin geçen yılki şube saatleri
         # ★★ Faz 147 — OBS yalnız aktif dönemi gösteriyor; yol haritası öbür
         # mevsimde çakışmaya geçen yılın arşivlenmiş şubeleriyle bakıyor
@@ -108,13 +117,6 @@ jobs:
         run: |
           pip install -q -e ".[icons]"
           python -m itucap.pipeline onceki-donem
-
-      # ★ Faz 222 — geçmiş görüntüler değişmiyor: indirilen CSV'ler önbellekte.
-      - uses: actions/cache@v4
-        with:
-          path: data/onceki_donem
-          key: itu-web-archive-${{ github.run_id }}
-          restore-keys: itu-web-archive-
 
       - name: Dersi geçmiş dönemlerde verenler
         # ★ Faz 222 — son 6 dönemin hocaları (aynı arşiv, MIT). Düşerse site
