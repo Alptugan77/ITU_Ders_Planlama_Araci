@@ -55,3 +55,13 @@ def test_KARSILASTIR_telefonda_okunuyor_canli(tmp_path):
 
 def test_dolus_rozeti_satiri_kaplamiyor():
     assert ".kgsatir>.yerdurum{justify-self:start}" in (KOK / "src/itucap/arayuz/stil.css").read_text(encoding="utf-8")
+
+
+def test_denklik_metinleri_ingilizce():
+    from itucap.ceviriler import f316_denklik as C
+    kaynak = (KOK / "src/itucap/arayuz/js/03-notlar-ve-riskler.js").read_text(encoding="utf-8")
+    duz = " ".join(kaynak.split())
+    assert 'title="Programa eklemek için tıklayınız"' in kaynak
+    assert "şubesi programınıza açık olduğundan dilekçesiz alınabilir, diğerleri dilekçeyle saydırılır" in duz
+    assert "Programa eklemek için tıklayınız" in C.TAM
+    assert any(k.startswith("şubesi programınıza açık olduğundan dilekçesiz") for k in C.TAM)
