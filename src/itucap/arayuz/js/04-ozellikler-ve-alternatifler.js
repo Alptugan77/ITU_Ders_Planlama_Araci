@@ -736,6 +736,11 @@ function hizliCebimYaz(saved){
   }
 }
 
+/** "2026-12-27T01:49:33" → "27 Aralık 2026, 01:49" (Faz 300). */
+const kayitAni = an => {
+  const m = /^(\d{4}-\d\d-\d\d)T?\s?(\d\d:\d\d)?/.exec(an || "");
+  return m ? `Kaydedildi: ${gunYazi(m[1])} ${m[1].slice(0, 4)}${m[2] ? ", " + m[2] : ""}` : "Kaydedildi";
+};
 function renderSaved(){
   renderKayitDenetim();                     // Faz 163
   const sec = $("#savedSection");
@@ -750,33 +755,33 @@ function renderSaved(){
     return;
   }
 
-  const when = (DATA.savedPicks.savedAt || "").replace("T", " ").slice(0, 16);
-  $("#savedWhen").textContent = (when ? when + " tarihinde kaydedildi" : "kaydedildi")
-    + (donemYazi() ? " · " + donemYazi() : "");
+  $("#savedWhen").innerHTML = `<span>${esc(kayitAni(DATA.savedPicks.savedAt))}</span>${
+    donemYazi() ? `<span>${esc(donemYazi())}</span>` : ""}`;
 
   let kredi = 0, akts = 0, eksik = 0;
   const sorunlu = kayitSorunlari();                        // Faz 163
   const sorunSatiri = p => sorunlu.filter(x => x.course === p.course)
     .map(x => `<div class="miss">${esc(kayitSorunMetni(x))}</div>`).join("");
+  /* ★ FAZ 300 — DERS BAŞINA BİR SATIR. Kart 128 px idi: ad, saat ve düğme alt
+     alta; telefonda sekiz ders üç ekran tutuyordu. Artık satırın kendisi dersi
+     açıyor, çalışma düğmesi yanında. */
   const calismaBtn = ders => {
     const n = typeof calismaDersOzet === "function" ? calismaDersOzet(ders).dosyaSayisi : 0;
-    return `<div class="savedcalisma"><button type="button" class="ghost mini" data-calisma-ders="${esc(ders)}">Haftalık çalışma${
-      n ? ` (${n})` : ""}</button></div>`;
+    return `<button type="button" class="ghost mini" data-calisma-ders="${esc(ders)}">Çalışma${n ? ` (${n})` : ""}</button>`;
   };
   const kart = saved.map(p => {
     const hit = findSection(p.course, p.crn);
     if(!hit){ eksik++; return `<div class="savedcard">
-      <b class="mono">${esc(p.course)}</b><span class="crn mono">${esc(p.crn)}</span>
-      ${calismaBtn(p.course)}
+      <div class="savedac"><b class="mono">${esc(p.course)}</b><span class="when mono">CRN ${esc(p.crn)}</span></div>${calismaBtn(p.course)}
       ${sorunSatiri(p) || `<div class="miss">şube bu dönemin verisinde bulunmamaktadır</div>`}</div>`; }
     kredi += hit.cand.credits || 0; akts += hit.cand.ects || 0;
     const saat = (hit.sec.meetings || []).map(m =>
       `${DAYS[m.day-1] || "?"} ${hhmm(m.start)}`).join(" · ") || saatsizYazi(hit.sec);
     return `<div class="savedcard ${hit.cand.role === "ANADAL" ? "" : "ikinci"}"
       style="${tonStil(p.course, hit.cand.role)}" ${drOz(p.course, hit.cand.role)}>
-      <b class="mono">${esc(p.course)}</b><span class="crn mono">${esc(p.crn)}</span>
-      <div class="when">${esc(hit.cand.name || "")}</div>
-      <div class="when mono">${esc(saat)}</div>${calismaBtn(p.course)}${sorunSatiri(p)}</div>`;
+      <button type="button" class="savedac" data-kayitli-ders="${esc(p.course)}"><span class="savedad"><b class="mono">${esc(p.course)}</b>
+        <span>${esc(hit.cand.name || "")}</span></span>
+        <span class="when mono"><span>${esc(saat)}</span><span>CRN ${esc(p.crn)}</span></span></button>${calismaBtn(p.course)}${sorunSatiri(p)}</div>`;
   }).join("");
 
   $("#savedList").innerHTML = `${planNotuHTML("__ANA__")}
@@ -788,7 +793,7 @@ function renderSaved(){
   const i = modeIndexFor(saved);
   const uyariKapali = !!(sorunlu.length && LIVE && kayitDenetimKapaliMi(sorunlu));
   $("#savedActions").innerHTML =
-    `<button class="ghost primary" id="savedOpen">Programa yükle</button>
+    `<button class="ghost primary" id="savedOpen">${currentKey() === savedKey() ? "Programı aç" : "Programa yükle"}</button>
      <button type="button" class="ghost" id="savedDuzenle">Dersleri düzenle</button>
      <button class="ghost" id="savedCrn">CRN listesi</button>
      <button type="button" class="ghost" id="savedCalisma">Haftalık çalışma</button>
@@ -822,6 +827,8 @@ function renderSaved(){
   $("#savedList").querySelectorAll("[data-calisma-ders]").forEach(b => b.addEventListener("click", () => {
     if(typeof calismaDerseGit === "function") calismaDerseGit(b.dataset.calismaDers);
   }));
+  $("#savedList").querySelectorAll("[data-kayitli-ders]").forEach(b =>
+    b.addEventListener("click", () => addDialog(b.dataset.kayitliDers)));   // Faz 300: programdaysa kendi penceresi
   const sc = $("#savedCalisma");
   if(sc) sc.addEventListener("click", () => gorunumAc("calismaSection", true));
   const sNot = $("#savedNotBtn");
@@ -884,11 +891,10 @@ function renderAlternatifler(){
       <button class="ghost mini" id="altKarsilastir">Yan yana karşılaştır</button></div>
     ${alts.map((a, i) => {
       const o = altOzet(a.picks);
-      const when = (a.savedAt || "").replace("T", " ").slice(0, 16);
       return `<div class="altsatir">
         <div class="altad"><b>${esc(a.name)}</b>${programAnahtari(a.picks) === simdi
           ? ` <span class="chip credit">ızgarada</span>` : ""}
-          <span class="meta">${esc(when)}</span></div>
+          <span class="meta">${esc(kayitAni(a.savedAt))}</span></div>
         ${planNotuHTML(a.name)}
         <div class="altozet">${o.n} ders · <b class="mono">${o.kredi}</b> kredi${o.gun.length
           ? ` · ${o.gun.length} gün kampüste (${o.gun.map(d => DAYS[d - 1]).join(" ")})
@@ -1014,8 +1020,7 @@ function renderSaveState(){
   if(alt) alt.hidden = !LIVE || !sel.length;
   if(mark){
     mark.hidden = !(saved.picks.length && !dirty);
-    mark.textContent = "kaydedildi" + (saved.savedAt
-      ? " · " + saved.savedAt.replace("T", " ").slice(0, 16) : "");
+    mark.textContent = kayitAni(saved.savedAt);
   }
 }
 function wirePicks(){

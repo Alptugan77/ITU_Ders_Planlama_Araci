@@ -1751,9 +1751,8 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 /* Kaydedilen program bölümü. */
 .savedhead{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
   align-items:flex-end;margin-bottom:12px}
-.savedgrid{display:flex;flex-wrap:wrap;gap:8px}
 .savedcard{background:var(--surface-2);border:1px solid var(--border);
-  --accent:var(--anadal);padding:8px 12px;min-width:184px;flex:1 1 184px;
+  --accent:var(--anadal);
   --tonhedef:var(--accent);--tonoran:0%;
   border-left:4px solid color-mix(in oklab, var(--accent),
     var(--tonhedef) var(--tonoran))}
@@ -1763,8 +1762,7 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
    HER ÇAP/yandal ders kartı satır içine çöküp kırpılıyordu — kod, CRN, ad
    ve saat tek satırda, kartın dışına taşarak. Ad DEĞİŞTİ; renk aynı. */
 .savedcard.ikinci{--accent:var(--cap)}
-.savedcard .crn{float:right;color:var(--ink-3)}
-.savedcard .when{font-size:var(--fs-sm);color:var(--ink-3);margin-top:4px}
+.savedcard .when{font-size:var(--fs-sm);color:var(--ink-3)}
 .savedcard .miss{font-size:var(--fs-sm);color:var(--warn)}
 .savedtotals{margin-top:12px;font-size:var(--fs-md);color:var(--ink-2)}
 
@@ -2757,8 +2755,17 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
   background:var(--surface-2);gap:var(--sp-3)}
 .candbar select{width:auto;padding:var(--sp-2) var(--sp-4);font-size:var(--fs-sm)}
 .candbar .kisayol{border:0;padding:0;margin-left:0}
-.savedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--sp-3)}
-.savedcard{min-width:0;border-radius:var(--r-sm)}
+.savedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--sp-3)}
+.savedcard{min-width:0;border-radius:var(--r-sm);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-right:var(--sp-3)}
+/* Faz 300 — satırın kendisi dersi açıyor */
+.savedac{display:grid;gap:var(--sp-1);align-content:center;min-height:var(--hit-touch);padding:var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  border:0;background:none;color:inherit;font:inherit;text-align:left}
+button.savedac{cursor:pointer}
+button.savedac:hover .savedad{text-decoration:underline}
+.savedad{line-height:var(--lh-snug)}
+.savedad>span{color:var(--ink-2)}
+.savedac .when{display:flex;flex-wrap:wrap;gap:0 var(--sp-6)}
+.savedcard .miss{grid-column:1/-1;padding:0 0 var(--sp-3) var(--sp-4)}
 .altsatir{padding:var(--sp-4);margin-top:var(--sp-3);border:var(--line-hair) solid var(--border);
   border-radius:var(--r);background:var(--surface-2)}
 .plannotlar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
@@ -3057,7 +3064,6 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .veriyedek [data-sil=evet]{background:var(--danger);border-color:var(--danger);color:var(--surface)}
 .syncozet{padding:var(--sp-2);border-left:var(--line-accent) solid var(--ok);background:var(--surface);
   border-radius:var(--r-sm);font-size:var(--fs-sm)}
-.savedcalisma{margin-top:var(--sp-2);display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
 .calismakaynak{font-size:var(--fs-sm);color:var(--ink-2);margin-top:var(--sp-2)}
 .calismadersbar{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
 .calismadersbtn{display:inline-flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);
