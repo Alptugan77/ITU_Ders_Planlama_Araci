@@ -87,10 +87,10 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
           if ":" in s and s.split(":", 1)[0].isupper())}
     assert c["HATA"].startswith("0"), c["HATA"]
     a = c["ACILIS"]                                  # kayıt yok: eski davranış
-    assert a["secili"][0].startswith("Öneri 1") and not a["kayitliSekme"] and not a["degisti"]
+    assert a["secili"][0].startswith("Olağan") and not a["kayitliSekme"] and not a["degisti"]
 
     k = c["KAYITLI"]
-    assert len(k["secili"]) == 1, k                   # Öneri 1 artık seçili DEĞİL
+    assert len(k["secili"]) == 1, k                   # ilk öneri artık seçili DEĞİL
     assert k["secili"][0].startswith(f"Kaydedilen · {k['kredi']:g} kredi"), k
     assert k["cev"] and f"{k['cev']} çevrimiçi" in k["secili"][0], k
     assert k["ozet"].endswith(f"· {k['cev']} çevrimiçi"), k
@@ -101,11 +101,11 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     assert d["kredi"] < k["kredi"] and f"{d['kredi']:g} kredi" in d["secili"][0]
 
     o = c["ONERI"]                                   # öneriye dönüldü
-    assert o["secili"][0].startswith("Öneri") and len(o["secili"]) == 1 and not o["degisti"], o
+    assert o["secili"][0].startswith(("Olağan", "Hafif", "Yoğun")) and len(o["secili"]) == 1 and not o["degisti"], o
     assert c["KAYITSEKME"].startswith(f"Kaydedilen · {k['kredi']:g} kredi"), c["KAYITSEKME"]
     assert c["GERIYUKLE"]["secili"] == k["secili"], c["GERIYUKLE"]
 
     e = c["ESIT"]
-    assert e["secili"][0].startswith("Öneri 3") and len(e["secili"]) == 1, e
+    assert e["secili"][0].startswith("Olağan 2") and len(e["secili"]) == 1, e
     alt = c["ALT"]
     assert alt["secili"][0].startswith("Plan B · ") and not alt["degisti"], alt

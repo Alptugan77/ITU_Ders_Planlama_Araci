@@ -94,7 +94,7 @@ SORULAR = {
     "gelecek dönem ne almalıyım": ["2026-2027 Bahar", "BLG 311E"],
     "hangi zorunlu dersler kaldı": ["zorunlu ders kaldı", "HTAE (%"],
     "kolay ders öner": ["Yer olan"],
-    "cuma boş program": ["Cuma günü boş 2 öneri var", "Öneri 1"],
+    "cuma boş program": ["Cuma günü boş", "Olağan"],
     "sabah dersi olmasın": ["böyle bir program yok", "meşgul"],
     "BLG 335E hangi dönem açılır": ["güz", "Yol haritanızda"],
     # yer, ulaşım, yemek

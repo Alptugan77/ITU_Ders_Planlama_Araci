@@ -821,6 +821,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         if _rule and _rule.maximum:
             limit, limit_source = _rule.maximum, "yönetmelik"
     limit_credits = limit if settings.unit == "kredi" else 0.0
+    yuk_adi: dict[int, str] = {}          # Faz 312
 
     def build(max_term):
         cs = REC.candidates(con, ucon, student_id, anadal_id,
@@ -837,6 +838,14 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
         # yazmak iki tanım demek olurdu (bkz. REC.busy_sections).
         # ★★ Faz 45 — `locked` motora SERT kısıt olarak giriyor: kilitli
         # dersin yalnız o şubesi deneniyor, program onun etrafında kuruluyor.
+        if limit_source == "yönetmelik":                                  # Faz 312
+            iki = bool(seconds)
+            ciftler = REC.yuk_programlari(
+                cs, limit, n_schedules, iki_program=iki, planlanan=min(float(settings.yol_yuk or 0), limit),
+                alt_sinir=0.0 if iki else float(POL.load_bands()[1].get("min_kredi") or 0),
+                fixed=busy, floors=floors, prefs=prefs, locked=locked)
+            yuk_adi.update({id(p): ad for ad, p in ciftler})
+            return cs, [p for _, p in ciftler]
         return cs, REC.build_schedules(cs, max_load=limit, limit=n_schedules,
                                        fixed=busy, floors=floors, prefs=prefs,
                                        locked=locked)
@@ -935,6 +944,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             ])
             out.append({
                 "ects": sched.ects, "credits": sched.credits, "load": sched.load,
+                "yuk": yuk_adi.get(id(sched), ""),
                 "score": sched.score,
                 # ★ Motorun kendi puanı ile tercih farkı AYRI taşınıyor:
                 # "puan 22.5" tek başına, tercihin ne kadar etkilediğini
@@ -1994,7 +2004,7 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
         bu = [{"course": pk.candidate.course, "credits": pk.candidate.credits,
                "slotId": yuva[k], "role": pk.candidate.role}
               for k, pk in enumerate(secim)]
-        kaynak = f"açılıştaki öneri 1 ({len(bu)} ders)"
+        kaynak = f"açılıştaki ilk öneri ({len(bu)} ders)"
     else:
         bu, kaynak = [], "hiçbir ders (program boş)"
     planlar = [{"planId": anadal_id, "role": "ANADAL", "label": "anadal",
@@ -3439,6 +3449,7 @@ __STIL_CSS____TEMA_CSS__</style>
     </div>
   </div>
   <div class="ikutu" id="schedBilgi" hidden>
+    <p>Öneriler üç yüktedir: olağan en çok 22 kredi (ikinci programla 25), hafif en çok 15 (ikinci programla 18), yoğun not ortalamanızın izin verdiği sınıra kadar. Yol haritasına kaydettiğiniz yük olağanın yerine geçer.</p>
     <p>Bir derse tıklayarak şube değiştirebilir, başka dersle takas edebilir veya programdan çıkarabilirsiniz. Boş bir saat hücresine tıklayarak o saate uyan dersleri görebilirsiniz.</p>
     <p>Renk, dersin ait olduğu programı; ton ise dersi ayırt eder. Dersin tam adı üzerine gelindiğinde görüntülenir.</p>
   </div>

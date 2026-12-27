@@ -1328,7 +1328,8 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
                     fixed: Iterable[Section] = (),
                     floors: dict[str, float] | None = None,
                     prefs: Preferences | None = None,
-                    locked: Mapping[str, str] | None = None) -> list[Schedule]:
+                    locked: Mapping[str, str] | None = None,
+                    max_ects: float = 0.0) -> list[Schedule]:
     """Greedy + backtracking. Farklı DERS KÜMELERİ üretir, aynı kümenin
     farklı CRN varyantlarını tekrar etmez (alternatifler ayrıca raporlanır).
 
@@ -1532,7 +1533,8 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
         # yuvası boşken yalnız birinci yuvaya bakılıyordu).
         # ★★ Faz 91 — önce ucuz yük denetimi; eşleştirme yalnız yük sığıyorsa
         # (ikisi VE ile bağlı, sonuç aynı). Eşleştirme artımlı (bkz. yuva_ekle).
-        sigar = load + cand.load <= max_load
+        sigar = load + cand.load <= max_load and (
+            not max_ects or must or sum(p.candidate.ects for p in chosen) + cand.ects <= max_ects)
         if sigar and ikiz and cand.course in ikiz:
             es = ikiz[cand.course]
             sigar = not any(p.candidate.course == es for p in chosen)
@@ -1634,6 +1636,61 @@ def build_schedules(cands: list[Candidate], max_load: float = 35.0,
     results.sort(key=lambda s: (not s.meets_floors(floors),
                                 -s.score, -s.load, s.campus_changes()))
     return results[:limit]
+
+
+# ★★ FAZ 312 — ÜÇ AYRI YÜK. Öneri 1–3 aynı yükün (yönetmelik sınırının)
+# neredeyse aynı üç programıydı. Ölçüm (28.12.2026, 6 bölüm × 4 yarıyıl): GNO'su
+# 3,00 olan öğrenciye 9–16 ders, 40–67 AKTS öneriliyor, araç kendi önerisinin
+# altına "dönem yükü çok ağır" yazıyordu.
+#   olağan: MADDE 17/1'in üst bandı (22 kredi) ve 36 AKTS (olağan 30 + bir ders)
+#   hafif : 15 kredi, 25 AKTS; yönetmeliğin alt sınırı (13) tutuyorsa öne geçer
+#   yoğun : GNO'nun izin verdiği sınıra kadar (eski Öneri 1)
+# İkinci programı olan öğrenci iki planı birden yürütüyor: olağanı 25 kredi.
+OLAGAN_YUK, HAFIF_YUK = (22.0, 36.0), (15.0, 25.0)
+OLAGAN_YUK_IKI, HAFIF_YUK_IKI = (25.0, 45.0), (18.0, 32.0)
+ALT_SINIR_AKTS = 6.0            # alt sınır tutmuyorsa AKTS'ye eklenen bir derslik pay
+
+
+def yuk_programlari(cands: list[Candidate], sinir: float, n: int = 3, *,
+                    iki_program: bool = False, planlanan: float = 0.0,
+                    alt_sinir: float = 0.0, **kw) -> list[tuple[str, Schedule]]:
+    """En çok `n` program: [("olagan", …), ("hafif", …), ("yogun", …)].
+
+    Aynı ders kümesi iki kez gelmez; hafif olağandan az, yoğun ondan çok
+    kredilidir. Biri yoksa yerini olağan yükün sıradaki programları doldurur.
+    `planlanan`: öğrencinin kaydettiği planlama yükü (Faz 121); olağanın yerine
+    geçer ve adı "plan" olur.
+    """
+    def kur(kredi: float, akts: float) -> list[Schedule]:
+        def bir(a: float) -> list[Schedule]:
+            return build_schedules(cands, max_load=min(kredi, sinir), limit=3, max_ects=a, **kw)
+        ilk = bir(akts)
+        if akts and alt_sinir and ilk and ilk[0].load < alt_sinir:
+            genis = bir(akts + ALT_SINIR_AKTS)
+            if genis and genis[0].load > ilk[0].load:
+                return genis
+        return ilk
+
+    olagan = (planlanan, 0.0) if planlanan else OLAGAN_YUK_IKI if iki_program else OLAGAN_YUK
+    ad = "plan" if planlanan else "olagan"
+    ana = kur(*olagan)
+    if not ana or n < 2:
+        return [(ad, s) for s in ana[:n]]
+    out, gorulen = [(ad, ana[0])], {frozenset(ana[0].courses())}
+
+    def ekle(adi: str, liste: list[Schedule], uygun) -> bool:
+        for s in liste:
+            k = frozenset(s.courses())
+            if len(out) < n and k not in gorulen and uygun(s):
+                gorulen.add(k)
+                out.append((adi, s))
+                return True
+        return False
+    ekle("hafif", kur(*(HAFIF_YUK_IKI if iki_program else HAFIF_YUK)), lambda s: s.load < ana[0].load)
+    ekle("yogun", kur(sinir, 0.0), lambda s: s.load > ana[0].load)
+    while ekle(ad, ana, lambda s: True):
+        pass
+    return out
 
 
 def alternatives(schedule: Schedule, cands: list[Candidate]) -> dict[str, list[str]]:

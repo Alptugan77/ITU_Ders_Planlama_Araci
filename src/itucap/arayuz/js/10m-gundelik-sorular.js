@@ -171,10 +171,10 @@ function azGunCevabi(q){
   if(!S.length || !m) return null;
   const n = SAYI[m[1]] || Number(m[1]), bos = / (bos|free|off|tatil)/.test(q) ? n : 5 - n;
   const i = S.reduce((a, s, j) => (s.shape.freeDays || []).length > (S[a].shape.freeDays || []).length ? j : a, 0), en = S[i].shape.freeDays || [];
-  return {bas: en.length >= bos ? iki(`Öneri ${i + 1} böyle: ${en.length} günü boş.`, `Suggestion ${i + 1} fits: ${adet(en.length, "day")} free.`)
-      : !en.length ? iki("Hiçbir öneride boş gün yok.", "None of the suggestions has a free day.") : iki(`Böyle bir öneri yok; en çok boş günü olan öneri ${i + 1}: ${en.length} gün.`, `No suggestion does that; suggestion ${i + 1} has the most free days: ${en.length}.`),
+  return {bas: en.length >= bos ? iki(`“${oneriAdi(i)}” önerisi böyle: ${en.length} günü boş.`, `The “${dilde(oneriAdi(i))}” suggestion fits: ${adet(en.length, "day")} free.`)
+      : !en.length ? iki("Hiçbir öneride boş gün yok.", "None of the suggestions has a free day.") : iki(`Böyle bir öneri yok; en çok boş günü olan “${oneriAdi(i)}”: ${en.length} gün.`, `No suggestion does that; “${dilde(oneriAdi(i))}” has the most free days: ${en.length}.`),
     satir: [en.length ? iki("Boş: ", "Free: ") + en.map(g => dilde(GUN_TAM[g - 1])).join(", ") : "", iki("İstemediğiniz günleri meşgul olarak eklerseniz öneriler yeniden kurulur.", "Mark the days you don't want as busy and the suggestions are rebuilt.")],
-    git: pencere(`${i + 1}. öneriyi göster`, `Show suggestion ${i + 1}`, () => { detayKapat(); gorunumAc("schedSection", true); active = i; resetTo(i); })};
+    git: pencere(`Göster: ${oneriAdi(i)}`, `Show: ${dilde(oneriAdi(i))}`, () => { detayKapat(); gorunumAc("schedSection", true); active = i; resetTo(i); })};
 }
 function onlineCevabi(q, an, liste){
   const on = c => (c.sections || []).filter(s => s.online);

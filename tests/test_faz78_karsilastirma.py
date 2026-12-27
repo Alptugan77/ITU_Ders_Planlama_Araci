@@ -94,13 +94,13 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     esit = json.loads(c["ESIT"])
     assert esit and all(esit), esit
     once = json.loads(c["ONCE"])
-    # Açılışta ızgara = Öneri 1: tek sütun, iki ad.
-    assert once[0] == ["Öneri 1", "Izgaradaki"], once
+    # Açılışta ızgara = ilk öneri (Faz 312: "Olağan"): tek sütun, iki ad.
+    assert once[0] == ["Olağan", "Izgaradaki"], once
     sonra = json.loads(c["SONRA"])
     # Izgara şimdi Plan B ile aynı: tek sütun.
     assert ["Izgaradaki", "Plan B"] in sonra, sonra
     baslik = json.loads(c["BASLIK"])
-    assert "Izgaradaki = Plan B" in baslik and baslik[1] == "Öneri 1", baslik
+    assert "Izgaradaki = Plan B" in baslik and baslik[1] == "Olağan", baslik
     satir = json.loads(c["SATIR"])
     for s in ("Kredi", "Dolu günler", "Kampüs değişimi", "Dolu şube", "Değişen dersler"):
         assert s in satir, (s, satir)

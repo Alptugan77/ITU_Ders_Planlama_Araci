@@ -261,15 +261,17 @@ function programOnerisiCevabi(q){
   const S = M().schedules || [];
   if(!S.length) return {bas: iki("Öneri için önce bölümünüzü seçin.", "Choose your programme first."), satir: [], git: gorunumeGit("setupbar", "Bölümü seç", "Choose programme")};
   const gun = (SORU_GUN.find(([ad]) => q.includes(" " + ad)) || [])[1], sabah = / (sabah\S*|erken\S*|8 ?30\S*|morning\S*|early)(?= )/.test(q);
-  const uyan = S.map((s, i) => ({s, i})).filter(({s}) => (!gun || (s.shape.freeDays || []).includes(gun)) && (!sabah || s.shape.earliest == null || s.shape.earliest >= 570));
-  const sart = [gun ? iki(`${GUN_TAM[gun - 1].toLocaleLowerCase("tr")} günü boş`, `with ${dilde(GUN_TAM[gun - 1])} free`) : "", sabah ? iki("09.30'dan önce dersi olmayan", "with nothing before 09:30") : ""].filter(Boolean).join(iki(" ve ", " and "));
-  const yaz = ({s, i}) => iki(`Öneri ${i + 1}: ${s.credits} kredi, ${s.picks.length} ders`, `Suggestion ${i + 1}: ${s.credits} credits, ${s.picks.length} courses`) + ` (${s.picks.map(p => p.course).join(", ")})`;
+  /* Faz 312: "daha hafif bir program" */
+  const yuk = / (hafif\S*|(daha )?az ders\S*|light\S*|fewer)(?= )/.test(q) ? "hafif" : / (yogun\S*|agir\S*|heav\S*)(?= )/.test(q) ? "yogun" : "";
+  const uyan = S.map((s, i) => ({s, i})).filter(({s}) => (!yuk || s.yuk === yuk) && (!gun || (s.shape.freeDays || []).includes(gun)) && (!sabah || s.shape.earliest == null || s.shape.earliest >= 570));
+  const sart = [yuk ? iki(yuk === "hafif" ? "hafif" : "yoğun", yuk === "hafif" ? "light" : "heavy") : "", gun ? iki(`${GUN_TAM[gun - 1].toLocaleLowerCase("tr")} günü boş`, `with ${dilde(GUN_TAM[gun - 1])} free`) : "", sabah ? iki("09.30'dan önce dersi olmayan", "with nothing before 09:30") : ""].filter(Boolean).join(iki(" ve ", " and "));
+  const yaz = ({s, i}) => iki(`${oneriAdi(i)}: ${s.credits} kredi, ${s.picks.length} ders`, `${dilde(oneriAdi(i))}: ${s.credits} credits, ${s.picks.length} courses`) + ` (${s.picks.map(p => p.course).join(", ")})`;
   if(!uyan.length) return {bas: iki("Şu anki öneriler arasında böyle bir program yok.", `None of the current suggestions comes ${sart}.`),
     satir: [iki("O saatleri meşgul olarak eklerseniz öneriler buna göre yeniden kurulur.", "Mark those hours as busy and the suggestions are rebuilt around them.")], git: gorunumeGit("setupbar", "Meşgul saat ekle", "Add busy hours")};
   const ilk = uyan[0].i;
   return {bas: sart ? iki(`${sart[0].toLocaleUpperCase("tr") + sart.slice(1)} ${uyan.length} öneri var.`, `${adet(uyan.length, "suggestion")} ${sart}.`) : iki(`${S.length} hazır öneri var.`, `${adet(S.length, "ready suggestion")}.`),
     satir: uyan.slice(0, 3).map(yaz),
-    git: pencere(`${ilk + 1}. öneriyi göster`, `Show suggestion ${ilk + 1}`, () => { detayKapat(); gorunumAc("schedSection", true); active = ilk; resetTo(ilk); })};
+    git: pencere(`Göster: ${oneriAdi(ilk)}`, `Show: ${dilde(oneriAdi(ilk))}`, () => { detayKapat(); gorunumAc("schedSection", true); active = ilk; resetTo(ilk); })};
 }
 
 /** Bina ya da derslik: "EEB nerede", "MED D102 nerede", "fen edebiyat nerede". */
@@ -440,7 +442,7 @@ const GENEL_SORULAR_ONCE = [
       satir: [...L.bands.map(b => b.minGpa ? iki(`${b.max} krediye kadar: GNO en az ${sayi2(b.minGpa)}`, `Up to ${b.max} credits: GPA of at least ${sayi2(b.minGpa)}`) : iki(`${b.max} krediye kadar: GNO koşulu yok`, `Up to ${b.max} credits: no GPA condition`)), YONETMELIK("17")],
       git: gorunumeGit("creditSection", "Kredi ve not eşikleri", "Credits and GPA")} : null; }],
   [/ (kolay\S*|easy|easiest)( \S+){0,2} (secmeli\S*|ders\S*|electives?|courses?|class\S*)(?= )| (secmeli\S*|electives?|ders|courses?)( \S+){0,2} (oner\S*|kolay\S*|suggest\S*|recommend\S*)(?= )| (hangi|which) (secmeli\S*|electives?)(?= )| (suggest|recommend)( \S+){0,3} (electives?|courses?)(?= )| [a-z]{3} secmeli\S*(?= )/, kolayDersCevabi],
-  [/ program\S* (yap|olustur|hazirla|kur|cikar|oner)\S*(?= )| (make|build|create|generate|suggest)( \S+){0,2} (schedule|timetable|program)(?= )| (bos|dersi olma\S*|olmayan)( \S+){0,2} program\S*(?= )| ders\S* olmasin(?= )| program\S*( \S+){0,4} (bos|free|off)(?= )/, programOnerisiCevabi],
+  [/ (hafif\S*|az ders\S*|yogun|agir|light(er)?|heav(y|ier)|fewer)( \S+){0,3} (program|donem|yuk|yariyil|schedule|semester|term|timetable|course)\S*(?= )| program\S* (yap|olustur|hazirla|kur|cikar|oner)\S*(?= )| (make|build|create|generate|suggest)( \S+){0,2} (schedule|timetable|program)(?= )| (bos|dersi olma\S*|olmayan)( \S+){0,2} program\S*(?= )| ders\S* olmasin(?= )| program\S*( \S+){0,4} (bos|free|off)(?= )/, programOnerisiCevabi],
   [/ (gelecek|onumuzdeki|bir sonraki|sonraki|oburu|next) (donem\S*|yariyil\S*|term|semester)(?= )| (bahar\S*|guz\S*|spring|fall)( \S+){0,3} (ders\S*|al\S*|take|courses?)(?= )| (take|courses?|al\S*)( \S+){0,3} (bahar\S*|spring|fall)(?= )/, q =>
     / (kayit\S*|kayd\S*|regist\S*|ekle\S*|cekil\S*|tatil\S*|ne zaman|when)(?= )/.test(q) ? null : sonrakiDonemCevabi(q)],
   [/ hangi (ders\S*|zorunlu\S*)( \S+){0,2} (kaldi\S*|eksik\S*)(?= )| kalan (zorunlu )?ders\S*(?= )| zorunlu ders\S*(?= )| (mezun\S*|bitir\S*)( \S+){0,3} (eksik\S*|kaldi|gerek\S*|lazim)(?= )| (which|what) (required |mandatory )?courses( \S+){0,4} (left|remain\S*|missing)(?= )| (remaining|mandatory|required) courses(?= )/, q =>

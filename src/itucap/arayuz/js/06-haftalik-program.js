@@ -502,6 +502,17 @@ function izgaraKaynagi(){
   return null;
 }
 
+/* ★★ FAZ 312 — ÖNERİNİN ADI YÜKÜ. Üç sekme "Öneri 1/2/3" diye aynı yükün
+   neredeyse aynı üç programıydı; artık olağan, hafif ve yoğun (`yuk_programlari`).
+   Yükü bilinmeyen öneri (elle yazılan sınır, AKTS birimi) eski adıyla kalıyor. */
+const YUK_ADI = {olagan: "Olağan", hafif: "Hafif", yogun: "Yoğun", plan: "Planlanan"};
+function oneriAdi(i, S = M().schedules || []){
+  const ad = S[i] && YUK_ADI[S[i].yuk];
+  if(!ad) return `Öneri ${i + 1}`;
+  const n = S.slice(0, i).filter(s => s.yuk === S[i].yuk).length;
+  return n ? `${ad} ${n + 1}` : ad;
+}
+
 /* ---------- sekmeler + ızgara ---------- */
 function renderTabs(){
   /* ★ Taban eksiği sekmede GÖRÜNÜYOR (yapılacaklar 1.4). Motor artık tabanı
@@ -529,7 +540,7 @@ function renderTabs(){
     /* ⚠️ `title` HER sekmede tam metni taşıyor: telefonda ayırt edici
        kısım seçili olmayan sekmede gizleniyor (Faz 46) ve bilgi yalnız
        görsel olarak katlanıyor, yok olmuyor. */
-    const tam = `Öneri ${i + 1} · ${s.credits} kredi`
+    const ad = oneriAdi(i), tam = `${YUK_ADI[s.yuk] ? ad.replace(/( \d+)?$/, " yük$1") : ad} · ${s.credits} kredi`
       + oneriFarki(s, i).replace(/<[^>]+>/g, "")
       + (eksik.length ? " · taban ✗: " + eksik.map(g =>
           `${g.role} ${g.missing} kredi`).join(", ") : "");
@@ -544,7 +555,7 @@ function renderTabs(){
        (ölçüldü: 3 satır → 1). Tam metin her sekmenin `title`ında. */
     return `<button class="tab" role="tab" aria-selected="${!disKaynak && i===active}" data-i="${i}"
        title="${esc(tam)}"><span class="tabmetin"
-       >Öneri ${i+1}<span class="tabfark"> · ${s.credits} kredi${
+       >${ad}<span class="tabfark"> · ${s.credits} kredi${
          oneriFarki(s, i)}</span>${eksik.length
          ? ` <span class="tabtaban">· taban ✗</span>` : ""}</span></button>`;
   }).join("");
@@ -559,7 +570,7 @@ function renderTabs(){
       /* Faz 145 — sekme değişince ne değiştiğini bir satırda söyle. */
       const once = sel.map(p => ({course: p.course, crn: p.crn}));
       active = +b.dataset.i; resetTo(active);
-      if(once.length) sekmeFarkiSoyle(`Öneri ${active + 1}`, once, sel);
+      if(once.length) sekmeFarkiSoyle(oneriAdi(active), once, sel);
     }));
   $("#tabs").querySelectorAll(".tab[data-kayitli]").forEach(b =>       // Faz 101
     b.addEventListener("click", () => { geriKaydet("kaydedilen program yüklendi"); startFromSaved(); }));
@@ -796,7 +807,7 @@ function karsilastirmaSutunlari(){
     if(var_){ var_.adlar.push(ad); return; }
     sutun.push({adlar: [ad], anahtar: k, liste, tur, veri, olcu: programOlcu(liste)});
   };
-  M().schedules.forEach((s, i) => ekle(`Öneri ${i + 1}`,
+  M().schedules.forEach((s, i) => ekle(oneriAdi(i),
     s.picks.map(p => ({course: p.course, crn: p.section.crn})), "oneri", {i, s}));
   if(sel.length) ekle("Izgaradaki", sel.slice(), "izgara", null);
   const kay = (DATA.savedPicks && DATA.savedPicks.picks) || [];

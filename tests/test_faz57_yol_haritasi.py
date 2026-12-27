@@ -401,7 +401,7 @@ def test_UCTAN_UCA_vitrin_yol_haritasi(tmp_path, monkeypatch):
     c = dict(s.split(":", 1) for s in r.stdout.strip().splitlines()
              if ":" in s and s.split(":", 1)[0].isupper())
     assert c["HATA"] == "0"
-    assert c["KAYNAK"].startswith("açılıştaki öneri 1"), c["KAYNAK"]
+    assert c["KAYNAK"].startswith("açılıştaki ilk öneri"), c["KAYNAK"]
     # Vitrin öğrencisi: GEO 341E alınmazsa anadal 2027-2028 Bahar'a kayıyor.
     assert "ANADAL=2028-2029 Bahar" in c["PROGRAMLAR"], c["PROGRAMLAR"]
     assert "GEO 341E/2" in c["SIMDI"], c["SIMDI"]
