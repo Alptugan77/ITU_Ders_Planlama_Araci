@@ -33,6 +33,9 @@ ADDED_COLUMNS: list[tuple[str, str, str]] = [
     # ★ Faz 163 — kayıt anındaki saatler (kaydedilen program denetimi)
     ("saved_pick", "slots", "TEXT"),
     ("saved_alt", "slots", "TEXT"),
+    # ★ Faz 303 — biten dönemin şubeleri dersliğiyle saklanıyor (`onceki_donem.arsivle`)
+    ("ref_meeting", "building", "TEXT"),
+    ("ref_meeting", "room", "TEXT"),
 ]
 
 
@@ -189,7 +192,7 @@ KAYNAKLAR = [
     ("planlar", "Öğretim planları", ("obs.plans.",)),
     ("denklik", "Resmî ders denklikleri", ("obs.equivalence",)),
     ("final", "Final sınav takvimi", ("obs.finaller",)),
-    ("onceki", "Öbür yarıyılın geçen yılki şubeleri", ("onceki_donem",)),
+    ("onceki", "Öbür yarıyılın en son şubeleri", ("onceki_donem",)),
 ]
 YARIM_KALAN_SN = 3600      # bir saatten uzun "running": süreç öldü, düşmüş say
 

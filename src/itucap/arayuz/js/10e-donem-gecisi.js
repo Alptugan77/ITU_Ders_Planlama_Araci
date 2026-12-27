@@ -28,10 +28,10 @@ function oncekiDersler(tarih = SIMDI().tarih){
   if(surenDonem(tarih) !== String(o.term) && !o.picks.some(p => (p.finals || []).some(f => f.date >= k))) return [];
   return o.picks.map(p => ({onceki: true,
     cand: {course: p.course, name: p.name, credits: p.credits, ects: p.ects, role: "ANADAL"},
-    sec: {crn: p.crn, meetings: [], finals: p.finals || []}}));
+    sec: {crn: p.crn, meetings: p.meetings || [], finals: p.finals || []}}));      // saatler Faz 303
 }
 /** Sınavı olabilecek bütün dersler: aktif dönemin kaydı + süren önceki dönem. */
-const sinavListesi = (liste, tarih) => [...liste, ...oncekiDersler(tarih)];
+const sinavListesi = (liste, tarih) => liste.some(p => p.onceki) ? liste : [...liste, ...oncekiDersler(tarih)];
 /** Bugün görünümünün konuşacağı bir şey var mı? */
 const bugunHazir = () => bugunDersleri().length > 0 || oncekiDersler().length > 0;
 

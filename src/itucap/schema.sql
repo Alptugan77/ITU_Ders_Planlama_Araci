@@ -335,7 +335,9 @@ CREATE TABLE IF NOT EXISTS ref_meeting (
     crn         TEXT,
     day_of_week INTEGER,
     start_min   INTEGER,
-    end_min     INTEGER
+    end_min     INTEGER,
+    building    TEXT,                            -- Faz 303: yalnız katalogdan arşivlenende
+    room        TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_ref_meeting ON ref_meeting(term, crn);
 CREATE TABLE IF NOT EXISTS ref_allowed_program (

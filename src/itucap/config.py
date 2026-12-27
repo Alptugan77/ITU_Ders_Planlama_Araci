@@ -239,6 +239,21 @@ def donem_kodu_tarihten(tarih: str) -> str:
     return ""
 
 
+def katalog_donemi(damga: str, cekim: str) -> str:
+    """Katalogun dönemi: şubelerin üstündeki tek damga (`damga`, yoksa boş) ile
+    çekildikleri günün (`cekim`) dönemi ayrışınca hangisi?
+
+    Faz 64: gün önde; eski damga (bir yıl geride kalmış ayar) onu ezemez.
+    ★ Faz 303 — tek istisna: damga günün HEMEN SONRAKİ dönemiyse program erken
+    ilan edilmiş demektir (bahar aralıkta, yaz okulu mayısta). O damgayı yeni
+    dönem izleyicisi şubelere bakarak basıyor; takvime göre "güz" demek bütün
+    bahar programını güz diye gösterirdi.
+    """
+    gunun = donem_kodu_tarihten(cekim)
+    erken = {"10": gunun[:4] + "20", "20": gunun[:4] + "30"}.get(gunun[4:])
+    return damga if damga and (not gunun or damga == erken) else gunun
+
+
 def donem_adi(kod: str) -> str:
     """`202610` → `2025-2026 Güz`. Çözemezse BOŞ döner.
 

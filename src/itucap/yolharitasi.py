@@ -1545,7 +1545,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         "dönemlerinde bu dönemin şube saatleri esas alınarak her döneme çakışmasız bir "
         "programın kurulabileceği dersler konmuştur (ders saatlerinin yıldan yıla korunduğu "
         "varsayılmıştır); " + (
-            f"öbür yarıyılda geçen yılın şube saatleri ({config.donem_adi(ref_kodu[obur]) or ref_kodu[obur]}) "
+            f"öbür yarıyılda en son şube saatleri ({config.donem_adi(ref_kodu[obur]) or ref_kodu[obur]}) "
             "esas alınmıştır; bu şubeler yeni dönemde değişebilir. "
             if (obur := ("20" if term[4:] == "10" else "10")) in ref_kodu
             else "öbür yarıyılın saatleri bilinmediğinden orada denetlenmemiştir. ")

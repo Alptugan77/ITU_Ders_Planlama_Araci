@@ -8,10 +8,15 @@ from itucap import config, db
 def _old_schema() -> str:
     """Mevcut schema.sql'den sonradan eklenen sütunları çıkarıp 'eski' sürümü üretir."""
     sql = (config.PKG_DIR / "schema.sql").read_text(encoding="utf-8")
-    for _table, column, coltype in db.ADDED_COLUMNS:
-        # sütun satırı + varsa devam eden yorum satırları
-        sql = re.sub(rf"^\s*{column}\s+{coltype}\b.*\n(?:\s*--.*\n)*", "", sql,
-                     flags=re.MULTILINE)
+    for table, column, coltype in db.ADDED_COLUMNS:
+        m = re.search(rf"^CREATE TABLE IF NOT EXISTS {table} \(\n.*?^\);", sql, flags=re.MULTILINE | re.DOTALL)
+        if not m:
+            continue                                 # kullanıcı veritabanının tablosu
+        # sütun satırı + varsa devam eden yorum satırları (Faz 303: yalnız o tabloda; sütun
+        # sondaysa önceki satırın virgülü de gider)
+        govde = re.sub(rf"^\s*{column}\s+{coltype}\b.*\n(?:\s*--.*\n)*", "", m.group(0), flags=re.MULTILINE)
+        govde = re.sub(r",(\s*(?:--.*)?\n\);)$", r"\1", govde)
+        sql = sql[:m.start()] + govde + sql[m.end():]
     return sql
 
 

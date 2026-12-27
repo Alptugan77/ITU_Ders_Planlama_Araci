@@ -206,12 +206,12 @@ TAM = {
     "seçmeli havuz — ders seçimi öğrenciye aittir": "elective pool — you choose the course",
     "geçmişte Güz'de de verildi": "also given in Fall in the past",
     "geçmişte Bahar'da da verildi": "also given in Spring in the past",
-    "geçen yıl Güz'de de açıldı": "also offered in Fall last year",
-    "geçen yıl Bahar'da da açıldı": "also offered in Spring last year",
+    "geçen Güz'de de açıldı": "also offered last fall",
+    "geçen Bahar'da da açıldı": "also offered last spring",
     "Plan farklı bir yarıyıl belirtmektedir; ders geçmişte bu yarıyılda da açılmıştır":
         "The plan names a different semester, but the course was also given in this one in the past",
-    "Plan farklı bir yarıyıl belirtmektedir; geçen yıl bu yarıyılda da şubesi vardı":
-        "The plan names a different semester, but the course also had a section in this one last year",
+    "Plan farklı bir yarıyıl belirtmektedir; bu yarıyılın en son programında da şubesi vardı":
+        "The plan names a different semester, but the course also had a section the last time this one was scheduled",
     "tamamı": "the whole plan",
     "kalan ders olarak sayılacağından hatalı bir bitiş tarihi hesaplanır.":
         "would count as remaining, so the finish date would be wrong.",
@@ -599,6 +599,6 @@ for _m, _e in _Y.items():
     KALIPLAR.append((_bas + r"öbür yarıyılın saatleri bilinmediğinden orada denetlenmemiştir\. " + _son,
                      _bas_en + "The other semester's times aren't known, so it isn't checked. " + _son_en))
     for _m2, _e2 in _Y.items():
-        KALIPLAR.append((_bas + rf"öbür yarıyılda geçen yılın şube saatleri \((\d{{4}}-\d{{4}}) {_m2}\) esas alınmıştır; bu "
+        KALIPLAR.append((_bas + rf"öbür yarıyılda en son şube saatleri \((\d{{4}}-\d{{4}}) {_m2}\) esas alınmıştır; bu "
                          r"şubeler yeni dönemde değişebilir\. " + _son,
-                         _bas_en + f"The other semester uses last year's section times ($1 {_e2}), which may change. " + _son_en))
+                         _bas_en + f"The other semester uses its most recent section times ($1 {_e2}), which may change. " + _son_en))

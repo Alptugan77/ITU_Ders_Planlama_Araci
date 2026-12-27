@@ -264,7 +264,7 @@ def prune(src: Path, dst: Path) -> dict:
     sys.path.insert(0, str(ROOT / "src"))
     from itucap import config as _config
     cekim = con.execute("SELECT MAX(updated_at) FROM lesson").fetchone()[0]
-    gercek = _config.donem_kodu_tarihten(cekim) or damga
+    gercek = _config.katalog_donemi(damga if len(damga) == 6 else "", cekim) or damga
     stats["donem"] = gercek + (f" (katalog damgası {damga})" if gercek != damga else "")
     con.close()
     return stats

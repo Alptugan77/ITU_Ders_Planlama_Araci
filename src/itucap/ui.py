@@ -1894,12 +1894,19 @@ def onceki_kayit(con: sqlite3.Connection, ucon: sqlite3.Connection,
     yer = ",".join("?" * len(o["courses"]))
     bilgi = {r[0]: r[1:] for r in con.execute(
         f"SELECT code, name, credits, ects FROM course WHERE code IN ({yer})", o["courses"])}
+    saat = {}                       # Faz 303: katalog erken değiştiyse son haftaların dersleri
+    for crn, gun, bas, son, bina, derslik in con.execute(
+            f"SELECT crn, day_of_week, start_min, end_min, building, room FROM ref_meeting"
+            f" WHERE term=? AND crn IN ({yer}) ORDER BY day_of_week, start_min",
+            (o["term"], *[crn for _, crn in o["picks"]])):
+        saat.setdefault(crn, []).append({"day": gun, "start": bas, "end": son,
+                                         "building": _building(bina), "room": _derslik(derslik), "campus": None})
     dersler = []
     for kod, crn in o["picks"]:
         ad, kredi, akts = bilgi.get(kod) or ("", 0, 0)
         dersler.append({"course": kod, "crn": crn, "name": ad or "",
                         "credits": float(kredi or 0), "ects": float(akts or 0),
-                        "finals": sinav.get(crn, [])})
+                        "finals": sinav.get(crn, []), "meetings": saat.get(crn, [])})
     return {"term": o["term"], "label": config.donem_adi(o["term"]) or o["term"],
             "fetched": (oz or {}).get("fetched") or "", "picks": dersler}
 
@@ -1929,13 +1936,12 @@ def _aktif_donem(con: sqlite3.Connection, settings) -> str:
         # Güz) basılmıştı; site bir yıl geride başlıyordu. Basılı dönem yalnız
         # tarih bir geçiş ayına düşüyorsa kullanılıyor.
         cekim = con.execute("SELECT MAX(updated_at) FROM lesson").fetchone()[0]
-        if config.donem_kodu_tarihten(cekim):
-            return config.donem_kodu_tarihten(cekim)
         donemler = [str(r[0]) for r in con.execute(
             "SELECT DISTINCT term FROM lesson WHERE term IS NOT NULL AND term != ''")]
     except sqlite3.Error:
         return ""
-    return donemler[0] if len(donemler) == 1 and len(donemler[0]) == 6 else ""
+    damga = donemler[0] if len(donemler) == 1 and len(donemler[0]) == 6 else ""
+    return config.katalog_donemi(damga, cekim)            # Faz 303: erken ilan edilen dönem
 
 
 def _yuvalar_ata(adaylar) -> list[int]:
