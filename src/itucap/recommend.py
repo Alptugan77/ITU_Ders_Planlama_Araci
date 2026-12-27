@@ -1651,6 +1651,24 @@ OLAGAN_YUK_IKI, HAFIF_YUK_IKI = (25.0, 45.0), (18.0, 32.0)
 ALT_SINIR_AKTS = 6.0            # alt sınır tutmuyorsa AKTS'ye eklenen bir derslik pay
 
 
+def olagan_kredi(iki_program: bool) -> float:
+    return (OLAGAN_YUK_IKI if iki_program else OLAGAN_YUK)[0]
+
+
+def planlama_yuku(kayitli: float, sinir: float, olagan: float = 0.0) -> tuple[float, str]:
+    """★★ Faz 313 — yol haritasının dönem yükü ve sayfada yazan sebebi.
+
+    Kayıtlı yük yoksa harita yönetmelik sınırıyla kuruluyordu: GNO'su 3,00
+    olana 38–40 kredilik, 15–16 derslik dönemler. Varsayılan artık önerilerle
+    aynı olağan yük; sınır düşükse ya da elle yazılmışsa (`olagan` = 0) sınır.
+    """
+    if kayitli:
+        return (float(kayitli), "kaydedilen planlama yükü") if kayitli < sinir else (float(sinir), "mevcut sınır")
+    if 0 < olagan < sinir:
+        return float(olagan), "olağan yük"
+    return float(sinir), "mevcut sınır"
+
+
 def yuk_programlari(cands: list[Candidate], sinir: float, n: int = 3, *,
                     iki_program: bool = False, planlanan: float = 0.0,
                     alt_sinir: float = 0.0, **kw) -> list[tuple[str, Schedule]]:

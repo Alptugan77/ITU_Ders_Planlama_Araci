@@ -1403,7 +1403,9 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                                  _floor, [*cands, *term_cands],
                                  term_scheds if term_scheds else schedules,
                                  yol_etkisi=yol_etkisi,                  # Faz 185
-                                 plan_notlari=plan_notlari)              # Faz 254
+                                 plan_notlari=plan_notlari,              # Faz 254
+                                 olagan=REC.olagan_kredi(bool(seconds))
+                                 if limit_source == "yönetmelik" or not limit_credits else 0.0)
 
     return {
         # ★★ İLK ZİYARET (23.08.2026). Program seçilmemişse araç RAPOR
@@ -1969,7 +1971,7 @@ def _yuvalar_ata(adaylar) -> list[int]:
 def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
                   equivalences, donem, limit_credits, load_rule, taban, havuz,
                   acilis_programlari, yol_etkisi: bool = True,
-                  plan_notlari: dict | None = None) -> dict | None:
+                  plan_notlari: dict | None = None, olagan: float = 0.0) -> dict | None:
     """Faz 57 — mezuniyet yol haritası (`yolharitasi.kur`).
 
     "Bu dönem" ne sayılıyor: KAYDEDİLEN program varsa o (kayıt haftasında
@@ -2014,9 +2016,7 @@ def _yol_haritasi(con, ucon, student_id, settings, anadal_id, seconds, grades,
     # ★★ Faz 121 — PLANLAMA YÜKÜ. Gelecek dönemler yönetmelik sınırıyla değil,
     # öğrencinin kaydettiği yükle (sınırı aşmadan) kuruluyor. "Bu dönem"
     # yük aşımı (`overLoad`) yine yönetmelik sınırına göre.
-    planlama = min(float(settings.yol_yuk), float(sinir)) if settings.yol_yuk else float(sinir)
-    yuk_notu = ("kaydedilen planlama yükü" if settings.yol_yuk and planlama < float(sinir)
-                else "mevcut sınır")
+    planlama, yuk_notu = REC.planlama_yuku(settings.yol_yuk, sinir, olagan)    # Faz 313
 
     # ★★ Faz 146 — kaydedilen boş dönemler (Erasmus/staj) haritaya giriyor.
     bos_kayitli = YH.bos_siralari(term, settings.bos_donemler)

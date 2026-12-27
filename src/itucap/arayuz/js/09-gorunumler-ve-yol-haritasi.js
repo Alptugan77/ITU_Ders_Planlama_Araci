@@ -639,6 +639,13 @@ function yhTakas(x){
    yükle kuruluyor (yönetmelik sınırını aşmadan). Kaydedilmemişken sınır
    25'in üstündeyse (GNO ≥ 3.00 → 40) harita bunu SÖYLÜYOR: kullanıcının
    verisinde 14 derslik, 39,5 kredilik dönemler kuruluyordu. */
+/* ★★ FAZ 313 — harita olağan yükle (22, ikinci programla 25 kredi) kuruluyor.
+   Sınırı daha yüksek olan öğrenci bitişi o sınırla tek dokunuşla görüyor. */
+function yhSinirDugmesi(T, R){
+  const sinir = T.loadLimit || T.maxLoad;
+  if(R !== T || !(sinir > T.maxLoad) || !(LIVE || window.__ITUCAP_API__)) return "";
+  return ` <button type="button" class="ghost mini" id="yhYukSinir">Sınırınız olan ${sinir} krediyle hesapla</button>`;
+}
 function yhYukKaydi(T, A){
   const P = T.planLoad;
   if(!P) return "";
@@ -650,8 +657,8 @@ function yhYukKaydi(T, A){
   if(P.saved){
     parca.push(`<span class="meta">Kaydedilen planlama yükü: <b class="mono">${P.saved}</b> kredi${
       P.clamped ? ` (mevcut sınır ${sinir} kredi uygulanmaktadır)` : ""}</span>
-      <button type="button" class="ghost mini" id="yhYukSifirla">Yönetmelik sınırına dön</button>`);
-  }else if(sinir > 25){
+      <button type="button" class="ghost mini" id="yhYukSifirla">Olağan yüke dön</button>`);
+  }else if(T.maxLoad > 25){
     parca.push(`<span class="meta uyari">Harita, yönetmeliğin izin verdiği en yüksek yükle
       (<span class="mono">${sinir}</span> kredi) kurulmuştur; bu yoğunlukta dönemler gerçekçi
       olmayabilir. Daha düşük bir değer girip planlama yükü olarak kaydedebilirsiniz.</span>`);
@@ -1441,7 +1448,7 @@ function renderRoadmap(){
   const tumV = R.assumptions || [], uyariV = tumV.filter(a => a.startsWith("⚠"));
   const varsayim = `<div class="note yhvarsayim"><b>Bu plan bir tahmindir.</b> Her dersin
       ilk denemede geçileceği ve her dönem en çok <b class="mono">${R.maxLoad}</b> kredi
-      alınacağı varsayılmıştır; kontenjan ve yaz okulu hesaba katılmamıştır.
+      alınacağı varsayılmıştır; kontenjan ve yaz okulu hesaba katılmamıştır.${yhSinirDugmesi(T, R)}
       ${uyariV.length ? `<ul class="yhvuyari">${uyariV.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
       <details class="yhvtum"><summary>Hesaplama varsayımları (${tumV.length})</summary>
       <ul>${tumV.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details></div>`;
@@ -1618,6 +1625,10 @@ function renderRoadmap(){
     yuk.removeAttribute("aria-invalid");
     yhAyar().maxLoad = v; yhSenaryoKur();
   });
+  const sinirBtn = $("#yhYukSinir");                     // Faz 313
+  if(sinirBtn) sinirBtn.addEventListener("click", async () => {
+    const geri = dugmeMesgul(sinirBtn, "hesaplanıyor…");
+    yhAyar().maxLoad = T.loadLimit; await yhSenaryoKur(); geri(); });
   const zorSec = $("#yhZor");
   if(zorSec) zorSec.addEventListener("change", () => { yhAyar().zor = +zorSec.value; yhSenaryoKur(); });
   /* ★ Faz 158 — dönemin olası haftalık programı. */
