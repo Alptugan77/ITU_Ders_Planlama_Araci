@@ -88,7 +88,7 @@ function bugunYaklasan(an, liste, gun = BUGUN_YAKLASAN_GUN){
   const out = finallerim(liste, bugun, an.dk).map(({p, f}) => ({
     tur: "final", iso: f.date, son: f.date, saat: `${hhmm(f.start)}–${hhmm(f.end)}`,
     kod: p.cand.course, ad: f.kind === "ek" ? "Ek sınav" : "Final sınavı",
-    yer: f.place || "yer bölümce duyurulacak", git: "schedSection"}));
+    yer: sinavYeriYazi(f.place) || "yer bölümce duyurulacak", git: "schedSection"}));
   kisiselTarihler().filter(k => !k.done && k.date >= bugun).forEach(k => out.push({
     tur: "teslim", id: k.id, iso: k.date, son: k.date, saat: k.time || "", kod: k.course || "",
     ad: k.title, yer: k.place || "", git: "takvimSection"}));
@@ -201,7 +201,7 @@ function bugunBasHTML(an, liste){
     const g = tarihG(sinav.f.date);
     return kutu(`<span>${esc(basHarf(kacGun(sinav.f.date, bugun)))}</span>`,
       `${kod(sinav.p.cand.course)} <span>finali</span>`,
-      `<span>${esc(tarihYazi(g))}</span> · <span class="mono">${hhmm(sinav.f.start)}–${hhmm(sinav.f.end)}</span> · <span class="yer">${esc(sinav.f.place || "yer bölümce duyurulacak")}</span>`);
+      `<span>${esc(tarihYazi(g))}</span> · <span class="mono">${hhmm(sinav.f.start)}–${hhmm(sinav.f.end)}</span> · <span class="yer">${esc(sinavYeriYazi(sinav.f.place) || "yer bölümce duyurulacak")}</span>`);
   }
   const kayit = kayitGunum(bugun, an);
   if(kayit) return kutu(evre ? `<span>${esc(evre.metin || "")}</span>` : "", "Ders kaydınız",
@@ -215,7 +215,7 @@ function bugunSorHTML(an, liste){
   const o = [], b = gunKodu(an.tarih);
   const d = liste.find(p => p.cand.role !== "SERBEST");
   /* Faz 289 — mevsimine göre: finaller yakınsa finaller, ders hâlâ bırakılabiliyorsa bırakma. Biri de iş. */
-  if(d) o.push(finallerim(liste, b, an.dk).some(({f}) => gunFarki(f.date, b) <= 21) ? SORU_ORNEKLERI[1]
+  if(d) o.push(sinavYakin(an, liste, 7) ? SINAV_ORNEKLERI[1] : sinavYakin(an, liste, 21) ? SORU_ORNEKLERI[1]
     : birakmaPencereleri(an).some(([, son]) => son >= b) ? [`${d.cand.course} bırakılırsa ne olur?`, `What if I drop ${d.cand.course}?`] : SORU_ORNEKLERI[0], ...isOnerileri(an, liste).slice(0, 1));
   const g = gnoHedefSorusu();
   if(g) o.push(g);
@@ -223,6 +223,8 @@ function bugunSorHTML(an, liste){
   return `<div class="bgsor" data-cevirme><button type="button" class="bgsoralan" data-bg-sor="">${esc(iki("Bir şey sorun ya da arayın", "Ask or search for anything"))}</button>
     <div class="bgcipler">${soruCipleri(o.slice(0, 3), "data-bg-sor")}</div></div>`;
 }
+/** `gun` gün içinde final var mı. */
+const sinavYakin = (an, liste, gun) => finallerim(sinavListesi(liste, an.tarih), gunKodu(an.tarih), an.dk).some(({f}) => gunFarki(f.date, gunKodu(an.tarih)) <= gun);
 const soruCipleri = (l, nitelik) => l.map(o => { const s = iki(o[0], o[1]);
   return `<button type="button" class="sorucip" ${nitelik}="${esc(s)}">${esc(s)}</button>`; }).join("");
 
@@ -431,7 +433,7 @@ const KAYDET_CEVABI = () => ({kaydet: true,                                  // 
     : gorunumeGit("schedSection", "Haftalık programa git", "Go to weekly timetable")});
 const bulusmaYazi = sec => (sec.meetings || []).map(m =>
   `${dilde(GUN_TAM[m.day - 1])} ${hhmm(m.start)}–${hhmm(m.end)}, ${dilde(yerParcasi(sec, m))}`);
-const finalYazi = f => `${gunluk(f.date)}, ${hhmm(f.start)}–${hhmm(f.end)}${f.place ? `, ${f.place}`
+const finalYazi = f => `${gunluk(f.date)}, ${hhmm(f.start)}–${hhmm(f.end)}${f.place ? `, ${sinavYeriYazi(f.place)}`
   : iki(", yer bölümce duyurulacak", ", room to be announced by the department")}`;
 
 /** Alınamama sebebi. Ayrıntı etiketi yinelemesin (Faz 287): "bu dönem açılmamış:
@@ -549,11 +551,13 @@ function gunCevabi(tarih, an, liste){
   const sinav = finallerim(sinavListesi(liste, an.tarih), "").filter(f => f.f.date === iso);
   const teslim = kisiselTarihler().filter(k => !k.done && k.date === iso).map(k => [k.course, k.title, k.time].filter(Boolean).join(" · "));
   const satir = [...x.map(o => `${hhmm(o.m.start)}–${hhmm(o.m.end)} ${o.p.cand.course}, ${dilde(yerParcasi(o.p.sec, o.m))}`),
-    ...sinav.map(o => `${o.p.cand.course} ${iki("finali", "final")}, ${hhmm(o.f.start)}–${hhmm(o.f.end)}${o.f.place ? ", " + o.f.place : ""}`), ...teslim];
+    ...sinav.map(o => `${o.p.cand.course} ${iki("finali", "final")}, ${hhmm(o.f.start)}–${hhmm(o.f.end)}${o.f.place ? ", " + sinavYeriYazi(o.f.place) : ""}`), ...teslim];
   const bas = sinav.length ? iki(`${ad} ${sinav.length} finaliniz var.`, `${ad}: ${sinav.length} final${sinav.length > 1 ? "s" : ""}.`)
     : x.length ? iki(`${ad} ${x.length} dersiniz var.`, `${ad}: ${x.length} class${x.length > 1 ? "es" : ""}.`)
     : iki(`${ad} dersiniz yok.`, `${ad}: no classes.`);
-  return {bas, satir: x.length || sinav.length || !evre || !evre.metin ? satir : [dilde(evre.metin), ...satir],
+  /* Faz 297 — finallerde sınavsız gün: sıradaki sınav da yazılıyor. */
+  const sonraki = !x.length && !sinav.length && evre && (evre.tur === "final" || evre.tur === "bitti") ? siradakiFinal(finallerim(sinavListesi(liste, an.tarih), iso, 1440)[0]) : "";
+  return {bas, satir: x.length || sinav.length || !evre || !evre.metin ? satir : [dilde(evre.metin), ...satir, sonraki],
           git: gorunumeGit("schedSection", "Haftalık program", "Weekly timetable")};
 }
 function haftaCevabi(kac, an, liste){
@@ -656,6 +660,8 @@ function mezuniyetCevabi(kalan = false){
       `${dilde(p.label)} (${p.program}): ${p.remaining} courses, ${p.remainingCredits} credits left; finishes ${dilde(p.finish.label)}.`)),
     git: gorunumeGit("roadmapSection", "Yol haritası", "Roadmap")};
 }
+/* Faz 297 — final haftasında önerilen sorular. */
+const SINAV_ORNEKLERI = [["Yarın sınavım var mı?", "Do I have an exam tomorrow?"], ["Sınava ne götürmeliyim?", "What should I bring to the exam?"]];
 const SORU_ORNEKLERI = [["Yarın ne dersim var?", "What classes do I have tomorrow?"], ["Finallerim ne zaman?", "When are my finals?"],
   ["Kayıt günüm ne zaman?", "When is my registration?"], ["GNO 3.00 için kaç ortalama gerekiyor?", "What average do I need for a 3.00 GPA?"],
   ["Ne zaman mezun olurum?", "When will I graduate?"], ["Kaç devamsızlık hakkım kaldı?", "How many absences do I have left?"],
@@ -715,9 +721,11 @@ const GENEL_SORULAR = [
   [/ (tatil|holiday|break)/, (q, an) => {
     const k = gunKodu(an.tarih);
     const t = TATILLER.filter(x => x[1] >= k), uzun = t.find(x => x[1] > x[0]);
+    const guz = ASIL_DONEMLER.find(([kod, d]) => kod.slice(4) === "10" && d.bas <= k && d.final[1] >= k);   // Faz 297: yarıyıl tatili de tatildir
     return {bas: t.length ? iki("Sıradaki tatil: ", "Next break: ") + sozcukle(`${t[0][2]}, ${aralikYazi(t[0][0], t[0][1])}.`)
         : iki("Akademik takvimde yaklaşan tatil yok.", "No upcoming breaks in the academic calendar."),
-      satir: [uzun && uzun !== t[0] ? iki("Sıradaki uzun tatil: ", "Next long break: ") + sozcukle(`${uzun[2]}, ${aralikYazi(uzun[0], uzun[1])}.`) : "",      // Faz 287
+      satir: [guz && t.length && t[0][0] <= guz[1].final[1] ? yariyilTatiliCevabi(q, an).bas : "",
+        uzun && uzun !== t[0] ? iki("Sıradaki uzun tatil: ", "Next long break: ") + sozcukle(`${uzun[2]}, ${aralikYazi(uzun[0], uzun[1])}.`) : "",      // Faz 287
         iki("Dini bayramlar ayrıca ilan edilir.", "Religious holidays are announced separately.")]};
   }],
   [/ (kacinci hafta|hangi hafta|which week|what week|donem\S* ne zaman bit|(term|semester) end|dersler ne zaman bit|son ders gunu|(classes|lectures) end)/, (q, an) => ({bas: `${dilde(bugunEvreYazi(an))}.`, satir: []})],
@@ -771,12 +779,15 @@ function bitirmeCevabi(){
 
 /** Soruya cevap: {bas, satir, git?, kod?} ya da null (soru tanınmadı). */
 function asistanCevapla(soru, an = SIMDI()){
+  soru = devamSozu(soru).ham;                                                     // Faz 297: "peki …"
   const q = ` ${hosgorKatla(soru)} `;
   if(q.trim().length < 3) return null;
+  const liste = bugunDersleri();
+  const d = soruDersi(q, sinavListesi(liste, an.tarih)), kodlu = d && !d.adiyla;
+  const s = kodlu ? sinavDersSorusu(d, q, an, liste) : sinavSorusu(q, an, liste);      // Faz 297
+  if(s) return kodlu ? {kod: d.kod, ...s} : s;
   const is = isCevabi(soru, an);                                                  // Faz 289: "… ekle", "gelmedim"
   if(is) return is;
-  const liste = bugunDersleri();
-  const d = soruDersi(q, sinavListesi(liste, an.tarih));
   if(d){
     for(const [re, fn] of [...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
     /* Yalnız kod yazılmışsa alınabilen ders için bu bir arama; sonuç satırı
@@ -789,11 +800,11 @@ function asistanCevapla(soru, an = SIMDI()){
     const c = fn(q, an, liste);
     if(c) return c.kaydet && kayitsizCevap(q, an) || c;
   }
-  return isCevabi(soru, an, true) || konuDersi(q, String(soru));
+  return isCevabi(soru, an, true) || yalnizGun(soru, an, liste) || konuDersi(q, String(soru));
 }
 function asistanHTML(c){
   if(!c) return "";
-  return `<div class="asistan" data-cevirme><p class="asbas">${esc(c.bas)}</p>${
+  return `<div class="asistan" data-cevirme>${c.anla ? `<p class="asanla">${esc(iki("Anladığım soru:", "I read this as:"))} <b>${esc(c.anla)}</b></p>` : ""}<p class="asbas">${esc(c.bas)}</p>${
     (c.satir || []).filter(Boolean).length ? `<ul>${c.satir.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${
     (c.secim || []).length ? `<div class="assecim">${c.secim.map((x, i) => `<button type="button" class="sorucip" data-as-secim="${i}">${esc(x.ad)}</button>`).join("")}</div>` : ""}${
     c.is || c.geri || c.git ? `<div class="asdugme">${c.is ? `<button type="button" class="ghost primary" data-as-is>${esc(c.is.ad)}</button>` : ""}${

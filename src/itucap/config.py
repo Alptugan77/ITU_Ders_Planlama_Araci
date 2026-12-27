@@ -90,6 +90,13 @@ DIS_BAGLANTILAR = {
     "kutuphaneEn": {"ad": "İTÜ Kütüphanesi (İngilizce)",
                     "url": "https://library.itu.edu.tr/en/about/opening-hours",
                     "aciklama": "çalışma saatleri"},
+    # Faz 297 — sınav kuralları ve yurt sorularının düğmeleri.
+    "sinavKurallari": {"ad": "Sınav Uygulama Yönergesi",
+                       "url": "https://www.sis.itu.edu.tr/TR/mevzuat/sinav-uygulama-yonerge.php",
+                       "aciklama": "kimlik, geç kalma, telefon ve hesap makinesi kuralları"},
+    "yurtBurs": {"ad": "Burslar ve Yurtlar Koordinatörlüğü",
+                 "url": "https://yurtburs.itu.edu.tr/",
+                 "aciklama": "yurt ve burs duyuruları"},
     "yonerge": {"ad": "ÇAP/Yandal Yönergesi",
                 "url": "https://www.sis.itu.edu.tr/TR/mevzuat/yatay-cap-yandal-yonerge.php",
                 "aciklama": "ÇAP ve yandal başvuru ve devam şartları"},

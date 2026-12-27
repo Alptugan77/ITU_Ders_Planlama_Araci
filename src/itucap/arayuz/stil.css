@@ -2255,6 +2255,7 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .finaleksik,.finalkaynak{margin-top:var(--sp-6);color:var(--ink-3);font-size:var(--fs-sm);
   line-height:var(--lh-snug)}
 .finaleksik{color:var(--ink-2)}
+.finalkural{margin:var(--sp-5) 0 0;color:var(--ink-2);font-size:var(--fs-md);line-height:var(--lh-snug)}
 /* Faz 204 — başlık satırı katlanır özet: kendi oku, dokunma hedefi 44px. */
 .finalkatla>summary{list-style:none;cursor:pointer;min-height:var(--hit-touch);align-items:center}
 .finalkatla>summary::-webkit-details-marker{display:none}
@@ -3417,6 +3418,9 @@ dialog:has(#paletAra){margin-top:var(--sp-12)}
 .sorular .meta{flex-basis:100%}
 .asistan{margin:0 0 var(--sp-3);padding:var(--sp-5) var(--sp-6);background:var(--seal-soft);border-radius:var(--r)}
 .asbas{margin:0;font-size:var(--fs-lg);font-weight:700;line-height:var(--lh-snug)}
+.asanla{margin:0 0 var(--sp-1);color:var(--ink-2);font-size:var(--fs-sm)}
+.asanla b{font-weight:600}
+.asdevam{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-3)}
 .asistan ul{margin:var(--sp-2) 0 0;padding:0;list-style:none;display:grid;gap:var(--sp-1);color:var(--ink-2);font-size:var(--fs-md)}
 .asistan button{background:var(--surface)}
 .asdugme,.assecim{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}

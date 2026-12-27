@@ -19,7 +19,7 @@ function gnoHedefSorusu(){
 }
 /** Arama kutusundaki dört örnek soru, öğrencinin durumuna göre. */
 function soruOnerileri(){
-  return [...SORU_ORNEKLERI.slice(0, 2), ...(ilkYariyil() ? [["Hangi dersleri almalıyım?", "What courses should I take?"], ["CRN nedir?", "What is a CRN?"]]
+  return [...(sinavYakin(SIMDI(), bugunDersleri(), 7) ? SINAV_ORNEKLERI : SORU_ORNEKLERI.slice(0, 2)), ...(ilkYariyil() ? [["Hangi dersleri almalıyım?", "What courses should I take?"], ["CRN nedir?", "What is a CRN?"]]
     : DATA.standing && DATA.standing.gozetim ? [["Ortalamamı nasıl yükseltirim?", "How can I raise my GPA?"], ["Hangi dersleri tekrar almalıyım?", "Which courses should I retake?"]]
     : [SORU_ORNEKLERI[2], gnoHedefSorusu() || SORU_ORNEKLERI[6]])];
 }
@@ -267,7 +267,7 @@ const DURUM_SORULARI = [
   [/ kac (akts|ects)\S*(?= )| (akts|ects)\S*( \S+){0,2} (tamam\S*|bitir\S*|kal\S*|completed|done|left)(?= )| how many ects(?= )| (yuzde\S*|ne kadar\S*|percent\S*|how much)( \S+){0,4} (bitti\S*|bitirdi\S*|tamam\S*|done|complete\S*|finished)(?= )(?!.* (ders|dersin|class|lecture) )/, ilerlemeCevabi],
   [/ (en )?(zor(?!un)\S*|hardest|difficult|toughest)( \S+){0,2} (ders\S*|courses?|class\S*)(?= )| (ders\S*|courses?|class\S*)( \S+){0,3} (en )?(zor(?!un)\S*|hardest|hard|difficult)(?= )/, zorDersCevabi],
   [/ (secmeli\S*|electives?)( \S+){0,4} (ne zaman|kacinci|hangi (donem|yariyil)\S*|when|which (semester|term))(?= )| (ne zaman|when)( \S+){0,4} (secmeli\S*|electives?)(?= )| (kac|how many) (secmeli\S*|electives?)(?= )/, secmeliZamanCevabi],
-  [/ burs\S*(?= )| scholarships?(?= )/, duyuruyaBak(/ burs/, "Burs koşulları araçta yok; koşulu bursu veren kurum belirler.", "Scholarship rules aren't in the tool; the organisation that gives the scholarship sets them.")],
+  [/ burs\S*(?= )| scholarships?(?= )/, bursYurtCevabi(/ burs/, "Burs koşulları araçta yok; koşulu bursu veren kurum belirler.", "Scholarship rules aren't in the tool; the organisation that gives the scholarship sets them.")],
   [/ hazirli[kg]\S*( \S+){0,3} (atla\S*|muaf\S*|gec\S*|sinav\S*)(?= )| (yeterlilik|yeterlik|proficiency|prep)( \S+)? (sinav\S*|exam\S*)(?= )| (skip|exempt\S*)( \S+){0,3} prep\S*(?= )/, duyuruyaBak(/ (hazirlik|yeterli\S*|yabanci dil)/, "Hazırlık muafiyeti ve yeterlik sınavı bilgileri araçta yok.", "English prep exemption and proficiency exam details aren't in the tool.")],
   [/ (transkript\S*|transcript|notlarim\S*|gectigim ders\S*|basarilan ders\S*)( \S+){0,3} (nerede\S*|gir\S*|ekle\S*|yukle\S*|yapistir\S*|aktar\S*|upload|import|paste)(?= )| (add|enter|upload|import|paste)( \S+){0,3} (transcript|grades)(?= )/, transkriptGirCevabi],
   [/ (hangi dersleri? al|ne almaliyim|ne alayim|what (courses )?(should|can) i take|alabilecegim ders)/, ilkYariyilCevabi],
