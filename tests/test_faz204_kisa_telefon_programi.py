@@ -17,7 +17,7 @@ JS = UI.uygulama_js()
 def test_katlanir_ve_secim_korunuyor():
     i = JS.index("function renderFinaller()")
     govde = JS[i:JS.index("\n}\n", i)]
-    assert '<details class="finalkatla"' in govde and '<summary class="finalust">' in govde
+    assert '<details class="finalkatla"' in govde and '<${tek ? "div" : "summary"} class="finalust">' in govde
     assert 'matchMedia("(max-width:700px)")' in govde
     assert "FINAL_ACIK = d.open" in govde
 

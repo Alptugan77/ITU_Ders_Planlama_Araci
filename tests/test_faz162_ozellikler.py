@@ -82,7 +82,7 @@ def test_GNO_TEKRAR_SIMULATORU_node_hesabi_ve_ui():
 def test_HAFTALIK_EFOR_BUTCESI_node_ve_ui():
     assert "function eforButcesi()" in KAYNAK
     assert 'class="eforbutce"' in KAYNAK
-    assert "${eforButcesi()}" in KAYNAK
+    assert ": eforButcesi()}" in KAYNAK  # Faz 296: finallerde boş
 
     if not shutil.which("node"):
         return

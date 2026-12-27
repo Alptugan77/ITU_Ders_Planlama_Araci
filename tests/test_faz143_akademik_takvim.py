@@ -100,7 +100,7 @@ with sync_playwright() as p:
         o = {"sira": pg.evaluate("() => (document.querySelector('#daylist .siradaki')||{textContent:'YOK'}).textContent.trim()")}
         if ad == "ARALIK":
             o["ics"] = pg.evaluate("() => icsMetni().metin")
-            pg.evaluate("gorunumAc('schedSection')"); pg.click("#crnBtn"); pg.wait_for_timeout(300)
+            pg.evaluate("gorunumAc('schedSection'); document.querySelector('#crnBtn').click()"); pg.wait_for_timeout(300)
             o["kayit"] = pg.evaluate("() => document.querySelector('#detail .kayittakvim').innerText")
         print(ad + ":" + json.dumps(o, ensure_ascii=False))
         c.close()

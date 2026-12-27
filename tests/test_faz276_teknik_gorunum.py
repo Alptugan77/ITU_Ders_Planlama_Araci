@@ -95,9 +95,11 @@ YAZILAR = '''async o => { const y = [], asil = CanvasRenderingContext2D.prototyp
 out = {}
 with sync_playwright() as p:
     b = p.chromium.launch(); hata = []
-    def ac(tema, gen, ek=""):
+    def ac(tema, gen, ek="", an=None):
         c = b.new_context(viewport={"width": gen, "height": 844}, is_mobile=gen < 700, has_touch=gen < 700)
-        t = c.new_page(); t.on("pageerror", lambda e: hata.append(str(e)))
+        t = c.new_page()
+        if an: t.clock.set_fixed_time(an)          # Faz 296: doluluk işaretleri kayıt günlerinde
+        t.on("pageerror", lambda e: hata.append(str(e)))
         t.add_init_script(f"localStorage.setItem('itucap.tasarim','{tema}');localStorage.setItem('itucap.yenilikGoruldu','2099-01-01');" + ek)
         t.goto(adres, wait_until="networkidle"); t.wait_for_timeout(500)
         return t
@@ -116,7 +118,7 @@ with sync_playwright() as p:
               if(kart.some(k => q.x > k.left + 3 && q.x < k.right - 3 && q.y > k.top + 3 && q.y < k.bottom - 3)){ kesen++; break; } } });
           return {n, kesen, capraz: [...s.querySelectorAll('path')].filter(y => /[CSAc]/.test(y.getAttribute('d'))).length}; }''')
         t.context.close()
-    t = ac("ari", 1440)
+    t = ac("ari", 1440, an="2026-09-30T10:00:00+03:00")
     out["ara"] = t.evaluate('''() => acikGorunumler().map(([id]) => [id, araSorusu(id)[0], !!asistanCevapla(araSorusu(id)[0]), !!asistanCevapla(araSorusu(id)[1])])''')
     t.evaluate("gorunumAc('schedSection')"); t.wait_for_timeout(150)
     out["arakutu"] = t.evaluate("[Math.round(document.querySelector('#hizliAraBtn').getBoundingClientRect().width), document.querySelector('#araSoru').textContent]")
