@@ -302,7 +302,7 @@ with sync_playwright() as p:
     # 3. Mezuniyet denetimi
     pg.evaluate("() => gorunumAc('creditSection')")
     pg.wait_for_timeout(300)
-    pg.locator("#mezuniyetBtn").click()
+    pg.locator("#creditSection .ilgiliarac button", has_text="Mezuniyet denetimi").first.click()
     pg.wait_for_timeout(700)
     mez_hero = pg.locator("#mezSonuc .mezhero").count()
     mez_satir = pg.locator("#mezSonuc .mezsatir").count()

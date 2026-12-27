@@ -520,17 +520,14 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--focus);outline-o
 .hit:hover{background:var(--surface-2)}
 .hit .meta{color:var(--ink-3);font-size:var(--fs-sm)}
 
-/* Kredi eşiği kutusu */
-.gauge{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
-.gaugebar{flex:1;min-width:190px}
-.gaugebar .track{height:9px;background:var(--surface-2);border:1px solid var(--border);
+/* Kural satırının çubuğu (Faz 298; öncesinde `.gaugebar .track`) */
+.kuralcubuk{display:block;height:var(--sp-2);background:var(--surface-2);border:1px solid var(--border);
   border-radius:var(--r);overflow:hidden}
-.gaugebar .track i{display:block;height:100%;background:var(--seal)}
+.kuralcubuk i{display:block;height:100%;background:var(--seal)}
 /* ★ Faz 56 — DURUM rengi `--ok`: sağlanıyor (✓), tamam, kaydedildi, programda.
    v1'de bunlar doğrudan `--anadal` yazıyordu — rol (hangi program) ile durum
    (sağlandı mı) aynı adı taşıyordu. Bugün aynı ton; ayrışırsa tek satır. */
-.gaugebar .track i.ok{background:var(--ok)}
-.gaugelabel{font-size:var(--fs-md);color:var(--ink-2);margin-top:6px}
+.kural.ok .kuralcubuk i{background:var(--ok)}
 .summary{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:var(--fs-md);
   color:var(--ink-2);margin-top:2px}
 .summary .over{color:var(--danger);font-weight:600}
@@ -1432,9 +1429,9 @@ table.cmp .meta.arti{color:var(--ok)}
 .notsenaryo .nsust{margin:6px 0;font-size:var(--fs-sm);color:var(--ink-2)}
 .notsenaryo .nskaydir{overflow-x:auto}
 .nstablo{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
-.nstablo th{text-align:left;color:var(--ink-3);font-weight:600;padding:4px 8px;
+.nstablo th{text-align:left;color:var(--ink-3);font-weight:600;padding:4px 8px 4px 0;
   border-bottom:1px solid var(--border-strong)}
-.nstablo td{padding:4px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.nstablo td{padding:4px 8px 4px 0;border-bottom:1px solid var(--border);vertical-align:middle}
 .nstablo .sayi{text-align:right}
 .nstablo select,.notsenaryo .nsust select{min-height:32px}
 .nssonuc{margin-top:10px;display:grid;gap:4px;font-size:var(--fs-md)}
@@ -1444,12 +1441,9 @@ table.cmp .meta.arti{color:var(--ok)}
 .nsesik .cat.ok{background:var(--ok-soft);color:var(--ok)}
 .nsesik .cat.no{background:transparent;color:var(--danger);border-color:currentColor}
 .gnobaslik{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}
-.gnosatir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;
-  padding:8px 0;border-top:1px solid var(--border);font-size:var(--fs-md)}
-.gnosatir .gereken{text-align:right;white-space:nowrap}
-.gnosatir .gnoalt{grid-column:1/-1;font-size:var(--fs-sm);color:var(--ink-3)}
+.gnosatir .gnoalt{font-size:var(--fs-sm);color:var(--ink-3)}
 /* Faz 69 — kalan bütün derslerde gereken ortalama (her eşiğin ikinci satırı). */
-.gnosatir .gnokalan{grid-column:1/-1;font-size:var(--fs-sm);color:var(--ink-2);
+.gnosatir .gnokalan{font-size:var(--fs-sm);color:var(--ink-2);
   padding-left:10px;border-left:2px solid var(--border)}
 .gnook{color:var(--ok);font-weight:600}
 .gnoyok{color:var(--danger);font-weight:600}
@@ -1693,12 +1687,6 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .notsonrasi .nsetiket{font-weight:600;color:var(--ink);margin-right:var(--sp-2)}
 .notsonrasi .nsders{white-space:nowrap}
 .notsonrasi .nseylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
-/* ★ Faz 166 — akademik durum */
-.note.akademikdurum{margin-top:var(--sp-4);display:grid;gap:var(--sp-1)}
-.akademikdurum p{margin:0;font-size:var(--fs-sm);color:var(--ink-2)}
-.akademikdurum .addurum{font-size:var(--fs-md);color:var(--ink)}
-.note.akademikdurum.gozetimde{border-left:var(--line-accent) solid var(--danger)}
-.note.akademikdurum.yakin{border-left:var(--line-accent) solid var(--warn)}
 /* ★ Faz 163 — kaydedilen program denetimi */
 .note.kayitdenetim{border-left:var(--line-accent) solid var(--warn);background:var(--warn-soft);
   padding:var(--sp-6) var(--sp-8);margin:var(--sp-6) 0;
@@ -1860,8 +1848,8 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
     white-space:nowrap}
   .blk[data-role]{border:1px solid CanvasText}
   /* 2. ÇUBUKLAR: dolu kısım sistem vurgusu, kanal kenarlıkla belli. */
-  .capbar,.meter,.gaugebar .track,.yuk{border:1px solid CanvasText;background:Canvas}
-  .capbar>i,.meter i,.gaugebar .track i,.yuk>i{background:Highlight}
+  .capbar,.meter,.kuralcubuk,.yuk{border:1px solid CanvasText;background:Canvas}
+  .capbar>i,.meter i,.kuralcubuk i,.yuk>i{background:Highlight}
   /* Taralı "bu dönem planlanan" dilim: tarama da düzleşiyor, ayrımı
      kesikli kenarla koruyoruz. */
   .meter i.plan{background:Canvas;border-right:2px dashed CanvasText;opacity:1}
@@ -2160,7 +2148,6 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
   min-width:calc(var(--sp-14) + var(--sp-11))}
 .yhdonem,.yhprogram,.basvuruitem,#yhYuk{border-radius:var(--r)}
 .watchmini{border-radius:var(--r-sm)}
-/* Kredi eşikleri: bitirme koşulları bir önceki göstergeye yapışıyordu. */
 .gecissiz .blk{transition:none!important}
 /* Faz 136 — ders penceresi: önce şube ve eylemler, sonra analiz. */
 .mevcutsube{margin-top:var(--sp-6);padding:var(--sp-6) var(--sp-7);background:var(--surface-2);
@@ -2187,8 +2174,6 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .resimonizleme img{display:block;max-width:100%;max-height:52vh;height:auto;
   border-radius:var(--r-sm);box-shadow:var(--shadow-card)}
 .resimeylem{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin-top:var(--sp-6)}
-#creditBody:not(:empty){margin-top:var(--sp-7);padding-top:var(--sp-7);
-  border-top:var(--line-hair) solid var(--border)}
 /* Faz 137 — yol haritası: plan öne, varsayımların özü açık, tamamı katlı. */
 .yhbolum{margin:var(--sp-11) 0 0;padding-top:var(--sp-7);border-top:var(--line-hair) solid var(--border);
   font-size:var(--fs-md);font-weight:600;color:var(--ink)}
@@ -3030,10 +3015,6 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .yerdurum.hizkritik{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
 .yerdurum.hizhizli{background:var(--warn-soft);color:var(--warn)}
 .yerdurum.hizrahat{background:var(--ok-soft);color:var(--ok)}
-.ingkutu{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:var(--line-hair) solid var(--border)}
-.ingdetay{flex:2;min-width:0;font-size:var(--fs-md);color:var(--ink-2)}
-.stajkutu{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:var(--line-hair) solid var(--border);display:grid;gap:var(--sp-3)}
-.stajalt{align-items:flex-start}
 .stajgirdiler{display:flex;gap:var(--sp-3);flex-wrap:wrap;margin:var(--sp-2) 0}
 .stajgirdiler label{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);color:var(--ink-2)}
 .stajgirdiler input{max-width:5rem;padding:var(--sp-1) var(--sp-2);border:var(--line-hair) solid var(--border-control);
@@ -3185,8 +3166,6 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
   .dptablo th,.dptablo td{padding:var(--sp-1)}
   .dptablo input[type="text"]{min-width:0}
   .dptablo input[type="number"]{width:56px}
-  .ingdetay .chip{white-space:normal}
-  .ingdetay{min-width:0}
 }
 /* ★ FAZ 202 — Araçlar görünümü: gruplar alt alta, araçlar ızgarada; her araç
    tek bir düğme (adı + ne işe yaradığı), tıklanabilir alan bütün kart. */
@@ -3270,7 +3249,7 @@ dialog .pad{padding:calc(var(--sp-12) + var(--sp-2)) var(--sp-10) var(--sp-10)}
 .fclist{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
 .fclist li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);
   border:var(--line-hair) solid var(--border);border-radius:var(--r);background:var(--surface)}
-.gnokurtarmabar,.mezuniyetbar{margin-top:var(--sp-3);display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.gnokurtarmabar{margin-top:var(--sp-3);display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .gkozetsatir{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0}
 .gkliste,.mezliste{display:grid;gap:var(--sp-2);margin-top:var(--sp-3)}
 .gksatir,.mezsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
@@ -3832,3 +3811,49 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
 .daylist .gunozet{color:var(--ink-2);font-family:var(--font-sans);font-size:var(--fs-md);font-weight:400;letter-spacing:var(--ls-0);text-transform:none}
 .daylist section.kapali{gap:0}
 .daylist section.kapali>.row{display:none}
+/* ★★ FAZ 298 — NOTLAR SAYFASI: önce GNO ile beklenen notlar, kurallar tek satır. */
+.gnobas{display:grid;gap:var(--sp-3);margin-top:var(--sp-5)}
+.gnosayi{display:flex;align-items:center;gap:var(--sp-6)}
+.gnosayi>b{font-size:var(--fs-3xl);line-height:var(--lh-none)}
+.gnosayi .meta,.kuralgovde .meta{color:var(--ink-3);font-size:var(--fs-sm)}
+.gnosayi .ibtn{margin-left:var(--sp-3)}
+.gnobas>.kuralcubuk{max-width:calc(var(--sp-14) * 6)}
+.kural{border-top:var(--line-hair) solid var(--border)}
+.gnobas+.kural,.note+.kural{margin-top:var(--sp-5)}
+#gpaBody .kural:last-child,#creditBody:not(:empty){border-bottom:var(--line-hair) solid var(--border)}
+.kural>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  gap:var(--sp-2) var(--sp-3);align-content:center;align-items:baseline;min-height:var(--hit-touch);padding:var(--sp-3) 0}
+.kural>summary::-webkit-details-marker{display:none}
+.kural>summary::before{content:"▸";color:var(--ink-3)}
+.kural[open]>summary::before{content:"▾"}
+.kuralad{font-weight:600}
+.kuraldeger{color:var(--ink-2);font-size:var(--fs-md);text-align:right}
+.kural.ok .kuraldeger::after{content:" ✓";color:var(--ok);font-weight:700}
+.kural.yakin .kuraldeger{color:var(--warn);font-weight:600}
+.kural.eksik .kuraldeger{color:var(--danger);font-weight:600}
+.kural.eksik .kuralcubuk i{background:var(--danger)}
+.kural>summary>.kuralcubuk{grid-column:2/-1}
+.kuralgovde{display:grid;gap:var(--sp-3);justify-items:start;padding:0 0 var(--sp-6) var(--sp-7);color:var(--ink-2);
+  font-size:var(--fs-md);max-width:var(--measure)}
+.kuralgovde p{margin:0}
+.esiknot{font-size:var(--fs-sm)}
+.kuralbas{margin:var(--sp-9) 0 var(--sp-4);font-size:var(--fs-lg)}
+.kuralbas:not(:has(~ div:not(:empty))){display:none}
+#notSenaryoBody:not(:empty){margin-top:var(--sp-9)}
+.gnosatirbas,.gnosatir>summary{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,calc(var(--sp-14) + var(--sp-10)));
+  gap:0 var(--sp-4)}
+.gnosatirbas{color:var(--ink-3);font-size:var(--fs-sm);font-weight:600;padding-bottom:var(--sp-2);align-items:end}
+.gnosatirbas span+span,.gnosatir .gereken{text-align:right}
+.gnosatir{border-top:var(--line-hair) solid var(--border);font-size:var(--fs-md)}
+.gnosatir>summary{cursor:pointer;list-style:none;align-items:center;min-height:var(--hit-touch);padding:var(--sp-3) 0}
+.gnosatir>summary::-webkit-details-marker{display:none}
+.gnosatir>.gnoalt,.gnosatir>.gnokalan{display:block;margin-bottom:var(--sp-4)}
+.gnoad{color:var(--ink-2)}
+.nstablo :is(th,td):last-child{width:1%;padding-right:0;white-space:nowrap}
+.nstablo .nsad{display:block;color:var(--ink-2)}
+.nstablo .nsortanca{margin-left:var(--sp-3);color:var(--ink-3);white-space:nowrap}
+.nsbos{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-5);margin-top:var(--sp-4)}
+@media (min-width:1100px){
+  .notduzen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 calc(var(--sp-12) * 2);align-items:start}
+  .notduzen #gnoHedefBody{margin-top:var(--sp-5)}
+}

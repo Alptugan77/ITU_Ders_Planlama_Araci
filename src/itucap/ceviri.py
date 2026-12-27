@@ -970,7 +970,6 @@ TAM.update({
     "; bu nedenle nöbet": "; so the watch",
     "izler.": "tracks.",
     "Kademe 0 · tamamlandı": "Tier 0 · completed",
-    "Mevzuat kısıtı": "Regulation constraint",
     "Double major minimum": "Double major minimum",
     "Aday dersleri sırala": "Sort candidate courses",
     "Sıralama": "Sorting",
@@ -1050,8 +1049,6 @@ TAM.update({
     "ÇAP mezuniyeti — ikinci anadal ortalaması ≥ 2.00 ✓": "Double major graduation — second major average ≥ 2.00 ✓",
     "ÇAP mezuniyeti — üniversite GNO ≥ 2.50 ✓": "Double major graduation — university GPA ≥ 2.50 ✓",
     "ÇAP'a devam ≥ 2.50 ✓ ¹": "Double major continuation ≥ 2.50 ✓ ¹",
-    "— ÇAP mezuniyeti — ikinci anadal ortalaması": "— double major graduation — second major average",
-    "— ÇAP'a devam · ÇAP mezuniyeti — üniversite GNO": "— double major continuation · double major graduation — university GPA",
     "— dönem sınırının 40 krediye çıkması": "— raising the term limit to 40 credits",
     "— Mezuniyet": "— Graduation",
     "Ağırlıklı genel not ortalamasını en az 2.00 düzeyine çıkarmış olmak. · İTÜ Lisans Eğitim ve Öğretim Yönetmeliği MADDE 31/1":
@@ -1830,7 +1827,6 @@ KALIPLAR[:0] = [
 # ---- Faz 166: akademik durum (gözetim listesi)
 TAM.update({
     "Gözetim listesindesiniz": "You are on the academic watch list",
-    "Akademik durum: normal": "Academic standing: normal",
     "Daha önce kalınan, şartlı geçilen ve önşartı sağlanan dersler yarıyıl gözetmeksizin alınabilir.":
         "Courses you failed, passed conditionally or whose prerequisites you meet can be taken regardless of semester.",
     "Eşiğe yakınsınız; bu dönemin notları durumu değiştirebilir.":
@@ -2377,11 +2373,9 @@ TAM.update({
     "Zorunlu İngilizce dersler dışında seçmeli havuzlardan en az":
         "At least from elective pools besides required English courses:",
     "kredi İngilizce ders seçilmelidir.": "credits of English courses must be chosen.",
-    "Bitirme çalışması (4901 / 4902) kapısı": "Senior Design (4901 / 4902) gate",
     "Anadal planında bitirme çalışması kredi eşiği takip edilmektedir.":
         "Senior design credit threshold is tracked in the major plan.",
     "Bitirme açık": "Senior Design open",
-    "Zorunlu staj takibi": "Mandatory internship tracker",
     "Hedef iş günü": "Target workdays",
     "Tamamlanan iş günü": "Completed workdays",
     "gün kaldı": "days left",

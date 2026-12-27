@@ -185,7 +185,7 @@ def test_DURUM_rengi_ROL_rengi_degil():
     """v1'de ✓, "tamam", "programda" doğrudan `--anadal` yazıyordu: rol
     (hangi program) ile durum (sağlandı mı) aynı adı taşıyordu."""
     duz = _kod(CSS)
-    for secici in (r"\.check\.ok \.mark", r"\.ozet\.ok", r"\.gaugebar \.track i\.ok"):
+    for secici in (r"\.check\.ok \.mark", r"\.ozet\.ok", r"\.kural\.ok \.kuralcubuk i"):
         kural = re.search(r"(?m)^" + secici + r"\{([^}]*)\}", duz).group(1)
         assert "var(--ok)" in kural and "anadal" not in kural, (secici, kural)
     assert ">programda</span>" in KAYNAK and 'color:var(--ok)">programda' in KAYNAK

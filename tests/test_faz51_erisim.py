@@ -153,8 +153,8 @@ def test_ZORLANMIS_RENK_cubuklari_geri_getiriyor():
     renge düşüyordu — çubuk tamamen görünmez oluyordu."""
     duz = ZORLANMIS
     # Faz 56: haftalık programın yük ölçeği (`.yuk`) da aynı sınıftan bir çubuk.
-    assert ".capbar,.meter,.gaugebar .track,.yuk{border:1px solid CanvasText" in duz
-    assert ".capbar>i,.meter i,.gaugebar .track i,.yuk>i{background:Highlight}" in duz
+    assert ".capbar,.meter,.kuralcubuk,.yuk{border:1px solid CanvasText" in duz
+    assert ".capbar>i,.meter i,.kuralcubuk i,.yuk>i{background:Highlight}" in duz
 
 
 def test_ZORLANMIS_RENK_secili_durumu_CERCEVEYLE():
@@ -275,7 +275,7 @@ with sync_playwright() as p:
     z = pg.evaluate("""() => {
       const blk = document.querySelector("#grid .blk[data-role]");
       const sonra = blk ? getComputedStyle(blk, "::after").content : "";
-      const bar = document.querySelector(".capbar>i, .meter i, .gaugebar .track i");
+      const bar = document.querySelector(".capbar>i, .meter i, .kuralcubuk i");
       const kanal = bar && bar.parentElement;
       const sek = document.querySelector('.tab[aria-selected="true"]')
                || document.querySelector('.ray a[aria-current="page"]');

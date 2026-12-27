@@ -1739,6 +1739,27 @@ function tabanArzi(){
   return {dersler, kredi: Math.round(10 * dersler.reduce((a, d) => a + (+d.credits || 0), 0)) / 10};
 }
 
+/* ---------- ★★ Faz 298 — bir kural tek satır ----------
+   Kredi sınırı, akademik durum, ÇAP tabanı, bitirme, İngilizce ve staj
+   telefonda alt alta 1700 px uzun açıklamaydı. Satırda adı, değeri ve
+   çubuğu duruyor; açıklaması dokununca açılıyor. Bir şey eksik ya da
+   yanlışsa satır açık geliyor (`acik`). Kullanıcının açıp kapattığı,
+   sayfa yeniden çizilince de öyle kalıyor. */
+const KURAL_ACIK = {};
+document.addEventListener("click", e => {
+  const s = e.target instanceof Element && e.target.closest(".kural>summary");
+  const k = /** @type {HTMLDetailsElement | null} */ (s && s.parentElement);
+  if(k) KURAL_ACIK[k.dataset.kural] = !k.open;
+});
+function kuralSatiri({anahtar, ad, deger, durum = "", oran = null, govde, acik = false, id = ""}){
+  const ac = anahtar in KURAL_ACIK ? KURAL_ACIK[anahtar] : acik;
+  return `<details class="kural ${durum}" data-kural="${anahtar}"${id ? ` id="${id}"` : ""}${ac ? " open" : ""}>
+    <summary><span class="kuralad">${ad}</span> <span class="kuraldeger">${deger}</span>${oran === null ? ""
+      : `<span class="kuralcubuk"><i style="width:${Math.max(2, Math.min(100, oran))}%"></i></span>`}</summary>
+    <div class="kuralgovde">${govde}</div>
+  </details>`;
+}
+
 function renderFloor(){
   const box = $("#floorBody");
   const F = DATA.secondFloor;
@@ -1746,7 +1767,8 @@ function renderFloor(){
   if(!F){ box.innerHTML = ""; return; }
 
   if(F.undeclared){
-    box.innerHTML = `<div class="note" style="margin-top:12px">
+    box.innerHTML = kuralSatiri({anahtar: "taban", ad: "İkinci anadal dönem tabanı", deger: "hesaplanamıyor", acik: true,
+      govde: `<div>
       <b>İkinci anadal yarıyıl tabanı hesaplanamamaktadır.</b>
       Yönerge, ÇAP'a <b>3.</b> yarıyılda başlayan öğrenci için her dönem en az
       <b>6</b>, <b>5.</b> yarıyılda başlayan öğrenci için en az <b>9</b> kredi
@@ -1754,7 +1776,7 @@ function renderFloor(){
       ${LIVE
         ? `Bu bilgi <b>Dönem</b> düğmesinden girilebilir.`
         : `Bu bilgi <span class="mono">config/settings.toml</span> dosyasındaki
-           <span class="mono">${esc(F.setting)}</span> alanına yazılabilir.`}</div>`;
+           <span class="mono">${esc(F.setting)}</span> alanına yazılabilir.`}</div>`});
     return;
   }
 
@@ -1774,9 +1796,10 @@ function renderFloor(){
   const arz = tabanArzi();
   const arzYetmiyor = arz.kredi + 1e-9 < F.min;
 
-  box.innerHTML = `
-    ${hicbiriOlmuyor ? `<div class="note" style="margin-top:12px;
-        border-left-color:var(--warn)">${arzYetmiyor
+  box.innerHTML = kuralSatiri({anahtar: "taban", ad: "İkinci anadal dönem tabanı", durum: ok ? "ok" : "eksik",
+    deger: `<b class="mono">${kredi}</b> / ${F.min} kredi${F.verified ? "" : " <b>⚠</b>"}`,
+    oran: F.min ? kredi / F.min * 100 : 0, acik: !ok, govde: `
+    ${hicbiriOlmuyor ? `<div class="note" style="border-left-color:var(--warn)">${arzYetmiyor
       ? `<b>Bu dönem ikinci anadaldan alınabilecek derslerin tamamı
         ${arz.kredi} kredidir; taban ${F.min} kredi olduğundan hiçbir program
         tabanı karşılayamaz.</b> Alınabilecek dersler: ${arz.dersler.map(d =>
@@ -1790,25 +1813,14 @@ function renderFloor(){
         hiçbiri ${F.min} krediye ulaşmamaktadır; sebep saat çakışması veya yük
         sınırıdır. Tabanın indirilmesi mümkündür (aşağıda). Danışmanınızla
         görüşmeniz önerilir.`}</div>` : ""}
-    <div class="gauge" style="margin-top:14px;padding-top:14px;
-         border-top:1px solid var(--border)">
-      <div class="gaugebar" style="max-width:230px">
-        <div class="track"><i class="${ok ? "ok" : ""}"
-          style="width:${Math.min(100, F.min ? kredi / F.min * 100 : 0)}%"></i></div>
-        <div class="gaugelabel"><b class="mono" style="font-size:var(--fs-base)">${kredi}</b>
-          / ${F.min} kredi ${F.verified ? "" : "<b>⚠</b>"}
-          <span style="color:var(--ink-3)">— ${esc(LBL)} tarafından</span></div>
-      </div>
-      <div style="flex:2;min-width:250px;font-size:var(--fs-md);color:var(--ink-2)">
-        <b>İkinci anadaldan yarıyıl tabanı.</b>
+    <div>
         ÇAP'a <b>${F.startTerm}.</b> yarıyılda başlandığından her dönem
         ikinci anadaldan en az <b class="mono">${F.min}</b> kredilik ders
         alınması gerekmektedir.
-        <div style="color:var(--ink-3);margin-top:4px">Bu kural, dönem kredi
+        <div class="meta">Bu kural, dönem kredi
           bandından (MADDE 17) ayrıdır; ÇAP öğrencisi kredi bandından muaftır,
           bu tabandan muaf değildir.</div>
-        ${F.source ? `<div style="color:var(--ink-3)">${esc(F.source)}</div>` : ""}
-      </div>
+        ${F.source ? `<div class="meta">${esc(F.source)}</div>` : ""}
     </div>
     ${ok ? "" : `<div class="note" style="border-left-color:var(--danger);margin-top:12px">
       <b>Seçili programda ikinci anadaldan ${kredi} kredi bulunmaktadır; taban ${F.min} kredidir.</b>
@@ -1824,7 +1836,7 @@ function renderFloor(){
              yeterli olacaktır.</b>`
           : `İndirim onaylansa bile ${+(R.min - kredi).toFixed(1)} kredi
              daha gerekmektedir.`}</div>` : ""}
-    </div>`}`;
+    </div>`}`});
 }
 
 function renderLoad(){
@@ -1832,13 +1844,10 @@ function renderLoad(){
   if(!L || !L.max){ $("#loadBody").innerHTML = ""; return; }
   const fix = LIVE && L.conflict
     ? `<button class="ghost" id="loadFix">Sınırı ${L.max} krediye düşür</button>` : "";
-  $("#loadBody").innerHTML = `
-    <div class="gauge" style="margin-bottom:12px">
-      <div class="gaugebar" style="max-width:230px">
-        <div class="gaugelabel" style="margin-top:0">
-          ${L.min ? "" : "en çok "}<b class="mono" style="font-size:var(--fs-base)">${L.min ? L.min + "–" : ""}${L.max}</b>
-          kredi ${L.verified ? "" : "<b>⚠</b>"}</div>
-        <div class="gaugelabel" style="color:var(--ink-3)">
+  $("#loadBody").innerHTML = kuralSatiri({anahtar: "sinir", ad: "Dönem kredi sınırı",
+    deger: `${L.min ? "" : "en çok "}<b class="mono">${L.min ? L.min + "–" : ""}${L.max}</b> kredi${L.verified ? "" : " <b>⚠</b>"}`,
+    durum: L.conflict ? "eksik" : "", acik: !!(L.conflict || L.noTranscript || L.noGrades), govde: `
+        <div class="meta">
           ${L.noTranscript
             /* ★★ İnceleme B4 — Faz 26 kararının uygulanmamış yarısı.
                Transkript yokken GNO 0.00 bir ÖLÇÜM değil, veri yokluğu.
@@ -1852,8 +1861,6 @@ function renderLoad(){
                  "ayar": "elle ayarlanmış değer (settings.toml)",
                  "çağrı": "bu çalıştırmaya özel değer"}[L.limitSource] || "ayarlı değer") + ":")}
           <b class="mono">${L.declared || "—"}</b></div>
-      </div>
-      <div style="flex:2;min-width:250px;font-size:var(--fs-md);color:var(--ink-2)">
         ${L.noTranscript ? `<div class="note" style="margin-bottom:8px">
           <b>GNO bilinmemektedir</b>; başarılan dersler henüz girilmemiştir.
           Dersler girildiğinde kredi sınırı değişebilir.
@@ -1866,16 +1873,14 @@ function renderLoad(){
           ${LIVE || window.__ITUCAP_API__ ? `<button class="ghost" data-setup="dersler"
             style="margin-left:6px">Transkript yapıştır</button>` : ""}</div>` : ""}
         ${L.reasons.map(r => `<div>· ${esc(r)}</div>`).join("")}
-        ${L.source ? `<div style="color:var(--ink-3);margin-top:4px">${esc(L.source)}</div>` : ""}
-      </div>
-    </div>
+        ${L.source ? `<div class="meta">${esc(L.source)}</div>` : ""}
     ${L.conflict ? `<div class="note" style="border-left-color:var(--danger)">
       <b>Ayarlanan sınır (${L.declared}), yönetmeliğin izin verdiği değerden
       (${L.max}) yüksektir.</b> ${L.next ? `${L.next.max} krediye çıkmak için GNO ≥
       ${L.next.minGpa.toFixed(2)} gerekmektedir; mevcut GNO ${DATA.gpa.value.toFixed(2)}.` : ""}
       Program <b>${L.declared}</b> krediye kadar oluşturulmaktadır; bu durum
-      kayıt sırasında reddedilebilir. ${fix}</div>` : ""}
-    ${akademikDurumHTML()}`;
+      kayıt sırasında reddedilebilir. ${fix}</div>` : ""}`})
+    + (DATA.gpa && DATA.gpa.counted ? "" : akademikDurumHTML());      // GNO varsa onun altında (`renderGpa`)
   $("#loadBody").querySelectorAll("[data-setup]").forEach(b =>
     b.addEventListener("click", () => ({program: programDialog, donem: termDialog,
                                         plan: checklistDialog, tercih: tercihDialog,
@@ -1900,7 +1905,6 @@ function akademikDurumHTML(){
   const f2 = v => Number(v).toFixed(2);
   const yakin = !S.gozetim && S.pay < 0.2;
   const satir = [];
-  satir.push(`<p class="addurum"><b>${S.gozetim ? "Gözetim listesindesiniz" : "Akademik durum: normal"}</b></p>`);
   satir.push(`<p>${S.sinif}. sınıf için gözetim eşiği ${f2(S.esik)}; tahmini GNO ${f2(S.gpa)}.</p>`);
   if(S.gozetim){
     satir.push(`<p>Dönem kredi yükü en çok ${S.maxKredi} kredidir.</p>`);
@@ -1917,8 +1921,9 @@ function akademikDurumHTML(){
     ? `<p class="meta">Sınıf, planda tamamlanan krediden belirlenir (30, 60 ve 95 kredi); sizin krediniz ${K.kredi}. GNO transkriptten hesaplanan tahmindir.</p>`
     : `<p class="meta">Sınıf, beyan edilen ${S.yariyil}. yarıyıldan çıkarılmıştır. GNO transkriptten hesaplanan tahmindir.</p>`);
   if(S.source) satir.push(`<p class="meta">${esc(S.source)}</p>`);
-  return `<div class="note akademikdurum${S.gozetim ? " gozetimde" : yakin ? " yakin" : ""}"
-    id="akademikDurum">${satir.join("")}</div>`;
+  return kuralSatiri({anahtar: "durum", id: "akademikDurum", ad: "Akademik durum",
+    deger: S.gozetim ? "gözetim listesi" : yakin ? "normal, eşiğe yakın" : "normal",
+    durum: S.gozetim ? "eksik" : yakin ? "yakin" : "ok", acik: !!(S.gozetim || yakin), govde: satir.join("")});
 }
 
 /* ---------- GNO ---------- */
@@ -1958,32 +1963,31 @@ function renderGpa(){
   const unverified = esikler.filter(t => !t.verified).length;
   const tolerated = esikler.filter(t => t.tolerance);
   const pending = esikler.filter(t => t.ok === null);
+  const saglanan = esikler.filter(t => t.ok === true).length;
+  /* Faz 298 — önce sayı; eşiklerin hepsi tutuyorsa haplar tek satıra iniyor.
+     Ortalamayı eksik gösteren (kredisi ya da notu bilinmeyen) dersler açıkta. */
   $("#gpaBody").innerHTML = `
-    <div class="gauge" style="margin-bottom:14px;padding-bottom:14px;
-         border-bottom:1px solid var(--border)">
-      <div class="gaugebar" style="max-width:230px">
-        <div class="track"><i style="width:${Math.min(100, g.value / 4 * 100)}%"></i></div>
-        <div class="gaugelabel"><b class="mono" style="font-size:var(--fs-base)">${g.value.toFixed(2)}</b>
-          / 4.00 · <span class="mono">${g.counted}</span> ders,
-          <span class="mono">${g.credits}</span> kredi</div>
-      </div>
-      <div style="flex:2;min-width:250px;font-size:var(--fs-md);color:var(--ink-2)">
-        <div style="display:flex;align-items:center;gap:var(--sp-2)">
-          <b>GNO (tahmini)</b>
-          ${bilgiDugmeHTML("gpaBilgi", "GNO açıklaması")}
-        </div>
-        ${bilgiKutuHTML("gpaBilgi", "Transkriptten hesaplanmıştır; <b>OBS'deki resmî GNO değildir</b>. Kesin değer için OBS'ye başvurunuz.")}
-        <div class="cats" style="margin-top:8px">${chips}</div>
-      </div>
+    <div class="gnobas">
+      <div class="gnosayi"><b class="mono">${g.value.toFixed(2)}</b>
+        <span><b>GNO (tahmini)</b>${bilgiDugmeHTML("gpaBilgi", "GNO açıklaması")}<br>
+          <span class="meta">/ 4.00 · <span class="mono">${g.counted}</span> ders,
+          <span class="mono">${g.credits}</span> kredi</span></span></div>
+      <span class="kuralcubuk"><i style="width:${Math.min(100, g.value / 4 * 100)}%"></i></span>
+      ${bilgiKutuHTML("gpaBilgi", "Transkriptten hesaplanmıştır; <b>OBS'deki resmî GNO değildir</b>. Kesin değer için OBS'ye başvurunuz.")}
     </div>
-    ${g.partial || unverified || (g.conditional || []).length
-      ? `<div class="note" style="margin-bottom:14px">
+    ${g.noCredit.length || g.uncertain.length ? `<div class="note" style="margin-top:var(--sp-5)">
       ${g.noCredit.length ? `Kredisi bilinmeyen <b>${g.noCredit.length}</b> ders
         ortalamaya katılmadı (<span class="mono">${g.noCredit.slice(0,5).map(esc).join(", ")}</span>). ` : ""}
       ${g.uncertain.length ? `Notu girilmemiş <b>${g.uncertain.length}</b> ders
         ortalamaya katılmadı; GNO yalnızca notu bilinen derslerden hesaplanmıştır
         (önşart denetiminde bu dersler en düşük geçer not olan <b>DD</b> ile
-        sayılır). ` : ""}
+        sayılır). ` : ""}</div>` : ""}
+    ${akademikDurumHTML()}
+    ${esikler.length ? kuralSatiri({anahtar: "esik", ad: "GNO eşikleri",
+      deger: `<b class="mono">${saglanan}</b> / ${esikler.length} sağlanıyor`,
+      durum: saglanan === esikler.length ? "ok" : esikler.some(t => t.ok === false) ? "yakin" : "", acik: saglanan < esikler.length,
+      govde: `<div class="cats">${chips}</div>
+    ${unverified || pending.length || tolerated.length || (g.conditional || []).length ? `<div class="esiknot">
       ${(g.conditional || []).length ? condText(g) : ""}
       ${pending.length ? `<b>${pending.length}</b> eşik henüz hesaplanamamaktadır
         (—): ${pending.map(t => esc(t.why || t.label)).join(" ")} ` : ""}
@@ -1994,6 +1998,6 @@ function renderGpa(){
         <b>doğrulanmamıştır</b> (⚠ işaretli).${siteMi() ? "" : ` Teyit edildikten sonra
         <span class="mono">config/kurallar.toml</span> dosyasında
         <span class="mono">dogrulandi = true</span> olarak işaretlenebilir.`}` : ""}
-    </div>` : ""}`;
+    </div>` : ""}`}) : (g.conditional || []).length ? `<div class="note">${condText(g)}</div>` : ""}`;
 }
 

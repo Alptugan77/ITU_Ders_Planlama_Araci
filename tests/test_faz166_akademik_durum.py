@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.goto(adres, wait_until="networkidle"); pg.wait_for_timeout(600)
     r = {"once": pg.evaluate("[DATA.standing.gozetim, DATA.load.max]")}
     pg.evaluate("gorunumAc('creditSection')"); pg.wait_for_timeout(300)
-    r["normal"] = pg.locator("#akademikDurum").inner_text()
+    r["normal"] = pg.locator("#akademikDurum").text_content()
     kod = pg.evaluate("DATA.candidates.slice(0,20).map(c => c.course)")
     pg.evaluate("async () => applyState(await api('/api/donem', {donem: 7}), {varsayilanKip: true})")
     pg.evaluate('''async k => applyState(await api('/api/transcript', {items: k.map(c => ({course: c, grade: 'FF'})),
@@ -77,9 +77,9 @@ with sync_playwright() as p:
     r["ust"] = pg.locator("#sub").inner_text() if pg.locator("#sub").count() else ""
     r["not"] = pg.locator("#notSonrasi").inner_text()
     pg.evaluate("gorunumAc('creditSection')"); pg.wait_for_timeout(300)
-    r["gozetim"] = pg.locator("#akademikDurum").inner_text()
+    r["gozetim"] = pg.locator("#akademikDurum").text_content()
     pg.click("#dilBtn"); pg.wait_for_timeout(400)
-    r["en"] = pg.locator("#akademikDurum").inner_text()
+    r["en"] = pg.locator("#akademikDurum").text_content()
     r["hata"] = hata
     print(json.dumps(r, ensure_ascii=False))
     b.close()
@@ -101,14 +101,14 @@ def test_UCTAN_UCA_gozetim():
     r = json.loads(out.stdout.strip().splitlines()[-1])
     assert r["hata"] == []
     assert r["once"] == [False, 25]
-    assert "Akademik durum: normal" in r["normal"] and "3. sınıf için gözetim eşiği 1.90" in r["normal"]
+    assert "Akademik durum normal" in r["normal"] and "3. sınıf için gözetim eşiği 1.90" in r["normal"]
     assert r["sonra"] == [True, 18, 0]
     assert r["toplam"] <= 18, r["toplam"]
     assert "Gözetim listesine girildi" in r["not"], r["not"]
     g = r["gozetim"]
     # Faz 258: yarıyıl 7 oldu ama sınıf plan kredisinden, hâlâ 3.
-    assert "Gözetim listesindesiniz" in g and "3. sınıf için gözetim eşiği 1.90" in g
+    assert "Akademik durum gözetim listesi" in g and "3. sınıf için gözetim eşiği 1.90" in g
     assert "en çok 18 kredidir" in g
     en = r["en"]
-    assert "You are on the academic watch list" in en and "at most 18 credits" in en, en
+    assert "Academic standing watch list" in en and "at most 18 credits" in en, en
     assert "sınıf" not in en and "Gözetim" not in en, en
