@@ -143,6 +143,7 @@ def test_CANLI_sekmeler(canli):
         assert len(canli[dil]) == len(canli[dil + "yuk"]) >= 2
         for (metin, baslik), (y, kredi) in zip(canli[dil], canli[dil + "yuk"], strict=True):
             assert metin.startswith(ad[y][i]), (metin, y)
+            assert not (y == "hafif" and ("bekleme" in metin or "waiting" in metin)), metin
             assert f"{kredi:g} " + ("kredi", "credits")[i] in baslik, baslik
             assert ("yük" if dil == "tr" else "load") in baslik and not (dil == "en" and "yük" in baslik), baslik
     assert canli["trhafif"][0] == dict(canli["tryuk"])["hafif"]

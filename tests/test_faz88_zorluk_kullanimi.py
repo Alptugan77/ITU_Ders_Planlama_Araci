@@ -64,8 +64,10 @@ with sync_playwright() as p:
     # Yalnız 2. sütunda olan bir derse yüksek zorluk ver: sütunlar ayrışır ama
     # derslerin yarısından azı bilindiği için "en hafif" yazılmamalı.
     print("FARK:" + pg.evaluate("""() => { const s = karsilastirmaSutunlari();
-        const k = s[1].olcu.courses.find(x => !s[0].olcu.courses.includes(x));
-        candOf(k).grades = {difficulty: {level: 5, score: 9.0, passRate: 60, mean: 1.5}}; return k; }"""))
+        // Faz 312: hafif program ilkinin alt kümesi olabilir; farkı olan ilk sütun.
+        const yeni = x => x.olcu.courses.find(c => !s[0].olcu.courses.includes(c));
+        const j = s.findIndex(x => yeni(x)), k = yeni(s[j]);
+        candOf(k).grades = {difficulty: {level: 5, score: 9.0, passRate: 60, mean: 1.5}}; return j + ":" + k; }"""))
     pg.evaluate("() => karsilastirDialog()"); pg.wait_for_timeout(200)
     sat = "() => [...document.querySelectorAll('#detail table.cmp tr')].filter(t => /Tahmini zorluk/.test(t.textContent)).map(t => [...t.querySelectorAll('td')].map(d => d.textContent.replace(/\\s+/g,' ').trim()))[0]"
     print("CMP1:" + json.dumps(pg.evaluate(sat), ensure_ascii=False))
@@ -128,15 +130,16 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
                                 "ders ortalaması 3.8/10: 1 orta · 2 kolay · 5 ders için veri yok"), c["OZET"]  # Faz 100
     # 3. Karşılaştırma: sayı var; derslerin yarısından azı biliniyorken "en hafif" YOK.
     cmp1 = json.loads(c["CMP1"])
+    j = int(c["FARK"].split(":")[0])
     # Faz 100: ana sayı dönem zorluğu, ortalama altta.
     assert cmp1[0].startswith("6.4 / 10") and "ders ortalaması 3.8" in cmp1[0], cmp1   # Faz 102: AKTS
-    assert "1 zor ders" in cmp1[1], (c["FARK"], cmp1)
-    assert round(float(cmp1[1].split(" / ")[0]) - 6.4, 1) >= 0.3, cmp1   # fark eşiği aşılıyor (Faz 100)
+    assert "1 zor ders" in cmp1[j], (c["FARK"], cmp1)
+    assert round(float(cmp1[j].split(" / ")[0]) - 6.4, 1) >= 0.3, cmp1   # fark eşiği aşılıyor (Faz 100)
     assert not any("en hafif" in x for x in cmp1), cmp1
     cmp2 = json.loads(c["CMP2"])
     hafif = [x for x in cmp2 if "en hafif" in x]
     assert hafif and all("zor ders yok" in x for x in hafif), cmp2
-    assert "en hafif" not in cmp2[1], cmp2                    # zor dersli sütun
+    assert "en hafif" not in cmp2[j], cmp2                    # zor dersli sütun
     # 4. Kalma riski: aynı gecikmede kalma oranı yüksek önce; bilinmeyen sonda.
     k = c["KALMA"]
     assert k.index("MAT 210E —") < k.index("BLG 223E —") < k.index("GEO 331E —"), k

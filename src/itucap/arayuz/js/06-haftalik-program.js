@@ -659,20 +659,24 @@ function oneriFarki(s, i){
      boşlukla çıkabiliyor — öğrenci için en somut fark bu, ve `gaps`
      zaten hesaplanıyordu ama hiçbir yerde ayırt edici sayılmıyordu.)
      Eşik 30 dk: birkaç dakikalık farkı "az bekleme" diye satmak,
-     olmayan bir üstünlük iddia etmek olurdu. */
+     olmayan bir üstünlük iddia etmek olurdu.
+     ⚠️ Faz 312: öneriler artık farklı yükte. Az dersli programın az beklemesi
+     üstünlük değil, dersin azlığı; bu ve sonraki ölçü yalnız AYNI yüktekiler
+     arasında. */
+  const ayniYuk = hepsi.filter(x => x.yuk === s.yuk);
   const bosluk = (x) => SEKIL(x).gaps ?? null;
   const benim = bosluk(s);
   if(benim !== null){
-    const enAzB = Math.min(...hepsi.map(x => bosluk(x) ?? Infinity));
-    if(benim === enAzB && hepsi.some(x => (bosluk(x) ?? Infinity) >= benim + 30))
+    const enAzB = Math.min(...ayniYuk.map(x => bosluk(x) ?? Infinity));
+    if(benim === enAzB && ayniYuk.some(x => (bosluk(x) ?? Infinity) >= benim + 30))
       return ` · <b>en az bekleme</b>`;
   }
   /* 6) En erken BİTEN bu mu? Aynı eşikle. */
   const gec = (x) => SEKIL(x).latest ?? null;
   if(gec(s) !== null){
-    const enErkenBitis = Math.min(...hepsi.map(x => gec(x) ?? Infinity));
+    const enErkenBitis = Math.min(...ayniYuk.map(x => gec(x) ?? Infinity));
     if(gec(s) === enErkenBitis
-        && hepsi.some(x => (gec(x) ?? Infinity) >= enErkenBitis + 30))
+        && ayniYuk.some(x => (gec(x) ?? Infinity) >= enErkenBitis + 30))
       return ` · <b>${saatte(gec(s))} bitiyor</b>`;
   }
   return "";

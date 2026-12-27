@@ -16,6 +16,7 @@ Kaynak: 28.12.2026 kayıt günü provası, gerçek katalog ve tam boy bahar prog
 - Sınır elle yazılmışsa ya da birim AKTS ise eski davranış ve "Öneri 1–3" adları sürer.
 - Soru kutusu "daha hafif bir program", "yoğun program" sorularını yükün adıyla yanıtlar.
 - Kaydedilmiş program hiç değişmez.
+- Sekmedeki "en az bekleme" ve "… bitiyor" yalnız aynı yükteki öneriler arasında ölçülür: hafif programın az beklemesi dersinin azlığındandır.
 
 Üç yükün kurulması eski tek kuruluma göre 100–150 ms sürüyor (yerel ölçüm).
 
