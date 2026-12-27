@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 299, baslik: "Araçlar günün işiyle açılıyor",
+   metin: "Bütün araçlar sayfasında önce o günlerde işinize yarayanlar geliyor: finallerde çalışma planı ve gereken not, kayıtta CRN listesi, dönem içinde takvim ve boş derslik. Ötekiler gruplarında. Kılavuz da konu başlıklarıyla açılıyor.",
+   ac: "araclarSection"},
   {tarih: "2026-12-27", faz: 298, baslik: "Notlar sayfası kısaldı",
    metin: "Kredi ve not eşikleri önce GNO'nuzu, sonra bu dönem beklediğiniz notları gösteriyor. Kredi sınırı, akademik durum, bitirme, İngilizce ve staj koşulları tek satır; açıklaması satıra basınca açılıyor.",
    ac: "creditSection"},

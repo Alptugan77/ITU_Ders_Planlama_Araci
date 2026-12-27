@@ -284,7 +284,7 @@ const ARACLAR = [
   {grup: "kayit", ad: "Katalogda ara", yer: ["blockSection"], ac: () => katalogDialog(),
    aciklama: "Planınızda olmayan bir dersi bütün katalogda bulur.",
    anahtar: "katalog ders ara bul seçmeli catalog search course"},
-  {grup: "kayit", ad: "Boş derslik bul", yer: ["bugunSection"], ac: () => bosDerslikDialog(),
+  {grup: "donem", ad: "Boş derslik bul", yer: ["bugunSection"], ac: () => bosDerslikDialog(),
    aciklama: "Seçtiğiniz saatte programlı dersi olmayan derslikler.",
    anahtar: "boş derslik sınıf oda çalışma bina empty classroom room study building"},
   {grup: "donem", ad: "Ring saatleri", yer: ["bugunSection", "schedSection"], ac: () => ringDialog(),
@@ -460,6 +460,33 @@ function aracAc(a){
   localStorage_set("aracSon", JSON.stringify(son));
   a.ac();
 }
+/* ★★ FAZ 299 — SAYFA GÜNÜN İŞİYLE AÇILIYOR. Telefonda 3755 px'lik kart
+   duvarıydı: final haftasında "Final çalışma planı" 1900 px aşağıdaydı.
+   Üstte o günlerde en çok gereken altı araç, altında gruplar kapalı
+   (bilgisayarda açık). Mevsim takvimden; takvim bilinmiyorsa yalnız gruplar. */
+const ARAC_MEVSIM = {
+  final: ["Finaller için", ["Final çalışma planı", "Dönem içi puan ve final hedefi", "Çalışma kartları ve Pomodoro",
+    "Boş derslik bul", "Ring saatleri", "Yemekhane menüsü", "Tek sayfa dönem özeti (PDF)"]],
+  kayit: ["Kayıt için", ["Kayıt günü CRN listesi", "Programları karşılaştır", "Bu dönem aldığınız dersler", "Katalogda ara",
+    "Seçmeli temaları", "Öğretim üyesi tercihleri", "Dersten çekilme (W) simülatörü"]],
+  ders: ["Bu hafta işinize yarayacaklar", ["Takvime aktar & Vize/teslim tarihleri", "Haftalık çalışma ve ders dosyaları", "Boş derslik bul",
+    "Ring saatleri", "Yemekhane menüsü", "Dönem içi puan ve final hedefi", "Toplu vize / ödev içe aktar"]],
+  ara: ["Dönem arasında", ["Mezuniyet denetimi", "GNO kurtarma planı", "Kurum içi yatay geçiş simülatörü", "ÇAP / yandal başvuru koşulları",
+    "Yaz okulu planlayıcı", "Danışman özeti", "Değişim (Erasmus) öğrenim anlaşması"]],
+};
+const ARAC_MEVSIM_EN_COK = 6;
+function aracMevsimi(an = SIMDI()){
+  /* Katalogdaki değil, takvimdeki dönem: katalog eski kalsa da sayfa doğru işle açılsın. */
+  const k = gunKodu(an.tarih), x = ASIL_DONEMLER.find(([, t]) => t.bas <= k && k <= t.final[1]);
+  const kod = x ? x[0] : surenDonem(an.tarih), d = takvimDurumu(an.tarih, kod);
+  if(!d) return "";
+  const derste = d.tur === "ders" || d.tur === "tatil";
+  if(d.tur === "bitti" || d.tur === "final" || (derste && gunFarki(AKADEMIK_TAKVIM[kod].final[0], k) <= 21)) return "final";
+  if(KAYIT_TAKVIMI.some(([a, b, ad]) => /kayd|ekle-bırak/.test(ad) && gunFarki(a, k) <= 10 && k <= b)) return "kayit";
+  return derste ? "ders" : "ara";
+}
+const ARAC_ACIK = {};
+const genisEkran = () => matchMedia("(min-width:1100px)").matches;
 function aracKart(a){
   return `<li><button type="button" class="aracoge"
         data-arac="${ARACLAR.indexOf(a)}"><span class="aracad">${esc(a.ad)}</span
@@ -481,17 +508,23 @@ function renderAraclar(){
           <ul class="aracliste">${liste.map(aracKart).join("")}</ul></section>`
       : `<p class="meta aracyok">Eşleşen araç yok. Ders ya da CRN arıyorsanız üstteki Ara (⌘K) kullanılabilir.</p>`;
   }else{
-    const son = aracSonListe().map(ad => uygun.find(a => a.ad === ad)).filter(Boolean);
-    kutu.innerHTML = (son.length ? `<section class="aracgrup aracson" aria-labelledby="aracGrup-son">
+    const bul = adlar => adlar.map(ad => uygun.find(a => a.ad === ad)).filter(Boolean);
+    const son = bul(aracSonListe()), [mevBas, mevAd] = ARAC_MEVSIM[aracMevsimi()] || ["", []], mev = bul(mevAd).slice(0, ARAC_MEVSIM_EN_COK);
+    kutu.innerHTML = (mev.length ? `<section class="aracgrup aracmevsim" aria-labelledby="aracGrup-mevsim">
+      <h3 id="aracGrup-mevsim">${esc(mevBas)}</h3>
+      <ul class="aracliste">${mev.map(aracKart).join("")}</ul></section>` : "")
+    + (son.length ? `<section class="aracgrup aracson" aria-labelledby="aracGrup-son">
       <h3 id="aracGrup-son">Son kullandıklarınız</h3>
       <ul class="aracliste">${son.map(aracKart).join("")}</ul></section>` : "")
     + ARAC_GRUPLARI.map(([g, ad, alt]) => {
       const liste = uygun.filter(a => a.grup === g);
       if(!liste.length) return "";
-      return `<section class="aracgrup" aria-labelledby="aracGrup-${g}">
-      <h3 id="aracGrup-${g}">${esc(ad)}</h3><p class="meta">${esc(alt)}</p>
-      <ul class="aracliste">${liste.map(aracKart).join("")}</ul></section>`;
+      return `<details class="aracgrup arackatli" data-aracgrup="${g}"${(ARAC_ACIK[g] ?? (genisEkran() || !mev.length)) ? " open" : ""}>
+      <summary><h3>${esc(ad)}</h3> <span class="meta">${liste.length} araç</span></summary><p class="meta">${esc(alt)}</p>
+      <ul class="aracliste">${liste.map(aracKart).join("")}</ul></details>`;
     }).join("");
+    kutu.querySelectorAll("[data-aracgrup] > summary").forEach(s => s.addEventListener("click", () => {
+      const g = /** @type {HTMLDetailsElement} */ (s.parentElement); ARAC_ACIK[g.dataset.aracgrup] = !g.open; }));
   }
   kutu.querySelectorAll("[data-arac]").forEach(b => b.addEventListener("click", () =>
     aracAc(ARACLAR[Number(b.dataset.arac)])));
@@ -500,6 +533,19 @@ document.addEventListener("input", ev => {
   const t = /** @type {any} */ (ev.target);
   if(t && t.id === "aracAra") renderAraclar();
 });
+/** Faz 299 — kılavuz telefonda başlıklarıyla: 5876 px'lik metin yerine konu
+    listesi. Şablonda hepsi açık; ilk açılışta dar ekranda kapanıyor.
+    "Başlarken" henüz kurulum yapmamış öğrencide açık kalıyor. */
+let KILAVUZ_HAZIR = false;
+function kilavuzHazirla(){
+  if(KILAVUZ_HAZIR) return;
+  KILAVUZ_HAZIR = true;
+  const kurulu = !!((SETUP && (SETUP.transcript || []).length) || (DATA.savedPicks && (DATA.savedPicks.picks || []).length));
+  document.querySelectorAll("#yardimSection details").forEach(x => {
+    const d = /** @type {HTMLDetailsElement} */ (x);
+    d.open = genisEkran() || (d.dataset.kilavuz === "basla" && !kurulu);
+  });
+}
 
 /* ★ FAZ 162 — Hızlı arama komut paleti (Ctrl+K / ⌘K). Ders kodu, ad, CRN,
    hoca, bina, görünüm ve hızlı işlemler tek pencerede aranır. */

@@ -79,6 +79,7 @@ document.addEventListener("click", ev => {
 document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest("#yardimSection [data-ac]");
   if(b && b.dataset.ac === "plan") checklistDialog();
+  if(b && b.dataset.ac === "sor") hizliAraDialog();
 });
 
 /* Görünümü olan bölümler: DOM'da var ve veri yokluğundan gizli DEĞİL.
@@ -140,6 +141,7 @@ function gorunumAc(id, odakla){
      sayfa açıldıktan sonra değişebiliyor. */
   if(id === "bugunSection") renderBugun();           // Faz 243 — her açılışta güncel
   if(id === "araclarSection" && typeof renderAraclar === "function") renderAraclar();
+  if(id === "yardimSection" && typeof kilavuzHazirla === "function") kilavuzHazirla();
   if(id === "setupbar" && typeof yerelDepoDurumYenile === "function") void yerelDepoDurumYenile();
   if(typeof ilgiliAraclar === "function") ilgiliAraclar(id);   // Faz 205
   araSorusuYaz();                                              // Faz 279

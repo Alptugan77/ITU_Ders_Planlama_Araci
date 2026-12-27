@@ -2768,8 +2768,6 @@ TAM.update({
     "Seçtiğiniz saatte programlı dersi olmayan derslikler, bina bina ve ne zamana kadar boş oldukları.":
         "Classrooms with no scheduled class at the time you pick, building by building, and until when they stay free.",
     "Bir sorunu ya da fikri birkaç tıkla GitHub'da bildirin.": "Report a problem or an idea on GitHub in a few clicks.",
-    "Görünümlerin içindeki araçların hepsi burada, ne zaman işe yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.":
-        "Every tool from inside the views, grouped by when it helps. You can also find each one with Search (⌘K) at the top.",
     "Programı Kepler'e taşımak ve seçenekleri tartmak için.": "For moving your timetable into Kepler and weighing the options.",
     "Dönem boyunca": "During the term",
     "Takvim, puan ve çalışma; dönem içinde her hafta dönülen işler.": "Calendar, scores and study: things you come back to every week.",
