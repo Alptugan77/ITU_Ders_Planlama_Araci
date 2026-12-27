@@ -129,7 +129,7 @@ def test_faz175_ingilizce_ceviriler():
     """Faz 175'in yeni metinleri İngilizce sözlükte mevcut."""
     pak = ceviri.paket()
     for tr in (
-        "CRN listesi ve kayıt takibi",
+        "Kayıt günü listesi",
         "Sınav / teslim yoğunluk uyarısı",
         "Çekilme (W) simüle et",
         "Dersten çekilirsem (W) ne olur?",

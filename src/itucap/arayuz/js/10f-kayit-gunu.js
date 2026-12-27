@@ -38,16 +38,19 @@ function kayitGundemi(an, liste){
   return k && !(liste.length && liste.every(p => kayitKontrolAl(p.sec.crn))) ? k : null;
 }
 
+/** Kayda ne kadar var: "10 dk sonra", "yarın", "Şu an açık". */
+function kayitUst(k){
+  return k.acik ? "Şu an açık" : k.gun === 0 ? `${sureYazi(k.kalan)} sonra` : k.gun === 1 ? "yarın" : `${k.gun} gün sonra`;
+}
 /** `haber`: program yerine yazılacak cümle ve düğme (katalog henüz eski dönemde, Faz 302). */
 function kayitKutuHTML(k, liste, haber = null){
   const dolu = liste.filter(kayitDolu).length, girilen = liste.filter(p => kayitKontrolAl(p.sec.crn)).length;
   const kredi = +liste.reduce((a, p) => a + (p.cand.credits || 0), 0).toFixed(1);
-  const ust = k.acik ? "Şu an açık" : k.gun === 0 ? `${sureYazi(k.kalan)} sonra` : k.gun === 1 ? "yarın" : `${k.gun} gün sonra`;
   const zaman = [k.gun > 0 || !k.saat ? `<span>${esc(k.iso === k.son ? tarihYazi(tarihG(k.iso)) : aralikYazi(k.iso, k.son))}</span>` : "",
     k.saat ? `<span class="mono">${esc(k.saat)}</span>` : ""].filter(Boolean).join(" · ");
   const ozet = [`<span>${liste.length} ders, ${kredi} kredi</span>`, dolu ? `<b class="over">${dolu} şube dolu</b>` : "",
     girilen ? `<span>${girilen} tanesi girildi</span>` : ""].filter(Boolean).join(" · ");
-  return `<div class="bgsimdi bgkayit"><span class="bgust"><span>${esc(ust)}</span></span>
+  return `<div class="bgsimdi bgkayit"><span class="bgust"><span>${esc(kayitUst(k))}</span></span>
     <strong class="bgana">${/herkese/.test(k.ad) ? "<span>Herkese açık kayıt</span>" : "<span>Ders kaydınız</span>"}</strong>
     <span class="bgalt">${zaman}${haber ? "" : liste.length ? ` · ${ozet}` : ` · <span>Kaydedilmiş programınız yok.</span>`}</span>${
       haber ? `<span class="bgalt">${haber.metin}</span>` : liste.length ? kontenjanAniHTML() : ""}

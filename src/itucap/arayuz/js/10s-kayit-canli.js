@@ -51,11 +51,18 @@ function programdaDolan(k, son){
     .filter(x => benim.has(x.crn) && !x.bos && (x.crn in son ? son[x.crn] : x.once) && !kayitKontrolAl(x.crn))
     .map(x => ({crn: x.crn, course: benim.get(x.crn)}));
 }
-/** Kayıt günü listesi açıksa yeni sayılarla yerinde çizilir. */
+/** Kayıt günü listesi açıksa yeni sayılarla yerinde çizilir: kaydırma, açık yedekler ve odak kalır. */
 function kayitListesiTazele(){
   if(!kayitListesiAcik()) return;
   const d = $("#detail"), b = $("#detailBody"), y = [d.scrollTop, b.scrollTop];
+  const acik = [...b.querySelectorAll("[data-kg-yedekkutu]:not([hidden])")].map(e => /** @type {HTMLElement} */ (e).dataset.kgYedekkutu);
+  const kapali = [...b.querySelectorAll("details")].map(e => e.open), o = /** @type {HTMLElement|null} */ (document.activeElement);
+  const nitelik = o && b.contains(o) ? [...o.attributes].find(x => /^data-kg-|^id$/.test(x.name)) : null;
   crnDialog();
+  b.querySelectorAll("[data-kg-yedekac]").forEach(e => { if(acik.includes(/** @type {HTMLElement} */ (e).dataset.kgYedekac)) /** @type {HTMLElement} */ (e).click(); });
+  b.querySelectorAll("details").forEach((e, i) => { if(i < kapali.length) e.open = kapali[i]; });
+  const yeni = nitelik && /** @type {HTMLElement|null} */ (b.querySelector(`[${nitelik.name}="${CSS.escape(nitelik.value)}"]`));
+  if(yeni) yeni.focus({preventScroll: true});
   d.scrollTop = y[0]; b.scrollTop = y[1];
 }
 document.addEventListener("visibilitychange", () => { if(!document.hidden && kontenjanGunu()) bildirimTuru(); });

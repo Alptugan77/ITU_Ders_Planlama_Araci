@@ -2389,6 +2389,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-28", faz: 310, baslik: "Kayıt günü listesi yarıya indi",
+   metin: "Liste girilecek ilk CRN'yle başlıyor: her ders tek satır, yedek şubeleri kendi altında. Denetim ve tarihler kapalı duruyor; şube değiştirince değişiklik hemen kaydediliyor.",
+   ac: "bugunSection"},
   {tarih: "2026-12-28", faz: 309, baslik: "Dolan şubenin yerine ne geleceği hazır",
    metin: "Programınızdaki şubeler dolunca araç en az değişiklikle yeni programı hesaplıyor: dersin öbür şubesi, gerekiyorsa başka bir dersin saati ya da aynı havuzdan bir ders. Girdiğiniz CRN'ler yerinde kalıyor; tek dokunuşla uygulanıp kaydediliyor.",
    ac: "bugunSection"},
