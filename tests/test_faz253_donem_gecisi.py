@@ -195,7 +195,7 @@ def test_CANLI_finaller_suruyor(canli):
 
 def test_CANLI_finaller_bitti(canli):
     o = canli["sonra"]
-    assert o["gor"] == ["202720", "schedSection", 0, 0], o["gor"]
+    assert o["gor"] == ["202720", "bugunSection", 0, 0], o["gor"]          # Faz 302: dönen öğrenci Bugün'le açıyor
     assert "Dönem 1 Şubat'ta başlıyor" in o["evre"] and o["panel"] == ""
     assert o["calisma"] == ["202720", ["2026-2027 Bahar", "2026-2027 Güz"], 0]
     assert o["eski"][0] == "202710" and "BLG 223E" in o["eski"][1] and o["eski"][2] == "calismaDonemSec"

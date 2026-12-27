@@ -12,9 +12,10 @@
 const KAYIT_KUTU_GUN = 3;
 
 /** Sıradaki kayıt penceresi (sınıfınızın saati ya da herkese açık gün).
-    Dönem başladıysa ya da üç günden uzaksa null. */
-function kayitPenceresi(an){
-  if((takvimDurumu(an.tarih) || {}).tur !== "once") return null;
+    Dönem başladıysa ya da üç günden uzaksa null. `ara` (Faz 302): iki dönemin
+    arasında gün sınırı yok ve katalogun eski dönemde kalması engel değil. */
+function kayitPenceresi(an, ara = false){
+  if(!ara && (takvimDurumu(an.tarih) || {}).tur !== "once") return null;
   const bugun = gunKodu(an.tarih), sinif = (kayitSinifi(an) || {}).no;          // Faz 258
   for(const [iso, son, ad] of KAYIT_TAKVIMI){
     if(son < bugun || !/kaydı/.test(ad)) continue;
@@ -24,7 +25,7 @@ function kayitPenceresi(an){
     const [bas, bit] = [dk[0] || 0, dk[1] || 1440];
     if(son === bugun && an.dk >= bit) continue;
     const gun = gunFarki(iso, bugun);
-    if(gun > KAYIT_KUTU_GUN) return null;
+    if(!ara && gun > KAYIT_KUTU_GUN) return null;
     return {iso, son, ad, saat, gun, kalan: gun === 0 ? bas - an.dk : null,
             acik: gun < 0 || (gun === 0 && an.dk >= bas)};
   }
@@ -37,22 +38,72 @@ function kayitGundemi(an, liste){
   return k && !(liste.length && liste.every(p => kayitKontrolAl(p.sec.crn))) ? k : null;
 }
 
-function kayitKutuHTML(k, liste){
+/** `haber`: program yerine yazılacak cümle ve düğme (katalog henüz eski dönemde, Faz 302). */
+function kayitKutuHTML(k, liste, haber = null){
   const dolu = liste.filter(kayitDolu).length, girilen = liste.filter(p => kayitKontrolAl(p.sec.crn)).length;
   const kredi = +liste.reduce((a, p) => a + (p.cand.credits || 0), 0).toFixed(1);
   const ust = k.acik ? "Şu an açık" : k.gun === 0 ? `${sureYazi(k.kalan)} sonra` : k.gun === 1 ? "yarın" : `${k.gun} gün sonra`;
-  const zaman = [k.gun > 0 || !k.saat ? `<span>${esc(aralikYazi(k.iso, k.son))}</span>` : "",
+  const zaman = [k.gun > 0 || !k.saat ? `<span>${esc(k.iso === k.son ? tarihYazi(tarihG(k.iso)) : aralikYazi(k.iso, k.son))}</span>` : "",
     k.saat ? `<span class="mono">${esc(k.saat)}</span>` : ""].filter(Boolean).join(" · ");
   const ozet = [`<span>${liste.length} ders, ${kredi} kredi</span>`, dolu ? `<b class="over">${dolu} şube dolu</b>` : "",
     girilen ? `<span>${girilen} tanesi girildi</span>` : ""].filter(Boolean).join(" · ");
   return `<div class="bgsimdi bgkayit"><span class="bgust"><span>${esc(ust)}</span></span>
     <strong class="bgana">${/herkese/.test(k.ad) ? "<span>Herkese açık kayıt</span>" : "<span>Ders kaydınız</span>"}</strong>
-    <span class="bgalt">${zaman}${liste.length ? ` · ${ozet}` : ` · <span>Kaydedilmiş programınız yok.</span>`}</span>
-    <span class="bgkayitdugme">${liste.length
+    <span class="bgalt">${zaman}${haber ? "" : liste.length ? ` · ${ozet}` : ` · <span>Kaydedilmiş programınız yok.</span>`}</span>${
+      haber ? `<span class="bgalt">${haber.metin}</span>` : ""}
+    <span class="bgkayitdugme">${haber ? haber.dugme : liste.length
       ? `<button type="button" class="ghost primary" data-bg-crn>Kayıt günü listesi</button>`
       : `<button type="button" class="ghost primary" data-bg-git="schedSection">Programı kur</button>`}${
       liste.length && siteMi() && DATA.liveSeatsSource ? `<button type="button" class="ghost" data-bg-kontenjan>Kontenjanı yenile</button>` : ""}</span></div>`;
 }
+/* ★★ FAZ 302 — İKİ DÖNEMİN ARASI. Ocak provasında (27.12.2026) güz boyunca
+   aracı kullanan öğrenciye 18–31 Ocak'ta "Programınızı kaydedin … Derslerimi
+   gir" deniyordu, sanki ilk kez gelmiş gibi; kayda sekiz gün kaldığı yalnız
+   listenin ortasındaydı. Yazın ise ekranda "Dönem sona erdi"den başka bir şey
+   yoktu.
+
+   Arada tek soru var: sırada ne var, ona hazır mıyım? İlk satır sıradaki kayıt
+   (kaç gün kaldı, saati, program hazır mı); kayıt bitince yeni dönemin dersleri;
+   takvimde kayıt yoksa sıradaki resmî tarih. */
+/** Önceki dönem bitti, yenisi başlamadı: {geldi, term}; değilse null.
+    `geldi`: katalog yeni döneme geçti, şubeler belli. */
+function donemArasi(an = SIMDI()){
+  const aktif = String(DATA.term || ""), k = gunKodu(an.tarih), tur = (takvimDurumu(an.tarih) || {}).tur;
+  if(tur === "once" && surenDonem(an.tarih) === aktif) return {geldi: true, term: aktif};
+  if(tur !== "sonra") return null;
+  const x = ASIL_DONEMLER.find(([t]) => t > aktif);
+  return x && k >= x[1].bas ? null : {geldi: false, term: x ? x[0] : ""};
+}
+/** Aracı daha önce de kullanmış öğrenci: önceki dönemin programı kayıtlı. */
+const donenOgrenci = () => !!(DATA.oncekiKayit && (DATA.oncekiKayit.picks || []).length);
+/** Ara boyunca ilk satırda gösterilen kayıt; hepsi girildiyse ya da kayıt geçtiyse null. */
+function araKaydi(an, liste){
+  const a = donemArasi(an), l = a && a.geldi ? liste : [];
+  return a && !(l.length && l.every(p => kayitKontrolAl(p.sec.crn))) ? kayitPenceresi(an, true) : null;
+}
+const ARA_ADI = t => ({10: "Güz", 20: "Bahar"})[String(t).slice(4)] || "Yeni dönemin";
+/** Ara'nın ilk satırı; söyleyecek özel bir şey yoksa "" (`bugunBasHTML` yazar). */
+function araKutuHTML(an, liste){
+  const a = donemArasi(an);
+  if(!a || !(donenOgrenci() || liste.length || ((SETUP && SETUP.transcript) || []).length)) return "";
+  const k = araKaydi(an, liste), bugun = gunKodu(an.tarih);
+  const harita = `<button type="button" class="ghost primary" data-bg-git="roadmapSection">Gelecek dönemi planla</button>`;
+  if(k){
+    if(a.geldi) return kayitKutuHTML(k, liste);
+    const ilan = KAYIT_TAKVIMI.find(([g, , ad]) => /programı ilan/.test(ad) && g > bugun && g <= k.iso);
+    return kayitKutuHTML(k, [], {dugme: harita, metin: ilan ? `<span>${ARA_ADI(a.term)} ders programı ${esc(gunYazi(ilan[0]))} günü ilan ediliyor.</span>`
+      : `<span>${ARA_ADI(a.term)} ders programı araca henüz gelmedi.</span> ${disLink("obsProgram")}`});
+  }
+  const kutu = (ust, ana, alt, dugme) => `<div class="bgsimdi">${ust ? `<span class="bgust"><span>${ust}</span></span>` : ""}
+    <strong class="bgana"><span>${ana}</span></strong>${alt ? `<span class="bgalt"><span>${alt}</span></span>` : ""}<span class="bgkayitdugme">${dugme}</span></div>`;
+  if(a.geldi) return liste.length ? "" : kutu(esc((takvimDurumu(an.tarih) || {}).metin || ""), `${ARA_ADI(a.term)} derslerinizi girin`,
+    "Kaydolduğunuz dersleri girince günleriniz, sınavlarınız ve devamsızlıklarınız burada görünür.",
+    `${derslerimDugme()}<button type="button" class="ghost" data-bg-git="schedSection">Haftalık programa git</button>`);
+  const y = bugunYaklasan(an, []).find(x => x.tur === "kayit");
+  return y ? kutu(esc(y.iso < bugun ? `${gunYazi(y.son)} gününe kadar` : kacGun(y.iso, bugun)), esc(y.ad), y.iso < bugun ? "" : esc(aralikYazi(y.iso, y.son)), harita)
+    : kutu("", "Dönem sona erdi", "Yeni dönemin tarihleri ilan edilince burada görünür.", harita);
+}
+
 /** Girilecek CRN'ler: az yer kalan önce (kayıt günü listesiyle aynı sıra). */
 function kayitListeHTML(liste){
   if(!liste.length) return "";

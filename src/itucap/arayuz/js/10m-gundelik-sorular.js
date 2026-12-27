@@ -221,13 +221,13 @@ function yukCevabi(q, an, liste){
 }
 /** "bugün ne yapmalıyım": Bugün görünümünün iş listesi, sonra takvim. */
 function bugunNeYapmali(q, an, liste){
-  const l = sinavListesi(liste, an.tarih), is = l.length ? bugunIsleri(an, l) : [], ders = gununDersleri(an.tarih, liste);
+  const l = sinavListesi(liste, an.tarih), kayit = araKaydi(an, liste), is = l.length || donenOgrenci() ? bugunIsleri(an, l) : [], ders = gununDersleri(an.tarih, liste);
   const y = bugunYaklasan(an, l, 14).slice(0, 4);
   if(!is.length && !ders.length && !y.length) return null;
   return {bas: is.length ? iki("Bugün için yapılacaklar:", "To do today:") : iki("Yaklaşan tarihler:", "Coming up:"),
-    satir: [...is.map(x => `${x.kod ? x.kod + ": " : ""}${dilde(x.metin)}`), ders.length ? iki(`Bugün ${ders.length} dersiniz var; ilki ${hhmm(ders[0].m.start)}.`, `You have ${ders.length} class${ders.length > 1 ? "es" : ""} today; the first is at ${hhmm(ders[0].m.start)}.`) : "",
+    satir: [is.length && kayit ? iki(`Ders kaydınız ${gunluk(kayit.iso)}${kayit.saat ? `, ${kayit.saat}` : ""}`, `Registration: ${gunluk(kayit.iso)}${kayit.saat ? `, ${kayit.saat}` : ""}`) : "", ...is.map(x => `${x.kod ? x.kod + ": " : ""}${dilde(x.metin)}`), ders.length ? iki(`Bugün ${ders.length} dersiniz var; ilki ${hhmm(ders[0].m.start)}.`, `You have ${ders.length} class${ders.length > 1 ? "es" : ""} today; the first is at ${hhmm(ders[0].m.start)}.`) : "",
       ...(is.length ? [] : y.map(yaklasanSatir))],
-    git: l.length ? gorunumeGit("bugunSection", "Bugün", "Today") : KAYDET_CEVABI().git};
+    git: l.length || donenOgrenci() ? gorunumeGit("bugunSection", "Bugün", "Today") : KAYDET_CEVABI().git};
 }
 const yaklasanSatir = x => `${aralik(x.iso, x.son)}: ${x.kod ? x.kod + " " : ""}${dilde(x.ad)}`;
 
