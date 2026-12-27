@@ -128,13 +128,39 @@ class ObsClient:
         self.client.close()
 
 
+INDIRME_BEKLEME = (5.0, 20.0, 60.0)       # sn: dört deneme, en çok bir buçuk dakika
+
+
+def _gecici_mi(exc: Exception) -> bool:
+    """Biraz sonra geçebilecek hata mı: bağlantı/kopma ya da sunucunun 429/5xx'i. 404 kalıcı."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code == 429 or exc.response.status_code >= 500
+    return isinstance(exc, httpx.TransportError)
+
+
 def download(url: str, dest: Path, user_agent: str) -> Path:
-    """itu-helper gibi statik dosyalar için basit indirici."""
+    """itu-helper gibi statik dosyalar için indirici.
+
+    ★ Faz 306 — 27.12.2026'da günlük katalog akışı tek bir "503 Backend.max_conn
+    reached" yüzünden durdu. Geçici hatada bekleyip yeniden dener; dosyayı yanına
+    yazıp bitince yerine koyar, yarıda kopan indirme eskisini bozmaz.
+    """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with httpx.stream("GET", url, headers={"User-Agent": ascii_header(user_agent)},
-                      timeout=120.0, follow_redirects=True) as r:
-        r.raise_for_status()
-        with dest.open("wb") as fh:
-            for chunk in r.iter_bytes():
-                fh.write(chunk)
-    return dest
+    parca = dest.with_name(dest.name + ".parca")
+    for bekle in (*INDIRME_BEKLEME, None):
+        try:
+            with httpx.stream("GET", url, headers={"User-Agent": ascii_header(user_agent)},
+                              timeout=120.0, follow_redirects=True) as r:
+                r.raise_for_status()
+                with parca.open("wb") as fh:
+                    for chunk in r.iter_bytes():
+                        fh.write(chunk)
+            parca.replace(dest)
+            return dest
+        except Exception as exc:
+            parca.unlink(missing_ok=True)
+            if bekle is None or not _gecici_mi(exc):
+                raise
+            print(f"  {url.rsplit('/', 1)[-1]}: {exc.__class__.__name__}, {bekle:g} sn sonra yeniden")
+            time.sleep(bekle)
+    raise AssertionError("ulaşılmaz")
