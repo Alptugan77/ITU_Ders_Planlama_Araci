@@ -12,7 +12,7 @@ const COZUM_ADIM = 30000;
 
 /** Saf. `dersler`: [{cand, sec, dolu, sabit}] · `adaylar`: seçilmemiş dersler ·
     `s.engel(sec)`: meşgul saate giren şube · `s.kredi`: kredi sınırı.
-    Döner: {degisim, bekleyen, sel}; dolu şube yoksa null. */
+    Döner: {degisim, bekleyen, sel, sirali}; dolu şube yoksa null. */
 function dolanCozumu(dersler, adaylar, s){
   if(!dersler.some(p => p.dolu && !p.sabit)) return null;
   const saat = x => (x.meetings || []).map(m => `${m.day} ${m.start} ${m.end}`).sort().join();
@@ -56,9 +56,9 @@ function dolanCozumu(dersler, adaylar, s){
       ara(i + 1, [...yol, o], bedel + o.bedel);
     }
   })(0, [], 0);
-  if(!en) return {degisim: [], bekleyen: dersler.filter(p => p.dolu && !p.sabit).map(p => p.cand.course), sel: dersler.map(p => ({course: p.cand.course, crn: p.sec.crn}))};
+  if(!en) return {sirali: [], degisim: [], bekleyen: dersler.filter(p => p.dolu && !p.sabit).map(p => p.cand.course), sel: dersler.map(p => ({course: p.cand.course, crn: p.sec.crn}))};
   const sirali = dersler.map(p => en.find(x => x.p === p)), degisen = sirali.filter(x => x.tur && x.tur !== "bekle");
-  return {degisim: [...degisen.filter(x => x.sec), ...degisen.filter(x => !x.sec)], bekleyen: sirali.filter(x => x.tur === "bekle").map(x => x.cand.course),
+  return {sirali, degisim: [...degisen.filter(x => x.sec), ...degisen.filter(x => !x.sec)], bekleyen: sirali.filter(x => x.tur === "bekle").map(x => x.cand.course),
     sel: sirali.filter(x => x.cand).map(x => ({course: x.cand.course, crn: x.sec.crn}))};
 }
 const programCozumu = liste => dolanCozumu(liste.map(p => ({cand: p.cand, sec: p.sec, dolu: kayitDolu(p), sabit: kayitKontrolAl(p.sec.crn)})),

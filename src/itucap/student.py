@@ -637,7 +637,7 @@ YEREL_ANAHTARLAR: tuple[str, ...] = (
     "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
     "calismaKartlar", "calismaSure",
     "intibak", "yatayTahmin", "yazPlan", "ringDurak", "bosDerslik",
-    "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade", "kademeDizi",
+    "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade", "kademeDizi", "kayitEksik",
 )
 _YEREL_KUME = frozenset(YEREL_ANAHTARLAR)
 KV_MAX_LEN = 512_000

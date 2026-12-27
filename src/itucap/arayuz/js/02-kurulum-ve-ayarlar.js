@@ -178,7 +178,7 @@ const YEDEK_YEREL_ANAHTARLAR = [
   "notSenaryo", "notSenaryoTekrar", "dersRenk", "stajKayit", "haftalikCalisma",
   "calismaKartlar", "calismaSure",
   "intibak", "yatayTahmin", "yazPlan", "ringDurak", "bosDerslik",
-  "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade", "kademeDizi",
+  "tema", "tasarim", "dil", "izgaraYogunluk", "kayitDenetimKapali", "sade", "kademeDizi", "kayitEksik",
 ];
 function yerelVeriOzet(yerel){
   const o = {devamSayi: 0, takvimSayi: 0, puanSayi: 0, senaryoSayi: 0};
