@@ -48,6 +48,8 @@ KAYITSIZ = {
     "ek sınav ne zaman": ["2–17 Ocak", "madde 14"],
     "bitirme sınavı ne zaman": ["18–20 Ocak"],
     "nota itiraz edebilir miyim": ["beş iş günü", "madde 28"],
+    "notum yanlış girilmiş": ["beş iş günü", "madde 28"],                # Faz 301'in "notlar girildi" kalıbı kapmasın
+    "they entered the wrong grade": ["beş iş günü", "madde 28"],
     "sınav kağıdımı görebilir miyim": ["öğretim üyesine yazın"],
     "çan eğrisi var mı": ["bağıl", "madde 20 ve 23"],
     "vize notumu nereye giriyorum": ["Puanları gir"],
