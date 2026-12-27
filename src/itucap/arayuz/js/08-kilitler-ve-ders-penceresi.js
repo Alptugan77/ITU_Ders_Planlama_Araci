@@ -2206,12 +2206,8 @@ function bitisOzeti(r){
   return out;
 }
 
-function renderNotSonrasi(){
-  const el = $("#notSonrasi");
-  if(!el) return;
-  const f = NOT_FARKI;
-  if(!f || !LIVE){ el.hidden = true; el.innerHTML = ""; return; }
-  el.hidden = false;
+/** Not girişinin sonucu, satır satır; dönem notları penceresi de bunu yazıyor (Faz 301). */
+function notSonrasiSatirlari(f){
   const ders = x => `<span class="nsders"><b class="mono">${esc(x.course)}</b>${x.grade
     ? ` <span class="mono">${esc(x.grade)}</span>` : ""}</span>`;
   const oklu = x => `<span class="nsders"><b class="mono">${esc(x.course)}</b>
@@ -2246,11 +2242,19 @@ function renderNotSonrasi(){
   });
   if(f.stillTaking.length) satirlar.push(`<li><span class="nsetiket">Sonucu girilmeyen (${f.stillTaking.length})</span>
     ${f.stillTaking.map(k => `<b class="mono">${esc(k)}</b>`).join(" · ")}</li>`);
+  return satirlar;
+}
+function renderNotSonrasi(){
+  const el = $("#notSonrasi");
+  if(!el) return;
+  const f = NOT_FARKI;
+  if(!f || !LIVE){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
   const d = DATA.yeniDonem && DATA.yeniDonem.donem;
   /* Faz 242 — kapatma bir eylem değil: köşede küçük ×. */
   el.innerHTML = `<button type="button" class="kapatx kosede" id="nsKapat" aria-label="Kapat" title="Kapat"><span aria-hidden="true">×</span></button>
     <h2 class="nsbaslik" id="nsBaslik">Notlar işlendi</h2>
-    <ul class="nsliste">${satirlar.join("")}</ul>
+    <ul class="nsliste">${notSonrasiSatirlari(f).join("")}</ul>
     <div class="nseylem">
       ${d ? `<button class="ghost primary" id="nsDonem">${d.oneri}. döneme geç</button>` : ""}
       ${acikGorunumler().some(([x]) => x === "roadmapSection") ? `<button class="ghost" id="nsHarita">Yol haritasını aç</button>` : ""}
@@ -2291,7 +2295,6 @@ function renderYeniDonem(){
   const heroDuruyor = DATA.onboarding && !localStorage_get("heroKapali");
   if(!yd || !LIVE || heroDuruyor){ el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
-  const notlar = (SETUP.grades || []).filter(g => g !== "FD");
   const eksik = yd.eksik || [];
   const onceki = yd.onceki;
   const d = yd.donem;
@@ -2309,7 +2312,7 @@ function renderYeniDonem(){
   const notBekleniyor = notlarBekleniyorMu(yd);
   const finalSonu = notBekleniyor ? AKADEMIK_TAKVIM[onceki.term].final[1] : "";
   /* ★ Faz 253 — finaller sürerken not girmek sıradaki iş değil: 1. adım
-     bekliyor, not listesi katlı (telefonda sekiz satır bir ekran tutuyordu). */
+     bekliyor. Notlar kendi penceresinde giriliyor (Faz 301, `donemNotDialog`). */
   const siradaki = adimlar.findIndex((a, i) => !a.tamam && !(i === 0 && notBekleniyor));
   /* Kart yalnız haftalık programda (stil.css): Bugün'de aynı işler tek
      satırlık (`donemIsleri`), öbür görünümlerde içeriğin önüne geçiyordu. */
@@ -2321,22 +2324,12 @@ function renderYeniDonem(){
         <span>${a.ad}${a.tamam ? '<span class="sr-only"> (tamamlandı)</span>'
           : i === 0 && notBekleniyor ? '<span class="sr-only"> (bekleniyor)</span>' : ""}</span></li>`).join("")}</ol>
     ${notBekleniyor ? `<p class="ydmetin ydbekle">Finallerin son günü ${esc(gunYazi(finalSonu))};
-      notlar açıklanınca transkriptinizi yükleyiniz (PDF ya da metin).</p>` : ""}
+      notlarınız açıklandıkça buradan girebilirsiniz.</p>` : ""}
     ${eksik.length && onceki ? `${notBekleniyor ? "" : `<p class="ydmetin">${esc(onceki.label)} için kaydedilen programdaki
         <b>${eksik.length}</b> dersin sonucu girilmemiştir. GNO, ilerleme ve
         öneriler ancak notlar girilince kesinleşir.</p>`}
-      <div class="ydeylem"><button class="ghost${notBekleniyor ? "" : " primary"}" id="ydTranskript">Transkripti yükle (PDF ya da metin)</button></div>
-      <details class="ydkatli"><summary>Notları elle gir</summary><div class="ydblok">
-      <div class="ydliste">${eksik.map(e => `
-        <label class="ydsatir"><span class="ydders"><b class="mono">${esc(e.course)}</b>${
-          e.title ? ` <span class="ydad">${esc(e.title)}</span>` : ""}</span>
-          <select data-yd="${esc(e.course)}" aria-label="${esc(e.course)} notu">
-            <option value="">sonuç seçiniz</option>
-            ${notlar.map(g => `<option>${esc(g)}</option>`).join("")}
-          </select></label>`).join("")}</div>
-      <div class="ydeylem">
-        <button class="ghost" id="ydNotKaydet">Notları kaydet</button>
-      </div></div></details>` : ""}
+      <div class="ydeylem"><button class="ghost${notBekleniyor ? "" : " primary"}" id="ydNotlar">Notları gir</button>
+        <button class="ghost" id="ydTranskript">Transkripti yükle (PDF ya da metin)</button></div>` : ""}
     ${d ? `<div class="ydblok ydsatirdonem">
       <p class="ydmetin">${esc(d.beyanDonemiAdi)} döneminde <b>${d.simdi}. dönem</b>
         olarak kaydedilmiştir. ${esc(yd.termLabel)} için bu değer
@@ -2354,8 +2347,6 @@ function renderYeniDonem(){
     <div class="ydalt"><button class="ghost mini" id="ydKapat"
       title="Bu kart ${esc(yd.termLabel)} için bir daha gösterilmez."
       >Bu dönem için gösterme</button></div>`;
-  const secimler = [...el.querySelectorAll("select[data-yd]")];
-  const kaydet = el.querySelector("#ydNotKaydet");
   /* Kurulum penceresi açık değil: `save` (pencereyi kapatan) yerine
      doğrudan uç + meşgul halkası; hata düğmede ve canlı bölgede. */
   const gonder = async (btn, yol, govde, mesaj) => {
@@ -2366,14 +2357,8 @@ function renderYeniDonem(){
       if(mesaj) say2(mesaj);
     }catch(err){ geri(); hataBildir(btn, err); }
   };
-  if(kaydet) kaydet.addEventListener("click", () => {
-    const items = secimler.filter(x => x.value)
-      .map(x => ({course: x.dataset.yd, grade: x.value}));
-    /* Düğme hep etkin: soluk birincil düğme metin gibi okunuyordu. */
-    if(!items.length){ say2("önce en az bir dersin sonucunu seçiniz"); secimler[0].focus(); return; }
-    gonder(kaydet, "/api/transcript", {items, replace: false},
-           `${items.length} dersin sonucu kaydedildi`);
-  });
+  const yn = el.querySelector("#ydNotlar");
+  if(yn) yn.addEventListener("click", () => donemNotDialog());
   const tr = el.querySelector("#ydTranskript");
   if(tr) tr.addEventListener("click", transkriptAc);
   const yp = el.querySelector("#ydProgram");
@@ -2402,6 +2387,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 301, baslik: "Notlarınız açıklandıkça tek pencerede",
+   metin: "Finaller bitince Bugün’de “Notları gir” çıkıyor. Dönemin dersleri alt alta; notu seçtikçe dönem ortalamanız ve GNO’nuz değişiyor, kaydedince kredi sınırınız, sınıfınız ve tahmini mezuniyetinizdeki değişiklik yazıyor. Arama kutusuna “notlarım açıklandı” yazmak da açıyor.",
+   ac: "donemNotDialog"},
   {tarih: "2026-12-27", faz: 300, baslik: "Kaydedilen program kısaldı",
    metin: "Kaydedilen programda her ders tek satır: adı, saatleri ve CRN'si. Satıra basınca dersin penceresi açılıyor, çalışma düğmesi yanında.",
    ac: "savedSection"},

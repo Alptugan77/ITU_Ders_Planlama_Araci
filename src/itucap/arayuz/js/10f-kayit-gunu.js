@@ -85,11 +85,11 @@ document.addEventListener("change", ev => {
 });
 
 /** Notu açıklanan dönemin yapılacakları: Bugün'de kart değil, iş satırı. */
-function donemIsleri(){
-  const yd = DATA.yeniDonem, out = [];
-  if(!yd || !LIVE || notlarBekleniyorMu(yd)) return out;
-  if((yd.eksik || []).length) out.push({metin: `${yd.eksik.length} dersin notu girilmedi`, dugme: "Transkripti yükle", ac: transkriptAc});
-  if(yd.donem) out.push({metin: `Kayıtlı yarıyılınız hâlâ ${yd.donem.simdi}. dönem`, dugme: `${yd.donem.oneri}. döneme geç`,
+function donemIsleri(an = SIMDI()){
+  const yd = DATA.yeniDonem, out = [], n = bekleyenNot(an);
+  if(!LIVE) return out;
+  if(n) out.push({metin: `${n} dersin notu girilmedi`, dugme: "Notları gir", ac: () => donemNotDialog()});       // Faz 301
+  if(yd && yd.donem && !notlarBekleniyorMu(yd)) out.push({metin: `Kayıtlı yarıyılınız hâlâ ${yd.donem.simdi}. dönem`, dugme: `${yd.donem.oneri}. döneme geç`,
     ac: async () => { applyState(await api("/api/donem", {donem: yd.donem.oneri}), {varsayilanKip: true});
       say2(`bulunulan dönem ${yd.donem.oneri} olarak kaydedildi`); }});
   return out;

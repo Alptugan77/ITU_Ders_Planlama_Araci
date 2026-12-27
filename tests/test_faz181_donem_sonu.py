@@ -33,8 +33,8 @@ def test_KAYNAK_adimlar_ve_baglantilar():
 
 def test_CEVIRI_kart_metinleri():
     tam = ceviri.TAM
-    for k in ("Notları kaydet", "Bulunulan dönem", "Programı aç", "Bu dönem için gösterme",
-              "Transkripti yükle (PDF ya da metin)", "sonuç seçiniz"):
+    for k in ("Bulunulan dönem", "Programı aç", "Bu dönem için gösterme",
+              "Transkripti yükle (PDF ya da metin)", "Notları gir"):
         assert k in tam, k
     kaliplar = [k for k, _ in ceviri.KALIPLAR]
     for parca in ("Yeni dönem: ", "döneme geç", "Finallerin son günü", "için programı kurunuz"):
@@ -74,7 +74,6 @@ with sync_playwright() as pw:
     pg.add_init_script("localStorage.setItem('itucap.dil', 'en')")
     pg.add_init_script(SAAT % 20)          # finaller bitti: kartın tamamı (Faz 253)
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1200)
-    pg.click("#yeniDonem .ydkatli > summary")          # Faz 255
     print("EN:" + json.dumps(pg.evaluate("() => document.querySelector('#yeniDonem').hidden ? '' : document.querySelector('#yeniDonem').innerText")))
     c.close()
     c = b.new_context(viewport={"width": 1440, "height": 900}); pg = c.new_page()
@@ -85,16 +84,17 @@ with sync_playwright() as pw:
     pg.add_init_script(SAAT % 10)
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
     print("BUGUN:" + json.dumps(pg.evaluate("() => [GORUNUM, document.querySelector('#yeniDonem').offsetHeight]")))
-    pg.evaluate("() => gorunumAc('schedSection')"); pg.click("#yeniDonem .ydkatli > summary")
+    pg.evaluate("() => gorunumAc('schedSection')")
     print("ADIM1:" + json.dumps(pg.evaluate(ADIM)))
     print("BEKLE:" + json.dumps(pg.evaluate("() => (document.querySelector('#yeniDonem .ydbekle') || {}).textContent || ''")))
     pg.click("#ydTranskript"); pg.wait_for_timeout(600)
     print("PDF:" + str(pg.evaluate("() => document.activeElement && document.activeElement.id")))
     pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
     pg.evaluate("() => { const d = document.querySelector('dialog[open]'); if(d) d.close(); }")
+    pg.click("#ydNotlar")                              # Faz 301: notlar kendi penceresinde
     for k in ("GEO 321E", "BLG 223E"):
-        pg.select_option(f'select[data-yd="{k}"]', "BB")
-    pg.click("#ydNotKaydet"); pg.wait_for_timeout(2500)
+        pg.select_option(f'select[data-dn="{k}"]', "BB")
+    pg.click("#dnKaydet"); pg.wait_for_selector("#dnGeri", timeout=20000); pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
     print("ADIM2:" + json.dumps(pg.evaluate(ADIM)))
     pg.click("#ydDonem"); pg.wait_for_timeout(2500)
     print("SONRA:" + json.dumps(pg.evaluate("() => DATA.yeniDonem")))
@@ -130,7 +130,7 @@ def test_UCTAN_UCA_adimlar(tmp_path, monkeypatch):
     assert json.loads(c["ADIM2"]) == ["tamam", "simdi*", "-"], c["ADIM2"]
     assert json.loads(c["SONRA"]) is None          # iki adım bitti → kart kalkıyor
     en = json.loads(c["EN"])
-    assert "New term" in en and "Save grades" in en and "Open timetable" in en, en
-    for tr in ("Yeni dönem", "Notları kaydet", "elle gir", "kaydedilen programdaki", "Bulunulan dönem",
+    assert "New term" in en and "Enter grades" in en and "Next: build" in en and "Open timetable" in en, en
+    for tr in ("Yeni dönem", "Notları gir", "Sonra", "kaydedilen programdaki", "Bulunulan dönem",
                "döneme geç", "programı kurunuz"):
         assert tr not in en, (tr, en)

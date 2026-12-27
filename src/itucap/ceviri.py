@@ -482,7 +482,6 @@ KALIPLAR = [
     (r"^Bu kart (.+) için bir daha gösterilmez\.$", "This card won't be shown again for $1."),
     (r"^(\d+)\. döneme geç$", "Move to semester $1"),
     (r"^(\S+ \S+) notu$", "$1 grade"),
-    (r"^(\d+) dersin sonucu kaydedildi$", "results saved for $1 courses"),
     (r"^bulunulan dönem (\d+) olarak kaydedildi$", "current semester saved as $1"),
     # ★ Faz 184 — takvim bilinmiyor notu
     (r"^İTÜ'nün (.+) akademik takvimi araçta henüz yok; tarihler \(dönem başı, tatiller, haftalar\) tahminidir\. Esas olan$",
@@ -904,14 +903,11 @@ TAM.update({
     "Geçen dönemin notları": "Last term's grades",
     "Bulunulan dönem": "Current semester",
     "(tamamlandı)": "(done)",
-    "sonuç seçiniz": "choose a result",
-    "Notları kaydet": "Save grades",
     "Transkripti yükle (PDF ya da metin)": "Upload transcript (PDF or text)",
     "olmalıdır; “dönemlik + alttan” önerileri ve ÇAP yarıyıl tabanı buna bağlıdır.":
         "; “semester + earlier” suggestions and the double-major semester floor depend on it.",
     "Programı aç": "Open timetable",
     "Bu dönem için gösterme": "Don't show for this term",
-    "önce en az bir dersin sonucunu seçiniz": "choose a result for at least one course first",
     "Bir sonraki kayıt tarihleri araçta henüz yok;": "The next registration dates aren't in the tool yet;",
     "ilan edilince eklenir.": "they will be added once announced.",
     "İTÜ akademik takvimi": "ITU academic calendar",

@@ -16,6 +16,6 @@ TAM = {
 KALIPLAR = [
     (r"^sınav · (\d+ \S+) – (\d+ \S+) · ilk sınav$", "exams · $1 – $2 · first"),
     (r"^Final sınavları \((\d{4}-\d{4} \S+)\)$", "Final exams ($1)"),
-    (r"^(.+) için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir\.$",
+    (r"^((?!Sonra: |Notlar ve ).+) için programı kurunuz; kayıt tarihleri Kayıt günü bölümündedir\.$",
      "Build your $1 timetable; registration dates are under Registration day."),
 ]

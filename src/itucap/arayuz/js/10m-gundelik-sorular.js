@@ -252,6 +252,7 @@ function dersBilgisi(d, tur){
 }
 /** @type {[RegExp, Function][]} */
 const DERS_GUNDELIK = [
+  [/ notum(uz)? (ne|kac|nedir|neydi|kacti)(?= )(?!.* (ol(sun|mali|masi)\S*|gerek\S*|lazim|al\S*))| my( \S+){0,3} grade(?= )(?!.* (need|should|be|have))/, d => dersNotuCevabi(d)],
   [/ (onsart\S*|prereq\S*|on kosul\S*)(?= )| icin (ne|hangi ders\S*) (lazim|gerek\S*|almaliyim)(?= )| what do i need( \S+)? for(?= )/, d => onsartCevabi(d)],
   [/ kac (kredi|akts|ects)\S*(?= )| (kredisi|aktsi)(?= )| how many (credits|ects)(?= )/, d => dersBilgisi(d, "kredi")],
   [/ (ingilizce|turkce|english|turkish)( mi)?(?= )/, d => dersBilgisi(d, "dil")],
@@ -265,6 +266,10 @@ const G_GUN = "(gun\\S*|cuma\\S*|pazartesi\\S*|sali\\S*|carsamba\\S*|persembe\\S
 /** @type {[RegExp, Function][]} */
 const GUNDELIK_SORULAR = [
   /* sınav ve not */
+  /* Faz 301 — "notlarım açıklandı", "güz notlarını gir", "dönem ortalamam kaç" */
+  [/ (not(lar|lari|larin|larim|larimi|larini|um|umu)|harf not\S*|final sonuc\S*)( \S+){0,2} (aciklan(di|mis|ma)\S*|cikti\S*|cikmis\S*|geldi\S*|belli (oldu|olmus)|gir|gire(yim|bilir)\S*|girmek\S*|girecegim|girer\S*|girilir|girilmemis|girilmis|girildi|ekle|isle|eksik\S*)(?= )(?!.* ne zaman)| (hangi|kac) not\S*( \S+)? (eksik|girilme)\S*(?= )| (enter|add|save|missing)( \S+){0,3} grades?(?= )| grades?( \S+){0,2} (out|missing|released|announced|came|arrived|in)(?= )(?!.* when)/,
+    (q, an) => / (when|ne zaman|vize\S*|odev\S*|quiz|midterm|homework)(?= )/.test(q) ? null : donemNotuCevabi(q, an)],
+  [/ (donem|yariyil|guz|bahar)( \S+)? (ortalama|not ortalama)\S*(?= )(?!.* (olur|gerek\S*|lazim|icin|nasil\S*|yuksel\S*))| (term|semester|fall|spring) (gpa|average)(?= )(?!.* (need|would|if|calc\S*))/, donemOrtalamaCevabi],
   [/ ek sinav\S*(?= )| additional exams?(?= )/, ekSinavCevabi],
   [/ (butunleme\S*|butler\S*|butum\S*|butu|mazeret\S*|make ?ups?|resits?)(?= )| but (var|sinav\S*|ne zaman|tarih\S*)(?= )| (sinav\S*|final\S*|vize\S*|exam|midterm)( \S+){0,2} (kacir\S*|giremed\S*|giremey\S*|giremez\S*|katilama\S*)(?= )| miss(ed)?( \S+){0,2} (exam|final|midterm)(?= )| (rapor|heyet raporu) (al\S*|getir\S*)(?= )/, mazeretCevabi],
   [/ bitirme( \S+)? sinav\S*(?= )/, (q, an) => { const x = siradakiDiger("bitirme", gunKodu(an.tarih));

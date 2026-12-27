@@ -1700,12 +1700,6 @@ body.kurulum .govde{grid-template-columns:minmax(0,1fr)}
 .kayitdenetim .kdyerine{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin-top:var(--sp-1)}
 .yenidonem .ydmetin{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
 .yenidonem .ydblok{display:grid;gap:var(--sp-3)}
-.yenidonem .ydliste{display:grid;gap:var(--sp-2)}
-.yenidonem .ydsatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
-  gap:var(--sp-2) var(--sp-4);padding:var(--sp-2) 0;border-top:var(--line-hair) solid var(--border)}
-.yenidonem .ydders{min-width:0;flex:1 1 auto}
-.yenidonem .ydad{color:var(--ink-3);font-size:var(--fs-sm)}
-.yenidonem select{min-height:var(--hit-min);width:auto;flex:0 0 auto}
 .yenidonem .ydeylem{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 .yenidonem .ydalt{display:flex;justify-content:flex-end}
 /* ★ Faz 181 — üç adım */
@@ -3486,8 +3480,6 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
 /* ★ Faz 253 — dönem geçişi: haftalık çalışmanın dönem seçicisi, katlı not girişi. */
 .calismadonem{display:inline-flex;align-items:center;gap:var(--sp-3);margin-inline-end:var(--sp-6)}
 .calismadonem select{min-height:var(--hit-min)}
-.yenidonem .ydkatli>summary{cursor:pointer;font-size:var(--fs-sm);font-weight:600;min-height:var(--hit-min);align-content:center}
-.yenidonem .ydkatli[open]>summary{margin-bottom:var(--sp-3)}
 
 html:not([data-gorunum="schedSection"]) .yenidonem{display:none}
 
@@ -3888,3 +3880,23 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
 @media (max-width:700px){
   .aracson .aracliste{grid-template-columns:1fr 1fr}
 }
+/* ★★ FAZ 301 — DÖNEM NOTLARINIZ (`10r-donem-notlari.js`). Seçtikçe değişen
+   ortalama, Kaydet'le birlikte pencerenin altına yapışık. */
+.dnliste{list-style:none;margin:var(--sp-5) 0 0;padding:0;border-top:var(--line-hair) solid var(--border)}
+.dnliste li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-5);min-height:var(--hit-touch);
+  padding:var(--sp-3) 0;border-bottom:var(--line-hair) solid var(--border)}
+.dnliste label{display:grid;gap:var(--sp-1);min-width:0;flex:1 1 auto;cursor:pointer}
+.dnad{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnliste select{flex:0 0 auto;width:auto;min-width:calc(var(--sp-14) + var(--sp-10));min-height:var(--hit-touch);font-weight:600}
+.dnliste select:has(option:checked[value=""]){font-weight:400;color:var(--ink-2)}
+.dntr{margin-top:var(--sp-5)}
+.dnalt{align-items:center;justify-content:space-between;flex-wrap:nowrap}
+.dnalt>button{flex:0 0 auto;min-height:var(--hit-touch)}
+.dnozet{display:grid;gap:var(--sp-1);min-width:0}
+.dnsayi{display:flex;flex-wrap:wrap;gap:0 var(--sp-5);font-size:var(--fs-lg)}
+.dnson{flex-wrap:wrap;justify-content:flex-start}
+.dnson button{flex:0 1 auto;white-space:nowrap;min-height:var(--hit-touch)}
+.dnetki{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+#detailBody .nsliste{margin:var(--sp-5) 0;padding:0;list-style:none;display:grid;gap:var(--sp-3);font-size:var(--fs-md)}
+#detailBody .nsetiket{font-weight:600;margin-right:var(--sp-2)}
+.vsdugme{display:flex;flex-wrap:wrap;gap:var(--sp-3)}

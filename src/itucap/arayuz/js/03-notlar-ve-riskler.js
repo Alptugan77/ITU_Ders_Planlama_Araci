@@ -430,7 +430,8 @@ function renderNotSenaryo(odak){
       <select id="nsHepsi" aria-label="Tüm derslere aynı notu uygula"><option value="">seçiniz</option>
         ${HARF_PUAN.slice().reverse().map(([h]) => `<option>${h}</option>`).join("")}
         ${secili.some(p => ortancaNot(p.cand)) ? `<option value="ortanca">geçmişteki ortanca not</option>` : ""}
-        <option value="temizle">temizle</option></select></label></div>
+        <option value="temizle">temizle</option></select></label>${
+        notGirilebilir() ? ` <button type="button" class="ghost mini" data-dn-ac>Açıklanan notları gir</button>` : ""}</div>
     ${NS_ORTANCA ? `<div class="meta nsortancanot" role="status">${NS_ORTANCA.uygulanan} derse
       geçmişteki ortanca harf notu yazılmıştır${NS_ORTANCA.eksik ? `; <b>${NS_ORTANCA.eksik}</b>
       ders için geçmiş veri bulunmadığından notu elle seçiniz` : ""}. Ortanca not, dersi
