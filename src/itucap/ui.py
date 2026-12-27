@@ -3140,8 +3140,6 @@ __STIL_CSS____TEMA_CSS__</style>
 <section class="card pad araclar" id="araclarSection" aria-labelledby="araclarBaslik">
   <div class="sechead"><div class="eyebrow">Araçlar</div><div class="rule"></div></div>
   <h2 id="araclarBaslik">Bütün araçlar</h2>
-  <p class="aciklama">Görünümlerin içindeki araçların hepsi burada, ne zaman işe
-    yaradıklarına göre gruplanmış. Hepsi üstteki Ara (⌘K) ile de bulunur.</p>
   <!-- ★ Faz 240 — 27 kart için süzgeç ve "son kullandıklarınız". -->
   <input type="search" id="aracAra" class="aracara" autocomplete="off"
     placeholder="Araç ara: yaz okulu, takvim, dilekçe…" aria-label="Araçlarda ara"
@@ -3162,8 +3160,11 @@ __STIL_CSS____TEMA_CSS__</style>
   <p class="aciklama">__AD_KISA__, __AD_KURUM__ öğrencileri için bir ders programı ve mezuniyet
     planlama aracıdır. Anadal, çift anadal (ÇAP) ve yandal programlarını birlikte
     ele alır. Kayıt yapmaz; ders kaydı Kepler'de sizin tarafınızdan yapılır.</p>
+  <p class="yardimsor">Aradığınızı bulmanın kısa yolu: sorunuzu kendi sözlerinizle yazın.
+    <button type="button" class="ghost mini" data-ac="sor">Soru sorun</button></p>
 
-  <h3>Başlarken</h3>
+  <details class="yardimkatli" data-kilavuz="basla" open>
+  <summary><h3>Başlarken</h3></summary>
   <ol class="yardimadim">
     <li><b>Bölümünüzü ve yarıyılınızı seçiniz.</b> Varsa ÇAP ya da yandal
       programınızı da ekleyiniz. <button type="button" class="ghost mini" data-git="setupbar">Ayarlara git</button></li>
@@ -3178,23 +3179,25 @@ __STIL_CSS____TEMA_CSS__</style>
     <li><b>Önerilen programı inceleyiniz.</b> Araç açılışta size uyan birkaç
       haftalık program önerir. <button type="button" class="ghost mini" data-git="schedSection">Haftalık programa git</button></li>
   </ol>
+  </details>
 
   <h3>Neler yapabilirsiniz</h3>
   <div class="yardimliste">
-    <div class="yardimkart">
-      <h4>Her gün</h4>
+    <details class="yardimkart" open>
+      <summary><h4>Her gün</h4></summary>
       <ul>
         <li><b>Bugün</b>: sıradaki ders ve dersliği, yoklama işareti, yapılacaklar,
           yaklaşan sınav, teslim ve kayıt günleri. Programınızı kaydettiğinizde
           site bu ekranla açılır.</li>
         <li><b>Soru sorma</b>: arama kutusuna (Ctrl+K) “finallerim ne zaman”,
           “BLG 223E bırakılırsa ne olur” ya da “kaç kredi alabilirim” yazın. Cevap
-          sizin verinizden hesaplanır; soru hiçbir yere gönderilmez.</li>
+          sizin verinizden hesaplanır; soru hiçbir yere gönderilmez. Ardından “peki
+          cuma?” demeniz yeterlidir.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="bugunSection">Bugün</button>
-    </div>
-    <div class="yardimkart">
-      <h4>Kayıt haftası</h4>
+    </details>
+    <details class="yardimkart" open>
+      <summary><h4>Kayıt haftası</h4></summary>
       <ul>
         <li>Önkoşulları, kredi yükü sınırını ve kontenjanı gözeten, çakışmasız
           program önerileri; farklı seçenekleri yan yana <b>karşılaştırma</b>.</li>
@@ -3211,9 +3214,9 @@ __STIL_CSS____TEMA_CSS__</style>
       </ul>
       <button type="button" class="ghost mini" data-git="schedSection">Haftalık program</button>
       <button type="button" class="ghost mini" data-git="savedSection">Kaydedilen program</button>
-    </div>
-    <div class="yardimkart">
-      <h4>Ders seçimi</h4>
+    </details>
+    <details class="yardimkart" open>
+      <summary><h4>Ders seçimi</h4></summary>
       <ul>
         <li><b>Alınabilecek dersler</b>: şubeleri, saatleri, derslikleri ve
           doluluğuyla. Planınızın dışındaki bir dersi de <b>Ders ekle</b> ile
@@ -3226,9 +3229,9 @@ __STIL_CSS____TEMA_CSS__</style>
       </ul>
       <button type="button" class="ghost mini" data-git="candSection">Alınabilecek dersler</button>
       <button type="button" class="ghost mini" data-git="blockSection">Alınamayan dersler</button>
-    </div>
-    <div class="yardimkart">
-      <h4>İlerleme ve mezuniyet</h4>
+    </details>
+    <details class="yardimkart" open>
+      <summary><h4>İlerleme ve mezuniyet</h4></summary>
       <ul>
         <li><b>İlerleme durumu</b>: anadal ve ikinci programda tamamlanan ve
           kalan dersler, ayrı ayrı.</li>
@@ -3240,9 +3243,9 @@ __STIL_CSS____TEMA_CSS__</style>
       </ul>
       <button type="button" class="ghost mini" data-git="panels">İlerleme durumu</button>
       <button type="button" class="ghost mini" data-git="roadmapSection">Yol haritası</button>
-    </div>
-    <div class="yardimkart">
-      <h4>Not ortalaması ve eşikler</h4>
+    </details>
+    <details class="yardimkart" open>
+      <summary><h4>Not ortalaması ve eşikler</h4></summary>
       <ul>
         <li>Tahmini GNO, ÇAP'ın kendi ortalaması ve yönetmelikteki eşiklere
           (kredi yükü, ÇAP'a devam, mezuniyet) göre durumunuz.</li>
@@ -3251,9 +3254,9 @@ __STIL_CSS____TEMA_CSS__</style>
           GNO'nuzu görme.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="creditSection">Kredi ve not eşikleri</button>
-    </div>
-    <div class="yardimkart">
-      <h4>ÇAP ve yandal</h4>
+    </details>
+    <details class="yardimkart" open>
+      <summary><h4>ÇAP ve yandal</h4></summary>
       <ul>
         <li><b>Başvuru</b>: yönergedeki şartların sizin durumunuzla
           karşılaştırması; her programda şimdiden sayılan dersleriniz ve
@@ -3263,9 +3266,9 @@ __STIL_CSS____TEMA_CSS__</style>
           karşılamadığı.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="basvuruSection">Başvuru</button>
-    </div>
-    <div class="yardimkart">
-      <h4>Danışman görüşmesi ve günlük kullanım</h4>
+    </details>
+    <details class="yardimkart" open>
+      <summary><h4>Danışman görüşmesi ve günlük kullanım</h4></summary>
       <ul>
         <li><b>Danışman özeti</b>: programınız, ilerlemeniz ve danışmana
           sorulacaklar tek sayfada, yazdırılabilir.</li>
@@ -3286,11 +3289,11 @@ __STIL_CSS____TEMA_CSS__</style>
       <button type="button" class="ghost mini" data-git="devamSection">Devam takibi</button>
       <button type="button" class="ghost mini" data-git="calismaSection">Haftalık çalışma</button>
       <button type="button" class="ghost mini" data-git="takvimSection">Vize ve teslim takvimi</button>
-    </div>
+    </details>
     <!-- ★ Faz 206 — kılavuz Araçlar sayfasını ve ilgili araç satırını anlatıyor
          (Faz 202, 205); tek tek araç saymak yerine yerini gösteriyor. -->
-    <div class="yardimkart">
-      <h4>Daha fazla araç</h4>
+    <details class="yardimkart" open>
+      <summary><h4>Daha fazla araç</h4></summary>
       <ul>
         <li><b>Araçlar</b>: yaz okulu planlayıcı, yatay geçiş ve DGS intibakı, dersten
           çekilme (W) simülatörü, boş derslik, dilekçe taslağı, şifreli cihaz aktarımı
@@ -3299,10 +3302,11 @@ __STIL_CSS____TEMA_CSS__</style>
           Ara (⌘K) ile adından da bulunur.</li>
       </ul>
       <button type="button" class="ghost mini" data-git="araclarSection">Bütün araçlar</button>
-    </div>
+    </details>
   </div>
 
-  <h3>İşaretler</h3>
+  <details class="yardimkatli" open>
+  <summary><h3>İşaretler</h3></summary>
   <dl class="yardimisaret">
     <dt><span class="yerdurum dolu">dolu</span> <span class="yerdurum az">son 2</span></dt>
     <dd>Şubenin kontenjanı dolu ya da azalmış (veri tarihine göre; güncel
@@ -3316,8 +3320,10 @@ __STIL_CSS____TEMA_CSS__</style>
     <dt>kolay · orta · zor</dt>
     <dd>Geçmiş not dağılımından tahmini zorluk; kişisel bir tahmin değildir.</dd>
   </dl>
+  </details>
 
-  <h3>Bilmeniz gerekenler</h3>
+  <details class="yardimkatli" open>
+  <summary><h3>Bilmeniz gerekenler</h3></summary>
   <ul class="yardimsinir">
     <li><b>Hesaplar tahmindir; esas olan OBS, Kepler ve yönetmeliktir.</b> Kayıt ve
       başvuru kararlarınızı danışmanınızla birlikte veriniz.</li>
@@ -3336,6 +3342,7 @@ __STIL_CSS____TEMA_CSS__</style>
     <li>Site, final yerleri gibi her gün değişen bilgileri GitHub'daki herkese açık
       bir dosyadan okur; bu istekte size ait bilgi bulunmaz.</li>
   </ul>
+  </details>
 </section>
 
 <!-- ★ KAYDEDİLEN PROGRAM en üstte (kullanıcı isteği 23.08.2026).

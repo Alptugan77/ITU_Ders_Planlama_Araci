@@ -10,9 +10,5 @@ TAM = {
         "Type questions like “what classes do I have tomorrow”, “can I take MAT 210” or “what average do I need "
         "for a 3.00 GPA”; answers come from your own data and the question never leaves your device.",
     "Soru sorma": "Asking questions",
-    ": arama kutusuna (Ctrl+K) “finallerim ne zaman”, “BLG 223E bırakılırsa ne olur” ya da “kaç kredi "
-    "alabilirim” yazın. Cevap sizin verinizden hesaplanır; soru hiçbir yere gönderilmez.":
-        ": type “when are my finals”, “what if I drop BLG 223E” or “how many credits can I take” in the search "
-        "box (Ctrl+K). Answers are worked out from your own data; the question isn't sent anywhere.",
 }
 KALIPLAR = []
