@@ -46,3 +46,7 @@ def test_KARSILASTIR_telefonda_okunuyor_canli(tmp_path):
         assert o["icinde"] or w == "360", (w, o)              # en dar telefonda şerit kayabilir, düğme yine ezilmez
         assert not any("kampüs" in s or "bekleme" in s for s in o["sekme"]), (w, o)
         assert "kredi" in o["baslik"], (w, o)
+
+
+def test_dolus_rozeti_satiri_kaplamiyor():
+    assert ".kgsatir>.yerdurum{justify-self:start}" in (KOK / "src/itucap/arayuz/stil.css").read_text(encoding="utf-8")

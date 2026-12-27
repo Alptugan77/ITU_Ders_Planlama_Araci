@@ -2834,6 +2834,7 @@ button.savedac:hover .savedad{text-decoration:underline}
 .kgsatir{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-2)}
 .kgsatir.tamam{border-color:var(--ok);background:var(--ok-soft)}
+.kgsatir>.yerdurum{justify-self:start}            /* Faz 316: rozet satırı boydan boya kaplıyordu */
 .kgust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
 /* Faz 310 — satır iki sütun: solda CRN, ders ve saat; sağda düğmeler. */
 .kgsol{display:flex;align-items:center;gap:var(--sp-4);flex:1 1 140px;min-width:0;cursor:pointer}
