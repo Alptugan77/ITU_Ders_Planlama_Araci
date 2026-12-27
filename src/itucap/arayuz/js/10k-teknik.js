@@ -23,7 +23,7 @@ function dersGecisi(p, m){
 }
 /** Bloğun sınıfları (başında boşlukla) ve `title` ekleri. */
 function dersIsaretleri(p, m){
-  const dolu = subeDolu(p.sec), g = dersGecisi(p, m);
+  const dolu = !PRG_MOD && subeDolu(p.sec), g = dersGecisi(p, m);
   return {sinif: (dolu ? " idolu" : "") + (g ? " igecis" : ""),
           not: [dolu ? "kontenjan dolu" : "", g ? `önceki ders ${g.nereden} (${g.ara} dk ara)` : ""].filter(Boolean).join(" · ")};
 }
@@ -31,7 +31,7 @@ function dersIsaretleri(p, m){
 function isaretLejanti(){
   const secim = picks(), var_ = {dolu: false, gecis: false, kilit: false};
   secim.forEach(p => {
-    if(subeDolu(p.sec)) var_.dolu = true;
+    if(!PRG_MOD && subeDolu(p.sec)) var_.dolu = true;
     if(kilitliMi(p.cand.course, p.sec.crn)) var_.kilit = true;
     if(!var_.gecis && (p.sec.meetings || []).some(m => dersGecisi(p, m))) var_.gecis = true;
   });

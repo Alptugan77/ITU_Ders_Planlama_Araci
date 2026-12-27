@@ -3490,6 +3490,7 @@ __STIL_CSS____TEMA_CSS__</style>
            OBS kaydına dair. -->
       <span class="aracbaslik" aria-hidden="true">Kayıt ve paylaşım</span>
       <button class="ghost" id="crnBtn">Kayıt günü</button>
+      <button class="ghost" id="oneriGoster" hidden>Önerileri göster</button>
       <!-- ★★ FAZ 236 — yedi eşit düğme ikiye indi: kayıt günü (en çok basılan)
            görünür, gerisi "Diğer işlemler" menüsünde. Kimlikler aynı;
            işleyiciler ve ⌘K paleti değişmedi. -->

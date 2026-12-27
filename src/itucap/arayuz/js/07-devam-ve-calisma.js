@@ -2216,6 +2216,7 @@ function render(){
       return [p.course, hit ? hit.cand.role : "ANADAL"];
     }),
   ]);
+  programModunuUygula();     // Faz 296 — kayıt bitti mi, finaller mi
   renderTabs();
   renderKilitNot();          // Faz 45 — saate kilitli dersler şeridi
   renderFinaller();          // Faz 150 — programdaki derslerin final sınavları
@@ -2264,10 +2265,10 @@ function render(){
         over ? " — sınır aşıldı" : ""}"><i style="width:${(oran * 100).toFixed(0)}%"></i></div>` : ""}
     <div class="ozetsatir">${t.n} ders · ${ikincil}${
       cevrimici ? ` · ${cevrimici} çevrimiçi` : ""}</div>
-    ${haftaSekli()}
-    ${zorlukOzeti()}
-    ${eforButcesi()}
-    ${ozetUyariKutusu([disKredi ? `<div class="planout">bunun <b class="mono">${disKredi}</b>
+    ${PRG_MOD === "final" ? "" : haftaSekli()}
+    ${PRG_MOD ? "" : zorlukOzeti()}
+    ${PRG_MOD === "final" ? "" : eforButcesi()}
+    ${PRG_MOD ? "" : ozetUyariKutusu([disKredi ? `<div class="planout">bunun <b class="mono">${disKredi}</b>
       kredisi <b>plan dışıdır</b>; yüke sayılır, şart karşılamaz</div>` : "",
     doluSube.length ? `<div class="ozetdolu">${doluSube.map(p => {
       const b = bosSube(p.cand.course);
@@ -2286,10 +2287,10 @@ function render(){
     <div class="ozetlejant">${lejantOgeleri()}
       <button type="button" class="ghost mini" id="renkAyarBtn" data-renkler>Renkler</button>
     </div>
-    <div class="ozetpuan"><span>öneri puanı</span> <b class="mono">${t.score}</b>
+    ${PRG_MOD ? "" : `<div class="ozetpuan"><span>öneri puanı</span> <b class="mono">${t.score}</b>
       ${bilgiDugmeHTML("ozetPuanBilgi", "Öneri puanı açıklaması")}</div>
     ${bilgiKutuHTML("ozetPuanBilgi", "Programdaki derslerin puanlarının toplamıdır (kritik yol, açtığı dersler, zorunluluk ve kontenjan). Öneriler bu sayıya göre sıralanır; tek başına bir değerlendirme notu değildir.")}
-    ${tercihNotu()}`;
+    ${tercihNotu()}`}`;
   $("#schedSummary").querySelectorAll("[data-bosa]").forEach(b =>
     b.addEventListener("click", () => choose(b.dataset.bosa, b.dataset.crn)));
   $("#schedSummary").querySelectorAll("[data-hafiflet]").forEach(b =>  // Faz 103
@@ -2416,7 +2417,7 @@ function render(){
           ${c.p.cand.name ? `<span class="blkad">${esc(c.p.cand.name)}</span>` : ""}
           <small class="mono"><span class="bsaat">${hhmm(c.m.start)}–${hhmm(c.m.end)}</span>
             ${c.p.sec.online ? `<span class="duz">çevrimiçi</span>` : `<span class="yer">${esc(yerYazi(c.m))}</span>`}
-            · ${esc(c.p.sec.crn)}${yerDurumu(c.p.sec)}${gecisNotu(c.p, c.m)}</small></div></td>`;
+            · ${esc(c.p.sec.crn)}${PRG_MOD ? "" : yerDurumu(c.p.sec)}${gecisNotu(c.p, c.m)}</small></div></td>`;
     }
     html += `</tr>`;
   }

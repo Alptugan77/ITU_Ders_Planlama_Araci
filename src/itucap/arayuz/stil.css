@@ -2261,6 +2261,10 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .finalkatla>summary::before{content:"▸";color:var(--ink-3);font-size:var(--fs-md);margin-right:calc(var(--sp-6) * -1 + var(--sp-3))}
 .finalkatla[open]>summary::before{content:"▾"}
 .finalkatla:not([open])>summary{margin-bottom:0}
+/* ★★ FAZ 296 — kayıttan sonra öneri düğmeleri, finallerde haftalık dersler çekiliyor
+   (`programModu`). İlk karede yanıp sönmesin diye burada, ertelenen kısımda değil. */
+#schedSection:is([data-mod="ders"],[data-mod="final"]) :is(#modes,#tabs,#modeNote,#arzUyari,#kilitNot,#kontenjanFark,#crnBtn,#altKaydet,#reset),
+#schedSection.haftakapali :is(.gridwrap,#gridAralik,#daylist,#notime,.ozetlejant){display:none}
 /* ★★ FAZ 170 — DEVAM TAKİBİ. Ders başına bir kart: büyük oran, hak ölçeği,
    oturum çipleri. Durum rengi TEK işaret değil; yanında sözcük yazıyor
    ("sınırda", "sınır aşıldı"). Yalnız jeton. */
@@ -2557,6 +2561,7 @@ h1 .kurum{color:var(--seal)}
 .cmpsuz button[aria-pressed="true"]{background:var(--seal);color:var(--on-seal);border-color:var(--seal)}
 .secmelibar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:100%;margin-top:var(--sp-2)}
 .secmelibar .radios{flex-wrap:wrap}
+.candbar .secmelibar .radios{flex:0 1 auto;min-width:0}
 .tierara{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-4) 0}
 .tierara input{flex:1 1 220px;max-width:420px}
 .tierdetay{margin:var(--sp-4) 0;padding:var(--sp-5);border:var(--line-hair) solid var(--seal);
@@ -3797,3 +3802,29 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
 .derslerimbos{display:grid;gap:var(--sp-5);justify-items:start;max-width:var(--measure);padding:var(--sp-6) 0}
 .derslerimbos p{margin:0;font-size:var(--fs-lg)}
 .derslerimbos button{min-height:var(--hit-touch);padding-inline:var(--sp-6)}
+/* ★★ FAZ 296 — FİNALLER PROGRAM SAYFASININ BAŞINDA (`finalUstte`). */
+#schedSection[data-final="ust"] .finaller{margin-top:0;padding-top:0;border-top:0}
+#schedSection[data-final="ust"]:not([data-mod="final"]) .finaller{margin-bottom:var(--sp-9);padding-bottom:var(--sp-6);
+  border-bottom:var(--line-hair) solid var(--border)}
+@media (max-width:1100px){#schedSection[data-final="ust"] .prgorta>#finalBody:not([hidden]){order:0;margin-top:0}}
+.finalara{padding:var(--sp-2) 0 var(--sp-2) calc(var(--sp-12) + var(--sp-6));color:var(--ink-3);font-size:var(--fs-sm)}
+.finalliste>.finalara+.finalsatir{border-top-style:dashed}
+.ilkcip{background:var(--seal-soft);color:var(--seal);border-color:transparent;font-weight:600}
+.finalbiten{margin-top:var(--sp-4);border-top:var(--line-hair) solid var(--border)}
+.finalbiten>summary{min-height:var(--hit-touch);display:flex;align-items:center;cursor:pointer;color:var(--ink-2)}
+.finalbiten>summary::before{content:"▸";margin-right:var(--sp-3);color:var(--ink-3)}
+.finalbiten[open]>summary::before{content:"▾"}
+.finalbiten>summary::-webkit-details-marker{display:none}
+.haftaac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-4);width:100%;min-height:var(--hit-touch);
+  margin:var(--sp-8) 0 var(--sp-6);text-align:left;justify-content:flex-start}
+.haftaac::before{content:"▸";color:var(--ink-3)}
+.haftaac[aria-expanded="true"]::before{content:"▾"}
+.haftaac span{color:var(--ink-3);font-weight:400}
+/* Kayıttan sonra telefonda sıradaki ders günü açık, ötekiler tek satır. */
+.daylist h3 [data-gunac]{display:flex;align-items:center;gap:var(--sp-4);width:100%;min-height:var(--hit-touch);padding:0;
+  border:0;background:none;color:inherit;font:inherit;letter-spacing:var(--ls-0);text-align:left;cursor:pointer}
+.daylist h3 [data-gunac]::after{content:"▾";margin-left:auto;color:var(--ink-3);font-size:var(--fs-md)}
+.daylist h3 [data-gunac][aria-expanded="false"]::after{content:"▸"}
+.daylist .gunozet{color:var(--ink-2);font-family:var(--font-sans);font-size:var(--fs-md);font-weight:400;letter-spacing:var(--ls-0);text-transform:none}
+.daylist section.kapali{gap:0}
+.daylist section.kapali>.row{display:none}

@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 296, baslik: "Program sayfası finallerde sınavlarla açılıyor",
+   metin: "Finaller başlayınca Program sayfasında önce kalan sınavlarınız, aralarındaki boş günler ve sınav yerleri geliyor; haftalık dersler bir düğmenin ardında. Ders ekleme bittikten sonra öneriler, doluluk ve kayıt düğmeleri de çekiliyor; “Önerileri göster” hepsini geri getiriyor.",
+   ac: "schedSection"},
   {tarih: "2026-12-27", faz: 295, baslik: "Dersler dönem dönem de dizilebiliyor",
    metin: "Kademeler sayfasında “Dönemler”e basınca dersler, ders planınızdaki yarıyıllara göre sıralanıyor; seçmeliler de kendi yarıyılında, önşart hatları yerinde. ÇAP ve yandalda yarıyıl yazmadığından dersler yol haritanızdaki dönemlerde.",
    ac: "tierSection"},

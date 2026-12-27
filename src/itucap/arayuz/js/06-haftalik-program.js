@@ -63,7 +63,7 @@ function renderModes(){
       KIP_ALT[m.key] ? `<span class="modealt">${esc(KIP_ALT[m.key])}</span>` : ""}</button>`
   ).join("");
   $("#modes").querySelectorAll(".modebtn").forEach(b =>
-    b.addEventListener("click", () => useMode(+b.dataset.i)));
+    b.addEventListener("click", () => useMode(+b.dataset.i, ONERI_GOSTER ? {kayitli: false} : undefined)));
   /* ★ Faz 259 — birinci yarıyılda seçim yok: planın birinci yarıyıl
      derslerinin tamamı alınır, üst yarıyıl dersine kaydolunmaz (MADDE 15/2,
      ÖİDB 2026-2027 kayıt rehberi). */
@@ -461,6 +461,7 @@ function startFromSaved(){
   const saved = (DATA.savedPicks && DATA.savedPicks.picks) || [];
   const usable = saved.filter(p => sectionOf(p.course, p.crn));
   if(!usable.length) return false;
+  ONERI_GOSTER = false;                          // Faz 296
   sel = usable.map(p => ({course: p.course, crn: p.crn}));
   render();
   return true;
@@ -1189,6 +1190,14 @@ function gunAtlaHTML(byDay){
       >${GUN_TAM[i]}: ${n ? n + " ders" : "boş"}${i + 1 === bugun ? ", bugün" : ""}</b></button>`;
   }).join("")}</nav>`;
 }
+/* Faz 296 — kayıttan sonra telefonda yalnız sıradaki ders günü açık; ötekiler tek
+   satır ("Çar · 3 ders · 08:30–14:29"). Hafta zaten yukarıdaki küçük ızgarada. */
+const GUN_ACIK = {};
+function gunuAc(s, acik){
+  GUN_ACIK[s.id] = acik;
+  s.classList.toggle("kapali", !acik);
+  s.querySelector("[data-gunac]").setAttribute("aria-expanded", String(acik));
+}
 let gunGozcu = null;
 function gunAtlaBagla(box){
   const serit = box.querySelector(".gunatla");
@@ -1198,6 +1207,7 @@ function gunAtlaBagla(box){
   serit.querySelectorAll("[data-gun]").forEach(b => b.addEventListener("click", () => {
     const hedef = box.querySelector("#gun" + b.dataset.gun);
     if(!hedef) return;
+    if(hedef.classList.contains("kapali")) gunuAc(hedef, true);        // Faz 296
     sec(+b.dataset.gun);
     /* ⚠️ `scrollIntoView` değil (Faz 48 sınıf testi): hedef bu açık
        görünümün içinde, konumu şeridin yüksekliği kadar yukarıdan. */
@@ -1379,6 +1389,7 @@ function renderDayList(){
     (byDay[b.day] = byDay[b.day] || []).push({busy: b, m: {start: b.start, end: b.end}});
   });
   let out = "";
+  const sirada = PRG_MOD === "ders" ? siradaki(SIMDI()) : null;
   for(let d=1; d<=5; d++){
     const items = (byDay[d] || []).sort((a,b) => a.m.start - b.m.start);
     // Çakışma: aynı gündeki her çift için aralık kesişimi. İki meşgul
@@ -1390,7 +1401,12 @@ function renderDayList(){
         clash.add(i); clash.add(j);
       }
     }
-    out += `<section id="gun${d}"><h3>${DAYS[d-1]}${d === SIMDI().gun ? ` <span class="bugun">bugün</span>` : ""}</h3>`;
+    const ad = `${DAYS[d-1]}${d === SIMDI().gun ? ` <span class="bugun">bugün</span>` : ""}`;
+    const dersler = items.filter(x => !x.busy), katlanir = !!sirada && dersler.length > 0;
+    const acik = !katlanir || (GUN_ACIK["gun" + d] ?? (d === (sirada.gun || SIMDI().gun)));
+    out += `<section id="gun${d}"${acik ? "" : ` class="kapali"`}><h3>${katlanir
+      ? `<button type="button" data-gunac aria-expanded="${acik}">${ad} <span class="gunozet">${dersler.length} ders ·
+          <span class="mono">${hhmm(dersler[0].m.start)}–${hhmm(Math.max(...dersler.map(x => x.m.end)))}</span></span></button>` : ad}</h3>`;
     out += items.length ? items.map((it,i) => it.busy
       ? `<button class="row mesgul${clash.has(i) ? " clash" : ""}"
            data-busy="${esc(it.busy.raw)}" data-bas="${hhmm(it.m.start)}" data-bit="${hhmm(it.m.end)}" title="Kaldırmak için dokununuz">
@@ -1415,7 +1431,7 @@ function renderDayList(){
              it.p.sec.online ? `<span class="duz">çevrimiçi ⌂</span>`
                : `<span class="yer" title="${esc(yerBaslik(it.m))}">${
                     esc(yerYazi(it.m))}</span>`}
-             · ${esc(it.p.sec.crn)}${yerDurumu(it.p.sec)}${gecisNotu(it.p, it.m)}</small></span>
+             · ${esc(it.p.sec.crn)}${PRG_MOD ? "" : yerDurumu(it.p.sec)}${gecisNotu(it.p, it.m)}</small></span>
          ${clash.has(i) ? '<span class="warn">çakışıyor</span>' : ""}
        </button>`).join("")
       : `<div class="none">boş</div>`;
@@ -1424,6 +1440,10 @@ function renderDayList(){
   box.innerHTML = gunAtlaHTML(byDay) + miniHaftaHTML(byDay) + siradakiHTML(SIMDI()) + out;
   gunAtlaBagla(box);
   miniHaftaBagla(box);
+  box.querySelectorAll("[data-gunac]").forEach(b => b.addEventListener("click", () => {
+    const s = b.closest("section");
+    gunuAc(s, s.classList.contains("kapali"));
+  }));
   box.querySelectorAll(".row[data-course]").forEach(el =>
     bind(el, () => courseDialog(el.dataset.course)));
   box.querySelectorAll(".row[data-busy]").forEach(el =>
@@ -1673,6 +1693,81 @@ function finalCalismaDialog(){
    hangi tarihler, ilki kaç gün sonra) kapalıyken de görünüyor. Kullanıcı
    açtıysa yeniden çizimde (şube değişimi) açık kalıyor. */
 let FINAL_ACIK = null;
+/* ★★ FAZ 296 — PROGRAM SAYFASI KAYITTAN SONRA. Sayfa bütün yıl kayıt günündeki
+   gibiydi: ders ekleme ekimde bitiyor, ama aralıkta da "Öneri 1/2/3", doluluk
+   ve "Dönemi hafifletmek için" duruyordu; final haftasında ise bitmiş haftalık
+   dersler sayfayı dolduruyor, sınavlar telefonda üç ekran aşağıda katlıydı.
+   `PRG_MOD` ızgarada KAYDEDİLEN program varken doluyor (`programModu`):
+     "ders"  → ders ekleme bitti: öneri, yer ve kayıt düğmeleri çekiliyor,
+     "final" → haftalık dersler de bitti: önce sınavlar, ders programı düğmenin ardında.
+   Öneriler silinmiyor: "Önerileri göster" sayfayı eski hâline getiriyor. */
+let PRG_MOD = "", ONERI_GOSTER = false, HAFTA_ACIK = null;
+function programModu(an = SIMDI()){
+  const kay = ((DATA.savedPicks && DATA.savedPicks.picks) || []).filter(p => sectionOf(p.course, p.crn));
+  if(!kay.length || ONERI_GOSTER || currentKey() !== kay.map(p => p.course + "@" + p.crn).sort().join("|")) return "";
+  const evre = takvimDurumu(an.tarih);
+  if(DATA.finalOzet && evre && ["bitti", "final", "sonra"].includes(evre.tur)) return "final";
+  return kayitKapandi(an) ? "ders" : "";
+}
+/** Sınavlar haftalık programın üstünde mi? Yeni dönemin kataloğu geldiyse de
+    süren finaller önce (`oncekiDersler`). */
+const finalUstte = () => PRG_MOD === "final" || oncekiDersler().length > 0;
+function programModunuUygula(){
+  PRG_MOD = programModu();
+  const s = $("#schedSection"), orta = s && s.querySelector(".prgorta"), fin = $("#finalBody");
+  if(!orta || !fin) return;
+  const ust = finalUstte();
+  s.dataset.mod = PRG_MOD;
+  s.dataset.final = ust ? "ust" : "";
+  /* Sıra yalnız görünüşte değil: ekran okuyucu ve klavye de önce sınavlara geliyor. */
+  if(ust && orta.firstElementChild !== fin) orta.prepend(fin);
+  else if(!ust && orta.firstElementChild === fin) $("#daylist").after(fin);
+  s.querySelector(".prgbaslik h2").textContent = PRG_MOD === "final" ? "Final programı" : "Haftalık program";
+  /* Kayıttan sonra en çok gereken işlem takvime aktarmak: "Kayıt günü"nün yerine geçiyor. */
+  const ics = $("#icsBtn"), kg = $("#crnBtn"), menu = s.querySelector("#paylasMenu .aracmenuliste");
+  if(ics && kg && menu){
+    if(PRG_MOD && ics.parentElement === menu) kg.after(ics);
+    else if(!PRG_MOD && ics.parentElement !== menu) $("#crnLoad").after(ics);
+  }
+  const og = $("#oneriGoster");
+  if(og){
+    og.hidden = !(PRG_MOD || (kayitKapandi() && savedKey()));
+    og.textContent = PRG_MOD ? "Önerileri göster" : "Kaydedilen programa dön";
+  }
+}
+document.addEventListener("click", ev => {
+  const t = /** @type {any} */ (ev.target), b = t && t.closest && t.closest("#oneriGoster, #haftaAc");
+  if(!b) return;
+  if(b.id === "haftaAc"){
+    HAFTA_ACIK = b.getAttribute("aria-expanded") !== "true";
+    render();
+    const y = $("#haftaAc");
+    if(y) y.focus({preventScroll: true});
+    return;
+  }
+  if(PRG_MOD){ ONERI_GOSTER = true; resetTo(0); }
+  else { geriKaydet("kaydedilen program yüklendi"); startFromSaved(); }
+  window.scrollTo({top: 0});
+});
+/** "…Binası-Z-19 · …Binası-Z-18" → "…Binası-Z-19, Z-18": büyük sınıfların sınavı
+    aynı binada birkaç derslikte, bina adı her derslikte yineleniyordu. */
+function sinavYeriYazi(yer){
+  const g = new Map();
+  String(yer || "").split(" · ").forEach(x => {
+    const [, bina, oda] = /^(.+? Binası)-(.+)$/.exec(x) || [, x, ""];
+    g.set(bina, [...(g.get(bina) || []), ...(oda ? [oda] : [])]);
+  });
+  return [...g].map(([b, o]) => o.length ? `${b}-${o.join(", ")}` : b).join(" · ");
+}
+/** Sınav yeri OBS'de "Ayazağa/İnşaat Binası-A102 · …" diye yazılı: ilk yerin
+    binası haritada. Bina adı katalogda yoksa bağlantı da yok. */
+function sinavHaritasi(yer){
+  const [, kampus, kalan] = /^([^/·]+)\/([^·]+)/.exec(String(yer || "")) || [];
+  if(!kalan) return "";
+  const b = Object.entries(DATA.buildings || {}).filter(([, ad]) => ad && kalan.startsWith(ad))
+    .sort((x, y) => y[1].length - x[1].length)[0];
+  return b ? haritaLinkHTML({building: b[0], campus: kampus.trim()}) : "";
+}
 function renderFinaller(){
   const el = $("#finalBody");
   if(!el) return;
@@ -1683,62 +1778,76 @@ function renderFinaller(){
   const ps = onceki.length ? onceki : picks();
   if(!oz || !ps.length || (!onceki.length && oneriDuruyor())){ el.hidden = true; el.innerHTML = ""; return; }   // Faz 285
   const satir = finalSatirlari();
-  const yog = finalYogunlukHesapla(satir);
   const eksik = ps.filter(p => !(p.sec.finals || []).length);
   const gunSay = {};
   satir.forEach(x => gunSay[x.f.date] = (gunSay[x.f.date] || 0) + 1);
-  const bugun = new Date(); bugun.setHours(12, 0, 0, 0);
-  const ilk = satir.find(x => FINAL_TARIH(x.f.date) >= bugun);
-  const kalan = ilk ? Math.round((FINAL_TARIH(ilk.f.date).getTime() - bugun.getTime()) / 864e5) : null;
+  const an = SIMDI(), bg = gunKodu(an.tarih);
+  const bitti = x => x.f.date < bg || (x.f.date === bg && (x.f.end || 1440) <= an.dk);
+  const biten = satir.filter(bitti), onde = satir.filter(x => !bitti(x)), ilk = onde[0];
+  const yog = finalYogunlukHesapla(onde);          // bitmiş günlerin yoğunluğu uyarı değil
+  const kalan = ilk ? gunFarki(ilk.f.date, bg) : null;
+  const neZaman = kalan === null ? "" : kalan === 0 ? "bugün" : kalan === 1 ? "yarın" : `<span class="mono">${kalan}</span> gün sonra`;
   const aralik = satir.length
     ? (() => { const a = finalGunu(satir[0].f.date), b = finalGunu(satir[satir.length - 1].f.date);
         return a.gun === b.gun && a.ay === b.ay ? `${a.gun} ${a.ay}` : `${a.gun} ${a.ay} – ${b.gun} ${b.ay}`; })()
     : "";
-  let oncekiGun = "";
+  /* Sınav satırları; sınavlar arasındaki boş günler ayrı satırda ("3 boş gün"). */
+  const liste = (l, aralar) => { let once = ""; return `<ol class="finalliste">${l.map(x => {
+    const {p, f} = x, g = finalGunu(f.date), yeniGun = f.date !== once;
+    const bos = aralar && once && yeniGun ? gunFarki(f.date, once) - 1 : 0;
+    once = f.date;
+    return `${bos > 0 ? `<li class="finalara">${bos} boş gün</li>` : ""}<li class="finalsatir${yeniGun ? "" : " aynigun"}${
+      x === ilk ? " ilksinav" : ""}">
+        <span class="finaltarih" aria-hidden="${yeniGun ? "false" : "true"}">${yeniGun
+          ? `<b class="mono">${g.gun}</b><span>${esc(g.ay)}</span>` : ""}</span>
+        <span class="finalne">
+          <span class="finalkod"><b class="mono">${esc(p.cand.course)}</b>${
+            p.cand.name ? `<span class="finalad">${esc(p.cand.name)}</span>` : ""}${
+            f.kind === "ek" ? ` <span class="chip">ek sınav</span>` : ""}${
+            x === ilk && finalUstte() ? ` <span class="chip ilkcip">${neZaman}</span>` : ""}</span>
+          <span class="finalyer"><span class="sr-only">${g.gun} ${esc(g.ay)}, </span>${
+            esc(g.hafta)} · <span class="mono">${hhmm(f.start)}–${hhmm(f.end)}</span> · ${
+            f.place ? esc(sinavYeriYazi(f.place)) : `<span class="finaltba">yer bölümce duyurulacak</span>`}${
+            gunSay[f.date] > 1 && yeniGun ? ` · <span class="finalayni">aynı gün
+              <span class="mono">${gunSay[f.date]}</span> sınav</span>` : ""}${
+            aralar && f.place ? sinavHaritasi(f.place) : ""}</span>
+        </span>
+      </li>`; }).join("")}</ol>`; };
   el.hidden = false;
+  const tek = PRG_MOD === "final";                 // sayfanın kendisi: katlanmıyor
   const acik = FINAL_ACIK !== null ? FINAL_ACIK
     : !(window.matchMedia && matchMedia("(max-width:700px)").matches);
-  el.innerHTML = `<details class="finalkatla"${acik ? " open" : ""}>
-    <summary class="finalust">
-      <h3 id="finalBaslik">${onceki.length ? `Final sınavları (${esc(DATA.oncekiKayit.label)})` : "Final sınavları"}</h3>
-      <span class="finalmeta">${satir.length
-        ? `<span class="mono">${satir.length}</span> sınav · ${esc(aralik)}${
-            kalan !== null ? ` · ${kalan > 1 ? "ilki" : "ilk sınav"} <b>${kalan === 0 ? "bugün" : kalan === 1 ? "yarın"
-              : `<span class="mono">${kalan}</span> gün sonra`}</b>` : ""}`
-        : "programdaki şubelerin sınavı takvimde bulunmamaktadır"}</span>
-    </summary>
-    ${satir.length ? `<div class="finalyogunbar">
+  const sinav = `<span class="mono">${satir.length}</span> sınav`;
+  const meta = !satir.length ? "programdaki şubelerin sınavı takvimde bulunmamaktadır"
+    : !onde.length ? `${sinav} · ${esc(aralik)} · <b>hepsi bitti</b>`
+    : biten.length ? `<span class="mono">${onde.length}</span> sınav kaldı · sıradaki <b>${neZaman}</b>`
+    : `${sinav} · ${esc(aralik)} · ${/** @type {number} */ (kalan) > 1 ? "ilki" : "ilk sınav"} <b>${neZaman}</b>`;
+  const haftaAcik = HAFTA_ACIK === null ? !satir.length : HAFTA_ACIK;
+  $("#schedSection").classList.toggle("haftakapali", tek && !haftaAcik);
+  const donemSonu = tek && AKADEMIK_TAKVIM[DATA.term] ? gunYazi(AKADEMIK_TAKVIM[DATA.term].son) : "";
+  el.innerHTML = `${tek ? `<div class="finalkatla">` : `<details class="finalkatla"${acik ? " open" : ""}>`}
+    <${tek ? "div" : "summary"} class="finalust">
+      <h3 id="finalBaslik"${tek ? ` class="sr-only"` : ""}>${onceki.length ? `Final sınavları (${esc(DATA.oncekiKayit.label)})` : "Final sınavları"}</h3>
+      <span class="finalmeta">${meta}</span>
+    </${tek ? "div" : "summary"}>
+    ${onde.length ? `<div class="finalyogunbar">
       <span class="fcyogunkisim">${yog.cakisan.length ? `<span class="chip bad">⚠ ${yog.cakisan.length} çakışan final</span>`
         : yog.ayniGun.length ? `<span class="chip unknown">${yog.ayniGun.length} gün aynı günde birden fazla sınav</span>`
         : yog.sikisik.length ? `<span class="chip unknown">${yog.sikisik.length} ardışık sınav günü</span>`
         : `<span class="chip ok">Sınav takvimi dengeli</span>`}</span>
       <button type="button" class="ghost mini" id="finalCalismaPlanBtn">Çalışma planı oluştur</button>
     </div>` : ""}
-    ${satir.length ? `<ol class="finalliste">${satir.map(({p, f}) => {
-      const g = finalGunu(f.date), yeniGun = f.date !== oncekiGun;
-      oncekiGun = f.date;
-      return `<li class="finalsatir${yeniGun ? "" : " aynigun"}">
-        <span class="finaltarih" aria-hidden="${yeniGun ? "false" : "true"}">${yeniGun
-          ? `<b class="mono">${g.gun}</b><span>${esc(g.ay)}</span>` : ""}</span>
-        <span class="finalne">
-          <span class="finalkod"><b class="mono">${esc(p.cand.course)}</b>${
-            p.cand.name ? `<span class="finalad">${esc(p.cand.name)}</span>` : ""}${
-            f.kind === "ek" ? ` <span class="chip">ek sınav</span>` : ""}</span>
-          <span class="finalyer"><span class="sr-only">${g.gun} ${esc(g.ay)}, </span>${
-            esc(g.hafta)} · <span class="mono">${hhmm(f.start)}–${hhmm(f.end)}</span> · ${
-            f.place ? esc(f.place) : `<span class="finaltba">yer bölümce duyurulacak</span>`}${
-            gunSay[f.date] > 1 && yeniGun ? ` · <span class="finalayni">aynı gün
-              <span class="mono">${gunSay[f.date]}</span> sınav</span>` : ""}</span>
-        </span>
-      </li>`;
-    }).join("")}</ol>` : ""}
+    ${onde.length ? liste(onde, true) : ""}
+    ${biten.length ? `<details class="finalbiten"${onde.length ? "" : " open"}><summary>Biten ${biten.length} sınav</summary>${liste(biten, false)}</details>` : ""}
     ${eksik.length ? `<div class="finaleksik">Final takviminde bulunmayan: ${eksik.map(p =>
       `<b class="mono">${esc(p.cand.course)}</b>`).join(", ")} (sınav ilan edilmemiş ya da
       dersin finali olmayabilir).</div>` : ""}
     <div class="finalkaynak">Kaynak: İTÜ OBS final sınav takvimi${oz.fetched
       ? ` · <span class="mono">${esc(oz.fetched.slice(0, 10).split("-").reverse().join("."))}</span>
         tarihinde alındı` : ""}. Yer ve saat değişebilir; sınav öncesinde OBS'den doğrulayınız.
-      “Takvime aktar” sınavları da ekler.</div></details>`;
+      “Takvime aktar” sınavları da ekler.</div>${tek ? "</div>" : "</details>"}${tek
+      ? `<button type="button" class="ghost haftaac" id="haftaAc" aria-expanded="${haftaAcik}" aria-controls="grid daylist"
+          ><b>Haftalık ders programı</b>${donemSonu ? ` <span>son ders günü ${esc(donemSonu)}</span>` : ""}</button>` : ""}`;
   const d = el.querySelector(".finalkatla");
   if(d) d.addEventListener("toggle", () => { FINAL_ACIK = d.open; });
   const fp = $("#finalCalismaPlanBtn");
