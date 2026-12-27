@@ -188,7 +188,7 @@ def test_CANLI_finaller_suruyor(canli):
     assert "GEO 321E finali" in " ".join(o["bugun"].split()) and "Programı kur" in o["bugun"]
     assert "Programınızı kaydedin" not in o["bugun"] and "Final dönemi" in o["evre"]
     assert "finaliniz var" in o["final"] and "8 Ocak" in o["ders"]
-    assert "2026-2027 Güz" in o["panel"] and "4 sınav" in o["panel"]
+    assert "2026-2027 Güz" in o["panel"] and "3 sınav kaldı" in o["panel"]      # Faz 296: biteni saymıyor
     assert o["yer"][0] == 1 and o["yer"][1] is True and "INB D61" in o["yer"][2]
     assert o["calisma"][0] == "202710" and o["calisma"][2] == 1
 

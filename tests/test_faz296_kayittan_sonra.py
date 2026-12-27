@@ -149,7 +149,7 @@ def test_CANLI_uzun_havuz_adlari_tasmiyor(r):
 
 
 def test_CANLI_ingilizce(r):
-    for s in ("Exam schedule", "6 exams left", "next one", "1 free day", "Finished exams (1)", "Weekly class schedule", "Show suggestions"):
+    for s in ("Exam schedule", "6 exams left", "next one", "1 free day", "Finished exams (1)", "Weekly timetable", "Show suggestions"):
         assert s in r["en"], s
 
 

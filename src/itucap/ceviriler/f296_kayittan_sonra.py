@@ -4,7 +4,6 @@ TAM = {
     "Final programı": "Exam schedule",
     "Önerileri göster": "Show suggestions",
     "Kaydedilen programa dön": "Back to the saved schedule",
-    "Haftalık ders programı": "Weekly class schedule",
     "hepsi bitti": "all done",
     "Program sayfası finallerde sınavlarla açılıyor": "During finals the schedule page opens with your exams",
     "Finaller başlayınca Program sayfasında önce kalan sınavlarınız, aralarındaki boş günler ve sınav yerleri geliyor; haftalık dersler bir düğmenin ardında. Ders ekleme bittikten sonra öneriler, doluluk ve kayıt düğmeleri de çekiliyor; “Önerileri göster” hepsini geri getiriyor.":
