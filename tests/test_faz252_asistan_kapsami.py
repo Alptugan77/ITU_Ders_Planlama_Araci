@@ -32,8 +32,8 @@ def test_soru_cihazdan_cikmiyor():
 
 def test_OZEL_sorular_GENELDEN_once():
     """Sıra ters olursa "yarıyıl tatili" yine bahar tatiliyle cevaplanır."""
-    assert "[...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]" in JS                      # Faz 287
-    assert "[...GUNDELIK_SORULAR, ...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]" in JS
+    assert "[...KAYIT_DERS_SORULARI, ...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]" in JS                      # Faz 287
+    assert "[...KAYIT_SORULARI, ...GUNDELIK_SORULAR, ...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]" in JS
 
 
 def test_ONERI_dugmesi_kendiliginden_gondermiyor():

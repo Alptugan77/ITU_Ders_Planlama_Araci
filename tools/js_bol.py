@@ -56,6 +56,7 @@ BOLUMLER: list[tuple[str, str | None]] = [
     ("10s-kayit-canli.js", "/* ★★ FAZ 308 — KAYIT GÜNÜNDE KONTENJAN KENDİLİĞİNDEN GÜNCEL."),
     ("10t-dolan-sube.js", "/* ★★ FAZ 309 — DOLAN ŞUBENİN YERİNE NE GELİR."),
     ("10u-kayit-sonucu.js", "/* ★★ FAZ 311 — KAYITTAN SONRA: HANGİ DERSLERİ ALDINIZ."),
+    ("10v-kayit-sorulari.js", "/* ★★ FAZ 314 — KAYIT GÜNÜNÜN SORULARI."),
     ("11-kapanis-ve-dil.js", "/* ★★ FAZ 55 — PENCERENİN DIŞINA TIKLAYINCA KAPANSIN"),
 ]
 

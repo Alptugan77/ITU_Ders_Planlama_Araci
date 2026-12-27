@@ -2389,6 +2389,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-28", faz: 314, baslik: "Kayıt gününün soruları cevaplanıyor",
+   metin: "Soru kutusu artık dolan şubeye çözüm buluyor, CRN'leri hangi sırayla gireceğinizi söylüyor; kaydı kaçırırsanız ya da dersler çakışırsa ne olacağını kaynağıyla yazıyor.",
+   ac: "bugunSection"},
   {tarih: "2026-12-28", faz: 313, baslik: "Yol haritası olağan yükle kuruluyor",
    metin: "Dönem başına 40 kredi yerine 22 kredi (ikinci programınız varsa 25). Mezuniyet tahmininiz bir iki dönem ileri gidebilir; sınırınızla hesaplayan düğme bitiş kartlarının altında.",
    ac: "roadmapSection"},

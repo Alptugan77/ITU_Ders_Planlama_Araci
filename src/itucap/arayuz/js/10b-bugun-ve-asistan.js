@@ -226,7 +226,8 @@ function bugunSorHTML(an, liste){
   const g = gnoHedefSorusu();
   if(donemArasi(an)) o.splice(0, o.length, bekleyenNot(an) ? ["Notlarım açıklandı", "My grades are out"] : SORU_ORNEKLERI[2],
     ["Gelecek dönem ne almalıyım?", "What should I take next term?"], SORU_ORNEKLERI[6]);
-  if(kayitSonrasi(an) && donemArasi(an)) o[0] = ["Ekle-bırak ne zaman?", "When is add/drop?"];              // Faz 311                   // Faz 302
+  if(kayitSonrasi(an) && donemArasi(an)) o[0] = ["Ekle-bırak ne zaman?", "When is add/drop?"];              // Faz 311
+  if(d && kayitPenceresi(an)) o.splice(0, o.length, ...KAYIT_ORNEKLERI);                                     // Faz 314
   if(g) o.push(g);
   if(!d && !donemArasi(an)) o.unshift(SORU_ORNEKLERI[2], SORU_ORNEKLERI[6]);
   return `<div class="bgsor" data-cevirme><button type="button" class="bgsoralan" data-bg-sor="">${esc(iki("Bir şey sorun ya da arayın", "Ask or search for anything"))}</button>
@@ -619,7 +620,7 @@ function kayitCevabi(q, an){
   const sec = / (cekil|withdraw)/.test(q) ? gelecek.filter(x => /çekilme/.test(x[2]))
     : / (ekle|birak|add|drop)/.test(q) ? gelecek.filter(x => /ekle-bırak/.test(x[2])) : null;
   if(!gelecek.length || (sec && !sec.length)) return {bas: iki("Bir sonraki kayıt tarihleri henüz ilan edilmedi.", "The next registration dates haven't been announced yet."), satir: []};
-  if(sec) return {bas: satir(sec[0]), satir: [], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
+  if(sec) return {bas: satir(sec[0]), satir: [/ekle-bırak/.test(sec[0][2]) ? iki("2026 güzünde bırakma 10:00–13:00, ekleme 14:00–17:00 arasındaydı.", "In fall 2026, dropping was open 10:00–13:00 and adding 14:00–17:00.") : ""], git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
   const k = kayitGunum(bugun, an);
   return {bas: k ? iki(`Kayıt gününüz ${gunluk(k.iso)}, saat ${k.saat}.`, `Your registration slot is ${gunluk(k.iso)}, ${dilde(k.saat)}.`)
       : iki("Yaklaşan kayıt tarihleri:", "Upcoming registration dates:"),
@@ -803,17 +804,18 @@ function asistanCevapla(soru, an = SIMDI()){
   const d = soruDersi(q, sinavListesi(liste, an.tarih)), kodlu = d && !d.adiyla;
   const s = kodlu ? sinavDersSorusu(d, q, an, liste) : sinavSorusu(q, an, liste);      // Faz 297
   if(s) return kodlu ? {kod: d.kod, ...s} : s;
-  const is = isCevabi(soru, an);                                                  // Faz 289: "… ekle", "gelmedim"
+  /* Faz 289: "… ekle", "gelmedim". Kayıt günü "derse giremedim" yoklama değil (Faz 314). */
+  const is = !(kayitPenceresi(an) && / giremed/.test(q)) && isCevabi(soru, an);
   if(is) return is;
   if(d){
-    for(const [re, fn] of [...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
+    for(const [re, fn] of [...KAYIT_DERS_SORULARI, ...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
     /* Yalnız kod yazılmışsa alınabilen ders için bu bir arama; sonuç satırı
        zaten dersi açıyor. Alınamayan ya da geçilmiş derste durumu yazıyoruz. */
     if(!d.adiyla) return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
     /* Faz 287: addan tahmin edilen ders cevap vermediyse soru dersle ilgili
        değil ("how do I object to a grade" ↔ Object Oriented Programming). */
   }
-  for(const [re, fn] of [...GUNDELIK_SORULAR, ...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){
+  for(const [re, fn] of [...KAYIT_SORULARI, ...GUNDELIK_SORULAR, ...VERI_SORULARI, ...DURUM_SORULARI, ...GENEL_SORULAR_ONCE, ...GENEL_SORULAR]) if(re.test(q)){
     const c = fn(q, an, liste);
     if(c) return c.kaydet && kayitsizCevap(q, an) || c;
   }

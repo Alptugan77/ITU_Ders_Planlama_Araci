@@ -129,10 +129,12 @@ function devamKurali(){
 
 /* — kayıt, ücret, belge, danışman — */
 function ucretCevabi(q, an){
-  const x = siradakiDiger("ucret", gunKodu(an.tarih));
-  return {bas: x ? `${aralik(x[0], x[1])}: ${dilde(x[2])}.` : iki("Bir sonraki ödeme tarihleri henüz ilan edilmedi.", "The next payment dates haven't been announced yet."),
+  const b = gunKodu(an.tarih), x = siradakiDiger("ucret", b);
+  const son = x ? null : DIGER_TAKVIM.filter(y => y[3] === "ucret" && y[1] < b && gunFarki(b, y[1]) < 30).pop();       // Faz 314
+  return {bas: son ? iki(`Bu dönemin ödeme süresi ${gunluk(son[1])} günü bitti.`, `This term's payment period ended on ${gunluk(son[1])}.`) : x ? `${aralik(x[0], x[1])}: ${dilde(x[2])}.` : iki("Bir sonraki ödeme tarihleri henüz ilan edilmedi.", "The next payment dates haven't been announced yet."),
     satir: [iki("Birinci öğretimde katkı payını program süresini aşan öğrenciler öder; ikinci programa kayıtlılar ve uluslararası öğrenciler için ayrı kurallar var.", "In daytime programmes the contribution fee is paid by students past their programme's normal length; separate rules apply to second programmes and international students."),
-      iki("Zamanında ödenmezse o dönemin kaydı yapılamaz.", "If it isn't paid on time you can't register for that term."), OKUNDU(["Öğrenci İşleri", "Student Affairs"])],
+      iki("Zamanında ödenmezse o dönemin kaydı yapılamaz.", "If it isn't paid on time you can't register for that term."),
+      son ? iki("Ödemesini zamanında yapmayanlar için derslerin ilk haftasında cezalı kayıt yenileme olur; 2026 güzünde 28 Eylül–2 Ekim'di.", "For missed payments there's a late renewal with a penalty in the first week of classes; in fall 2026 it was 28 September–2 October.") : "", OKUNDU(["Öğrenci İşleri", "Student Affairs"])],
     git: disSayfa("Tutarlar ve muafiyetler", "Amounts and exemptions", "katkiPayi")};
 }
 function belgeCevabi(q){

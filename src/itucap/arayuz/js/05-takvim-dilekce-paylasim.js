@@ -2017,6 +2017,7 @@ function crnDialog(){
     ${sorun.map(x => `<div class="note kgsorun"><b>${esc(x.ad)}</b> <span>${x.not}</span></div>`).join("")}
     ${dolanKutuHTML(list)}
     <div class="kgliste" id="kgListe">${list.map(p => kayitSatiriHTML(p, yedek.get(p.cand.course), savas.havuzYedek.get(p.cand.course) || [])).join("")}</div>
+    <p class="meta kgistek">Kepler her istekten sonra 3 saniye bekletir; süre dolmadan yeniden gönderirseniz bekleme baştan başlar.</p>
     <div class="kgsavasdugmeler" id="kgSavasKutu">
       <button type="button" class="ghost mini" id="kgOncelikKopyala">Bütün CRN'leri kopyala</button>
       <button type="button" class="ghost mini" id="kgSekmeliKopyala">Sekmeli kopyala (Kepler kutuları)</button>
