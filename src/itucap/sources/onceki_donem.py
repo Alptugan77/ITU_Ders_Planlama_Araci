@@ -154,8 +154,14 @@ def arsivle(con: sqlite3.Connection, term: str, gun: str, satirlar: list[dict]) 
 
 
 def _indir_json(url: str, hedef: Path, ua: str):
+    """Arşivin listesi. ★ Faz 307 — sunucu dolu ya da kapalıysa son inen liste geçerli."""
     from ..http import download                     # httpx — Pyodide'e girmiyor
-    download(url, hedef, ua)
+    try:
+        download(url, hedef, ua)
+    except Exception as exc:                         # noqa: BLE001
+        if not hedef.exists():
+            raise
+        print(f"⚠️ {hedef.name} indirilemedi ({exc}); son inen kullanılıyor", flush=True)
     return json.loads(hedef.read_text(encoding="utf-8"))
 
 
@@ -183,7 +189,8 @@ def fetch_and_store(con: sqlite3.Connection, settings: config.Settings, term: st
     for b in branslar:
         yol = dest / tarih / f"{b}.csv"
         try:
-            download(f"{ARSIV_RAW}/{tarih}/{b}.csv", yol, ua)
+            if not yol.exists():                     # geçmiş görüntü değişmez (Faz 307: önbellekten)
+                download(f"{ARSIV_RAW}/{tarih}/{b}.csv", yol, ua)
         except Exception:                            # noqa: BLE001 — 404: o tarihte yok
             continue
         satirlar += parse_csv(yol.read_text(encoding="utf-8"))

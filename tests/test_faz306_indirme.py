@@ -36,7 +36,7 @@ def sunucu(monkeypatch):
 def test_gecici_hatada_yeniden_dener(sunucu, tmp_path):
     url, cevap, sayac, uyku = sunucu
     cevap += [503, "kop", 429]
-    yol = http.download(url, tmp_path / "ham" / "lessons.psv", "test")
+    yol = http.download(url, tmp_path / "ham" / "lessons.psv", "test", http.INDIRME_BEKLEME)
     assert yol.read_bytes() == b"0123456789"
     assert len(sayac) == 4 and uyku == list(http.INDIRME_BEKLEME)
     assert [p.name for p in yol.parent.iterdir()] == ["lessons.psv"]
@@ -48,10 +48,10 @@ def test_kalici_hatada_hemen_birakir_ve_eskiyi_bozmaz(sunucu, tmp_path):
     yol.write_bytes(b"eski")
     cevap += [404]
     with pytest.raises(httpx.HTTPStatusError):
-        http.download(url, yol, "test")
+        http.download(url, yol, "test", http.INDIRME_BEKLEME)
     assert len(sayac) == 1 and uyku == []
     cevap += ["kop"] * 4                       # hiç düzelmiyor: dördüncüde hata, eski dosya duruyor
     with pytest.raises(httpx.TransportError):
-        http.download(url, yol, "test")
+        http.download(url, yol, "test", http.INDIRME_BEKLEME)
     assert len(sayac) == 5 and yol.read_bytes() == b"eski"
     assert [p.name for p in tmp_path.iterdir()] == ["lessons.psv"]

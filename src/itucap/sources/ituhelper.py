@@ -12,7 +12,7 @@ import sqlite3
 from pathlib import Path
 
 from .. import config, db
-from ..http import download
+from ..http import INDIRME_BEKLEME, download
 from ..normalize import (
     day_to_index,
     ders_adi_duzelt,
@@ -38,7 +38,7 @@ def fetch_all(settings: config.Settings, dest: Path | None = None) -> Path:
     dest = dest or config.DATA_DIR / "ituhelper"
     dest.mkdir(parents=True, exist_ok=True)
     for name in FILES:
-        download(f"{config.ITU_HELPER_RAW}/{name}", dest / name, settings.user_agent)
+        download(f"{config.ITU_HELPER_RAW}/{name}", dest / name, settings.user_agent, INDIRME_BEKLEME)
     return dest
 
 
