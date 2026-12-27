@@ -33,6 +33,11 @@ concurrency:
   group: katalog-yaz
   cancel-in-progress: false
 
+# Faz 315: `bash` adı yazılınca pipefail da açılır; `… | tee` hatayı yutmaz.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   icerik:
     runs-on: ubuntu-latest

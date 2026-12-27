@@ -29,6 +29,11 @@ concurrency:
   group: gunluk-veri
   cancel-in-progress: false
 
+# Faz 315: `bash` adı yazılınca pipefail da açılır; `… | tee` hatayı yutmaz.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   topla:
     runs-on: ubuntu-latest
