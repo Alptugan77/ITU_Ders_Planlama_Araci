@@ -58,7 +58,7 @@ OLC = """() => [...document.querySelectorAll('#cands tr[data-course]')].map(tr =
     const x = e.getBoundingClientRect(); return {top: x.top, w: x.width, h: x.height,
       gorunur: getComputedStyle(e).display !== 'none'}; };
   const c = DATA.candidates.find(x => x.course === tr.dataset.course) || {};
-  return {kod: r('.adaybas>b'), ad: r('.adayad'), rol: r('.adayrol'), puan: r('td.score'),
+  return {kod: r('.adaybas b'), ad: r('.adayad'), rol: r('.adayrol'), puan: r('td.score'),
           why: r('.why'), adMetin: (tr.querySelector('.adayad') || {}).textContent,
           beklenenAd: c.name || '', satirW: tr.getBoundingClientRect().width}; })"""
 SUZ = """() => ['#candFree', '#candFit'].map(s => {
@@ -116,7 +116,7 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
         # Telefonda rol etiketi görünüyor, puan kod satırının hizasında,
         # gerekçe satır genişliğinin çoğunu kullanıyor.
         assert s["rol"]["gorunur"], s
-        assert abs(s["puan"]["top"] - s["kod"]["top"]) < 6, s
+        assert abs(s["puan"]["top"] + s["puan"]["h"] / 2 - s["kod"]["top"] - s["kod"]["h"] / 2) < 6, s      # Faz 305: orta
         if s["why"]:
             assert s["why"]["w"] > s["satirW"] * 0.8, s
     # Telefonda iki süzgeç düğmesi tek satırda, dokunma tabanında.

@@ -66,7 +66,7 @@ __TASARIM_JETONLARI__
 
   /* Haftalık program ve ders satırları */
   & .daylist h3{font-family:var(--font-display);font-size:var(--fs-bolum);color:var(--ink);border-bottom-color:transparent}
-  & .daylist .row b,& #cands .adaybas>b{font-size:var(--fs-base)}
+  & .daylist .row b,& #cands .adaybas b{font-size:var(--fs-base)}
 
   /* İlerleme: kartın üst çizgisi yok, ölçek yerine temanın çizimi. */
   & .panels{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
