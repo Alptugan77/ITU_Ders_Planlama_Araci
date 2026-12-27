@@ -1330,7 +1330,7 @@ const saatListesi = sl => (sl || []).map(([d, b, e]) =>
 /* Faz 255: kaydolduğunuz şubenin dolması sorun değil (içindekilerden biri
    sizsiniz). Dersler başlayınca ya da "kayıt oldu" işaretlenince söylenmiyor. */
 function kayitSorunlari(){
-  const basladi = (takvimDurumu(SIMDI().tarih) || {tur: "once"}).tur !== "once";
+  const basladi = !!kayitSonrasi() || (takvimDurumu(SIMDI().tarih) || {tur: "once"}).tur !== "once";   // Faz 311: kayıt bitince de
   return ((DATA.savedCheck && DATA.savedCheck.main) || [])
     .filter(x => x.tur !== "dolu" || !(basladi || kayitKontrolAl(x.crn)));
 }

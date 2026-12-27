@@ -3521,6 +3521,16 @@ html:not(:is([data-gorunum="schedSection"],[data-gorunum="candSection"],[data-go
 .bgcrnalt{display:block;color:var(--ink-2);font-size:var(--fs-sm)}
 .bgcrn.tamam label .mono{color:var(--ink-3);text-decoration:line-through}
 html[data-gorunum="bugunSection"] .bgdevir{display:none}
+/* ★ Faz 311 — kayıttan sonra: aldıklarım listesi ve alınamayan dersler. */
+.ksliste{list-style:none;margin:0;padding:0}
+.ksliste li{border-top:var(--line-hair) solid var(--border)}
+.ksliste label{display:flex;align-items:center;gap:var(--sp-4);min-height:var(--hit-touch);padding:var(--sp-3) 0;cursor:pointer}
+.ksliste input{width:20px;height:20px;flex:0 0 auto}
+.bgbolum .bgeksik{flex-wrap:wrap;justify-content:space-between}
+.bgeksik>span:first-child{flex:1 1 14rem;min-width:0}
+.bgeksikdugme{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.bgbolum .bgeksikdugme .ghost.mini{min-height:var(--hit-touch)}
+.bgbolum>.bgalt{margin:0 0 var(--sp-3);font-size:var(--fs-sm)}
 /* Kayıt haftasında "güncel kontenjanı al": çerçevesiz ve telefonda beş satırdı. */
 :root body header .veriyasi .ghost.primary{color:var(--ground);border-color:var(--seal);text-decoration:none}
 :root body header .veriyasi .ghost.primary:hover{background:var(--seal-hover)}

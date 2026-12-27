@@ -80,7 +80,9 @@ const kayitSinifYazi = k => k.neden ? `${k.neden === "cap" ? "ÇAP" : "UOLP"}: 4
 function kayitGunum(bugunIso, an = SIMDI()){
   const k = kayitSinifi(an);
   if(!k) return null;
-  const x = KAYIT_TAKVIMI.find(([, b, ad]) => b >= bugunIso && kayitSaati(ad, k.no));
+  /* Bugünkü saati geçtiyse o gün artık "yaklaşan" değil (Faz 311). */
+  const bitti = saat => an.dk >= [...saat.matchAll(/(\d{1,2}):(\d{2})/g)].map(m => +m[1] * 60 + +m[2]).slice(1).concat(1440)[0];
+  const x = KAYIT_TAKVIMI.find(([, b, ad]) => { const s = kayitSaati(ad, k.no); return s && (b > bugunIso || (b === bugunIso && !bitti(s))); });
   return x ? {iso: x[0], saat: kayitSaati(x[2], k.no), sinif: k.no, yazi: kayitSinifYazi(k), k} : null;
 }
 
@@ -94,11 +96,11 @@ function bugunYaklasan(an, liste, gun = BUGUN_YAKLASAN_GUN){
   kisiselTarihler().filter(k => !k.done && k.date >= bugun).forEach(k => out.push({
     tur: "teslim", id: k.id, iso: k.date, son: k.date, saat: k.time || "", kod: k.course || "",
     ad: k.title, yer: k.place || "", git: "takvimSection"}));
-  const kayit = kayitGunum(bugun, an);
+  const kayit = kayitGunum(bugun, an), sinifli = !!kayitSinifi(an);
   KAYIT_TAKVIMI.filter(([, b]) => b >= bugun).forEach(([a, b, ad]) => {
     if(/\d\. sınıf/.test(ad)){
       /* Sınıfı bilinen öğrenciye yalnız kendi kayıt saati yazılıyor. */
-      if(kayit && a !== kayit.iso) return;
+      if(sinifli && !(kayit && a === kayit.iso)) return;
       if(kayit){
         out.push({tur: "kayit", iso: a, son: b, saat: kayit.saat, kod: "", ad: "Ders kaydınız",
                   yer: kayit.yazi, git: ""});
@@ -121,6 +123,8 @@ function bugunIsleri(an, liste){
   const bugun = gunKodu(an.tarih), out = [];
   const git = id => () => gorunumAc(id, true);
   const evre = donemEvresi(an.tarih), kayitli = liste.filter(p => !p.onceki);      // Faz 253
+  if(evre && evre.tur !== "once" && sonucSorusu(an, kayitli).length)                 // Faz 311
+    out.push({acil: true, metin: "Hangi dersleri aldığınızı işaretleyin", dugme: "İşaretle", ac: () => kayitSonucuDialog()});
   finalDegisen(liste, bugun).slice(0, 3).forEach(x => out.push({       // Faz 245
     acil: true, kod: x.kod, metin: x.metin, dugme: "Gördüm", ac: () => { finalGoruldu(x.kod); renderBugun(); }}));
   /* Dersler bitince devamsızlık uyarısı yapılacak iş değil. */
@@ -221,7 +225,8 @@ function bugunSorHTML(an, liste){
     : birakmaPencereleri(an).some(([, son]) => son >= b) ? [`${d.cand.course} bırakılırsa ne olur?`, `What if I drop ${d.cand.course}?`] : SORU_ORNEKLERI[0], ...isOnerileri(an, liste).slice(0, 1));
   const g = gnoHedefSorusu();
   if(donemArasi(an)) o.splice(0, o.length, bekleyenNot(an) ? ["Notlarım açıklandı", "My grades are out"] : SORU_ORNEKLERI[2],
-    ["Gelecek dönem ne almalıyım?", "What should I take next term?"], SORU_ORNEKLERI[6]);                   // Faz 302
+    ["Gelecek dönem ne almalıyım?", "What should I take next term?"], SORU_ORNEKLERI[6]);
+  if(kayitSonrasi(an) && donemArasi(an)) o[0] = ["Ekle-bırak ne zaman?", "When is add/drop?"];              // Faz 311                   // Faz 302
   if(g) o.push(g);
   if(!d && !donemArasi(an)) o.unshift(SORU_ORNEKLERI[2], SORU_ORNEKLERI[6]);
   return `<div class="bgsor" data-cevirme><button type="button" class="bgsoralan" data-bg-sor="">${esc(iki("Bir şey sorun ya da arayın", "Ask or search for anything"))}</button>
@@ -308,7 +313,8 @@ function renderBugun(){
   const denetim = $("#kayitDenetim");             // yalnız "dolu" diyorsa CRN listesi zaten söylüyor
   if(denetim) denetim.classList.toggle("bgdevir", !!(gundem && liste.length) && kayitSorunlari().every(x => x.tur === "dolu"));
   /* Kayıtlı program yoksa ders uydurulmuyor; ne işe yaradığı ve tek adım. */
-  const ara = gundem ? "" : araKutuHTML(an, liste);                              // Faz 302
+  const soru = gundem || !donemArasi(an) ? [] : sonucSorusu(an, liste);            // Faz 311: dersler başlayınca yapılacak iş
+  const ara = gundem ? "" : soru.length ? sonucKutuHTML(soru) : araKutuHTML(an, liste);      // Faz 302
   const bas = gundem ? kayitKutuHTML(gundem, liste) : ara || (hepsi.length ? bugunBasHTML(an, hepsi)
     /* Faz 283/285: ekle-bırak bittiyse iş program kurmak değil, alınan dersleri girmek. */
     : dersleriBilinmiyor(an) || (donenOgrenci() && LIVE) ? `<div class="bgsimdi bos"><strong class="bgana">Bu dönem aldığınız dersleri girin</strong>
@@ -318,7 +324,7 @@ function renderBugun(){
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
         <div class="bgdugme"><button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button>
           ${derslerimDugme("ghost")}</div></div>`);
-  const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, hepsi)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
+  const sol = (gundem ? kayitListeHTML(liste) : soru.length ? "" : bugunListeHTML(an, hepsi)) + (gundem ? "" : eksikDerslerHTML(an, liste)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
   const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
   const suren = hepsi.filter(p => p.onceki);                                      // Faz 303: önce süren dönem
   kok.innerHTML = bas + bugunSorHTML(an, suren.length ? suren : liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;

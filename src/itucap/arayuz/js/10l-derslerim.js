@@ -287,6 +287,8 @@ async function derslerimKaydet(btn){
     sel = secilen.map(x => ({course: x.course, crn: x.crn}));
     applyState(await api("/api/picks", {picks: sel}), {koru: true});
     detayKapat();
+    if(kayitSonrasi()) secilen.forEach(x => kayitKontrolAyarla(x.crn, true));      // Faz 311: aldıklarını kendisi yazdı
+    eksikYaz(eksikOku().filter(x => !secilen.some(y => y.course === x.course)));
     say2(`${secilen.length} ders kaydedildi`);
     gorunumAc(gorunumVar("bugunSection") ? "bugunSection" : "schedSection", true);
   }catch(err){ geri(); derslerimDurum(err.message, true); }

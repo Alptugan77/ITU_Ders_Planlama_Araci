@@ -58,7 +58,10 @@ with sync_playwright() as p:
     h.shutdown()
     adres, h = bahar(True)
     for ad, z in (("k18", "2027-01-18T10:00"), ("k30", "2027-01-30T12:00")):
-        pg = ac(adres, z); out[ad] = pg.evaluate(OKU); pg.context.close()
+        pg = ac(adres, z); out[ad] = pg.evaluate(OKU)
+        if ad == "k30":                              # Faz 311: önce hangi derslerin alındığı soruluyor
+            pg.click("#bugunBody [data-ks-hepsi]"); pg.wait_for_timeout(300); out["k30b"] = pg.evaluate(OKU)
+        pg.context.close()
     h.shutdown()
     adres, h = vitrin.ac(kayitli=True)               # katalog hâlâ güzde
     for ad, z in (("g18", "2027-01-18T10:00"), ("g26", "2027-01-26T09:40")):
@@ -91,7 +94,7 @@ def test_CANLI():
     assert "Yaz okulu kaydı" in o["yaz"]["kart"] and "ilan edilince burada görünür" in o["eylul"]["kart"], (o["yaz"], o["eylul"])
     # Yeni programı kayıtlı: kart programı söylüyor, kayıttan sonra ilk ders.
     assert "2 ders, 6 kredi" in o["k18"]["kart"] and "Kayıt günü listesi" in o["k18"]["kart"], o["k18"]
-    assert o["k30"]["kart"].startswith("Yeni dönemin ilk dersi Pazartesi"), o["k30"]
+    assert "Hangi dersleri aldınız?" in o["k30"]["kart"] and o["k30b"]["kart"].startswith("Yeni dönemin ilk dersi Pazartesi"), (o["k30"], o["k30b"])
     # Katalog hâlâ güzde: güz şubeleri "girilecek" diye sayılmıyor.
     assert "Bahar ders programı araca henüz gelmedi" in o["g18"]["kart"] and "ders, " not in o["g18"]["kart"], o["g18"]
     assert o["g26"]["kart"].startswith("20 dk sonra Ders kaydınız 10:00–13:00"), o["g26"]
