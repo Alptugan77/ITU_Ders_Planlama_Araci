@@ -1954,44 +1954,21 @@ function keplerYedekZinciri(list, altHarita){
   const seciliKodlar = new Set(list.map(p => p.cand.course));
   const havuzYedek = new Map();
   list.forEach(p => {
-    const havuzlar = (p.cand.slots || []).filter(Boolean);
-    if(!havuzlar.length) return;
+    if(!p.cand.pool) return;                           // Faz 309: alanın adı `slots` sanılıyordu, liste hep boştu
     const disindaki = list.filter(q => q.cand.course !== p.cand.course);
     const bulunan = [];
     adaylar.forEach(c => {
       if(c.course === p.cand.course || seciliKodlar.has(c.course)) return;
-      const ayniHavuz = (c.slots || []).find(sl => havuzlar.includes(sl));
-      if(!ayniHavuz) return;
+      if(!c.pool || (c.prereqMissing || []).length || !yuvalariOf(c).some(y => yuvalariOf(p.cand).includes(y))
+        || !yuvaAta([...disindaki.map(q => q.cand), c])) return;
       const acikSube = (c.sections || []).slice()
-        .filter(s => s.free > 0 && !disindaki.some(q => clash(s, q.sec)))
+        .filter(s => s.free > 0 && !mesgulCakisir(s) && !disindaki.some(q => clash(s, q.sec)))
         .sort((x, y) => Number(y.free || 0) - Number(x.free || 0))[0];
-      if(acikSube) bulunan.push({course: c.course, sec: acikSube, pool: ayniHavuz});
+      if(acikSube) bulunan.push({course: c.course, sec: acikSube, pool: c.pool});
     });
     if(bulunan.length) havuzYedek.set(p.cand.course, bulunan.slice(0, 3));
   });
-  const planB = [];
-  const degisiklik = [];
-  oncelikSirasi.forEach(p => {
-    const band = (p.sec.velocity && p.sec.velocity.band) || "";
-    if(p.sec.free > 0 && band !== "kritik"){
-      planB.push(p.sec.crn);
-      return;
-    }
-    const ayniYedek = ((altHarita && altHarita.get(p.cand.course)) || []).find(o => !o.carpisan.length && o.s.free > 0);
-    if(ayniYedek){
-      planB.push(ayniYedek.s.crn);
-      degisiklik.push({fromCourse: p.cand.course, toCourse: p.cand.course, crn: ayniYedek.s.crn, kind: "sube"});
-      return;
-    }
-    const hv = (havuzYedek.get(p.cand.course) || [])[0];
-    if(hv){
-      planB.push(hv.sec.crn);
-      degisiklik.push({fromCourse: p.cand.course, toCourse: hv.course, crn: hv.sec.crn, kind: "havuz"});
-      return;
-    }
-    planB.push(p.sec.crn);
-  });
-  return {oncelikSirasi, sekmeSatiri, oncelikSatiri, havuzYedek, planB: planB.join(" "), degisiklik};
+  return {oncelikSirasi, sekmeSatiri, oncelikSatiri, havuzYedek};
 }
 
 /** Metni panoya kopyalar; düğme bir an ✓ gösterir. */
@@ -2041,6 +2018,7 @@ function crnDialog(){
     </div>
     ${bilgiKutuHTML("crnBilgi", `Ders kaydı ${disLink("kepler")} üzerinden, “Ders Kayıt İşlemleri” ekranına CRN girilerek yapılır. Araç, ders kaydını sizin adınıza yapmaz; bu liste kayıt ekranına elle girilmek üzere hazırlanmıştır. Kayıttan hemen önce güncel kontenjan ${disLink("obsProgram")} sayfasından kontrol edilebilir.`)}
     ${kontenjanAniHTML()}
+    ${dolanKutuHTML(list)}
     ${kayitTakvimiHTML()}
     ${kayitKontrol()}
     <div class="kgsavas" id="kgSavasKutu">
@@ -2053,7 +2031,6 @@ function crnDialog(){
       <div class="kgsavasdugmeler">
         <button type="button" class="ghost mini" id="kgOncelikKopyala">Öncelik sırasını kopyala</button>
         <button type="button" class="ghost mini" id="kgSekmeliKopyala">Sekmeli kopyala (Kepler kutuları)</button>
-        ${savas.degisiklik.length ? `<button type="button" class="ghost mini primary" id="kgPlanBUygula">Plan B CRN zincirini uygula (${savas.degisiklik.length})</button>` : `<button type="button" class="ghost mini" id="kgPlanBKopyala">Plan B CRN kopyala</button>`}
       </div>
     </div>
     <label class="field"><span>Tümü (kopyala)</span>
@@ -2137,25 +2114,6 @@ function crnDialog(){
     kopyalaMetin(savas.sekmeSatiri, sekBtn);
     say2("Sekme ayrımlı CRN listesi kopyalandı");
   });
-  const pbKBtn = $("#kgPlanBKopyala");
-  if(pbKBtn) pbKBtn.addEventListener("click", () => {
-    kopyalaMetin(savas.planB, pbKBtn);
-    say2("Plan B CRN listesi kopyalandı");
-  });
-  const pbUBtn = $("#kgPlanBUygula");
-  if(pbUBtn) pbUBtn.addEventListener("click", () => {
-    savas.degisiklik.forEach(d => {
-      if(d.kind === "sube") choose(d.toCourse, d.crn);
-      else{
-        sel = sel.filter(x => x.course !== d.fromCourse);
-        sel.push({course: d.toCourse, crn: d.crn});
-      }
-    });
-    render();
-    kopyalaMetin(savas.planB, pbUBtn);
-    say2(`Plan B uygulandı (${savas.degisiklik.length} ders) ve CRN'ler kopyalandı`);
-    crnDialog();
-  });
   const input = $("#crnLine");
   if(input){
     input.addEventListener("click", () => {
@@ -2187,18 +2145,14 @@ function crnDialog(){
     if(kutu) kutu.hidden = !kutu.hidden;
   }));
   $("#detailBody").querySelectorAll("[data-kg-gec]").forEach(b => b.addEventListener("click", () => {
-    choose(b.dataset.kgGec, b.dataset.crn);
     kopyalaMetin(b.dataset.crn);
-    say2(`${b.dataset.kgGec} → CRN ${b.dataset.crn} (kopyalandı)`);
-    crnDialog();
+    void kayitProgramiYaz(sel.map(x => x.course === b.dataset.kgGec ? {course: x.course, crn: b.dataset.crn} : x),
+      `${b.dataset.kgGec} → CRN ${b.dataset.crn} (kopyalandı)`);
   }));
   $("#detailBody").querySelectorAll("[data-kg-havuzgec]").forEach(b => b.addEventListener("click", () => {
-    sel = sel.filter(x => x.course !== b.dataset.kgHavuzgec);
-    sel.push({course: b.dataset.yeni, crn: b.dataset.crn});
-    render();
     kopyalaMetin(b.dataset.crn);
-    say2(`${b.dataset.kgHavuzgec} → ${b.dataset.yeni} CRN ${b.dataset.crn} (kopyalandı)`);
-    crnDialog();
+    void kayitProgramiYaz(sel.map(x => x.course === b.dataset.kgHavuzgec ? {course: b.dataset.yeni, crn: b.dataset.crn} : x),
+      `${b.dataset.kgHavuzgec} → ${b.dataset.yeni} CRN ${b.dataset.crn} (kopyalandı)`);
   }));
   $("#detailBody").querySelectorAll("[data-kg-altyukle]").forEach(b => b.addEventListener("click", () => {
     const a = (DATA.alternatives || [])[+b.dataset.kgAltyukle];

@@ -107,7 +107,7 @@ function araKutuHTML(an, liste){
 /** Girilecek CRN'ler: az yer kalan önce (kayıt günü listesiyle aynı sıra). */
 function kayitListeHTML(liste){
   if(!liste.length) return "";
-  return `<section class="bgbolum" aria-labelledby="bgCrnBaslik"><h3 id="bgCrnBaslik">Girilecek CRN'ler</h3>
+  return dolanKutuHTML(liste) + `<section class="bgbolum" aria-labelledby="bgCrnBaslik"><h3 id="bgCrnBaslik">Girilecek CRN'ler</h3>
     <ul class="bgliste">${keplerYedekZinciri(liste, null).oncelikSirasi.map(p => {
       const crn = esc(p.sec.crn), kod = esc(p.cand.course), ok = kayitKontrolAl(p.sec.crn), dolu = kayitDolu(p);
       return `<li class="bgcrn${ok ? " tamam" : ""}"><label><input type="checkbox" data-bg-girildi="${crn}"${ok ? " checked" : ""}
