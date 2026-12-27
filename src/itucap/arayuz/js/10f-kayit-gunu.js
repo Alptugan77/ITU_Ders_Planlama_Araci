@@ -183,7 +183,7 @@ function yerineCevabi(d, liste){
 }
 function kayitNasilCevabi(){ return {
   bas: iki("Kaydı siz, Kepler'deki “Ders Kayıt İşlemleri” ekranına CRN girerek yaparsınız.", "You register yourself, by entering CRNs on the course registration screen in Kepler."),
-  satir: [iki("Bu araç sizin adınıza kayıt yapmaz; CRN'leri, yedekleri ve denetimi hazırlar.", "This tool doesn't register for you. It prepares your CRNs, backups and checks.")], git: kayitListesiAc()}; }
+  satir: [iki("Bu araç sizin adınıza kayıt yapmaz; CRN'leri, yedekleri ve denetimi hazırlar.", "This tool doesn't register for you. It prepares your CRNs, backups and checks."), ISTEK_KURALI(), REHBER()], git: kayitListesiAc()}; }
 
 /* — ekle-bırak ve dersten çekilme haftaları — */
 /** Süren dönemin ekle-bırak ve çekilme pencereleri: [bas, son, ad]. Takvimde yoksa []. */
