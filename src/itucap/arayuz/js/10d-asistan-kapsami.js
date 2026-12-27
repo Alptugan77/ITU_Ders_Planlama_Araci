@@ -144,7 +144,7 @@ function yariyilTatiliCevabi(q, an){
   if(i < 0) return YOK_TAKVIM();
   const son = l[i][1].final[1], bas = l[i + 1][1].bas;
   return {bas: iki(`Yarıyıl tatili: finaller ${gunluk(son)} bitiyor, dersler ${gunluk(bas)} başlıyor.`, `The semester break runs from the end of finals (${gunluk(son)}) until classes start on ${gunluk(bas)}.`),
-    satir: KAYIT_TAKVIMI.filter(x => x[0] > son && x[0] < bas).slice(0, 2).map(x => `${sozcukle(aralikYazi(x[0], x[1]))}: ${dilde(x[2])}`),
+    satir: [iki(`Arada ${gunFarki(bas, son) - 1} gün var.`, `That's ${adet(gunFarki(bas, son) - 1, "day")}.`), ...KAYIT_TAKVIMI.filter(x => x[0] > son && x[0] < bas).slice(0, 2).map(x => `${sozcukle(aralikYazi(x[0], x[1]))}: ${dilde(x[2])}`)],
     git: gorunumeGit("takvimSection", "Takvimi aç", "Open calendar")};
 }
 function yazOkuluCevabi(q, an){

@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 297, baslik: "Soru kutusu “peki yarın?” demenizi anlıyor",
+   metin: "Cevaptan sonra yalnız değişeni yazmanız yeterli: “peki cuma?”, “ya BLG 223E?”. Final haftası soruları da kısa cevaplanıyor: bugün sınav var mı, kaç finalim kaldı, en zor finalim hangisi, sınava geç kalırsam ne olur, hesap makinesi serbest mi.",
+   ac: "hizliAraDialog"},
   {tarih: "2026-12-27", faz: 296, baslik: "Program sayfası finallerde sınavlarla açılıyor",
    metin: "Finaller başlayınca Program sayfasında önce kalan sınavlarınız, aralarındaki boş günler ve sınav yerleri geliyor; haftalık dersler bir düğmenin ardında. Ders ekleme bittikten sonra öneriler, doluluk ve kayıt düğmeleri de çekiliyor; “Önerileri göster” hepsini geri getiriyor.",
    ac: "schedSection"},

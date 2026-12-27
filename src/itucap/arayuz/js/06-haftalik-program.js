@@ -1838,6 +1838,7 @@ function renderFinaller(){
       <button type="button" class="ghost mini" id="finalCalismaPlanBtn">Çalışma planı oluştur</button>
     </div>` : ""}
     ${onde.length ? liste(onde, true) : ""}
+    ${tek && onde.length ? `<p class="finalkural">Öğrenci kimliğiniz ve resmî bir kimlik yanınızda olsun; ilk 30 dakikadan sonra sınava kimse alınmıyor. ${disLink("sinavKurallari", "Sınav kuralları")}</p>` : ""}
     ${biten.length ? `<details class="finalbiten"${onde.length ? "" : " open"}><summary>Biten ${biten.length} sınav</summary>${liste(biten, false)}</details>` : ""}
     ${eksik.length ? `<div class="finaleksik">Final takviminde bulunmayan: ${eksik.map(p =>
       `<b class="mono">${esc(p.cand.course)}</b>`).join(", ")} (sınav ilan edilmemiş ya da

@@ -596,6 +596,10 @@ function hizliAraDialog(soru = ""){
   let secIdx = 0, gorunen = [], cevap = null;
   /* Faz 288 — `kat`: katalogdan gelenler, `bekle`: istek yolda. */
   let kat = [], katSoz = "", bekle = false, katHata = "", katZaman = 0;
+  /* Faz 297 — `baglam`: "peki yarın?"ın bağlanacağı önceki soru. Yeni bir soru
+     yazılmaya başlanınca yenileniyor, yazarken değişmiyor. */
+  let baglam = oncekiSoru(), eskiMetin = "", hatirZaman = 0;
+  const hatirla = () => { clearTimeout(hatirZaman); if(cevap && !cevap.is && !cevap.geri && !cevap.bitti && eskiMetin) soruyuHatirla(cevap.anla || eskiMetin); };
   openDialog(`
     <div class="eyebrow">Hızlı arama (Ctrl+K)</div>
     <h2 style="margin-bottom:4px">Arayın ya da sorun</h2>
@@ -610,14 +614,18 @@ function hizliAraDialog(soru = ""){
   /** `hazir`: işin ardından gelen cevap; yazılan metinden hesaplanmıyor (Faz 289). */
   const cevapCiz = (hazir = null) => {
     const q = hazir ? "" : (inp.value || "").trim();
-    cevap = hazir || (q ? asistanCevapla(q) : null);
-    cevapKutu.innerHTML = cevap ? asistanHTML(cevap) : q ? "" : sorCipleri();
+    if(!q || !eskiMetin || q[0].toLowerCase() !== eskiMetin[0].toLowerCase() || q.length < eskiMetin.length - 4) baglam = oncekiSoru();
+    eskiMetin = q;
+    cevap = hazir || (q ? soruCevabi(q, baglam) : null);
+    const devam = cevap ? devamOnerileri(cevap.anla || q, cevap) : [];
+    cevapKutu.innerHTML = cevap ? asistanHTML(cevap) + (devam.length ? `<div class="asdevam" data-cevirme>${soruCipleri(devam, "data-sor")}</div>` : "") : q ? "" : sorCipleri();
+    clearTimeout(hatirZaman); hatirZaman = setTimeout(hatirla, 600);
     /* Cevap varken yazım hatasına yakın sonuçlar gürültü; ders kodu varsa
        sonuçlar yalnız o dersi arıyor. */
     const {liste} = hosgorSuz(tum, cevap && cevap.kod || q, o => o.ara, katliOnbellek);
     secIdx = cevap && (/\s/.test(q) || !liste.length) ? -1 : 0;
   };
-  const yaz = s => { inp.value = s; cevapCiz(); katalogIste(); ciz(); inp.focus(); };
+  const yaz = s => { hatirla(); eskiMetin = ""; inp.value = s; cevapCiz(); katalogIste(); ciz(); inp.focus(); };
   const goster = c => { inp.value = ""; cevapCiz(c); katalogIste(); ciz(); inp.focus(); };
   /** İşi yapar ya da geri alır; sonucu aynı kutuya yazar. */
   const isYap = async (f, sonra) => {
@@ -694,6 +702,7 @@ function hizliAraDialog(soru = ""){
       }else if(e.key === "Enter"){
         e.preventDefault();
         const o = gorunen[secIdx];
+        hatirla();
         if(o && o.eylem) o.eylem();
         else if(cevap && cevap.is) void isYap(cevap.is.yap, c => c);
         else if(cevap && !cevap.geri && !cevap.secim && cevap.git) cevap.git.ac();
