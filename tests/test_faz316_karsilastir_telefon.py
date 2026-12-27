@@ -27,6 +27,8 @@ with sync_playwright() as p:
               baslik: t.querySelector('[data-i="0"]').title, kaynak: !!t.querySelector('.kaynaktab')}; }"""
     for w in (360, 390, 430):
         pg.set_viewport_size({"width": w, "height": 844}); pg.wait_for_timeout(100); out[w] = pg.evaluate(olc)
+    out["serit"] = pg.evaluate("""() => { const b = document.createElement('div'); b.className = 'anaekranipucu'; b.innerHTML = '<span>x</span><button>y</button>';
+      document.body.append(b); return [b.getBoundingClientRect().bottom, document.querySelector('.ray').getBoundingClientRect().top]; }""")
     b.close()
 h.shutdown()
 print(json.dumps(out, ensure_ascii=False))
@@ -41,7 +43,10 @@ def test_KARSILASTIR_telefonda_okunuyor_canli(tmp_path):
     if "Executable doesn't exist" in r.stderr:
         pytest.skip("chromium yok")
     assert r.returncode == 0, r.stderr[-2000:]
-    for w, o in json.loads(r.stdout.strip().splitlines()[-1]).items():
+    olcum = json.loads(r.stdout.strip().splitlines()[-1])
+    serit = olcum.pop("serit")
+    assert serit[0] <= serit[1], serit                        # ana ekran ipucu alt çubuğu kapatmıyor
+    for w, o in olcum.items():
         assert o["kaynak"] and o["tam"], (w, o)
         assert o["icinde"] or w == "360", (w, o)              # en dar telefonda şerit kayabilir, düğme yine ezilmez
         assert not any("kampüs" in s or "bekleme" in s for s in o["sekme"]), (w, o)
