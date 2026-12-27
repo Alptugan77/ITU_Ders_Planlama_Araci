@@ -50,7 +50,16 @@ with sync_playwright() as p:
     pg.evaluate("DATA.savedPicks.picks[0].crn = '99999'; renderSaved(); gorunumAc('savedSection')"); r["yok"] = pg.evaluate(OLC)["ilk"]
     pg.evaluate("document.querySelector('#dilBtn').click()"); pg.wait_for_function("() => DIL === 'en'"); pg.wait_for_timeout(500)
     r["en"] = pg.evaluate(OLC); pg.close()
-    pg = ac(1280); r["genis"] = pg.evaluate(OLC); pg.close(); srv.shutdown(); b.close()
+    pg = ac(1280); r["genis"] = pg.evaluate(OLC)
+    # Üst çubuk: yeni giriş düğmesi varken de tek satır, her görünümde.
+    r["ust"] = {}
+    for tema in pg.evaluate("TASARIMLAR.map(t => t.id)"):
+        for w in (1000, 1280, 1366):
+            pg.set_viewport_size({"width": w, "height": 844}); pg.evaluate("t => tasarimUygula(t)", tema)
+            pg.evaluate("localStorage.setItem('itucap.yenilikGoruldu', '2026-12-26'); renderYenilikler()")
+            r["ust"][f"{tema} {w}"] = pg.evaluate("""() => { const k = [...document.querySelectorAll('.basdugme > button')].filter(x => x.checkVisibility()).map(x => x.getBoundingClientRect());
+              return [k.length, Math.max(...k.map(x => x.top)) < Math.min(...k.map(x => x.bottom)), Math.round(Math.max(...k.map(x => x.right)) - innerWidth), Math.round(k[0].width), document.documentElement.scrollWidth - innerWidth]; }""")
+    pg.close(); srv.shutdown(); b.close()
 print("SONUC:" + json.dumps(r, ensure_ascii=False))
 '''
 
@@ -87,3 +96,16 @@ def test_tarih_ve_eksik_sube(s):
     assert re.search(r"Kaydedildi: \d+ \S+ \d{4}, \d\d:\d\d", s["tel"]["ne"])
     assert "CRN 99999" in s["yok"] and "bulun" in s["yok"].lower()
     assert re.search(r"Saved: \d+ [A-Z][a-z]+ \d{4}, \d\d:\d\d", s["en"]["ne"]) and "Study" in s["en"]["ilk"]
+
+
+def test_ust_cubuk_tek_satir(s):
+    """1024-1366 px'te "Tema" alt satıra iniyordu; dar ekranda arama kutusu daralsın."""
+    assert len(s["ust"]) >= 12
+    for ad, (n, tek, sag, arama, tas) in s["ust"].items():
+        assert n == 5 and tek and sag <= 0 and arama >= 150 and tas <= 0, (ad, n, tek, sag, arama, tas)
+
+
+def test_hoca_suzgeci_sayfayi_tasirmaz():
+    """Bir şubeye on hoca yazılan bölümde (MET) seçim kutusu 1790 px'e açılıyordu."""
+    css = (ROOT / "src/itucap/arayuz/stil.css").read_text(encoding="utf-8")
+    assert re.search(r"#candHoca\{max-width:\d+px", css)

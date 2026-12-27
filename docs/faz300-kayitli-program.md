@@ -21,3 +21,12 @@ Izgarada zaten açık olan program için de "Programa yükle" deniyordu.
 - Izgara ile kayıt aynıysa düğme "Programı aç", değilse "Programa yükle".
 
 Testler: `tests/test_faz300_kayitli_program.py`.
+
+## Birlikte denemede bulunanlar
+
+- **Üst çubuk tek satır:** 1200–1366 px'te yeni giriş varken, 1024–1200 px'te her zaman
+  "Tema" alt satıra iniyor, sayfa 40 px aşağı kayıyordu (sarma küçülmeden önce geliyor).
+  1000 px'ten geniş ekranda artık arama kutusu daralıyor; 1200 px'in altında "Yenilikler"
+  yalnız nokta ve sayı.
+- **Hoca süzgeci:** Metalurji'de bir şubeye on hoca yazılı; seçim kutusu 1790 px'e açılıp
+  sayfayı yana kaydırıyordu. En çok 240 px.

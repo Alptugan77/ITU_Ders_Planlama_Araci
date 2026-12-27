@@ -2754,6 +2754,8 @@ table.grid[data-yogunluk="siki"] .blk small{font-size:var(--fs-xs);margin-top:0}
 .candbar{padding:var(--sp-4);border:var(--line-hair) solid var(--border);border-radius:var(--r);
   background:var(--surface-2);gap:var(--sp-3)}
 .candbar select{width:auto;padding:var(--sp-2) var(--sp-4);font-size:var(--fs-sm)}
+/* Faz 300 — bir şubeye on hoca yazan ders (MET) kutuyu 1790 px'e açıyordu */
+#candHoca{max-width:240px;text-overflow:ellipsis}
 .candbar .kisayol{border:0;padding:0;margin-left:0}
 .savedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--sp-3)}
 .savedcard{min-width:0;border-radius:var(--r-sm);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-right:var(--sp-3)}
@@ -3674,7 +3676,11 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
   :root body header #hizliAraBtn .arasoru{flex:1 1 auto;min-width:0;overflow:hidden;font-weight:400;color:var(--ink-2);text-overflow:ellipsis;white-space:nowrap}
   :root body header #hizliAraBtn .kisayol{margin-left:auto;color:var(--ink-2);border-color:var(--border-strong)}
 }
-@media (min-width:1000px){.arasoru{display:block}}
+@media (min-width:1000px){.arasoru{display:block}
+  /* Faz 300 — düğmeler alt satıra inmesin; yer daralınca arama kutusu daralsın */
+  :root body header div.basdugme{flex-wrap:nowrap}
+  :root body header .basdugme>*{white-space:nowrap}}
+@media (min-width:701px) and (max-width:1199px){:root body header .yenilikbtn .ynad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* ★★ FAZ 278 — KADEMELER BİR HAT ŞEMASI. Çizim `onsartHatlari`nda; burada
    duraklar, şerit düzeni ve hatların geçeceği boşluk. */
 .tierlegend{gap:var(--sp-2) var(--sp-7)}
