@@ -64,7 +64,7 @@ def test_CLI_json_ve_GITHUB_OUTPUT(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(pipeline.db, "reference_db", lambda: con)
     cikti = tmp_path / "out.txt"
     monkeypatch.setenv("GITHUB_OUTPUT", str(cikti))
-    assert pipeline.main(["donem-izle", "--offline"]) == 0
+    assert pipeline.main(["donem-izle", "--offline", "--bugun", "2027-01-05"]) == 0
     o = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert o["yeni_donem"] and o["yeni_kod"] == "202720" and o["kaynak_sube"] == 1200
     satir = dict(s.split("=", 1) for s in cikti.read_text(encoding="utf-8").splitlines())

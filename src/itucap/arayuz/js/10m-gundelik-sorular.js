@@ -221,7 +221,7 @@ function yukCevabi(q, an, liste){
 }
 /** "bugün ne yapmalıyım": Bugün görünümünün iş listesi, sonra takvim. */
 function bugunNeYapmali(q, an, liste){
-  const l = sinavListesi(liste, an.tarih), kayit = araKaydi(an, liste), is = l.length || donenOgrenci() ? bugunIsleri(an, l) : [], ders = gununDersleri(an.tarih, liste);
+  const l = sinavListesi(liste, an.tarih), kayit = araKaydi(an, liste), is = l.length || donenOgrenci() ? bugunIsleri(an, l) : [], ders = gununDersleri(an.tarih, l);
   const y = bugunYaklasan(an, l, 14).slice(0, 4);
   if(!is.length && !ders.length && !y.length) return null;
   return {bas: is.length ? iki("Bugün için yapılacaklar:", "To do today:") : iki("Yaklaşan tarihler:", "Coming up:"),

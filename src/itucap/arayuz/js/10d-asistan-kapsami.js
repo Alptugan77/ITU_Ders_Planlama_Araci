@@ -16,8 +16,8 @@ const adet = (n, tekil) => `${n} ${tekil}${n === 1 ? "" : "s"}`;
 
 /** `q`daki güne göre dersli gün. Gün yazılmamışsa ve bugün dersi kalmadıysa
     sıradaki ders günü. */
-function dersliGun(q, an, liste){
-  const istenen = soruGunu(q, an);
+function dersliGun(q, an, kayitli){
+  const liste = sinavListesi(kayitli, an.tarih), istenen = soruGunu(q, an);
   if(istenen) return {tarih: istenen, l: gununDersleri(istenen, liste), acik: true};
   const bugun = gununDersleri(an.tarih, liste);
   if(bugun.some(o => o.m.end > an.dk)) return {tarih: an.tarih, l: bugun, acik: false};
@@ -420,8 +420,8 @@ const GENEL_SORULAR_ONCE = [
 
   /* — bugünkü ders saatleri — */
   [/ (bugun\S* )?ders\S* bitti mi(?= )| (am i|are (my )?classes) (done|over|finished)(?= )/, (q, an, liste) => {
-    if(!liste.length) return KAYDET_CEVABI();
-    const l = gununDersleri(an.tarih, liste), son = l.length ? Math.max(...l.map(o => o.m.end)) : 0;
+    if(!sinavListesi(liste, an.tarih).length) return KAYDET_CEVABI();
+    const l = gununDersleri(an.tarih, sinavListesi(liste, an.tarih)), son = l.length ? Math.max(...l.map(o => o.m.end)) : 0;
     if(!l.length) return gunCevabi(an.tarih, an, liste);
     return son <= an.dk ? {bas: iki("Evet, bugünkü dersleriniz bitti.", "Yes, your classes are over for today."), satir: [], git: gorunumeGit("bugunSection", "Bugün", "Today")} : dersSaatiCevabi(true)(" bugun ", an, liste);
   }],

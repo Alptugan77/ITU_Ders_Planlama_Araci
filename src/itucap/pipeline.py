@@ -465,6 +465,9 @@ def cmd_refresh(args) -> int:
     yeni_kod = getattr(args, "term", "") or ""
     onceki_kod = donem_izleyici.katalog_donemi(con)
     baslangic = db.now()                     # Faz 148 — adım raporu bu andan
+    gecis = bool(yeni_kod and onceki_kod and yeni_kod != onceki_kod)
+    from .sources import onceki_donem
+    biten = onceki_donem.katalogdaki(con, onceki_kod) if gecis else ("", [])      # Faz 303
     try:
         step_ituhelper(con, settings, offline=args.offline, term=yeni_kod)
     except Exception as exc:  # noqa: BLE001
@@ -472,7 +475,13 @@ def cmd_refresh(args) -> int:
         # (planlar, final takvimi) da tazelenmiyordu. Şube adımı geri alındı
         # (`db.run_step`), eski şubeler duruyor; rapor sonda söylüyor.
         print(f"⚠️  İTÜ Helper adımı başarısız: {exc}", file=sys.stderr)
-    if yeni_kod and onceki_kod and yeni_kod != onceki_kod:
+    gecis = gecis and donem_izleyici.katalog_donemi(con) == yeni_kod     # adım düştüyse katalog eski dönemde
+    if gecis and onceki_donem.arsivlenir(onceki_kod):
+        with db.run_step(con, "onceki_donem") as box:
+            box["rows"] = onceki_donem.arsivle(con, onceki_kod, *biten)
+        print(f"↺ dönem {onceki_kod} → {yeni_kod}: {onceki_kod} şubelerinin saatleri saklandı "
+              f"({box['rows']} şube)")
+    if gecis:
         # ★ Faz 144 — final takvimi CRN'ye bağlı ve CRN'ler her dönem yeniden
         # dağıtılıyor: eski dönemin finalleri yeni dönemin şubelerine
         # yapışmasın. Yeni dönemin takvimi ilan edilince yeniden çekilir.
@@ -1579,6 +1588,7 @@ def cmd_donem_izle(args) -> int:
     Çıkış kodu her durumda 0 (bir izleyicinin "yok" demesi hata değil);
     sonuç JSON olarak yazılır, GitHub Actions'ta `GITHUB_OUTPUT`a da.
     """
+    import datetime as _dt
     import json
     import os
     settings = config.Settings.load()
@@ -1586,18 +1596,22 @@ def cmd_donem_izle(args) -> int:
     if not args.offline:
         ituhelper.fetch_all(settings, src)
     con = db.reference_db()
+    bugun = _dt.date.fromisoformat(args.bugun) if getattr(args, "bugun", "") else _dt.date.today()
     k = donem_izleyici.karar_ver(donem_izleyici.psv_ciftleri(src / "lessons.psv"),
                                  donem_izleyici.katalog_ciftleri(con),
-                                 donem_izleyici.katalog_donemi(con))
+                                 donem_izleyici.katalog_donemi(con), bugun)
     sonuc = k.sozluk()
     # ★ Faz 180 — aynı dönemse: değişenler yeniden yayınlansın mı?
     g = None
-    if not k.yeni_donem and k.katalog_donemi and k.benzerlik >= donem_izleyici.ESIK:
-        import datetime as _dt
-        bugun = _dt.date.fromisoformat(args.bugun) if getattr(args, "bugun", "") else _dt.date.today()
+    if k.ayni and k.katalog_donemi:
         g = donem_izleyici.guncelleme_karari(donem_izleyici.psv_imzalari(src / "lessons.psv"),
                                             donem_izleyici.katalog_imzalari(con), bugun)
         sonuc["guncelleme"] = g.sozluk()
+    # ★ Faz 303 — yayın yok ama biri bakmalı: akışın sayfasında uyarı olarak dursun.
+    uyari = k.neden if k.uyari else (g.neden if g and g.uyari else "")
+    if uyari:
+        print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "⚠️  ")
+              + f"katalog yayınlanmadı: {uyari}")
     print(json.dumps(sonuc, ensure_ascii=False))
     cikti = os.environ.get("GITHUB_OUTPUT")
     if cikti:

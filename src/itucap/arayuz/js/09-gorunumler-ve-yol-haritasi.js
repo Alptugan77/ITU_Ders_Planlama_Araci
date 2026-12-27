@@ -815,7 +815,7 @@ async function olasiProgramDialog(t, dugme){
       (${(o.sections || []).length} ders)</summary>
       <table class="olasiliste"><thead><tr><th>CRN</th><th>Ders</th><th>Gün / saat</th></tr></thead>
       <tbody>${liste}</tbody></table>
-      <div class="meta">CRN'ler ${o.source === "bu" ? "bu dönemindir" : "geçen yılındır"};
+      <div class="meta">CRN'ler ${o.source === "bu" ? "bu dönemindir" : esc(o.refLabel || "geçen") + " dönemindir"};
         kayıtta kullanılamaz.</div></details>` : ""}`);
 }
 
@@ -1521,11 +1521,11 @@ function renderRoadmap(){
             title="Planlarda bulunmamaktadır; geçmiş not dağılımında sınıf açılan yarıyıl esas alındı"
             >mevsimi geçmiş dönemlerden</span>` : ""}
           ${i.seasonSource === "onceki" ? `<span class="yhad"
-            title="Planlarda bulunmamaktadır; bu dönemin ve geçen yılın öbür yarıyılının şubelerine bakıldı"
+            title="Planlarda bulunmamaktadır; bu dönemin ve öbür yarıyılın en son şubelerine bakıldı"
             >${i.season ? `yalnız ${i.season === "10" ? "Güz'de" : "Bahar'da"} açılıyor` : "iki yarıyılda da açılıyor"} (şubelerden)</span>` : ""}
           ${i.alsoSeasonSource === "onceki" ? `<span class="yhad"
-            title="Plan farklı bir yarıyıl belirtmektedir; geçen yıl bu yarıyılda da şubesi vardı"
-            >geçen yıl ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} açıldı</span>` : ""}
+            title="Plan farklı bir yarıyıl belirtmektedir; bu yarıyılın en son programında da şubesi vardı"
+            >geçen ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} açıldı</span>` : ""}
           ${i.alsoSeasonSource === "gecmis" ? `<span class="yhad"
             title="Plan farklı bir yarıyıl belirtmektedir; ders geçmişte bu yarıyılda da açılmıştır"
             >geçmişte ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} verildi</span>` : ""}

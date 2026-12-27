@@ -26,10 +26,12 @@ const tarihYazi = d => `${d.getDate()} ${AYLAR[d.getMonth()]} ${GUN_TAM[haftaGun
 /** O tarihteki dersler (saat sırasıyla). Tatilde, sınav döneminde ve dönem
     dışında boş; takvimi bilinmeyen dönemde yalnız haftanın gününe bakılır. */
 function gununDersleri(tarih, liste){
-  const d = takvimDurumu(tarih);
-  if(d && d.tur !== "ders") return [];
+  /* Faz 303: yeni dönemin programı dersler sürerken ilan edilirse önceki
+     dönemin dersleri kendi takvimine bakıyor. */
+  const surer = t => { const d = takvimDurumu(tarih, t); return !d || d.tur === "ders"; };
+  const aktif = surer(), onceki = liste.some(p => p.onceki) && surer(DATA.oncekiKayit.term);
   const g = haftaGunu(tarih);
-  return liste.flatMap(p => (p.sec.meetings || []).map((m, i) => ({p, m, k: `${gunKodu(tarih)}#${i}`})))
+  return liste.filter(p => p.onceki ? onceki : aktif).flatMap(p => (p.sec.meetings || []).map((m, i) => ({p, m, k: `${gunKodu(tarih)}#${i}`})))
     .filter(x => x.m.day === g).sort((a, b) => a.m.start - b.m.start);
 }
 /** Süren ders, bugünün sıradaki dersi ya da (en çok 30 gün içinde) ilk ders
@@ -237,8 +239,12 @@ function bugunListeHTML(an, liste){
   const bugunGoster = bugunku.length && (!s || s.gun === 0 || an.dk < 20 * 60);
   const tarih = bugunGoster ? an.tarih : s ? s.tarih : null;
   if(!tarih) return "";
+  /* Faz 303 — finaller sürerken bir ay sonraki ders listesi yer kaplamasın;
+     bir haftadan uzaktaki gün de yalnız "Pazartesi" diye yazılmasın. */
+  const uzak = !bugunGoster && s.gun > 6;
+  if(uzak && (donemEvresi(an.tarih) || {}).tur === "final") return "";
   const satirlar = bugunGoster ? bugunku : gununDersleri(tarih, liste);
-  const baslik = bugunGoster ? "Bugünün dersleri" : s.gun === 1 ? "Yarının dersleri" : `${GUN_TAM[haftaGunu(tarih) - 1]} dersleri`;
+  const baslik = bugunGoster ? "Bugünün dersleri" : s.gun === 1 ? "Yarının dersleri" : `${uzak ? tarihYazi(tarih) : GUN_TAM[haftaGunu(tarih) - 1]} dersleri`;
   return `<section class="bgbolum" aria-labelledby="bgDersBaslik"><h3 id="bgDersBaslik">${esc(baslik)}</h3>
     <ul class="bgliste">${satirlar.map(({p, m, k}) => {
       const gecti = bugunGoster && m.end <= an.dk, basladi = bugunGoster && m.start <= an.dk;
@@ -249,7 +255,7 @@ function bugunListeHTML(an, liste){
         <span class="bgsaat mono">${hhmm(m.start)}<small>${hhmm(m.end)}</small></span>
         <button type="button" class="bgderskod" data-bg-ders="${esc(p.cand.course)}"><b class="mono">${esc(p.cand.course)}</b>
           <span class="bgad">${esc(p.cand.name || "")}</span></button>
-        <span class="bgyer">${esc(yerParcasi(p.sec, m))}</span>${basladi ? `<span class="bgdevam" role="group"
+        <span class="bgyer">${esc(yerParcasi(p.sec, m))}</span>${basladi && !p.onceki ? `<span class="bgdevam" role="group"
           aria-label="${esc(p.cand.course)} yoklaması">${dugme("g", "Geldim")}${dugme("y", "Gelmedim")}</span>` : ""}</li>`;
     }).join("")}</ul></section>`;
 }
@@ -312,9 +318,10 @@ function renderBugun(){
         <span class="bgalt">Kaydettiğiniz programın dersleri, sınavları ve devamsızlıkları her gün burada görünür.</span>
         <div class="bgdugme"><button type="button" class="ghost primary" data-bg-git="schedSection">Haftalık programa git</button>
           ${derslerimDugme("ghost")}</div></div>`);
-  const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, liste)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
+  const sol = (gundem ? kayitListeHTML(liste) : bugunListeHTML(an, hepsi)) + bugunIsHTML(BUGUN_ISLER) + bugunMenuHTML(an);
   const sag = bugunYaklasanHTML(an, hepsi) + bugunDuyuruHTML(an) + bugunDurumHTML();
-  kok.innerHTML = bas + bugunSorHTML(an, liste.length ? liste : hepsi) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
+  const suren = hepsi.filter(p => p.onceki);                                      // Faz 303: önce süren dönem
+  kok.innerHTML = bas + bugunSorHTML(an, suren.length ? suren : liste) + `<div class="bgduzen">${sol ? `<div>${sol}</div>` : ""}${sag ? `<div>${sag}</div>` : ""}</div>`;
 }
 document.addEventListener("click", ev => {
   const t = /** @type {any} */ (ev.target);
@@ -549,7 +556,7 @@ function devamsizlikCevabi(ps){
     git: gorunumeGit("devamSection", "Devam takibi", "Attendance")};
 }
 function gunCevabi(tarih, an, liste){
-  const x = gununDersleri(tarih, liste), iso = gunKodu(tarih), fark = gunFarki(iso, gunKodu(an.tarih));
+  const x = gununDersleri(tarih, sinavListesi(liste, an.tarih)), iso = gunKodu(tarih), fark = gunFarki(iso, gunKodu(an.tarih));
   const ad = fark === 0 ? iki("Bugün", "Today") : fark === 1 ? iki("Yarın", "Tomorrow") : gunluk(iso);
   const evre = donemEvresi(tarih);
   const sinav = finallerim(sinavListesi(liste, an.tarih), "").filter(f => f.f.date === iso);
@@ -570,7 +577,7 @@ function haftaCevabi(kac, an, liste){
   const sinav = finallerim(sinavListesi(liste, an.tarih), "");
   const satir = gunler.map(t => {
     const iso = gunKodu(t);
-    const l = [...gununDersleri(t, liste).map(o => `${o.p.cand.course} ${hhmm(o.m.start)}`),
+    const l = [...gununDersleri(t, sinavListesi(liste, an.tarih)).map(o => `${o.p.cand.course} ${hhmm(o.m.start)}`),
       ...sinav.filter(o => o.f.date === iso).map(o => `${o.p.cand.course} ${iki("finali", "final")} ${hhmm(o.f.start)}`),
       ...kisiselTarihler().filter(k => !k.done && k.date === iso).map(k => [k.course, k.title].filter(Boolean).join(" · "))];
     return l.length ? `${dilde(GUN_TAM[haftaGunu(t) - 1])}: ${l.join(", ")}` : "";
@@ -752,7 +759,7 @@ const GENEL_SORULAR = [
     /* Faz 252 — "kantin nerede": tanınmayan yer sıradaki dersle cevaplanmasın. */
     if(/ (nerede|where)(?= )/.test(q) && q.trim().includes(" ") && !/ (sirada\S*|sonraki|simdi|su an|ders\S*|sinif\S*|gid\S*|next|now|class\S*|lecture|go|am i)(?= )/.test(q)) return null;
     if(!sinavListesi(liste, an.tarih).length) return KAYDET_CEVABI();
-    const s = siradakiDers(an, liste);
+    const s = siradakiDers(an, sinavListesi(liste, an.tarih));
     if(!s) return finalCevabi(q, an, liste);
     const yer = dilde(yerParcasi(s.p.sec, s.m)), kod = s.p.cand.course;
     return {bas: s.suruyor ? iki(`Şu an ${kod}, ${yer}; ${saatte(s.m.end)} bitiyor.`, `Now: ${kod}, ${yer}; ends at ${hhmm(s.m.end)}.`)

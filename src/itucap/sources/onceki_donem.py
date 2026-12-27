@@ -12,6 +12,12 @@ dal (branş) dal CSV olarak arşivliyor; 2026-04-15 görüntüsü 2025-2026 Baha
 Bu modül arşivden öbür mevsimin EN SON görüntüsünü seçip `ref_*` tablolarına
 yazıyor. Şubeler ALINAMAZ — yalnız "ders saatleri yıldan yıla çoğunlukla
 korunur" varsayımıyla saat tahmini (bkz. `recommend.load_ref_sections`).
+
+★ Faz 303 — katalog yeni döneme geçerken BİTEN dönemin şubeleri buraya
+taşınıyor (`arsivle`). Otomatik geçiş (`donem-izle`) yalnız şubeleri
+tazeliyor; arşiv adımı koşmadığından bahara geçince elde geçen baharın
+saatleri kalıyor, güz dönemleri saatsiz planlanıyordu. Elimizdeki güz hem
+daha yeni hem ağ istemiyor.
 """
 from __future__ import annotations
 
@@ -109,12 +115,42 @@ def store(con: sqlite3.Connection, term: str, tarih: str, satirlar: list[dict]) 
         gorulen.add(s["crn"])
         con.execute("INSERT INTO ref_lesson(term, crn, course_code, teaching_method, snapshot)"
                     " VALUES (?,?,?,?,?)", (term, s["crn"], s["course"], s["method"], tarih))
-        con.executemany("INSERT INTO ref_meeting(term, crn, day_of_week, start_min, end_min)"
-                        " VALUES (?,?,?,?,?)", [(term, s["crn"], *m) for m in s["meetings"]])
+        con.executemany("INSERT INTO ref_meeting(term, crn, day_of_week, start_min, end_min, building, room)"
+                        " VALUES (?,?,?,?,?,?,?)", [(term, s["crn"], *(*m, None, None)[:5]) for m in s["meetings"]])
         con.executemany("INSERT OR IGNORE INTO ref_allowed_program(term, crn, program_code)"
                         " VALUES (?,?,?)", [(term, s["crn"], p) for p in s["programs"]])
     con.commit()
     return len(gorulen)
+
+
+def katalogdaki(con: sqlite3.Connection, term: str) -> tuple[str, list[dict]]:
+    """Katalogtaki `term` şubeleri `store`un beklediği biçimde + çekildikleri gün."""
+    oturum: dict[str, list] = {}
+    for crn, *m in con.execute("SELECT crn, day_of_week, start_min, end_min, building, room"
+                               " FROM lesson_meeting WHERE day_of_week IS NOT NULL AND start_min IS NOT NULL"
+                               " ORDER BY crn, day_of_week, start_min"):
+        oturum.setdefault(str(crn), []).append(tuple(m))
+    prog: dict[str, list] = {}
+    for crn, p in con.execute("SELECT crn, program_code FROM lesson_allowed_program"):
+        prog.setdefault(str(crn), []).append(p)
+    satirlar, gun = [], ""
+    for crn, kod, yontem, an in con.execute(
+            "SELECT crn, course_code, teaching_method, updated_at FROM lesson WHERE term=?", (term,)):
+        gun = max(gun, str(an or "")[:10])
+        satirlar.append({"crn": str(crn), "course": kod, "method": yontem,
+                         "meetings": oturum.get(str(crn), []), "programs": prog.get(str(crn), [])})
+    return gun, satirlar
+
+
+def arsivlenir(term: str) -> bool:
+    """Yaz okulu arşivlenmiyor: yol haritası onun saatlerini kullanmıyor,
+    yazarsa baharınkileri silerdi."""
+    return str(term)[4:] in ("10", "20")
+
+
+def arsivle(con: sqlite3.Connection, term: str, gun: str, satirlar: list[dict]) -> int:
+    """★ Faz 303 — biten güz ya da bahar, öbür mevsimin saat kaynağı oluyor."""
+    return store(con, term, gun, satirlar) if arsivlenir(term) and satirlar else 0
 
 
 def _indir_json(url: str, hedef: Path, ua: str):
@@ -137,6 +173,9 @@ def fetch_and_store(con: sqlite3.Connection, settings: config.Settings, term: st
     if not secim:
         return {"donem": "", "tarih": "", "sube": 0, "brans": 0}
     tarih, kod = secim
+    for t, gun, n in con.execute("SELECT term, MAX(snapshot), COUNT(*) FROM ref_lesson GROUP BY term").fetchall():
+        if t and t[4:] == kod[4:] and (t, gun or "") > (kod, tarih):
+            return {"donem": t, "tarih": gun, "sube": n, "brans": 0}      # Faz 303: katalogdan saklanan daha yeni
     branslar = [d.get("value") for d in _indir_json(
         f"{ARSIV_RAW}/course_codes.json", dest / "course_codes.json", ua)
         if isinstance(d, dict) and str(d.get("value") or "").isalpha()]
