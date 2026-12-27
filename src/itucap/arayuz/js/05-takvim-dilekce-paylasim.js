@@ -2263,7 +2263,7 @@ function catalogCreditHtml(info){
   if(!c || !c.enabled) return "";
   /* ⚠️ Transkript yokken "engel yok" DEMİYORUZ — bakamadığımızı yazıyoruz. */
   if(c.noTranscript)
-    return `<div class="modenote" style="margin-top:6px">Katalogda bazı dersler
+    return `<div class="modenote" style="margin-top:var(--sp-4)">Katalogda bazı dersler
       için ayrıca <b>kredi koşulu</b> ilan edilmiştir (95 / 60 / 30 kredi).
       Hangi koşulların sağlandığı, transkript girildikten sonra görüntülenir.</div>`;
   if(!c.blocked || !c.blocked.length) return "";
@@ -2273,7 +2273,7 @@ function catalogCreditHtml(info){
        en az <b class="mono">${b.min}</b> kredi,
        <b class="mono">${b.missing}</b> kredi eksik</li>`).join("");
   const fazla = c.blocked.length - GOSTER;
-  return `<div class="note" style="margin-top:6px">
+  return kuralSatiri({anahtar: "katalog", ad: "Kredi koşulu bekleyen dersler", deger: `<b class="mono">${c.blocked.length}</b> ders`, govde: `<div>
     Katalogda bu <b>${c.blocked.length}</b> ders için ayrıca kredi koşulu ilan edilmiştir;
     koşul şu anda <b>sağlanmadığından</b> bu dersler önerilere dahil edilmemiştir:
     <ul style="margin:6px 0 0 20px;padding:0">${rows}${
@@ -2281,7 +2281,7 @@ function catalogCreditHtml(info){
     <div style="margin-top:6px;color:var(--ink-3)">
       Kaynak: ${esc(c.source)}${c.verified ? ""
         : " · ⚠ sütundaki değerler (30, 60, 95) kredi koşulu olarak yorumlanmıştır; danışmanınızla doğrulayınız."}
-    </div></div>`;
+    </div></div>`});
 }
 
 /* ---------- kredi eşiği ---------- */
@@ -2337,25 +2337,25 @@ function ingilizceKrediEsikHTML(info){
     ? Math.min(100, Math.round(1000 * yeniEn / hedef) / 10)
     : Math.min(100, Math.round(10 * yeniOran) / 10);
   const ok = er.mode === "yuzde30" ? yeniEn + 1e-9 >= hedef : er.ok;
-  return `<div class="gauge ingkutu" id="ingKrediKutu">
-    <div class="gaugebar" style="max-width:230px">
-      <div class="track"><i class="${ok ? "ok" : ""}" style="width:${Math.max(2, barYuzde)}%"></i></div>
-      <div class="gaugelabel"><b class="mono">%${yeniOran}</b>${er.mode === "yuzde30" ? " / %30" : " / %100"}
-        ${ok ? "· <b>şart sağlandı</b>"
-             : `· <b class="mono">${eksikSimdi}</b> kredi gerekir`}</div>
-    </div>
-    <div class="ingdetay">
-      <b>${er.mode === "yuzde30" ? "%30 İngilizce kredi denetimi" : "%100 İngilizce program takibi"}</b> —
-      Geçilen İngilizce dersler <span class="mono">${er.englishDone}</span> kr${
+  return kuralSatiri({anahtar: "ingilizce", id: "ingKrediKutu",
+    ad: er.mode === "yuzde30" ? "%30 İngilizce kredi denetimi" : "%100 İngilizce program takibi",
+    deger: `<b class="mono">%${yeniOran}</b>${er.mode === "yuzde30" ? " / %30" : " / %100"}`,
+    durum: ok ? "ok" : "", oran: barYuzde, govde: `
+      <div>${ok ? "<b>şart sağlandı</b>" : `<b class="mono">${eksikSimdi}</b> kredi gerekir`}</div>
+      <div>Geçilen İngilizce dersler <span class="mono">${er.englishDone}</span> kr${
         planEn ? ` (+ bu dönem <span class="mono">${planEn}</span> kr = <b class="mono">${yeniEn}</b> kr)` : ""} /
-      toplam plan <span class="mono">${er.estimated ? "≈" : ""}${er.totalCredits}</span> kredi.
+      toplam plan <span class="mono">${er.estimated ? "≈" : ""}${er.totalCredits}</span> kredi.</div>
       ${er.mode === "yuzde30" && er.electiveEnglishNeeded > 0
-        ? `<div class="meta" style="margin-top:var(--sp-1)">Zorunlu İngilizce dersler dışında seçmeli havuzlardan en az <b class="mono">${er.electiveEnglishNeeded}</b> kredi İngilizce ders seçilmelidir.</div>`
+        ? `<div class="meta">Zorunlu İngilizce dersler dışında seçmeli havuzlardan en az <b class="mono">${er.electiveEnglishNeeded}</b> kredi İngilizce ders seçilmelidir.</div>`
         : ""}
-      ${er.source ? `<div class="meta" style="margin-top:var(--sp-1)">${esc(er.source)}</div>` : ""}
-    </div>
-  </div>`;
+      ${er.source ? `<div class="meta">${esc(er.source)}</div>` : ""}`});
 }
+/* Faz 298 — bitirme koşulu kurallarda da varsa (`bitirmeKurali`) ikinci kez
+   yazılmıyor: aynı 95 kredi iki ayrı çubukta duruyordu. */
+const bitirmeKurali = (info, r) => !!(info.milestones && r.min === info.milestones.bitirmeMinCredits && /bitirme/i.test(r.name || ""));
+const bitirmeDersleri = ms => ms.bitirmeCourses && ms.bitirmeCourses.length
+  ? `Plan dersleri: <span class="mono">${ms.bitirmeCourses.map(esc).join(", ")}</span>.`
+  : "Anadal planında bitirme çalışması kredi eşiği takip edilmektedir.";
 function stajBitirmeHTML(info){
   const ms = info && info.milestones;
   if(!ms) return "";
@@ -2364,37 +2364,19 @@ function stajBitirmeHTML(info){
   const bitPct = ms.bitirmeMinCredits ? Math.min(100, Math.round(1000 * (info.earned || 0) / ms.bitirmeMinCredits) / 10) : 100;
   const stajPct = st.hedef > 0 ? Math.min(100, Math.round(1000 * st.tamam / st.hedef) / 10) : 100;
   return `<div class="stajkutu" id="stajBitirmeKutu">
-    <div class="gauge stajalt">
-      <div class="gaugebar" style="max-width:230px">
-        <div class="track"><i class="${ms.bitirmeReady ? "ok" : ""}" style="width:${Math.max(2, bitPct)}%"></i></div>
-        <div class="gaugelabel"><b class="mono">${info.earned || 0}</b> / ${ms.bitirmeMinCredits} kredi
-          ${ms.bitirmeReady ? "· <b>Bitirme açık</b>"
-                            : `· <b class="mono">${ms.bitirmeMissing}</b> kredi eksik`}</div>
-      </div>
-      <div class="ingdetay">
-        <b>Bitirme çalışması (4901 / 4902) kapısı</b> —
-        ${ms.bitirmeCourses && ms.bitirmeCourses.length
-          ? `Plan dersleri: <span class="mono">${ms.bitirmeCourses.map(esc).join(", ")}</span>.`
-          : "Anadal planında bitirme çalışması kredi eşiği takip edilmektedir."}
-      </div>
-    </div>
-    <div class="gauge stajalt">
-      <div class="gaugebar" style="max-width:230px">
-        <div class="track"><i class="${kalan === 0 ? "ok" : ""}" style="width:${Math.max(2, stajPct)}%"></i></div>
-        <div class="gaugelabel" id="stajOzetLbl"><b class="mono">${st.tamam}</b> / ${st.hedef} iş günü
-          ${kalan === 0 ? "· <b>tamamlandı</b>"
-                        : `· <b class="mono">${kalan}</b> gün kaldı`}</div>
-      </div>
-      <div class="ingdetay">
-        <b>Zorunlu staj takibi</b>
+    ${(info.rules || []).some(r => bitirmeKurali(info, r)) ? "" : kuralSatiri({anahtar: "bitirme", ad: "Bitirme çalışması",
+      deger: `<b class="mono">${info.earned || 0}</b> / ${ms.bitirmeMinCredits} kredi`, durum: ms.bitirmeReady ? "ok" : "", oran: bitPct,
+      govde: `<div>${ms.bitirmeReady ? "<b>Bitirme açık</b>" : `<b class="mono">${ms.bitirmeMissing}</b> kredi eksik`}</div>
+        <div>${bitirmeDersleri(ms)}</div>`})}
+    ${kuralSatiri({anahtar: "staj", ad: "Zorunlu staj", oran: stajPct, durum: kalan === 0 ? "ok" : "",
+      deger: `<b class="mono">${st.tamam}</b> / ${st.hedef} iş günü`, govde: `
+        <div id="stajOzetLbl">${kalan === 0 ? "<b>tamamlandı</b>" : `<b class="mono">${kalan}</b> gün kaldı`}</div>
         <span class="chip">${ms.internshipEligibleNow ? "staj kredisi (≥" + ms.internshipMinCredits + " kr) sağlanıyor" : ms.internshipMinCredits + " kredi önerilir"}</span>
         <div class="stajgirdiler">
           <label>Hedef iş günü <input type="number" id="stajHedefGun" class="mono" min="0" max="180" value="${st.hedef}"></label>
           <label>Tamamlanan iş günü <input type="number" id="stajTamamGun" class="mono" min="0" max="180" value="${st.tamam}"></label>
         </div>
-        <div class="meta">${esc(ms.note)}</div>
-      </div>
-    </div>
+        <div class="meta">${esc(ms.note)}</div>`})}
   </div>`;
 }
 function ingilizcePanelSatirHTML(p){
@@ -2422,20 +2404,14 @@ function renderCredits(){
   $("#creditSection").hidden = false;
   $("#creditBody").innerHTML = (info.rules || []).map(r => {
     const pct = Math.min(100, Math.round(1000 * info.earned / r.min) / 10);
-    return `<div class="gauge" style="margin-bottom:12px">
-      <div class="gaugebar" style="max-width:230px">
-        <div class="track"><i class="${r.ok ? "ok" : ""}" style="width:${Math.max(2,pct)}%"></i></div>
-        <div class="gaugelabel"><b class="mono">${info.earned}</b> / ${r.min} kredi
-          ${r.ok ? "· <b>şart sağlandı</b>"
-                 : `· <b class="mono">${r.missing}</b> kredi eksik`}</div>
-      </div>
-      <div style="flex:2;min-width:240px;font-size:var(--fs-md);color:var(--ink-2)">
-        <b>${esc(r.name)}</b> — ${esc(r.note)}
-        ${r.holding && r.holding.length ? `<div style="margin-top:6px;color:var(--ink-3)">
+    return kuralSatiri({anahtar: "kredi" + r.min + r.name.length, ad: esc(r.name), durum: r.ok ? "ok" : "", oran: pct,
+      deger: `<b class="mono">${info.earned}</b> / ${r.min} kredi`, govde: `
+        <div>${r.ok ? "<b>şart sağlandı</b>" : `<b class="mono">${r.missing}</b> kredi eksik`}</div>
+        <div>${esc(r.note)}</div>
+        ${bitirmeKurali(info, r) ? `<div>${bitirmeDersleri(info.milestones)}</div>` : ""}
+        ${r.holding && r.holding.length ? `<div class="meta">
           Bu koşula bağlı dersler: <span class="mono">${r.holding.map(esc).join(", ")}</span>
-          (önerilere dahil edilmemiştir).</div>` : ""}
-      </div>
-    </div>`;
+          (önerilere dahil edilmemiştir).</div>` : ""}`});
   }).join("") + (info.unknown && info.unknown.length
     ? `<div class="note" style="margin-top:6px">Kredisi katalogda bulunamayan
        <b>${info.unknown.length}</b> başarılı ders bulunmaktadır
@@ -2446,13 +2422,7 @@ function renderCredits(){
        kullanıcı sebebini hiçbir yerde göremezdi. */
     + catalogCreditHtml(info)
     + ingilizceKrediEsikHTML(info)
-    + stajBitirmeHTML(info)
-    + `<div class="mezuniyetbar"><button type="button" class="ghost mini" id="mezuniyetBtn">Mezuniyet denetimi</button></div>`
-    + (siteMi() ? "" : `<div class="modenote" style="margin-top:8px">Kural
-       <span class="mono">config/kurallar.toml</span> dosyasında tanımlanır; mevzuat
-       değiştiğinde yalnızca bu dosyanın güncellenmesi yeterlidir.</div>`);
-  const mBtn = $("#mezuniyetBtn");
-  if(mBtn) mBtn.addEventListener("click", () => { void mezuniyetDialog(); });
+    + stajBitirmeHTML(info);
   const hInp = /** @type {HTMLInputElement | null} */ ($("#stajHedefGun"));
   const tInp = /** @type {HTMLInputElement | null} */ ($("#stajTamamGun"));
   if(hInp && tInp){

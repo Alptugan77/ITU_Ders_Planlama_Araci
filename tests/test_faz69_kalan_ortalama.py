@@ -74,6 +74,7 @@ with sync_playwright() as p:
     hatalar = []; pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.goto(adres, wait_until="networkidle"); pg.wait_for_timeout(1000)
     pg.evaluate("() => gorunumAc('creditSection')"); pg.wait_for_timeout(300)
+    pg.evaluate("() => document.querySelectorAll('.gnosatir').forEach(x => { x.open = true; })")
     satir = """() => [...document.querySelectorAll('#gnoHedefBody .gnosatir')].map(r =>
       [r.querySelector('span').innerText, (r.querySelector('.gnokalan')||{innerText:''}).innerText])"""
     print("SATIR:" + json.dumps(pg.evaluate(satir), ensure_ascii=False))
@@ -107,7 +108,7 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     # 2.50 için: (2.5·(74+66) − 214) / 66 = 2.06… → 2.07 (CC+).
     k = next(v for a, v in s.items() if a.startswith("2.50"))
     assert "(66 kredi)" in k and "en az 2.07" in k and "CC+" in k, k
-    k = next(v for a, v in s.items() if a.startswith("2.00 — Mezuniyet"))
+    k = next(v for a, v in s.items() if a.startswith("2.00 Mezuniyet"))
     assert "en az 1.00" in k, k
     k = next(v for a, v in s.items() if "ikinci anadal" in a)
     assert "(27 kredi)" in k and "en az 1.84" in k, k

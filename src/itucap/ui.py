@@ -3521,15 +3521,23 @@ __STIL_CSS____TEMA_CSS__</style>
 
 
 <section class="card pad" id="creditSection" hidden>
-  <div class="sechead"><div class="eyebrow">Mevzuat kısıtı</div><div class="rule"></div></div>
+  <div class="sechead"><div class="eyebrow">Mezuniyet</div><div class="rule"></div></div>
   <h2 style="margin-bottom:14px">Kredi ve not eşikleri</h2>
-  <div id="gpaBody"></div>
-  <div id="gnoHedefBody"></div>
-  <div id="notSenaryoBody"></div>
-  <div id="donemPuanBody"></div>
-  <div id="loadBody"></div>
-  <div id="floorBody"></div>
-  <div id="creditBody"></div>
+  <!-- ★★ Faz 298 — önce GNO ile beklenen notlar; bilgisayarda kurallar yanda. -->
+  <div class="notduzen">
+    <div>
+      <div id="gpaBody"></div>
+      <div id="notSenaryoBody"></div>
+      <div id="donemPuanBody"></div>
+    </div>
+    <div>
+      <div id="gnoHedefBody"></div>
+      <h3 class="kuralbas">Sınırlar ve mezuniyet koşulları</h3>
+      <div id="loadBody"></div>
+      <div id="floorBody"></div>
+      <div id="creditBody"></div>
+    </div>
+  </div>
 </section>
 
 <section class="card pad" id="suggestSection" hidden>

@@ -117,9 +117,9 @@ with sync_playwright() as p:
         "birinci": S(kredi=None), "ikinci": S(no=2, kredi=30), "ucuncu": S(no=2, kredi=60 - ek), "dorduncu": S(no=4, kredi=100),
         "uolp": S(kayitNeden="uolp"), "yok": None}.items()}
     pg.evaluate("gorunumAc('creditSection')"); pg.wait_for_timeout(300)
-    out["dayanak"] = pg.locator("#akademikDurum").inner_text()
+    out["dayanak"] = pg.locator("#akademikDurum").text_content()
     pg.click("#dilBtn"); pg.wait_for_timeout(400)
-    out["en"] = [pg.locator("#akademikDurum").inner_text(), pg.evaluate(CEVAP, "when is my registration")]
+    out["en"] = [pg.locator("#akademikDurum").text_content(), pg.evaluate(CEVAP, "when is my registration")]
     b.close()
 h.shutdown()
 print(json.dumps({"o": out, "hata": hata}))

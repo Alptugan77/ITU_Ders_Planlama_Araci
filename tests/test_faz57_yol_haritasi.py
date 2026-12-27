@@ -343,7 +343,7 @@ with sync_playwright() as p:
             r: DATA.gpa.retake}, T: picks().map(p => [p.cand.course, p.cand.credits]),
             satir: [...document.querySelectorAll('#gnoHedefBody .gnosatir[data-taban=genel]')].map(e =>
               e.querySelector('b').textContent + '=' + e.querySelector('.gereken').textContent.trim()),
-            etiket: [...document.querySelectorAll('#gnoHedefBody .gnosatir[data-taban=genel] > span:first-child')]
+            etiket: [...document.querySelectorAll('#gnoHedefBody .gnosatir[data-taban=genel] > summary > span:first-child')]
               .map(e => e.textContent.replace(/\\s+/g, ' ')).join(' | '),
             tekrar: ((document.querySelector('#gnoHedefBody .gnobaslik')||{}).textContent || '')
               .replace(/\\s+/g, ' ')})""")

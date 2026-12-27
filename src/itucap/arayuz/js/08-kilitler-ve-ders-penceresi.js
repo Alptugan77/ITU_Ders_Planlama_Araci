@@ -2402,6 +2402,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 298, baslik: "Notlar sayfası kısaldı",
+   metin: "Kredi ve not eşikleri önce GNO'nuzu, sonra bu dönem beklediğiniz notları gösteriyor. Kredi sınırı, akademik durum, bitirme, İngilizce ve staj koşulları tek satır; açıklaması satıra basınca açılıyor.",
+   ac: "creditSection"},
   {tarih: "2026-12-27", faz: 297, baslik: "Soru kutusu “peki yarın?” demenizi anlıyor",
    metin: "Cevaptan sonra yalnız değişeni yazmanız yeterli: “peki cuma?”, “ya BLG 223E?”. Final haftası soruları da kısa cevaplanıyor: bugün sınav var mı, kaç finalim kaldı, en zor finalim hangisi, sınava geç kalırsam ne olur, hesap makinesi serbest mi.",
    ac: "hizliAraDialog"},

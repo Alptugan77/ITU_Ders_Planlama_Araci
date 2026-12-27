@@ -98,7 +98,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: hatalar.append(str(e)))
     pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(1000)
     pg.evaluate("() => gorunumAc('creditSection')"); pg.wait_for_timeout(300)
-    print("GNO:" + pg.evaluate("() => document.querySelector('#gpaBody').innerText.replace(/\\s+/g,' ')"))
+    print("GNO:" + pg.evaluate("() => document.querySelector('#gpaBody').textContent.replace(/\\s+/g,' ')"))
     print("GRUP:" + json.dumps(pg.evaluate("() => [...document.querySelectorAll('#gpaBody .eyebrow')].map(e => e.textContent.trim())")))
     # Yalnız KAYITLI olunan programın başvurusu gizleniyor (vitrin: ÇAP'ta,
     # yandalda değil — yandal başvurusu hâlâ bir seçenek).

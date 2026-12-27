@@ -64,6 +64,14 @@ function kalanGereken(h, g, ik){
   if(!T) return {T};
   return {T, x: (h.min * (C + T) - P) / T, enIyi: (P + 4 * T) / (C + T)};
 }
+/* Faz 298 — aynı hesabın tablodaki kısa hâli. */
+function kalanKisa(h, g, ik){
+  const k = kalanGereken(h, g, ik);
+  if(!k || !k.T) return "—";
+  return k.x <= 1e-9 ? `<span class="gnook">her durumda ✓</span>`
+    : k.x > 4 + 1e-9 ? `<span class="gnoyok">ulaşılamaz</span>`
+    : `<b class="mono">≥ ${(Math.ceil(k.x * 100 - 1e-6) / 100).toFixed(2)}</b>`;
+}
 function kalanSatiri(h, g, ik){
   const k = kalanGereken(h, g, ik);
   if(!k) return "";
@@ -132,7 +140,7 @@ function renderGnoHedef(){
         sag = `<span class="gnook">her durumda ✓</span>`;
         alt = once + "tüm derslerden FF alınsa bile ortalama eşiğin üzerinde kalır.";
       } else if(x > 4 + 1e-9){
-        sag = `<span class="gnoyok">bu dönem yeterli değil</span>`;
+        sag = `<span class="gnoyok">yetmiyor</span>`;
         alt = once + `tüm dersler AA olsa bile ortalama en fazla <b class="mono">${enIyi.toFixed(2)}</b>
           olur; eşiğe birden fazla dönemde ulaşılabilir.`;
       } else {
@@ -142,17 +150,19 @@ function renderGnoHedef(){
       }
       alt = alt.charAt(0).toUpperCase() + alt.slice(1);
     }
-    return `<div class="gnosatir" data-taban="${h.taban}">
-      <span><b class="mono">${h.min.toFixed(2)}</b> — ${h.adlar.map(esc).join(" · ")}</span>
-      <span class="gereken">${sag}</span>
+    const kalan = kalanKisa(h, g, ik);
+    return `<details class="gnosatir" data-taban="${h.taban}"${kalan.includes("gnoyok") ? " open" : ""}>
+      <summary><span><b class="mono">${h.min.toFixed(2)}</b> <span class="gnoad">${h.adlar.map(a => `<span>${esc(a)}</span>`).join(" · ")}</span></span>
+      <span class="gereken">${sag}</span> <span class="gereken">${kalan}</span></summary>
       <span class="gnoalt">${alt}</span>
-      ${kalanSatiri(h, g, ik)}</div>`;
+      ${kalanSatiri(h, g, ik)}</details>`;
   }).join("");
   kutu.innerHTML = `<div class="gnohedef">${baslik}
     ${bilgiKutuHTML("gnoHedefBilgi", `<div class="meta gnonot">Bu değerler gereken notun hesabıdır. GNO transkriptten
       alınmıştır (<span class="mono">${g.value.toFixed(2)}</span>, tahmini).
       Tekrar alınan derste eski not yerine yeni not sayılmıştır (İTÜ'de son not
       geçerlidir); derslerin harf notlu olduğu varsayılmıştır.${kalanNotu(g)}</div>`)}
+    <div class="gnosatirbas" aria-hidden="true"><span>Eşik</span><span>Bu dönem</span><span>Mezuniyete kadar</span></div>
     ${satirlar}
     <div class="gnokurtarmabar">
       <button type="button" class="ghost mini" id="gnoKurtarmaAcBtn">GNO kurtarma planı</button>
@@ -342,18 +352,16 @@ function renderNotSenaryo(odak){
         `<option${notlar[c] === h ? " selected" : ""}>${h}</option>`).join("")}</select>`;
   const satirlar = secili.map(p => {
     const rt = (g.retake || {})[p.cand.course];
-    return `<tr><td class="mono">${esc(p.cand.course)}</td>
-      <td>${esc(p.cand.name || "")}${rt ? ` <span class="chip unknown"
+    return `<tr><td><b class="mono">${esc(p.cand.course)}</b>${ortancaIpucu(p.cand)} <span class="nsad">${esc(p.cand.name || "")}</span>${rt ? ` <span class="chip unknown"
         title="Eski not ortalamadan düşülür; son alınan not geçerlidir">tekrar · eski ${
         esc(rt.grade)}</span>` : ""}</td>
-      <td class="mono sayi">${p.cand.credits}</td><td>${secim(p.cand.course)}${ortancaIpucu(p.cand)}</td></tr>`;
+      <td class="mono sayi">${p.cand.credits}</td><td>${secim(p.cand.course)}</td></tr>`;
   }).join("") + ekstraListe.map(e => {
     const sec = `<select class="nssec-ek" data-nsek="${esc(e.course)}"
       aria-label="${esc(e.course)} için hedeflenen tekrar notu">${
       HARF_PUAN.slice().reverse().map(([h]) =>
         `<option${e.hedef === h ? " selected" : ""}>${h}</option>`).join("")}</select>`;
-    return `<tr><td class="mono">${esc(e.course)}</td>
-      <td>${esc(e.name || "")} <span class="chip unknown"
+    return `<tr><td><b class="mono">${esc(e.course)}</b> <span class="nsad">${esc(e.name || "")}</span> <span class="chip unknown"
         title="Transkriptten simüle edilen tekrar; eski not yerine yeni not sayılır">tekrar simülasyonu · eski ${
         esc(e.grade)}</span></td>
       <td class="mono sayi">${e.credits}</td>
@@ -374,7 +382,7 @@ function renderNotSenaryo(odak){
     [2.00, "Mezuniyet tabanı"],
     [3.00, "Onur"],
     [3.50, "Yüksek onur"],
-  ].map(([min, ad]) => {
+  ].filter(([min]) => min !== 2 || !(g.thresholds || []).some(t => t.kind === "mezuniyet" && t.min === 2 && t.basis !== "ikinci anadal")).map(([min, ad]) => {
     const m = Number(min);
     return `<span class="cat ${ok(r.gno, m) ? "ok" : "no"}">${
       esc(String(ad))} ≥ ${m.toFixed(2)} ${ok(r.gno, m) ? "✓" : "✗"}</span>`;
@@ -390,7 +398,8 @@ function renderNotSenaryo(odak){
     return `<span class="nsdelta ${fark > 0 ? "arti" : "eksi"}">(${fark > 0 ? "+" : ""}${fark.toFixed(2)})</span>`;
   })() : "";
   const sonuc = !r.toplamT
-    ? `<div class="meta">Sonucu görmek için en az bir ders için beklenen notu seçiniz.</div>`
+    ? `<div class="nsbos"><span class="meta">Sonucu görmek için en az bir ders için beklenen notu seçiniz.</span>${
+        secili.some(p => ortancaNot(p.cand)) ? `<button type="button" class="ghost mini" id="nsOrtancaBtn">Geçmişteki ortanca notlarla doldur</button>` : ""}</div>`
     : `<div class="nssonuc">
         <div>Dönem ortalaması: <b class="mono">${r.donem.toFixed(2)}</b>
           <span class="meta">(${r.notlu.length + r.ekstra.length} ders, ${r.toplamT} kredi${
@@ -422,21 +431,21 @@ function renderNotSenaryo(odak){
         ${HARF_PUAN.slice().reverse().map(([h]) => `<option>${h}</option>`).join("")}
         ${secili.some(p => ortancaNot(p.cand)) ? `<option value="ortanca">geçmişteki ortanca not</option>` : ""}
         <option value="temizle">temizle</option></select></label></div>
+    ${NS_ORTANCA ? `<div class="meta nsortancanot" role="status">${NS_ORTANCA.uygulanan} derse
+      geçmişteki ortanca harf notu yazılmıştır${NS_ORTANCA.eksik ? `; <b>${NS_ORTANCA.eksik}</b>
+      ders için geçmiş veri bulunmadığından notu elle seçiniz` : ""}. Ortanca not, dersi
+      geçmişte alan öğrencilerin ortasındaki notudur (olağan dönemler, VF hariç); kişisel
+      bir tahmin değildir.</div>` : ""}
+    <div class="nskaydir"><table class="nstablo"><thead><tr><th>Ders</th>
+      <th class="sayi">Kredi</th><th>Beklenen not</th></tr></thead>
+      <tbody>${satirlar}</tbody></table></div>
+    ${sonuc}
     ${eklenebilir.length ? `<div class="nstekrarbar"><label>Geçmişten ders yükseltme simüle et:
       <select id="nsTekrarEkle" aria-label="Geçmişte alınan bir dersi tekrar simülasyonuna ekle">
         <option value="">ders seçiniz (AA altı ${eklenebilir.length} ders)</option>
         ${eklenebilir.map(x => `<option value="${esc(x.course)}">${esc(x.course)} · eski ${
           esc(x.grade)} (${x.credits} kr)${x.name ? " — " + esc(x.name) : ""}</option>`).join("")}
       </select></label></div>` : ""}
-    ${NS_ORTANCA ? `<div class="meta nsortancanot" role="status">${NS_ORTANCA.uygulanan} derse
-      geçmişteki ortanca harf notu yazılmıştır${NS_ORTANCA.eksik ? `; <b>${NS_ORTANCA.eksik}</b>
-      ders için geçmiş veri bulunmadığından notu elle seçiniz` : ""}. Ortanca not, dersi
-      geçmişte alan öğrencilerin ortasındaki notudur (olağan dönemler, VF hariç); kişisel
-      bir tahmin değildir.</div>` : ""}
-    <div class="nskaydir"><table class="nstablo"><thead><tr><th>Ders</th><th>Ad</th>
-      <th class="sayi">Kredi</th><th>Beklenen not</th></tr></thead>
-      <tbody>${satirlar}</tbody></table></div>
-    ${sonuc}
   </div>`;
   kutu.querySelectorAll(".nssec").forEach(s => s.addEventListener("change", () => {
     NS_ORTANCA = null;                       // tek tek seçim: toplu uygulamanın notu eskidi
@@ -468,7 +477,8 @@ function renderNotSenaryo(odak){
     if(hedef) hedef.focus();
   }
   kalmaBagla(); kalmaOto();        // Faz 75 — FF seçilince kendiliğinden
-  const hep = $("#nsHepsi");
+  const hep = $("#nsHepsi"), ortBtn = $("#nsOrtancaBtn");
+  if(ortBtn) ortBtn.addEventListener("click", () => { hep.value = "ortanca"; hep.dispatchEvent(new Event("change")); });
   if(hep) hep.addEventListener("change", () => {
     NS_ORTANCA = null;
     if(hep.value === "ortanca"){
