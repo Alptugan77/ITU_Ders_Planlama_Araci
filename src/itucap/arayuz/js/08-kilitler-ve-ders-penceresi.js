@@ -1676,8 +1676,8 @@ function doluluk(sections){
   const cap = sections.reduce((a, s) => a + (s.capacity || 0), 0);
   const dolu = sections.reduce((a, s) => a + (s.enrolled || 0), 0);
   const bos = Math.max(0, cap - dolu);
-  if(!cap) return `<span class="mono" style="color:var(--ink-3)"
-    title="Kontenjan ilan edilmemiş">${sections.length} şube · kontenjan yok</span>`;
+  if(!cap) return `<span class="mono kontyok" style="color:var(--ink-3)"
+    title="Kontenjan ilan edilmemiş"><span class="capsub">${sections.length} şube · </span>kontenjan yok</span>`;
   const oran = Math.min(1, dolu / cap);
   const sinif = bos === 0 ? "full" : (bos <= 3 ? "tight" : "");
   return `<span class="cap ${sinif}" title="${esc(veriTarihi())} itibarıyla; güncel doluluk bilgisi OBS'dedir">
@@ -1812,6 +1812,8 @@ function renderCandidates(){
     + " sıralı (öneri puanına dahil değildir; verisi olmayanlar sonda)";
   if(cnt && FILT.sort === "zor") cnt.textContent += " · tahmini zorluğa göre sıralı, kolaydan"
     + " zora (öneri puanına dahil değildir; verisi olmayanlar sonda)";
+  /* Faz 305 — tek programda bütün adaylar "ANADAL": telefonda ayırt ettirmiyor. */
+  const tekRol = new Set(M().candidates.map(c => c.role)).size < 2;
   $("#cands tbody").innerHTML = list.map(c => {
     const free = Math.max(0, ...c.sections.map(s => s.free));
     const inPlan = chosen.has(c.course);
@@ -1830,9 +1832,10 @@ function renderCandidates(){
     return `<tr data-course="${esc(c.course)}" style="cursor:pointer"${inPlan ? ' class="inplan"' : ""}
         title="${inPlan ? "programda" : "programa ekle"}">
       <td class="mono score">${c.score}</td>
-      <td><div class="adaybas">${c.pool ? `<button type="button" class="istekbtn" data-istek="${esc(c.course)}"
+      <td><div class="adaybas"><span class="adayilk">${c.pool ? `<button type="button" class="istekbtn" data-istek="${esc(c.course)}"
           aria-pressed="${secmeliIstekMi(c.course)}" aria-label="${esc(c.course)} istek listesine ekle"
-          title="Seçmeli istek listesi">${secmeliIstekMi(c.course) ? "★" : "☆"}</button>` : ""}<b class="mono">${esc(c.course)}</b><span class="adayad">${esc(c.name)}</span><span class="tag ${c.role} adayrol">${rolYazi(c.role)}</span>${
+          title="Seçmeli istek listesi">${secmeliIstekMi(c.course) ? "★" : "☆"}</button>` : ""}<b class="mono">${esc(c.course)}</b><span class="adayad">${esc(c.name)}</span></span>${
+        tekRol ? "" : `<span class="tag ${c.role} adayrol">${rolYazi(c.role)}</span>`}${
         inPlan ? `<span class="chip programda" style="color:var(--ok)">programda</span>` : ""}${
         c.critical ? `<span class="chip supply">kritik yol</span>` : ""}${
         hocaIste ? `<span class="chip hocaiste">tercih edilen hoca</span>` : (hocaKacin ? `<span class="chip hocakacin">kaçınılan hoca</span>` : "")}${
@@ -2386,6 +2389,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 305, baslik: "Aday dersler telefonda üçte bir kısaldı",
+   metin: "Telefonda her aday ders üç satır: kod, ad ve puan; rozetler; gerekçe, kredi ve boş yer. İlk ekrana üç yerine beş ders sığıyor; dersin açtıkları derse dokununca açılan pencerede.",
+   ac: "candSection"},
   {tarih: "2026-12-27", faz: 304, baslik: "Bütün sayfalar İngilizcede de tam",
    metin: "Gerçek katalogla üç farklı bölümün öğrencisi olarak bütün sayfalar ve pencereler gezildi; İngilizcede Türkçe kalan metinler çevrildi, bina ve ders adlarının ortasındaki “ve” artık “and” olmuyor.",
    ac: "yardimSection"},

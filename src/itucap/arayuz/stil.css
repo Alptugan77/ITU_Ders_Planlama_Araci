@@ -2184,7 +2184,8 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .engel .endetay{color:var(--ink-3);font-size:var(--fs-sm)}
 /* Faz 139 — aday listesi: ad kodun yanında, gerekçe altında, süzgeç düğmeleri. */
 #cands .adaybas{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
-#cands .adaybas>b{margin-right:var(--sp-1)}
+#cands .adayilk{display:contents}
+#cands .adaybas b{margin-right:var(--sp-1)}
 #cands .adayad{color:var(--ink);font-weight:500;margin-right:var(--sp-2)}
 #cands .adaybas .chip{margin:0}
 #cands .adayrol{display:none}
@@ -3900,3 +3901,43 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
 #detailBody .nsliste{margin:var(--sp-5) 0;padding:0;list-style:none;display:grid;gap:var(--sp-3);font-size:var(--fs-md)}
 #detailBody .nsetiket{font-weight:600;margin-right:var(--sp-2)}
 .vsdugme{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+/* ★★ FAZ 305 — ADAY DERS SATIRI TELEFONDA ÜÇ KAT. Beş kattı (kod, ad, rozetler,
+   gerekçe, kredi + kontenjan) ve ekrana üç buçuk ders sığıyordu:
+     ☆ kod  ad ………………… puan
+     rozetler
+     gerekçe ………… kredi  boş yer
+   Kredi ve kontenjan gerekçenin sağına çekiliyor (altında geçmiş not ya da
+   uyan şube satırı varsa onlar tam genişlik); gerekçesi olmayan derste kendi
+   satırında. Şube sayısı ile dersin açtıkları ders penceresinde. */
+@media (max-width:700px){
+  #cands tr[data-course]{--kat:calc(var(--fs-sm) * var(--lh-normal));grid-template-columns:minmax(0,1fr) auto auto;
+    gap:0 var(--sp-5);padding:var(--sp-5) 0}
+  #cands .adaybas{gap:var(--sp-1) var(--sp-3)}
+  #cands .adayilk{display:flex;align-items:center;gap:var(--sp-3);flex:1 1 100%;min-width:0;height:var(--sp-10);
+    padding-right:calc(var(--sp-14) + var(--sp-7))}
+  #cands .adayilk>b{flex:0 0 auto;margin:0}
+  #cands .adayilk>.istekbtn{margin-left:calc(var(--sp-2) * -1);border-color:transparent}
+  #cands .adayilk>.istekbtn:not([aria-pressed="true"]){background:transparent}
+  #cands .adayad{order:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #cands td.score{display:flex;align-items:center;gap:var(--sp-2);height:var(--sp-10);top:0;padding:0}
+  #cands .why{margin:0;font-size:var(--fs-sm);line-height:var(--lh-normal)}
+  #cands .adaybas+.why{padding-right:calc(var(--sp-14) * 2 + var(--sp-7))}
+  #cands tr[data-course]:has(.kontyok) .adaybas+.why{padding-right:calc(var(--sp-14) * 3)}
+  #cands tr[data-course]>td:is(:nth-child(4),:nth-child(6)){grid-row:2;align-self:start;font-size:var(--fs-sm);line-height:var(--lh-normal)}
+  #cands tr[data-course]>td:nth-child(4){grid-column:2}
+  #cands tr[data-course]>td:nth-child(6){grid-column:3}
+  #cands tr[data-course]:has(.why)>td:is(:nth-child(4),:nth-child(6)){margin-top:calc(var(--kat) * -1)}
+  #cands tr[data-course]:has(.why~.why)>td:is(:nth-child(4),:nth-child(6)){margin-top:calc(var(--kat) * -2)}
+  #cands tr[data-course]:has(.why~.why~.why)>td:is(:nth-child(4),:nth-child(6)){margin-top:calc(var(--kat) * -3)}
+  #cands :is(.capbar,.capsub,.opens){display:none}
+  :root[lang="en"] #cands td.score::after{content:" pts"}
+  :root[lang="en"] #cands tr[data-course]>td:nth-child(4)::after{content:" cr"}
+}
+/* Çeviri katmanı yazı düğümlerini çeviriyor, `content` onun dışında: Türkçe her
+   `content` metninin İngilizcesi burada (tests/test_faz305 eksik kalanı yakalıyor). */
+@media (forced-colors:active){
+  :root[lang="en"] :is(.blk,.daylist .row)[data-role="ANADAL"]::after{content:" · major"}
+  :root[lang="en"] :is(.blk,.daylist .row)[data-role="CAP"]::after{content:" · double major"}
+  :root[lang="en"] :is(.blk,.daylist .row)[data-role="YANDAL"]::after{content:" · minor"}
+  :root[lang="en"] :is(.blk,.daylist .row)[data-role="PLAN_DISI"]::after{content:" · outside the plan"}
+}
