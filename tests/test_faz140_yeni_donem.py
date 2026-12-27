@@ -242,6 +242,7 @@ with sync_playwright() as pw:
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
         pg.clock.set_fixed_time(dt.datetime(2027, 1, 20, 9, tzinfo=dt.timezone.utc))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
+        pg.evaluate("gorunumAc('schedSection')"); pg.wait_for_timeout(200)      # Faz 302: Bugün'le açılıyor
         olc = pg.evaluate("""() => { const k = document.querySelector('#yeniDonem');
           const r = k.getBoundingClientRect(), w = document.documentElement.clientWidth;
           return {gorunur: !k.hidden && r.height > 0, tasma: r.right > w + 1,

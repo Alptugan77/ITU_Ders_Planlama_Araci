@@ -2387,6 +2387,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-27", faz: 302, baslik: "Dönem arasında Bugün kayda sayıyor",
+   metin: "Finaller bitince ilk satır kaydınız: kaç gün kaldığı, saatiniz ve programınızın hazır olup olmadığı. Kayıttan sonra yeni dönemin ilk dersi, yazın sıradaki resmî tarih yazıyor. Örnek sorular da döneme göre değişiyor.",
+   ac: "bugunSection"},
   {tarih: "2026-12-27", faz: 301, baslik: "Notlarınız açıklandıkça tek pencerede",
    metin: "Finaller bitince Bugün’de “Notları gir” çıkıyor. Dönemin dersleri alt alta; notu seçtikçe dönem ortalamanız ve GNO’nuz değişiyor, kaydedince kredi sınırınız, sınıfınız ve tahmini mezuniyetinizdeki değişiklik yazıyor. Arama kutusuna “notlarım açıklandı” yazmak da açıyor.",
    ac: "donemNotDialog"},
