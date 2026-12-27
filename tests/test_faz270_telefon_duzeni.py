@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         return pg
     m = ac(1440, 900)
     m.evaluate("gorunumAc('schedSection')")
-    m.locator("#tabs .tab", has_text="Öneri 1").click(); m.click("#savePicks"); m.wait_for_timeout(600)
+    m.locator("#tabs .tab").first.click(); m.click("#savePicks"); m.wait_for_timeout(600)
     out["masa"] = m.evaluate("[document.querySelector('.telhafta').checkVisibility(), document.querySelector('#candFiltreBtn').checkVisibility()]")
     t = ac(390, 844)
     out["cubuk"] = t.inner_text(".bgcubuk").split("\n")

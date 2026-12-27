@@ -2302,7 +2302,7 @@ function render(){
      farklıysa (kaydedilen programdan öneriye geçmenin yolu). */
   $("#editState").hidden = !!izgaraKaynagi();
   $("#reset").hidden = !edited();
-  $("#reset").title = `Öneri ${active + 1} ızgaraya yüklenir (geri alınabilir)`;
+  $("#reset").title = `${oneriAdi(active)} ızgaraya yüklenir (geri alınabilir)`;
   renderSaveState();
   renderFloor();
   renderGnoHedef();          // Faz 57 — seçim değişince gereken ortalama da

@@ -126,8 +126,8 @@ def test_UCTAN_UCA_vitrin(tmp_path, monkeypatch):
     assert c["HATA"].startswith("0"), c["HATA"]
     for ad in ("MASA", "TEL"):
         o = json.loads(c[ad])
-        assert o["say"].startswith("Öneri 2: "), o
-        assert o["basliklar"] == ["Hafta", "Öneri 1 programına göre", "Kredi"], o
+        assert o["say"].startswith("Hafif: "), o
+        assert o["basliklar"] == ["Hafta", "Olağan programına göre", "Kredi"], o
         assert o["hafta"] >= 3 and o["yeni"] >= 1, o
         assert o["taban"] == "karşılaştırma tabanı", o
         assert any(f.startswith("+ ") for f in o["farklar"]) and any(f.startswith("− ") for f in o["farklar"]), o

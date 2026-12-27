@@ -69,7 +69,7 @@ KAYITSIZ = {
     "D204 nerede": ["bina kodunu da yazın"],
     # ders seçimi
     "cuma günüm boş kalsın": ["Cuma günü boş 2 öneri var"],
-    "haftada 3 gün okula gitsem": ["en çok boş günü olan öneri 1: 1 gün"],
+    "haftada 3 gün okula gitsem": ["en çok boş günü olan “Olağan”: 1 gün"],
     "online ders var mı": ["BLG 222E", "2 şubenin 1 tanesi"],
     "mt seçmeli": ["GEO 385E"],
     "ITB dersi öner": ["ITB seçmelisi yok"],
