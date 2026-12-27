@@ -85,4 +85,4 @@ def test_TAKVIM_ve_yedek_listesi_ekran_okuyucuda(r):
     assert r["izgara"] == "group"
     k = UI.kaynak()
     assert 'role="grid"' not in k
-    assert 'tabindex="0" role="region" aria-label="Yedek şubeler"' in k
+    assert 'aria-label="Yedek şubeler"' not in k          # Faz 310: yana kayan tablo yok, yedekler satırında
