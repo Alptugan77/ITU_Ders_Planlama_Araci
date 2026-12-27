@@ -173,7 +173,7 @@ def test_KONTENJAN_tarihi_SON_TAZELEME():
     diye yazılmıyor; kontenjanın tarihi `veriTarihi()`."""
     js = KAYNAK[KAYNAK.index("<script>"):]
     assert "DATA.generatedAt" not in _kod(js)
-    for fn in ("doluluk", "kayitKontrol"):
+    for fn in ("doluluk", "kayitKontrolSatirlari"):
         assert "veriTarihi()" in _fn(fn), fn
     assert '$("#gen").textContent = veriTarihi();' in KAYNAK
     assert "Veriler <span" not in KAYNAK

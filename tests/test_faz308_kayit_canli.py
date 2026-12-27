@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     pg = ac("2027-01-26T09:50"); pg.wait_for_function(BITTI)
     out["acilis"] = [D["n"], pg.evaluate("picks().every(p => p.sec.enrolled * 2 <= p.sec.capacity)"), pg.evaluate("(document.querySelector('#bildirim') || {}).textContent")]
     # Kayıt günü listesi açık, kaydırılmış: yerinde yenilenir; dolan şube bir kez haber olur.
-    pg.evaluate("crnDialog()"); pg.evaluate("document.querySelector('#detail').scrollTop = 300")
+    pg.evaluate("crnDialog()"); pg.set_viewport_size({"width": 390, "height": 420}); pg.evaluate("document.querySelector('#detail').scrollTop = 120")
     D["dolu"] = [crn["GEO 341E"]]
     out["dolan"] = [pg.evaluate(TUR), pg.evaluate(TUR), pg.evaluate("document.querySelector('#detail').open && document.querySelector('#detail').scrollTop"),
                     pg.inner_text(f"#detail [data-kg-crn='{crn['GEO 341E']}']")]
@@ -90,7 +90,7 @@ def test_CANLI():
     assert o["aksam"][0] == 0 and o["aksam"][1].startswith("Kontenjan ") and o["aksam"][1].endswith(" itibarıyla.")
     assert o["acilis"][:2] == [1, True] and "dolan" not in (o["acilis"][2] or "")
     ilk, ikinci, kaydirma, satir = o["dolan"]
-    assert ilk == "Programınızda dolan: GEO 341E" and ikinci == "" and kaydirma == 300 and "dolu" in satir
+    assert ilk == "Programınızda dolan: GEO 341E" and ikinci == "" and kaydirma == 120 and "dolu" in satir
     assert "BLG 317E" not in o["girilen"]
     assert "16 dakikadır değişmedi" in o["duragan"][0] and "obs.itu.edu.tr" in o["duragan"][0]
     assert "değişmedi" not in o["duragan"][1]                    # kayıt başlamadan kaynak durgun olabilir

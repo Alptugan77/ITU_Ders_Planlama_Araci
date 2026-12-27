@@ -1770,7 +1770,7 @@ function baglantidanYukle(){
    ⚠️ Üç durumlu: ✓ tamam · ✗ sorun var · — BURADAN BAKILAMAZ. Üçüncüsü
    şart; ör. transkript girilmemişse tavan bilinmiyor demektir, "tamam"
    demek olmaz. */
-function kayitKontrol(){
+function kayitKontrolSatirlari(){
   const ps = picks();
   const L = DATA.load || {};
   const t = totals();
@@ -1818,9 +1818,13 @@ function kayitKontrol(){
   const crnYok = ps.filter(p => !p.sec.crn).map(p => p.cand.course);
   ekle(!crnYok.length, "Her dersin CRN'i var", crnYok.join(", ") || `${ps.length} CRN`);
 
+  return satirlar;
+}
+function kayitKontrol(){
+  const satirlar = kayitKontrolSatirlari();
   const isaret = (ok) => ok === null ? "—" : (ok ? "✓" : "✗");
   const sinif = (ok) => ok === null ? "unknown" : (ok ? "ok" : "bad");
-  return `<div class="field"><span>Kayıt öncesi kontrol</span>
+  return `<div class="field">
     <div class="checks">${satirlar.map(r => `
       <div class="check ${sinif(r.ok)}"><span class="mark">${isaret(r.ok)}</span>
         <span><b>${esc(r.ad)}</b> <span class="meta">${r.not}</span></span></div>`).join("")}
@@ -1974,14 +1978,18 @@ function keplerYedekZinciri(list, altHarita){
 /** Metni panoya kopyalar; düğme bir an ✓ gösterir. */
 const kopyalaMetin = (txt, btn) => {
   const done = () => { if(btn){ const e = btn.textContent; btn.textContent = "✓"; setTimeout(() => { btn.textContent = e; }, 1200); } };
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(done).catch(done);
-  }else{
-    const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select();
-    try{ document.execCommand("copy"); }catch(e){} t.remove(); done();
-  }
+  const eskiYol = () => {
+    const t = document.createElement("textarea"); t.value = txt; (document.querySelector("dialog[open]") || document.body).appendChild(t); t.select();
+    try{ document.execCommand("copy"); }catch(e){ /* elle seçilir */ } t.remove(); done();
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(eskiYol);
+  else eskiYol();
 };
 
+/* ★★ FAZ 310 — KAYIT GÜNÜ LİSTESİ TEK İŞ. Telefonda 2.966 px'ti: CRN'ler üç
+   kez (sıra, tek satır, satırlar), tarihler, denetim ve iki ayrı yedek listesi
+   vardı; ilk girilecek CRN ekranın iki boy altındaydı. Şimdi girilecek sırayla
+   CRN'ler; bir şubenin yedekleri kendi satırında, denetim ve tarihler kapalı. */
 function crnDialog(){
   const ps = picks();
   if(!ps.length){ openDialog(`<div class="empty">Programda ders bulunmamaktadır.</div>`); return; }
@@ -1989,177 +1997,70 @@ function crnDialog(){
      açıksa bir kez yeniden çiz (sıra ve satırlar değişebilir). */
   if(!KONTENJAN_GECMIS_VERI){
     kontenjanGecmisAl().then(g => {
-      if(g && Object.keys(g.donemler || {}).length && $("#kgListe")) crnDialog();
+      if(g && Object.keys(g.donemler || {}).length) kayitListesiTazele();
     });
   }
-  const list = ps.slice().sort((a, b) => a.cand.course.localeCompare(b.cand.course));
-  const line = list.map(p => p.sec.crn).join(" ");
-  /* ★ Faz 25/B2 — YEDEK PLAN. Eskiden yalnız "öbür CRN'ler" listeleniyordu;
-     hangisinin çakıştığı, hangisinde yer kaldığı yazmıyordu. Kayıt gününde
-     lazım olan cümle şu: "10493 dolarsa 10495'e geç, çakışma yok". */
-  const alts = list.map(p => {
-    const others = p.cand.sections.filter(s => s.crn !== p.sec.crn)
-      .map(s => {
-        const carpisan = conflictsWith(s, p.cand.course);
-        return {s, carpisan, sira: (carpisan.length ? 1 : 0) * 1000 - s.free};
-      })
-      .sort((a, b) => a.sira - b.sira);
-    return {course: p.cand.course, sec: p.sec, others};
-  }).filter(x => x.others.length);
-  const altHarita = new Map(alts.map(a => [a.course, a.others]));
-  const savas = keplerYedekZinciri(list, altHarita);
-  const tamamSay = list.filter(p => kayitKontrolAl(p.sec.crn)).length;
+  const yedek = new Map(ps.map(p => [p.cand.course, yedekSubeler(p)]));
+  const savas = keplerYedekZinciri(ps, yedek), list = savas.oncelikSirasi;
+  const k = kayitPenceresi(SIMDI(), true), kontrol = kayitKontrolSatirlari();
+  const sorun = kontrol.filter(x => x.ok === false && x.ad !== "Kontenjan");         // dolu şube kendi satırında
+  const say = () => `${list.filter(p => kayitKontrolAl(p.sec.crn)).length} / ${list.length} girildi`;
   openDialog(`
-    <div class="eyebrow">Kayıt günü</div>
+    <div class="eyebrow"><span>Kayıt günü</span>${k ? ` · <span>${esc(kayitUst(k))}</span>${k.saat ? ` · <span class="mono">${esc(k.saat)}</span>` : ""}` : ""}</div>
     <div class="basliksatir">
-      <h2>CRN listesi ve kayıt takibi</h2>
+      <h2 tabindex="-1" autofocus>Kayıt günü listesi</h2>
       ${bilgiDugmeHTML("crnBilgi", "Kayıt günü açıklaması")}
-      <span class="chip" id="kgIlerleme">${tamamSay} / ${list.length} kayıtlı</span>
     </div>
     ${bilgiKutuHTML("crnBilgi", `Ders kaydı ${disLink("kepler")} üzerinden, “Ders Kayıt İşlemleri” ekranına CRN girilerek yapılır. Araç, ders kaydını sizin adınıza yapmaz; bu liste kayıt ekranına elle girilmek üzere hazırlanmıştır. Kayıttan hemen önce güncel kontenjan ${disLink("obsProgram")} sayfasından kontrol edilebilir.`)}
-    ${kontenjanAniHTML()}
+    <div class="kgyer"><span class="chip" id="kgIlerleme">${say()}</span>${kontenjanAniHTML()}${siteMi() && DATA.liveSeatsSource
+      ? `<button type="button" class="ghost mini" id="kgYenile">Kontenjanı yenile</button>` : ""}</div>
+    ${sorun.map(x => `<div class="note kgsorun"><b>${esc(x.ad)}</b> <span>${x.not}</span></div>`).join("")}
     ${dolanKutuHTML(list)}
-    ${kayitTakvimiHTML()}
-    ${kayitKontrol()}
-    <div class="kgsavas" id="kgSavasKutu">
-      <div class="kgsavasust">
-        <b>Kepler kayıt sabahı hızlı sıra</b>
-        <span class="meta">Az boş yeri olan ve hızlı dolan CRN'ler öne alınmıştır.</span>
-      </div>
-      <div class="kgonceliksatir mono">${savas.oncelikSirasi.map(p =>
-        `<span class="chip">${esc(p.sec.crn)} · ${esc(p.cand.course)}</span>`).join("")}</div>
-      <div class="kgsavasdugmeler">
-        <button type="button" class="ghost mini" id="kgOncelikKopyala">Öncelik sırasını kopyala</button>
-        <button type="button" class="ghost mini" id="kgSekmeliKopyala">Sekmeli kopyala (Kepler kutuları)</button>
-      </div>
+    <div class="kgliste" id="kgListe">${list.map(p => kayitSatiriHTML(p, yedek.get(p.cand.course), savas.havuzYedek.get(p.cand.course) || [])).join("")}</div>
+    <div class="kgsavasdugmeler" id="kgSavasKutu">
+      <button type="button" class="ghost mini" id="kgOncelikKopyala">Bütün CRN'leri kopyala</button>
+      <button type="button" class="ghost mini" id="kgSekmeliKopyala">Sekmeli kopyala (Kepler kutuları)</button>
     </div>
-    <label class="field"><span>Tümü (kopyala)</span>
-      <input type="text" id="crnLine" class="mono" readonly value="${esc(line)}">
-      <span class="hint" id="crnCopied"></span></label>
-    <div class="kgliste" id="kgListe">${list.map(p => {
-      const ok = kayitKontrolAl(p.sec.crn);
-      const yedekler = (altHarita.get(p.cand.course) || []).filter(o => !o.carpisan.length);
-      const havuzlar = savas.havuzYedek.get(p.cand.course) || [];
-      const toplamYedek = yedekler.length + havuzlar.length;
-      const saat = p.sec.meetings.length
-        ? p.sec.meetings.map(m => `${DAYS[m.day-1]} ${hhmm(m.start)}`).join(", ")
-        : saatsizYazi(p.sec, "kisa");
-      return `<div class="kgsatir${ok ? " tamam" : ""}" data-kg-crn="${esc(p.sec.crn)}">
-        <div class="kgust">
-          <label class="kgsol">
-            <input type="checkbox" data-kg-onay="${esc(p.sec.crn)}"${ok ? " checked" : ""} aria-label="${esc(p.cand.course)} kayıt oldu">
-            <b class="mono">${esc(p.sec.crn)}</b>
-            <b class="mono">${esc(p.cand.course)}</b>
-            <span class="tag ${p.cand.role === "ANADAL" ? "ANADAL" : "CAP"}">${esc(rolYazi(p.cand.role))}</span>
-            <span class="meta mono">${esc(saat)} · <span class="${p.sec.free ? "" : "over"}">${p.sec.free ? p.sec.free + " boş" : "dolu"}</span></span>${subeHizRozet(p.sec)}
-          </label>
-          <span style="display:flex;gap:var(--sp-1);flex-wrap:wrap">
-            <button type="button" class="ghost mini" data-kg-kopyala="${esc(p.sec.crn)}">Kopyala</button>
-            ${toplamYedek ? `<button type="button" class="ghost mini" data-kg-yedekac="${esc(p.cand.course)}">Doldu — yedek (${toplamYedek})</button>` : ""}
-          </span>
-        </div>
-        ${dolmaGecmisiHTML(p.cand.course, p.sec.crn)}
-        ${toplamYedek ? `<div class="kgyedek" data-kg-yedekkutu="${esc(p.cand.course)}" hidden>${yedekler.slice(0, 4).map(o => `<div class="kgyedeksatir">
-          <span><b class="mono">${esc(o.s.crn)}</b> · <span class="mono">${o.s.free ? o.s.free + " boş" : "dolu"}</span> ·
-            <span class="meta mono">${o.s.meetings.length ? o.s.meetings.map(m => `${DAYS[m.day-1]} ${hhmm(m.start)}`).join(", ") : "saati yok"}</span>${
-              o.s.instructor ? ` · ${esc(o.s.instructor)}` : ""}</span>
-          <button type="button" class="ghost mini" data-kg-gec="${esc(p.cand.course)}" data-crn="${esc(o.s.crn)}">Buna geç ve kopyala</button>
-        </div>`).join("")}${havuzlar.map(h => `<div class="kgyedeksatir">
-          <span><span class="chip">${esc(h.pool)} yedeği</span> <b class="mono">${esc(h.course)}</b> · <b class="mono">${esc(h.sec.crn)}</b> · <span class="mono">${h.sec.free} boş</span></span>
-          <button type="button" class="ghost mini" data-kg-havuzgec="${esc(p.cand.course)}" data-yeni="${esc(h.course)}" data-crn="${esc(h.sec.crn)}">Dersi değiştir ve kopyala</button>
-        </div>`).join("")}</div>` : ""}
-      </div>`;
-    }).join("")}</div>
-    ${alts.length ? `<details class="field"${
-      list.some(p => !p.sec.free) ? " open" : ""}>
-      <summary style="cursor:pointer;font-size:var(--fs-md);color:var(--seal)"
-        >Yedek plan — seçilen şubenin dolması durumunda</summary>
-      <div class="scroll" style="max-height:240px" tabindex="0" role="region" aria-label="Yedek şubeler">
-        <table class="trtable"><tbody>${alts.map(a => `<tr>
-          <td style="vertical-align:top"><b class="mono">${esc(a.course)}</b>
-            <div class="meta mono">mevcut: ${esc(a.sec.crn)}</div></td>
-          <td>${a.others.map(o => `<div class="yedek ${
-              o.carpisan.length ? "carpisir" : (o.s.free ? "uyar" : "dolu")}">
-            <b class="mono">${esc(o.s.crn)}</b>
-            <span class="mono">${o.s.free ? o.s.free + " boş" : "dolu"}</span>
-            <span class="meta mono">${o.s.meetings.length
-              ? o.s.meetings.map(m => `${DAYS[m.day-1]} ${hhmm(m.start)}`).join(", ")
-              : "saati yok"}</span>
-            <span class="meta">${o.carpisan.length
-              ? "çıkarılır: " + o.carpisan.map(x => esc(x.cand.course)).join(", ")
-              : "çakışmıyor"}</span>
-          </div>`).join("")}</td></tr>`).join("")}</tbody></table>
-      </div></details>` : ""}
-    ${(DATA.alternatives || []).length ? `<details class="field"${
-      list.some(p => !p.sec.free) ? " open" : ""}>
-      <summary style="cursor:pointer;font-size:var(--fs-md);color:var(--seal)"
-        >Alternatif programlar (${DATA.alternatives.length})</summary>
+    <details class="field kgek"><summary>Kayıt öncesi kontrol</summary>${kayitKontrol()}</details>
+    <details class="field kgek"><summary>Kayıt tarihleri</summary>${kayitTakvimiHTML()}</details>
+    ${(DATA.alternatives || []).length ? `<details class="field kgek"${list.some(kayitDolu) ? " open" : ""}>
+      <summary>Alternatif programlar (${DATA.alternatives.length})</summary>
       ${DATA.alternatives.map((a, idx) => {
         const o = altOzet(a.picks);
-        return `<div class="field">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2)">
-            <span><b>${esc(a.name)}</b> · ${o.n} ders · ${o.kredi} kredi${o.dolu.length ? ` · dolu: ${o.dolu.map(esc).join(", ")}` : ""}</span>
-            <button type="button" class="ghost mini" data-kg-altyukle="${idx}">Bu plana geç</button>
-          </div>
-          <input type="text" class="mono" readonly value="${esc(a.picks.map(p => p.crn).join(" "))}"></div>`;
+        return `<div class="kgyedeksatir"><span><b>${esc(a.name)}</b> · ${o.n} ders · ${o.kredi} kredi${o.dolu.length ? ` · dolu: ${o.dolu.map(esc).join(", ")}` : ""}</span>
+          <button type="button" class="ghost mini" data-kg-altyukle="${idx}">Bu plana geç</button></div>`;
       }).join("")}</details>` : ""}
     ${watchYapilandirmaHTML(list.map(p => p.cand.course))}`);
-  const oncBtn = $("#kgOncelikKopyala");
-  if(oncBtn) oncBtn.addEventListener("click", () => {
-    kopyalaMetin(savas.oncelikSatiri, oncBtn);
-    say2("Öncelik sırası CRN listesi kopyalandı");
-  });
-  const sekBtn = $("#kgSekmeliKopyala");
-  if(sekBtn) sekBtn.addEventListener("click", () => {
-    kopyalaMetin(savas.sekmeSatiri, sekBtn);
-    say2("Sekme ayrımlı CRN listesi kopyalandı");
-  });
-  const input = $("#crnLine");
-  if(input){
-    input.addEventListener("click", () => {
-      input.select();
-      try{ document.execCommand("copy"); $("#crnCopied").textContent = "kopyalandı ✓"; }
-      catch(e){ $("#crnCopied").textContent = "seçildi; Cmd+C (Ctrl+C) ile kopyalayınız"; }
-    });
-    $("#crnCopied").textContent = "tıklandığında kopyalanır";
-  }
-  $("#detailBody").querySelectorAll("[data-kg-onay]").forEach(cb => cb.addEventListener("change", () => {
+  const kutu = $("#detailBody"), bagla = (sec, f) => kutu.querySelectorAll(sec).forEach(b => b.addEventListener("click", () => f(b)));
+  bagla("#kgYenile", b => void canliKontenjanAl(b).then(kayitListesiTazele));
+  bagla("#kgOncelikKopyala", b => { kopyalaMetin(savas.oncelikSatiri, b); say2("Öncelik sırası CRN listesi kopyalandı"); });
+  bagla("#kgSekmeliKopyala", b => { kopyalaMetin(savas.sekmeSatiri, b); say2("Sekme ayrımlı CRN listesi kopyalandı"); });
+  kutu.querySelectorAll("[data-kg-onay]").forEach(cb => cb.addEventListener("change", () => {
     kayitKontrolAyarla(cb.dataset.kgOnay, cb.checked);
-    const sat = cb.closest(".kgsatir");
-    if(sat) sat.classList.toggle("tamam", cb.checked);
-    const n = list.filter(p => kayitKontrolAl(p.sec.crn)).length;
-    const il = $("#kgIlerleme");
-    if(il) il.textContent = `${n} / ${list.length} kayıtlı`;
+    cb.closest(".kgsatir").classList.toggle("tamam", cb.checked);
+    $("#kgIlerleme").textContent = say();
     renderBugun();                                                  // Faz 255: ortak işaret
   }));
-  $("#detailBody").querySelectorAll("[data-kg-kopyala]").forEach(b => b.addEventListener("click", () => {
-    kopyalaMetin(b.dataset.kgKopyala, b);
-    say2(`CRN ${b.dataset.kgKopyala} kopyalandı`);
-  }));
-  $("#detailBody").querySelectorAll("[data-watch-kopyala]").forEach(b => b.addEventListener("click", () => {
-    kopyalaMetin(b.dataset.watchKopyala || "", b);
-    say2("İzleme yapılandırması kopyalandı");
-  }));
-  $("#detailBody").querySelectorAll("[data-kg-yedekac]").forEach(b => b.addEventListener("click", () => {
-    const kutu = $("#detailBody").querySelector(`[data-kg-yedekkutu="${CSS.escape(b.dataset.kgYedekac)}"]`);
-    if(kutu) kutu.hidden = !kutu.hidden;
-  }));
-  $("#detailBody").querySelectorAll("[data-kg-gec]").forEach(b => b.addEventListener("click", () => {
-    kopyalaMetin(b.dataset.crn);
-    void kayitProgramiYaz(sel.map(x => x.course === b.dataset.kgGec ? {course: x.course, crn: b.dataset.crn} : x),
-      `${b.dataset.kgGec} → CRN ${b.dataset.crn} (kopyalandı)`);
-  }));
-  $("#detailBody").querySelectorAll("[data-kg-havuzgec]").forEach(b => b.addEventListener("click", () => {
-    kopyalaMetin(b.dataset.crn);
-    void kayitProgramiYaz(sel.map(x => x.course === b.dataset.kgHavuzgec ? {course: b.dataset.yeni, crn: b.dataset.crn} : x),
-      `${b.dataset.kgHavuzgec} → ${b.dataset.yeni} CRN ${b.dataset.crn} (kopyalandı)`);
-  }));
-  $("#detailBody").querySelectorAll("[data-kg-altyukle]").forEach(b => b.addEventListener("click", () => {
+  bagla("[data-kg-kopyala]", b => { kopyalaMetin(b.dataset.kgKopyala, b); say2(`CRN ${b.dataset.kgKopyala} kopyalandı`); });
+  bagla("[data-watch-kopyala]", b => { kopyalaMetin(b.dataset.watchKopyala || "", b); say2("İzleme yapılandırması kopyalandı"); });
+  bagla("[data-kg-yedekac]", b => {
+    const y = kutu.querySelector(`[data-kg-yedekkutu="${CSS.escape(b.dataset.kgYedekac)}"]`);
+    if(y){ y.hidden = !y.hidden; b.setAttribute("aria-expanded", String(!y.hidden)); }
+  });
+  /* Şubeye ya da havuzdaki derse geç: çakışan ders çıkar, değişiklik kaydedilir (Faz 309). */
+  bagla("[data-kg-gec]", b => {
+    const {kgGec: ders, yeni, crn, cikan} = b.dataset, cik = new Set((cikan || "").split(",").filter(Boolean));
+    kopyalaMetin(crn);
+    void kayitProgramiYaz(sel.filter(x => !cik.has(x.course)).map(x => x.course === ders ? {course: yeni || ders, crn} : x),
+      `${ders} → ${yeni ? yeni + " " : ""}CRN ${crn} (kopyalandı)`);
+  });
+  bagla("[data-kg-altyukle]", b => {
     const a = (DATA.alternatives || [])[+b.dataset.kgAltyukle];
     if(!a) return;
-    altYukle(a);
-    crnDialog();
-  }));
+    const i = modeIndexFor(a.picks);
+    if(i >= 0 && i !== mode) useMode(i);
+    void kayitProgramiYaz(a.picks.map(p => ({course: p.course, crn: p.crn})).filter(p => sectionOf(p.course, p.crn)), `${a.name} yüklendi`);
+  });
 }
 
 /* ---------- veriyi tazele ---------- */

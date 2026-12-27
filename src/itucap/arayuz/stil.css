@@ -2835,14 +2835,25 @@ button.savedac:hover .savedad{text-decoration:underline}
   background:var(--surface-2);display:grid;gap:var(--sp-2)}
 .kgsatir.tamam{border-color:var(--ok);background:var(--ok-soft)}
 .kgust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
-/* Faz 263 — `wrap`: 360–390 px'te satır sütunlara sıkışıyor, pencere yana kayıyordu. */
-.kgsol{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);min-width:0}
-.kgsol>b{white-space:nowrap}
-.kgsol input[type="checkbox"]{width:20px;height:20px;margin:0;cursor:pointer}
+/* Faz 310 — satır iki sütun: solda CRN, ders ve saat; sağda düğmeler. */
+.kgsol{display:flex;align-items:center;gap:var(--sp-4);flex:1 1 140px;min-width:0;cursor:pointer}
+.kgsol>span{min-width:0}
+.kgsol b{white-space:nowrap}
+.kgsol .kgcrn{font-size:var(--fs-lg)}
+.kgsol input[type="checkbox"]{width:20px;height:20px;margin:0;flex:0 0 auto;cursor:pointer}
+.kgalt{display:block;color:var(--ink-2);font-size:var(--fs-sm)}
+.kgalt .over,.kgyedek .over{color:var(--danger);font-weight:600}
+.kgsatir.tamam .kgsol .mono{color:var(--ink-3);text-decoration:line-through}
+.kgdugme{display:flex;gap:var(--sp-2);flex:0 0 auto}
+.kgyer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);font-size:var(--fs-sm)}
+.kgsorun{margin-top:var(--sp-3)}
+.kgek>summary{cursor:pointer;padding:var(--sp-3) 0;color:var(--seal)}
 .kgyedek{padding:var(--sp-2) var(--sp-3);border-top:var(--line-hair) solid var(--border);
-  display:grid;gap:var(--sp-2)}
-.kgyedeksatir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);
-  font-size:var(--fs-xs)}
+  display:grid;gap:var(--sp-3);font-size:var(--fs-sm)}
+.kgyedeksatir{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);font-size:var(--fs-sm)}
+.kgyedeksatir>span{min-width:0}
+.kgyedeksatir>button{flex:0 0 auto}
+.kgyedek .meta{font-size:var(--fs-sm)}
 .tkyogun{padding:var(--sp-2) var(--sp-3);border:var(--line-hair) solid var(--warn);
   border-left:var(--line-accent) solid var(--warn);border-radius:var(--r-sm);background:var(--warn-soft);
   font-size:var(--fs-sm);display:grid;gap:var(--sp-2)}
@@ -3007,15 +3018,12 @@ button.savedac:hover .savedad{text-decoration:underline}
 .grid .blk.mesgul[data-btur="kulup"]{background:var(--ok-soft);border-left-color:var(--ok);color:var(--ink)}
 .grid .blk.mesgul[data-btur="calisma"]{background:var(--warn-soft);border-left-color:var(--warn);color:var(--ink)}
 .grid .blk.mesgul[data-btur="kisisel"]{background:var(--surface-2);border-left-color:var(--ink-2);color:var(--ink)}
-.kgsavas{margin:var(--sp-3) 0;padding:var(--sp-3);border:var(--line-hair) solid var(--border);
-  border-radius:var(--r-sm);background:var(--surface-2);display:grid;gap:var(--sp-2)}
-.kgsavasust{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
-.kgonceliksatir{display:flex;gap:var(--sp-1);flex-wrap:wrap}
 .kgsavasdugmeler{display:flex;gap:var(--sp-2);flex-wrap:wrap}
 .kgcozum{display:grid;gap:var(--sp-3);justify-items:start;margin:var(--sp-6) 0;padding:var(--sp-6);
   border:var(--line-hair) solid var(--warn);border-radius:var(--r-sm);background:var(--warn-soft)}
 .kgcozum ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3)}
 .kgcozum li{display:grid;gap:var(--sp-1)}
+.kgcozum .meta{font-size:var(--fs-sm)}
 .kgbekle{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
 .kgcozum button{min-height:var(--hit-touch)}
 .kgwatchkutu{margin-top:var(--sp-4);padding:var(--sp-3);border:var(--line-hair) solid var(--border);

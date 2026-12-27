@@ -255,9 +255,7 @@ TAM = {
         "“—” means this tool can't check the condition; it does not mean the "
         "condition is met. Quota numbers are from the last data refresh.",
     "Tümü (kopyala)": "All (copy)",
-    "tıklandığında kopyalanır": "click to copy",
     "Boş": "Open",
-    "Yedek plan — seçilen şubenin dolması durumunda": "Backup plan — if the chosen section fills up",
     "çakışmıyor": "no clash",
     "Kapat": "Close",
     "İTÜ ders kayıt sistemi · yeni sekmede açılır": "ITU registration system · opens in a new tab",
@@ -2280,10 +2278,8 @@ TAM.update({
         "Sum of course priority scores (critical path, unlocked courses, requirement status, and capacity). "
         "Schedules are ranked by this number; it is not a grade.",
     # ★ Faz 175 — 12 yeni özellik
-    "CRN listesi ve kayıt takibi": "CRN list & registration checklist",
     "Kayıt günü açıklaması": "Registration day info",
     "Kopyala": "Copy",
-    "Buna geç ve kopyala": "Switch & copy",
     "Bu plana geç": "Switch to this plan",
     "Sınav / teslim yoğunluk uyarısı": "Exam / deadline crunch alert",
     "Güne git": "Jump to day",
@@ -2383,12 +2379,7 @@ TAM.update({
         "Mandatory internship workdays vary by faculty and department (the regulation leaves them to faculty rules). 95 credits is the senior-year threshold; the exact prerequisite for the design project is in your department's plan. Planned summer school may collide with a full-time summer internship.",
     "Yaz okulu ve staj çakışma uyarısı:": "Summer school & internship collision warning:",
     "%30 İngilizce kredi öngörüsü:": "30% English credit projection:",
-    "Kepler kayıt sabahı hızlı sıra": "Kepler registration morning priority",
-    "Az boş yeri olan ve hızlı dolan CRN'ler öne alınmıştır.":
-        "Tightest and fast-filling CRNs are placed first.",
-    "Öncelik sırasını kopyala": "Copy priority order",
     "Sekmeli kopyala (Kepler kutuları)": "Tab-separated copy (Kepler boxes)",
-    "Dersi değiştir ve kopyala": "Swap course & copy",
     "Otomatik kontenjan takibi (make watch)": "Automated seat tracking (make watch)",
     "Komut ve ayarı kopyala": "Copy command & config",
     "Kayıt sabahında bu derslerde kontenjan açıldığında bildirim almak için":

@@ -101,7 +101,7 @@ with sync_playwright() as p:
         if ad == "ARALIK":
             o["ics"] = pg.evaluate("() => icsMetni().metin")
             pg.evaluate("gorunumAc('schedSection'); document.querySelector('#crnBtn').click()"); pg.wait_for_timeout(300)
-            o["kayit"] = pg.evaluate("() => document.querySelector('#detail .kayittakvim').innerText")
+            o["kayit"] = pg.evaluate("() => { const k = document.querySelector('#detail .kayittakvim'); k.closest('details').open = true; return k.innerText; }")      # Faz 310: kapalı başlığın altında
         print(ad + ":" + json.dumps(o, ensure_ascii=False))
         c.close()
     print("HATA:" + str(len(hatalar)) + " " + " | ".join(hatalar)[:300])

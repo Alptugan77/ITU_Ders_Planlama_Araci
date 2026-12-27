@@ -93,6 +93,6 @@ def test_canli_gecis_ve_geri_donus():
     en = r["en"]
     assert (en["lang"], en["crn"], en["kaydet"], en["dugme"]) == (
         "en", "Registration day", "Save timetable", "TR")
-    assert en["pencere"].lower() == "registration day"
+    assert en["pencere"].lower().startswith("registration day")          # Faz 310: ardından ne kadar kaldığı ve saat
     assert en["kalici"] == "Registration day", "seçim yeniden açılışta korunmalı"
     assert r["geri"] == {"lang": "tr", "crn": "Kayıt günü"}

@@ -158,13 +158,10 @@ def test_yedek_plan_CAKISMAYI_soyluyor(dbs):
     yazmıyordu. Kayıt gününde lazım olan cümle: "10493 dolarsa 10495'e geç,
     çakışma yok"."""
     html = UI.render(_collect(dbs))
-    assert "Yedek plan — seçilen şubenin dolması durumunda" in html
-    assert "çakışmıyor" in html and "çıkarılır: " in html
-
-
-def test_yedek_plan_dolu_subede_ACIK_geliyor(dbs):
-    html = UI.render(_collect(dbs))
-    assert "list.some(p => !p.sec.free)" in html
+    # Faz 310: ayrı tablo yerine dersin kendi satırında; çakışmayan önce.
+    govde = html[html.index("function kayitSatiriHTML("):][:3500]
+    assert "data-kg-yedekkutu" in govde and "çıkarılır: " in govde
+    assert "a.carpisan.length" in html[html.index("function yedekSubeler("):][:500]
 
 
 # ================================================================ B3. takvim
@@ -252,7 +249,7 @@ def test_kontenjan_kontrolu_TARIH_yaziyor(dbs):
     sayfanın üretildiği an, kontenjanın ait olduğu an DEĞİL. Sitede 23 gün
     önceki "yer var" bugünün tarihiyle yazılıyordu."""
     html = UI.render(_collect(dbs))
-    govde = re.search(r"function kayitKontrol\(\)\{(.*?)\n\}", html, re.S).group(1)
+    govde = re.search(r"function kayitKontrolSatirlari\(\)\{(.*?)\n\}", html, re.S).group(1)
     assert "veriTarihi()" in govde
     assert "generatedAt" not in govde
 

@@ -1,7 +1,7 @@
 """Faz 177 — İTÜ'ye özgü sekiz yeni özelliğin doğrulaması.
 
 1. %30 / %100 İngilizce kredi oranı (Lisans Yönetmeliği MADDE 14/4 ve 31/1; Faz 188)
-2. Kepler kayıt sabahı hızlı sıra + Plan-B CRN zinciri
+2. Kayıt sabahı CRN sırası (Plan-B zinciri Faz 309'da öneri kutusu oldu)
 3. Bitirme (4901/4902) 95 kredi kapısı + zorunlu staj özeti
 4. Yerleşkeler arası ulaşım matrisi
 5. Kurum içi yatay geçiş simülatörü
