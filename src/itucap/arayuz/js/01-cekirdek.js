@@ -725,18 +725,26 @@ Yalnız bu dosya indirilir; notlarınız ve planınız hiçbir yere gönderilmez
 /** itu-helper dosyasını indirip motora işler; `canliKontenjan` özetini döner
     (`acilan`/`dolan` CRN listeleri). Faz 219 bildirimleri de bunu kullanıyor. */
 async function canliKontenjanCek(){
-  /* Adres tek yerde: `canli_kontenjan.KAYNAK_URL` (Faz 67 kuralı). */
-  const res = await fetch(DATA.liveSeatsSource, {cache: "no-store", credentials: "omit",
-                                                referrerPolicy: "no-referrer"});
-  if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
-  const psv = await res.text();
-  await bekleBoyansin();
-  const r = await api("/api/kontenjan/canli", {psv, crn: picks().map(p => String(p.sec.crn))});
-  /* Faz 262 — `koru`: yalnız kontenjan değişti. Onsuz ızgara 1. öneriye
-     dönüyor, kaydedilmemiş değişiklikler siliniyordu (bildirimler açıkken
-     beş dakikada bir). */
-  applyState(r, {koru: true});
-  return r.canliKontenjan || {};
+  KONTENJAN.aliniyor = true; kontenjanAniYaz();                  // Faz 308
+  try{
+    /* Adres tek yerde: `canli_kontenjan.KAYNAK_URL` (Faz 67 kuralı). */
+    const res = await fetch(DATA.liveSeatsSource, {cache: "no-store", credentials: "omit",
+                                                  referrerPolicy: "no-referrer"});
+    if(!res.ok) throw new Error(`itu-helper yanıtı ${res.status}`);
+    const psv = await res.text();
+    await bekleBoyansin();
+    const r = await api("/api/kontenjan/canli", {psv, crn: picks().map(p => String(p.sec.crn))});
+    /* Faz 262 — `koru`: yalnız kontenjan değişti. Onsuz ızgara 1. öneriye
+       dönüyor, kaydedilmemiş değişiklikler siliniyordu (bildirimler açıkken
+       beş dakikada bir). */
+    applyState(r, {koru: true});
+    const k = r.canliKontenjan || {};
+    KONTENJAN.alinamadi = false;
+    KONTENJAN.baskaDonem = k.durum === "baska_donem";
+    if(k.degisen || !KONTENJAN.degisti) KONTENJAN.degisti = Date.now();
+    return k;
+  }catch(e){ KONTENJAN.alinamadi = true; throw e; }
+  finally{ KONTENJAN.aliniyor = false; kontenjanAniYaz(); }
 }
 async function canliKontenjanAl(btn){
   if(!btn || btn.disabled) return;

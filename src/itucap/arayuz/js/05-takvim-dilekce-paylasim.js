@@ -2040,6 +2040,7 @@ function crnDialog(){
       <span class="chip" id="kgIlerleme">${tamamSay} / ${list.length} kayıtlı</span>
     </div>
     ${bilgiKutuHTML("crnBilgi", `Ders kaydı ${disLink("kepler")} üzerinden, “Ders Kayıt İşlemleri” ekranına CRN girilerek yapılır. Araç, ders kaydını sizin adınıza yapmaz; bu liste kayıt ekranına elle girilmek üzere hazırlanmıştır. Kayıttan hemen önce güncel kontenjan ${disLink("obsProgram")} sayfasından kontrol edilebilir.`)}
+    ${kontenjanAniHTML()}
     ${kayitTakvimiHTML()}
     ${kayitKontrol()}
     <div class="kgsavas" id="kgSavasKutu">
