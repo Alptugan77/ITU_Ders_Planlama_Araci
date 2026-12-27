@@ -721,9 +721,11 @@ const GENEL_SORULAR = [
   [/ (tatil|holiday|break)/, (q, an) => {
     const k = gunKodu(an.tarih);
     const t = TATILLER.filter(x => x[1] >= k), uzun = t.find(x => x[1] > x[0]);
+    const guz = ASIL_DONEMLER.find(([kod, d]) => kod.slice(4) === "10" && d.bas <= k && d.final[1] >= k);   // Faz 297: yarıyıl tatili de tatildir
     return {bas: t.length ? iki("Sıradaki tatil: ", "Next break: ") + sozcukle(`${t[0][2]}, ${aralikYazi(t[0][0], t[0][1])}.`)
         : iki("Akademik takvimde yaklaşan tatil yok.", "No upcoming breaks in the academic calendar."),
-      satir: [uzun && uzun !== t[0] ? iki("Sıradaki uzun tatil: ", "Next long break: ") + sozcukle(`${uzun[2]}, ${aralikYazi(uzun[0], uzun[1])}.`) : "",      // Faz 287
+      satir: [guz && t.length && t[0][0] <= guz[1].final[1] ? yariyilTatiliCevabi(q, an).bas : "",
+        uzun && uzun !== t[0] ? iki("Sıradaki uzun tatil: ", "Next long break: ") + sozcukle(`${uzun[2]}, ${aralikYazi(uzun[0], uzun[1])}.`) : "",      // Faz 287
         iki("Dini bayramlar ayrıca ilan edilir.", "Religious holidays are announced separately.")]};
   }],
   [/ (kacinci hafta|hangi hafta|which week|what week|donem\S* ne zaman bit|(term|semester) end|dersler ne zaman bit|son ders gunu|(classes|lectures) end)/, (q, an) => ({bas: `${dilde(bugunEvreYazi(an))}.`, satir: []})],

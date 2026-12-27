@@ -200,6 +200,8 @@ function siradakiTatilCevabi(q, an, liste){
   if(soruGunu(q, an) || TATIL_ADI.some(([re]) => re.test(q)) || / (bayram\S*|bahar|ara|yaz\S*|spring|summer|resmi|public|bank|siradaki|sonraki|next)(?= )/.test(q)) return null;
   const k = gunKodu(an.tarih), i = ASIL_DONEMLER.findIndex(([kod, t]) => kod.slice(4) === "10" && t.bas <= k && t.final[1] >= k), t = i >= 0 && ASIL_DONEMLER[i][1];
   if(!t || TATILLER.some(([a, b]) => b > a && b >= k && a < t.son)) return null;                       // önce ara tatil var
+  /* Yalın "tatil ne zaman": önce yılbaşı varsa sıradaki tatil o; yarıyıl tatili o cevabın içinde. */
+  if(!/ (kac gun|gir|basla|cik|how|start|begin)/.test(q) && TATILLER.some(([a, b]) => b >= k && a <= t.final[1])) return null;
   const l = kalanFinaller(an, liste), son = l.length ? l[l.length - 1].f.date : "", c = yariyilTatiliCevabi(q, an), x = ASIL_DONEMLER[i + 1];
   return c && son && x ? {...c, satir: [iki(`Son finaliniz ${gunluk(son)}; sizin tatiliniz ${gunFarki(x[1].bas, son) - 1} gün.`, `Your last final is on ${gunluk(son)}, so you get ${adet(gunFarki(x[1].bas, son) - 1, "day")}.`), ...c.satir.slice(1)]} : c;
 }
@@ -307,8 +309,10 @@ function tekParca(ham){
 /** Kısa söz ile önceki sorudan tam soru; birleşmiyorsa "". */
 function devamSorusu(soru, onceki){
   if(!onceki) return "";
-  const {ham} = devamSozu(soru), p = tekParca(ham), o = isMetni(onceki), ders = DEVAM_PARCA[1].re.exec(o.tam);
+  const {ham, devam} = devamSozu(soru), p = tekParca(ham), o = isMetni(onceki), ders = DEVAM_PARCA[1].re.exec(o.tam);
   if(p){
+    /* Yalın "BLG 223E" ders ARAMASIDIR (Enter dersi açar); "ya BLG 223E" ile "BLG 223E?" sorunun devamı. */
+    if(p.i === 1 && !devam && !/\?/.test(soru)) return "";
     const tur = DEVAM_PARCA[p.i], x = tur.re.exec(o.tam);
     if(x) return (o.ham.slice(0, x.index) + p.metin + o.ham.slice(x.index + x[0].length)).trim();
     return tur.ekle ? `${p.metin} ${onceki}` : "";
