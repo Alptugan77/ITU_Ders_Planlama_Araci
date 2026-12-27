@@ -95,7 +95,7 @@ def test_ARAYUZ():
     k = KAYNAK[KAYNAK.index("function yhYukKaydi("):]
     k = k[:k.index("\n}\n")]
     assert "A.maxLoad !== T.maxLoad && A.maxLoad <= sinir" in k, "sınır üstü kaydedilmemeli"
-    assert "Yönetmelik sınırına dön" in k and "sinir > 25" in k
+    assert "Olağan yüke dön" in k and "T.maxLoad > 25" in k      # Faz 313
     assert 'api("/api/yolyuk", {kredi: deger()})' in KAYNAK
     assert "ile aynı saatte" in KAYNAK
     assert "/api/yolyuk" not in server.READ_ONLY_PATHS
