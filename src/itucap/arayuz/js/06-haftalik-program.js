@@ -555,8 +555,8 @@ function renderTabs(){
        (ölçüldü: 3 satır → 1). Tam metin her sekmenin `title`ında. */
     return `<button class="tab" role="tab" aria-selected="${!disKaynak && i===active}" data-i="${i}"
        title="${esc(tam)}"><span class="tabmetin"
-       >${ad}<span class="tabfark"> · ${s.credits} kredi${
-         oneriFarki(s, i)}</span>${eksik.length
+       >${ad}<span class="tabfark"> · ${s.credits} kredi<span class="tabayrim">${
+         oneriFarki(s, i)}</span></span>${eksik.length
          ? ` <span class="tabtaban">· taban ✗</span>` : ""}</span></button>`;
   }).join("");
   $("#tabs").innerHTML = sekmeler

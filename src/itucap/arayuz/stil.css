@@ -2834,6 +2834,7 @@ button.savedac:hover .savedad{text-decoration:underline}
 .kgsatir{padding:var(--sp-3);border:var(--line-hair) solid var(--border);border-radius:var(--r-sm);
   background:var(--surface-2);display:grid;gap:var(--sp-2)}
 .kgsatir.tamam{border-color:var(--ok);background:var(--ok-soft)}
+.kgsatir>.yerdurum{justify-self:start}            /* Faz 316: rozet satırı boydan boya kaplıyordu */
 .kgust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
 /* Faz 310 — satır iki sütun: solda CRN, ders ve saat; sağda düğmeler. */
 .kgsol{display:flex;align-items:center;gap:var(--sp-4);flex:1 1 140px;min-width:0;cursor:pointer}
@@ -3484,7 +3485,7 @@ html.hesapliyor::before{content:"";position:fixed;top:0;left:0;width:40%;height:
   transform-origin:left;transition:transform var(--dur-base)}
 .motorcip.hata button{grid-column:1/-1;justify-self:start;margin-top:var(--sp-2)}
 @media (max-width:700px){
-  .motorcip,.bildirim{bottom:calc(64px + var(--sp-4) + env(safe-area-inset-bottom,0px))}
+  .motorcip,.bildirim,.anaekranipucu{bottom:calc(64px + var(--sp-4) + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){.motorcipCubuk{transition:none}}
 @media (forced-colors:active){.motorcipCubuk{background:Highlight}}
@@ -3585,6 +3586,10 @@ html[data-gorunum="bugunSection"] .bgdevir{display:none}
   .prgbaslik h2{flex:1}
   .prgbaslik .tabs{order:2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .prgbaslik .tab{flex:1 0 auto;justify-content:center;padding-inline:var(--sp-3)}
+  /* Faz 316: "Kaydedilen" sekmesi varken Karşılaştır 13-27px'e ezilip "rşılaş" okunuyordu.
+     Düğme artık ezilmiyor; yer, seçili sekmenin ayırt edici sözünden (`title`da duruyor). */
+  .prgbaslik #karsilastir{flex-shrink:0}
+  .prgbaslik .tabs:has(.kaynaktab) .tabayrim{display:none}
   /* "Suggestion 1 · 24 credits" uzun: Karşılaştır'ın yalnız 23px'i görünüyordu. */
   :root[lang="en"] .prgbaslik .tabfark{display:none}
   .prgbaslik .modes{order:3;flex:1 1 100%}
