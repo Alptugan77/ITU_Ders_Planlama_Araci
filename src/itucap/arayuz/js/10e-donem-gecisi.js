@@ -59,7 +59,8 @@ function renderVarsayim(){
         <span><b class="mono">${esc(c.course)}</b>${c.title ? ` <span class="vsad">${esc(c.title)}</span>` : ""}</span></label>`).join("")}</fieldset>
     <p class="vsnot">İşareti kaldırılan ders yeniden önerilir; onu önşart isteyen dersler alınamaz görünür.
       Not girilince bu varsayım kalkar. GNO ve ilerleme etkilenmez.</p>
-    <button type="button" class="ghost primary" id="vsKaydet">Kaydet</button></details>`;
+    <div class="vsdugme"><button type="button" class="ghost primary" id="vsKaydet">Kaydet</button>
+      <button type="button" class="ghost" data-dn-ac>Notları gir</button></div></details>`;
   const kaydet = /** @type {HTMLButtonElement} */ (el.querySelector("#vsKaydet"));
   kaydet.addEventListener("click", async () => {
     const secim = /** @type {HTMLInputElement[]} */ ([...el.querySelectorAll("input[data-vs]")]);

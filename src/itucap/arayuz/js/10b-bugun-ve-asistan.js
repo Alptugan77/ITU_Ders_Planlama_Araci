@@ -140,7 +140,7 @@ function bugunIsleri(an, liste){
   if(sinav && gunFarki(sinav.f.date, bugun) <= 21)
     out.push({metin: evre && evre.tur === "final" ? "Kalan finaller için günlük çalışma planı çıkarın" : "Finaller yaklaşıyor: günlük çalışma planı çıkarın", dugme: "Plan oluştur", ac: () => finalCalismaDialog()});
   const kayit = KAYIT_TAKVIMI.find(([a, b, ad]) => /kaydı/.test(ad) && b >= bugun);
-  out.push(...ekleBirakIsi(an), ...donemIsleri());                                 // Faz 255
+  out.push(...ekleBirakIsi(an), ...donemIsleri(an));                               // Faz 255
   if(kayit && gunFarki(kayit[0], bugun) <= 21){
     /* Katalog yeni döneme geçtiyse program; geçmediyse yol haritasındaki plan.
        Program kaydedilmişse belirlenecek bir şey yok (Faz 255). */

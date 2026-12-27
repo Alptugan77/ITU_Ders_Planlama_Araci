@@ -275,6 +275,9 @@ const ARACLAR = [
   {grup: "donem", ad: "Bu dönem aldığınız dersler", yer: ["bugunSection", "savedSection"], ac: () => derslerimDialog(),
    aciklama: "Derslerinizi kod, ad ya da CRN ile girin; OBS listesi de yapıştırılabilir.",
    anahtar: "derslerimi gir ekle düzenle crn'den program yükle kepler kayıt geri getir my courses enter load from crn"},
+  {grup: "donem", ad: "Dönem notlarınız", yer: ["creditSection"], ac: () => donemNotDialog(), kosul: () => LIVE,
+   aciklama: "Açıklanan harf notlarını seçin; dönem ortalamanız ve GNO’nuz hemen hesaplanır.",
+   anahtar: "not gir harf notu açıklandı güz bahar dönem ortalaması gno enter grades letter grade term gpa results"},
   {grup: "kayit", ad: "Programları karşılaştır", yer: ["savedSection"], ac: () => karsilastirDialog(),
    aciklama: "Öneriler ve kayıtlı planlar yan yana: fark ve mini hafta.",
    anahtar: "kıyas karşılaştır alternatif plan compare timetables plans"},
@@ -465,13 +468,13 @@ function aracAc(a){
    Üstte o günlerde en çok gereken altı araç, altında gruplar kapalı
    (bilgisayarda açık). Mevsim takvimden; takvim bilinmiyorsa yalnız gruplar. */
 const ARAC_MEVSIM = {
-  final: ["Finaller için", ["Final çalışma planı", "Dönem içi puan ve final hedefi", "Çalışma kartları ve Pomodoro",
+  final: ["Finaller için", ["Final çalışma planı", "Dönem içi puan ve final hedefi", "Dönem notlarınız", "Çalışma kartları ve Pomodoro",
     "Boş derslik bul", "Ring saatleri", "Yemekhane menüsü", "Tek sayfa dönem özeti (PDF)"]],
   kayit: ["Kayıt için", ["Kayıt günü CRN listesi", "Programları karşılaştır", "Bu dönem aldığınız dersler", "Katalogda ara",
     "Seçmeli temaları", "Öğretim üyesi tercihleri", "Dersten çekilme (W) simülatörü"]],
   ders: ["Bu hafta işinize yarayacaklar", ["Takvime aktar & Vize/teslim tarihleri", "Haftalık çalışma ve ders dosyaları", "Boş derslik bul",
     "Ring saatleri", "Yemekhane menüsü", "Dönem içi puan ve final hedefi", "Toplu vize / ödev içe aktar"]],
-  ara: ["Dönem arasında", ["Mezuniyet denetimi", "GNO kurtarma planı", "Kurum içi yatay geçiş simülatörü", "ÇAP / yandal başvuru koşulları",
+  ara: ["Dönem arasında", ["Dönem notlarınız", "Mezuniyet denetimi", "GNO kurtarma planı", "Kurum içi yatay geçiş simülatörü", "ÇAP / yandal başvuru koşulları",
     "Yaz okulu planlayıcı", "Danışman özeti", "Değişim (Erasmus) öğrenim anlaşması"]],
 };
 const ARAC_MEVSIM_EN_COK = 6;

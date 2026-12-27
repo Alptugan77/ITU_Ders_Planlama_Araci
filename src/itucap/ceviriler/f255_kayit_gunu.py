@@ -13,7 +13,6 @@ TAM = {
     "Ekle-bırak yarın bitiyor": "Add/drop ends tomorrow",
     "Programa bak": "See timetable",
     "Transkripti yükle": "Upload transcript",
-    "Notları elle gir": "Enter grades by hand",
     "Kayıt günü ilk ekranda": "Registration day on the first screen",
     "Kayda üç gün kala Bugün, kayıt saatinizi, girilecek CRN'leri ve dolu şubeleri gösteriyor. "
     "Girdiğiniz dersi işaretleyin; dolanın yanında yedekleri var.":

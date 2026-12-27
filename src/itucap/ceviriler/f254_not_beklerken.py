@@ -41,6 +41,6 @@ KALIPLAR = [
     (r"^Notu girilmeyen (\d+) ders \((\d{4}-\d{4} \S+)\) önerilerde geçilmemiş sayılıyor\.$",
      "Suggestions count the $1 courses still waiting for a grade ($2) as not passed."),
     (r"^((?:[A-ZÇĞİÖŞÜ]{2,5} \d{3}\S*(?:, )?)+) geçilirse$", "if you pass $1"),
-    (r"^Finallerin son günü (\d{1,2}) (\S+); notlar açıklanınca transkriptinizi yükleyiniz \(PDF ya da metin\)\.$",
-     "Finals end on $2 $1; upload your transcript (PDF or text) once grades are out."),
+    (r"^Finallerin son günü (\d{1,2}) (\S+); notlarınız açıklandıkça buradan girebilirsiniz\.$",
+     "Finals end on $2 $1; you can enter your grades here as they come out."),
 ]

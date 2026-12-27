@@ -29,14 +29,14 @@ def test_yapi():
     # CRN işareti kayıt günü listesiyle ortak; sıra da oradan.
     assert "kayitKontrolAl(p.sec.crn)" in _govde("kayitListeHTML") and "keplerYedekZinciri(liste, null)" in _govde("kayitListeHTML")
     assert "renderBugun()" in _govde("crnDialog")
-    assert "donemIsleri()" in _govde("bugunIsleri")
-    # Yeni dönem kartı yalnız haftalık programda; elle not girme her zaman katlı.
+    assert "donemIsleri(an)" in _govde("bugunIsleri")
+    # Yeni dönem kartı yalnız haftalık programda; notlar kendi penceresinde (Faz 301).
     assert 'html:not([data-gorunum="schedSection"]) .yenidonem{display:none}' in CSS
-    assert '<details class="ydkatli"><summary>Notları elle gir</summary>' in _govde("renderYeniDonem")
+    assert 'id="ydNotlar">Notları gir</button>' in _govde("renderYeniDonem") and "<select" not in _govde("renderYeniDonem")
 
 
 def test_ceviriler():
-    for s in ("Şu an açık", "Herkese açık kayıt", "Girilecek CRN'ler", "Yedeklere bak", "Kontenjanı yenile", "Transkripti yükle"):
+    for s in ("Şu an açık", "Herkese açık kayıt", "Girilecek CRN'ler", "Yedeklere bak", "Kontenjanı yenile", "Notları gir"):
         assert s in ceviri.TAM, s
 
 
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
                      pg.evaluate("Math.min(...[...document.querySelectorAll('.bgkayit button')].map(x => x.offsetHeight))")]
     out["sor"] = {q: pg.evaluate(CEVAP, q) for q in ("ders kaydı nasıl yapılır", "boş kontenjan var mı", "kontenjan dolarsa ne yapayım",
                   "BLG 317E yerine ne alabilirim", "kayıt günüm ne zaman", "how do I register", "kontenjanlar ne zaman açıklanacak")}
-    pg.click("#bugunBody .bgisler button:has-text('Transkripti yükle')"); pg.wait_for_timeout(500)
+    pg.click("#bugunBody .bgisler button:has-text('Notları gir')"); pg.click("#dnTranskript"); pg.wait_for_timeout(500)
     out["pdf"] = pg.evaluate("document.activeElement.id"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     # İşaret iki yerde ortak: listede işaretle, Bugün'de görünsün.
     pg.click("#bugunBody .bgkayitdugme [data-bg-crn]"); pg.wait_for_timeout(300)

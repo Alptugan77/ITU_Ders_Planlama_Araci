@@ -131,10 +131,10 @@ def test_ARAYUZ_kart_boot_ta_ve_sonraki_adimlar_gizleniyor():
     assert boot.index("renderSonraki();") < boot.index("renderYeniDonem();")
     assert "DATA.yeniDonem" in _fn("renderSonraki")
     f = _fn("renderYeniDonem")
-    for uc in ('"/api/transcript"', '"/api/donem"', '"/api/yenidonem/kapat"'):
+    for uc in ('"/api/donem"', '"/api/yenidonem/kapat"', "donemNotDialog()"):
         assert uc in f
-    # Not kaydı ekleme: transkriptin geri kalanına dokunmuyor.
-    assert "replace: false" in f
+    # Not kaydı ekleme: transkriptin geri kalanına dokunmuyor (Faz 301 penceresi).
+    assert 'api("/api/transcript", {replace: false' in K
 
 
 def test_CSS_yalniz_jeton():
@@ -242,17 +242,17 @@ with sync_playwright() as pw:
         pg.on("pageerror", lambda e: hatalar.append(str(e)))
         pg.clock.set_fixed_time(dt.datetime(2027, 1, 20, 9, tzinfo=dt.timezone.utc))
         pg.goto(adres, wait_until="networkidle", timeout=30000); pg.wait_for_timeout(800)
-        pg.click("#yeniDonem .ydkatli > summary")          # notlar elle: katlı (Faz 255)
         olc = pg.evaluate("""() => { const k = document.querySelector('#yeniDonem');
           const r = k.getBoundingClientRect(), w = document.documentElement.clientWidth;
           return {gorunur: !k.hidden && r.height > 0, tasma: r.right > w + 1,
-                  satir: k.querySelectorAll('select[data-yd]').length,
+                  satir: DATA.yeniDonem.eksik.length,
                   sonraki: !document.querySelector('#sonraki').hidden,
                   dugmeler: [...k.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().height))}; }""")
         print(ad.upper() + ":" + json.dumps(olc))
         if ad == "masa":
-            pg.select_option('select[data-yd="GEO 321E"]', "BB"); pg.click("#ydNotKaydet")
-            pg.wait_for_timeout(2500)
+            pg.click("#ydNotlar")                          # Faz 301: notlar kendi penceresinde
+            pg.select_option('select[data-dn="GEO 321E"]', "BB"); pg.click("#dnKaydet")
+            pg.wait_for_selector("#dnGeri", timeout=20000); pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
             print("NOT:" + json.dumps(pg.evaluate("() => DATA.yeniDonem && DATA.yeniDonem.eksik.map(e => e.course)")))
             pg.click("#ydKapat"); pg.wait_for_timeout(2500)
             print("KAPAT:" + json.dumps(pg.evaluate("() => [DATA.yeniDonem, document.querySelector('#yeniDonem').hidden]")))
