@@ -23,9 +23,9 @@ jobs:
         # 3.11+ gerekiyor: `tomllib` standart kütüphaneye orada girdi.
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -57,9 +57,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -72,7 +72,7 @@ jobs:
           echo "PW_SURUM=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_ENV"
 
       # Faz 195: Chromium indirmesi Playwright sürümüne bağlı önbellekte.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: pw-onbellek
         with:
           path: ~/.cache/ms-playwright
@@ -87,7 +87,7 @@ jobs:
           fi
 
       # Faz 216 — axe-core (erişilebilirlik taraması) tools/js'te sabitli.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: axe-core
@@ -107,11 +107,11 @@ jobs:
     # (eski uyarılar `tools/js/tsc-taban.json`da). Bir dakikadan kısa.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Denetçiler (sabitlenmiş sürümler)
@@ -127,8 +127,8 @@ jobs:
     # yüzden her itmede ve her PR'da denetleniyor.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Kişisel veri sızıntısı denetimi
