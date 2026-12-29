@@ -1312,11 +1312,11 @@ function checklistDialog(){
     const head = many
       ? `<div class="eyebrow" style="margin:10px 0 4px">${esc(sl.pool || sl.category
           || "seçmeli havuz")} · ${sl.options.length} seçenek</div>` : "";
-    /* ★ Faz 97 — İngilizce eşiyle karşılanmış ÇAP/yandal dersi: tik KİLİTLİ,
+    /* ★ Faz 97 — İngilizce eşiyle karşılanmış ders (Faz 320: anadalda da): tik KİLİTLİ,
        not seçimi yok. Tiklenebilseydi transkripte notsuz ikinci bir ders
        eklenirdi (bkz. server.plan_checklist). */
     return head + sl.options.map(o => o.via ? `
-      <label class="ckrow ckvia" title="${esc(`${o.via} (${o.viaGrade || ""}) bu dersin İngilizce karşılığıdır; ÇAP/yandal gereksinimini karşılar. Ayrıca işaretlemeniz gerekmez.`)}">
+      <label class="ckrow ckvia" title="${esc(`${o.via} (${o.viaGrade || ""}) bu dersin İngilizce karşılığıdır ve planınızda bu dersi karşılar. Ayrıca işaretlemeniz gerekmez.`)}">
         <input type="checkbox" checked disabled data-via="${esc(o.course)}">
         <span class="mono ckcode">${esc(o.course)}</span>
         <span class="ckname">${o.name ? esc(kisaAd(o.name)) : ""}</span>

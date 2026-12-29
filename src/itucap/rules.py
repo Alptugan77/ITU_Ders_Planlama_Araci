@@ -477,14 +477,65 @@ def dil_serbest(plan_type: str | None) -> bool:
     de veriyor. Anadal (lisans) planında ise dil programın kendi kuralı —
     İngilizce programın zorunlu dersini Türkçe şubenin karşılayıp
     karşılamadığını araç bilemez. Bilmediğini "tamamlandı" diye göstermek,
-    öğrenciye saymayan bir dersi atlatmak olurdu; orada yalnız planın kendi
-    yazdığı eşler (`alt_course_codes`) sayılıyor.
+    öğrenciye saymayan bir dersi atlatmak olurdu; orada planın kendi yazdığı
+    eşler (`alt_course_codes`) ve bölümün KENDİSİNE açtığı İngilizce şubeler
+    sayılıyor (Faz 320, `yuva_esi`).
     """
     return (plan_type or "") in ("cap", "yandal")
 
 
+def _programa_acilan(con: sqlite3.Connection, program: str) -> frozenset[str]:
+    """Şubesi TAM BU programa açılmış dersler (bu dönem ve arşivdeki dönemler)."""
+    out: set[str] = set()
+    for sorgu in ("SELECT l.course_code FROM lesson l JOIN lesson_allowed_program a ON a.crn=l.crn",
+                  "SELECT l.course_code FROM ref_lesson l JOIN ref_allowed_program a "
+                  "ON a.crn=l.crn AND a.term=l.term"):
+        try:
+            out |= {r[0] for r in con.execute(f"{sorgu} WHERE a.program_code IN (?, ?)",
+                                              (program, f"{program}_LS")) if r[0]}
+        except sqlite3.OperationalError:          # eski katalogda arşiv tablosu yok
+            continue
+    return frozenset(out)
+
+
+def yuva_esi(con: sqlite3.Connection, plan_id: int | None, code: str | None) -> str | None:
+    """★★ Faz 320 — bu planda Türkçe kodun yerine sayılan İNGİLİZCE eş (yoksa None).
+
+    ÇAP/yandal: katalogdaki eş (Faz 92). ANADAL: eşin şubesi TAM OLARAK bu
+    programa açılmışsa. Türkçe Bilgisayar Mühendisliği'nin planı "BLG 223"
+    yazıyor, ama açılan ve "alabilecek programlar" listesinde BLG yazan tek
+    şube BLG 223E: dersi bölüm öğrencisine böyle veriyor. Araç yalnız koda
+    bakınca "bu dönem şube açılmamıştır" diyor, BLG 223E'yi geçen öğrenciye
+    dersi boş gösteriyordu (ölçüm: 40 Türkçe programda 115 plan dersi).
+    ⚠️ Kanıt şube listesidir, ad benzerliği değil. Şubesi yalnız İngilizce
+    programa (BLGE) açık olan eş sayılmıyor; ters yön (İngilizce plan dersi,
+    Türkçe şube) hiç sayılmıyor."""
+    es = ingilizce_esi(con, code)
+    if es is None or plan_id is None:
+        return None
+    plan = IST.bellek(("plan_tur", id(con), plan_id), lambda: con.execute(
+        "SELECT plan_type, program_code FROM plan WHERE id=?", (plan_id,)).fetchone())
+    if plan is None:
+        return None
+    if dil_serbest(plan[0]):
+        return es
+    acilan = IST.bellek(("programa_acilan", id(con), plan[1]),
+                        lambda: _programa_acilan(con, plan[1] or ""))
+    return es if es in acilan else None
+
+
+def yuva_kodlari(con: sqlite3.Connection, plan_id: int | None, row) -> list[str]:
+    """Zorunlu yuvayı dolduran bütün kodlar: planın yazdıkları + `yuva_esi`."""
+    out = slot_codes(row)
+    for code in list(out):
+        es = yuva_esi(con, plan_id, code)
+        if es and es not in out:
+            out.append(es)
+    return out
+
+
 def slot_codes(row, con: sqlite3.Connection | None = None) -> list[str]:
-    """Bir REQUIRED slotu dolduran BÜTÜN kodlar: ana kod + öbür dildeki karşılığı.
+    """Bir REQUIRED slotun plandaki kodları: ana kod + öbür dildeki karşılığı.
 
     `row` içinde `course_code` ve `alt_course_codes` bulunmalı. Eski taramalarda
     `alt_course_codes` yok/NULL — o zaman tek elemanlı liste döner, davranış
@@ -492,7 +543,7 @@ def slot_codes(row, con: sqlite3.Connection | None = None) -> list[str]:
 
     `con` verilirse Türkçe kodun katalogdaki İngilizce eşi de eklenir (bkz.
     `ingilizce_esi` — yalnız bu yön). Çağıran yalnız ÇAP/yandal slotu için
-    veriyor (bkz. `dil_serbest`).
+    veriyor (bkz. `dil_serbest`); planı bilen çağıran `yuva_kodlari` kullanmalı.
     """
     try:
         main = row["course_code"]
@@ -660,9 +711,8 @@ def _plan_yuvalari(con, plan_id, grades, eqs) -> Yuvalar:
         # ★ Aynı dersin Türkçe/İngilizce kodu (EEF 110 / EEF 110E): plan ikisini
         # birden yazıyor, öğrenci BİRİNİ alıyor. Yalnız ilkine bakmak, İngilizce
         # şubeyi almış öğrenciye dersi hiç almamış muamelesi yapardı.
-        # ★ Faz 92: ÇAP/yandal slotunda katalogdaki dil eşi de (bkz. dil_esi).
-        kodlar = slot_codes({"course_code": s[2], "alt_course_codes": s[3]},
-                            con if dil_serbest(s[4]) else None)
+        # ★ Faz 92/320: dersin İngilizce eşi de (bkz. yuva_esi).
+        kodlar = yuva_kodlari(con, plan_id, {"course_code": s[2], "alt_course_codes": s[3]})
         kod = next((c for c in kodlar if passed(expanded.get(c))), None)
         if kod is None:
             sonuc[s[0]] = Fulfilment(False)

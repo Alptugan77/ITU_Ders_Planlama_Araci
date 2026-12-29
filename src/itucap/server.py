@@ -654,12 +654,11 @@ class State:
             plan = self.con.execute("SELECT * FROM plan WHERE id=?",
                                     (plan_id,)).fetchone()
             groups: dict = {}
-            # ★ Faz 97: ÇAP/yandal slotunu İngilizce eşi dolduruyorsa (EHB 222
+            # ★ Faz 97/320: slotu İngilizce eşi dolduruyorsa (EHB 222
             # slotu, EHB 222E geçilmiş — Faz 92) liste bunu SÖYLÜYOR. Eskiden
             # ilerleme paneli "tamam" derken bu liste dersi boş gösteriyordu;
             # öğrenci düzeltmek için tiklerse transkripte notsuz (DD) ikinci
             # bir ders ekleniyor ve GNO bozuluyordu.
-            esli = R.dil_serbest(plan["plan_type"] if plan else None)
             for slot in self.con.execute(
                 """SELECT id, term_no, slot_kind, course_code, pool_label_raw,
                           pool_category, credits
@@ -682,8 +681,8 @@ class State:
                         "status": (got["status"] if got else ""),
                         "taken": bool(got),
                     }
-                    if not got and esli and slot["slot_kind"] == "REQUIRED":
-                        es = R.ingilizce_esi(self.con, code)
+                    if not got and slot["slot_kind"] == "REQUIRED":
+                        es = R.yuva_esi(self.con, plan_id, code)
                         esr = taken.get(es) if es else None
                         if esr and R.passed(esr["grade"]):
                             item["via"] = es
@@ -1473,7 +1472,9 @@ class State:
     def _plan_codes(self, plan_id: int) -> set[str]:
         from . import rules as R
 
-        return R.plan_codes(self.con, plan_id, pools=True)
+        kodlar = R.plan_codes(self.con, plan_id)
+        return (R.plan_codes(self.con, plan_id, pools=True)
+                | {es for k in kodlar if (es := R.yuva_esi(self.con, plan_id, k))})     # Faz 320
 
     def save_max_load(self, value: float) -> float:
         """Dönem kredi tavanını değiştirir (yönetmeliğe uydurmak için)."""

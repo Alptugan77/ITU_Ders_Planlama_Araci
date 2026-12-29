@@ -1540,7 +1540,8 @@ function renderRoadmap(){
             title="Plan öbür yarıyılı yazıyor; bu havuzdan bu yarıyılda da yeterli sayıda ders açılıyor"
             >bu havuzdan ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} ders açılıyor</span>` : ""}
           ${i.openAs ? `<span class="yhad"
-            title="Bu kodla şubesi yok; resmî denkliği programınıza açık ve dilekçesiz sayılıyor"
+            title="${i.openAsTwin ? "Bu kodla şubesi yok; İngilizce şubesi programınıza açık"
+              : "Bu kodla şubesi yok; resmî denkliği programınıza açık ve dilekçesiz sayılıyor"}"
             ><b class="mono">${esc(i.openAs)}</b> koduyla açılıyor</span>` : ""}
           ${i.unparsed ? `<span class="yhad uyari">önşartı okunamadı; danışmanınıza danışınız</span>` : ""}
           ${(i.externalPrereq || []).length ? `<span class="yhad uyari"

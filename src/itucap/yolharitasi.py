@@ -79,6 +79,7 @@ class Birim:
     mevsim_kaynagi: str = ""       # 'plan' | 'lisans' | 'gecmis' | ''
     ek_mevsim_kaynagi: str = ""    # 'sube' (bu dönem şubesi) | 'gecmis' | 'secenek' (havuz)
     denk_mevsim: dict[str, str] = field(default_factory=dict)   # Faz 319 — mevsim → açık denk ders
+    es_kodlar: set[str] = field(default_factory=set)   # Faz 320 — `kodlar`ın planda yazmayan İngilizce eşleri
     obur_yarida: bool = False      # Faz 319 — bu dönem planın yazmadığı yarıyıl: yalnız kalan yere
     gecmis: dict | None = None     # `gecmis_mevsimleri` sonucu
     dis_onsart: list[str] = field(default_factory=list)   # varsayılan dış önşartlar
@@ -361,18 +362,17 @@ def _birimler(con, planlar, grades, equivalences, names) -> list[Birim]:
                 continue
             kredi = float(row["kredi"] or 0)
             if row["slot_kind"] == "REQUIRED" and row["course_code"]:
-                # ★ Faz 92: ÇAP/yandal slotunda dil eşi de — anadalın
+                # ★ Faz 92/320: dersin sayılan İngilizce eşi de — anadalın
                 # EHB 222E'si ile ÇAP'ın EHB 222'si AYNI ders, iki ayrı dönemde
-                # iki kez planlanmamalı. (Anadal slotuna eklenmiyor: bkz.
-                # rules.dil_serbest; birleşme ÇAP tarafındaki eşle oluyor.)
-                kodlar = set(R.slot_codes(row, con if plan["role"] != "ANADAL" else None))
+                # iki kez planlanmamalı.
+                kodlar = set(R.yuva_kodlari(con, plan["planId"], row))
                 eski = next((kod_to_anahtar[k] for k in kodlar if k in kod_to_anahtar), None)
                 if eski:                       # aynı ders başka planda da var
                     out[eski].roller.add(plan["role"])
                     continue
                 b = Birim(row["course_code"], row["course_code"], kodlar,
                           names.get(row["course_code"], ""), kredi, {plan["role"]},
-                          row["term_no"])
+                          row["term_no"], es_kodlar=kodlar - set(R.slot_codes(row)))
                 for k in kodlar:
                     kod_to_anahtar[k] = b.anahtar
             else:
@@ -785,7 +785,10 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         if b.ders and b.yer is None:
             for m in {b.mevsim, b.ek_mevsim} - {None}:
                 var = izinli_acik(m)
-                if var and not b.kodlar & var:
+                if var and b.kodlar & var:
+                    if not (b.kodlar - b.es_kodlar) & var:                 # Faz 320
+                        b.denk_mevsim[m] = min(b.es_kodlar & var)
+                elif var:
                     denk = next((d for k in sorted(b.kodlar) for d in denkler.get(k, ()) if d in var), "")
                     if denk:
                         b.denk_mevsim[m] = denk
@@ -1490,6 +1493,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                        "alsoSeason": b.ek_mevsim,
                        "alsoSeasonSource": b.ek_mevsim_kaynagi,
                        "openAs": b.denk_mevsim.get(kod[4:], ""),           # Faz 319
+                       "openAsTwin": b.denk_mevsim.get(kod[4:]) in b.es_kodlar,   # Faz 320
                        "chain": b.yukseklik,
                        "unparsed": b.ders in okunamayan,
                        "externalPrereq": b.dis_onsart,

@@ -1105,7 +1105,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             "assumes": c.assumes,                            # Faz 254
             "required": c.required, "reasons": c.reasons,
             # ★ Faz 117 — plandaki bu dersin yerine resmî denklikle (dilekçesiz).
-            "denkOf": c.denk_of,
+            "denkOf": c.denk_of, "esOf": c.es_of,              # Faz 320
             "coreqRequires": list(getattr(c, "coreq_requires", ())),
             # ★ Faz 38 — geçmiş dönemlerin not dağılımı (OBS yayınlıyor).
             # ⚠️ PUANA GİRMİYOR. Dağılımı puanlamaya sokmak aracı "kolay ders
@@ -1147,7 +1147,6 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                      for b in REC.cap_blockers(con, ucon, student_id, s["planId"],
                                                s["program"],
                                                settings.allowed_programs,
-                                               dil_esi=True,
                                                kendi_programlar=kendi_programlar,
                                                sonucsuz=sonucsuz)]
 
