@@ -1875,7 +1875,7 @@ footer{color:var(--ink-3);font-size:var(--fs-sm);border-top:3px solid var(--seal
   __JETONLAR_KAGIT__
   /* Boş hücrenin "+" işareti bir DAVET; kâğıtta tıklanacak bir şey yok. */
   #grid td.free::after{content:"" !important}
-  header,#secnav,#setupbar,#hero,#sonraki,.toolbar,.candbar,.modes,
+  header,#secnav,#setupbar,#hero,#sonraki,.toolbar,.candbar,.modes,.azders,
   #candSection,#blockSection,#suggestSection,#changeSection,#basvuruSection,
   /* ⚠️ `#panels` ve `#savedSection` de burada: görünüm kipinden önce
      hepsi birden açıktı, şimdi hangi görünümdeysen o kâğıda sızıyordu —
@@ -2243,7 +2243,7 @@ table.grid tr.hr>td{border-top-color:color-mix(in oklab,var(--border-strong) 40%
 .finalkatla:not([open])>summary{margin-bottom:0}
 /* ★★ FAZ 296 — kayıttan sonra öneri düğmeleri, finallerde haftalık dersler çekiliyor
    (`programModu`). İlk karede yanıp sönmesin diye burada, ertelenen kısımda değil. */
-#schedSection:is([data-mod="ders"],[data-mod="final"]) :is(#modes,#tabs,#modeNote,#arzUyari,#kilitNot,#kontenjanFark,#crnBtn,#altKaydet,#reset),
+#schedSection:is([data-mod="ders"],[data-mod="final"]) :is(#modes,#tabs,#modeNote,#azDers,#arzUyari,#kilitNot,#kontenjanFark,#crnBtn,#altKaydet,#reset),
 #schedSection.haftakapali :is(.gridwrap,#gridAralik,#daylist,#notime,.ozetlejant){display:none}
 /* ★★ FAZ 170 — DEVAM TAKİBİ. Ders başına bir kart: büyük oran, hak ölçeği,
    oturum çipleri. Durum rengi TEK işaret değil; yanında sözcük yazıyor
@@ -3961,6 +3961,12 @@ table.grid[data-yogunluk="siki"] .blk .bsaat{display:inline}
   #cands :is(.capbar,.capsub,.opens){display:none}
   :root[lang="en"] #cands td.score::after{content:" pts"}
   :root[lang="en"] #cands tr[data-course]>td:nth-child(4)::after{content:" cr"}
+}
+/* Faz 325 — yarıyılda açık ders az: tek satır söz, daha dolu haftaya tek düğme. */
+.azders:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-6);margin-top:var(--sp-5);
+  font-size:var(--fs-md);color:var(--ink-2)}
+@media (max-width:700px){
+  .azders .ghost{min-height:var(--hit-touch);flex:1 1 100%;justify-content:center}
 }
 /* Çeviri katmanı yazı düğümlerini çeviriyor, `content` onun dışında: Türkçe her
    `content` metninin İngilizcesi burada (tests/test_faz305 eksik kalanı yakalıyor). */

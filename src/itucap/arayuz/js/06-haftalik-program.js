@@ -73,6 +73,31 @@ function renderModes(){
     .filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(" · ");
 }
 
+/** ★ Faz 325 — yarıyılın (ve alttan kalanların) açık dersi azsa daha dolu haftanın
+    kipi, yoksa null. 128 programda plan izleyen öğrencinin beşte birinde ilk ekran
+    9 kredinin altındaydı ("Olağan · 3 kredi", tek ders); öbür kipteki 15 kredilik
+    öneri iki düğme ötede duruyordu ama bunu söyleyen yoktu.
+    Yalnız ÖNERİ gösterilirken: kaydedilen programa "az" denmiyor. */
+const AZ_KREDI = 12, AZ_FARK = 4;
+function doluKip(){
+  const sc = M().schedules[active], i = MODES.findIndex(m => m.key === "all"), dolu = i >= 0 && MODES[i].schedules[0];
+  if(M().key !== "term" || !sc || !dolu || edited() || ilkYariyil()) return null;
+  const az = M().schedules[0].credits;                    // en dolu öneri; "Hafif" sekmesi az diye çıkmasın
+  return az < AZ_KREDI && dolu.credits >= az + AZ_FARK ? {i, az, dolu: dolu.credits} : null;
+}
+function renderAzDers(){
+  let el = $("#azDers");
+  if(!el){
+    $("#modeNote").insertAdjacentHTML("beforebegin", '<div class="azders" id="azDers" hidden></div>');
+    el = $("#azDers");
+  }
+  const k = doluKip();
+  el.hidden = !k;
+  el.innerHTML = k ? `<span>Yarıyılınızdan ve alttan alınabilecek dersler bu dönem ${k.az} kredi tutuyor.</span>
+    <button type="button" class="ghost">Üst yarıyıllarla ${k.dolu} kredilik öneriyi göster</button>` : "";
+  if(k) el.querySelector("button").addEventListener("click", () => useMode(k.i, {kayitli: false}));
+}
+
 const sectionOf = (course, crn) => (candOf(course)?.sections || []).find(s => s.crn === crn);
 const loadOf = (c) => DATA.unit === "kredi" ? c.credits : c.ects;
 const overlap = (a,b) => a.day === b.day && a.start < b.end && b.start < a.end;
