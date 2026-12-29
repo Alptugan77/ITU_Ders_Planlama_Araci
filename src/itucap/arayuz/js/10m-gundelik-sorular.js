@@ -241,7 +241,7 @@ function onsartCevabi(d){
   if(!l.length && !eksik) return z ? {bas: iki(`${d.kod} için önşart görünmüyor.`, `${d.kod} has no prerequisite on record.`), satir: [], git: gorunumeGit("tierSection", "Kademeler", "Course tiers")} : null;
   const gecti = new Set(((DATA.setup && DATA.setup.transcript) || []).filter(x => x.status === "PASSED").map(x => x.course));
   return {bas: l.length ? iki(`${d.kod} önşartı: ${l.join(", ")}.`, `${d.kod} prerequisites: ${l.join(", ")}.`) : iki(`${d.kod} için eksik önşart: ${eksik[1]}.`, `Missing prerequisites for ${d.kod}: ${eksik[1]}.`),
-    satir: [...l.filter(k => gecti.has(k)).map(k => iki(`${k}: geçtiniz`, `${k}: passed`)), l.length > 1 ? iki("Bazıları birbirinin yerine sayılabilir; kesin koşul OBS'nin önşart sayfasındadır.", "Some may stand in for each other; the exact rule is on the OBS prerequisites page.") : "",
+    satir: [planDisiYazi(TUM_CAND()[d.kod]), ...l.filter(k => gecti.has(k)).map(k => iki(`${k}: geçtiniz`, `${k}: passed`)), l.length > 1 ? iki("Bazıları birbirinin yerine sayılabilir; kesin koşul OBS'nin önşart sayfasındadır.", "Some may stand in for each other; the exact rule is on the OBS prerequisites page.") : "",
       b && b.reason !== "ONSART" ? engelYazi(b) : ""],
     git: gorunumeGit("tierSection", "Kademeler", "Course tiers")};
 }

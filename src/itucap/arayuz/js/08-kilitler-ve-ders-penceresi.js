@@ -2058,6 +2058,7 @@ const LABELS = {
      göndermek olur; ayrı kategori, ayrı tavsiye. */
   ONSART_KATALOGDA_YOK:["önşartı katalogda yok","unknown"],
   BILINMIYOR:["önşart okunamadı","unknown"],
+  DENK_ACIK:["yerine resmî denkliği açık","unknown"],      // Faz 323: soru kutusu "DENK_ACIK:" yazıyordu
 };
 /* ---------- Başvurabilir miyim (yapılacaklar 1.3) ----------
    ★ Üç durumlu işaret: ✓ sağlanıyor · ✗ sağlanmıyor · — BURADAN BAKILAMAZ.

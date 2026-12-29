@@ -460,10 +460,23 @@ function engelYazi(b){
   const ad = dilde((LABELS[b.reason] || [b.reason])[0]), ek = b.reason === "ACILMAMIS" ? "" : String(b.detail || "").replace(/^eksik: /, "");
   return ek ? `${ad}: ${dilde(ek)}` : ad;
 }
+/** ★ Faz 323 — plandaki ders bu dönem başka kodla açık olabiliyor: İngilizce
+    şubesi (BLG 223 → BLG 223E, Faz 320) ya da resmî denkliği (ARC 209E → MIM 209E).
+    "BLG 223 alabilir miyim" sorusuna "önerilen dersler arasında değil" deniyordu. */
+function acikKarsiligi(kod){
+  const h = TUM_CAND();
+  return h[kod] ? null : Object.values(h).find(c => c.esOf === kod || c.denkOf === kod) || null;
+}
+const karsilikYazi = (kod, c) => c.esOf === kod
+  ? iki(`Planınızdaki ${kod} bu dönem İngilizce şubeyle açık: ${c.course}.`, `${kod} in your plan is offered this term as an English section: ${c.course}.`)
+  : iki(`${kod} bu kodla açılmadı; yerine resmî denkliği ${c.course} sayılıyor, dilekçe gerekmiyor.`, `${kod} has no section under this code. Its official equivalent ${c.course} counts instead, with no petition.`);
+/** Faz 321 — önşartı planınızda olmayan ders. */
+const planDisiYazi = c => c && (c.planDisi || []).length ? iki(`Önşartı planınızda yok: ${c.planDisi.join(", ")}. Kayıt sistemi dersi kabul etmeyebilir.`,
+  `Its prerequisite isn't in your plan: ${c.planDisi.join(", ").replace(/ veya /g, " or ")}. Registration may refuse it.`) : "";
 /** Dersin durumu: alınabilir mi, neden değil. */
 function dersAlinirMi(d, liste){
-  const c = TUM_CAND()[d.kod];
-  const gecmis = ((DATA.setup && DATA.setup.transcript) || []).find(x => x.course === d.kod);
+  const c = TUM_CAND()[d.kod], T = (DATA.setup && DATA.setup.transcript) || [];
+  const gecmis = T.find(x => x.course === d.kod) || T.find(x => x.course === d.kod + "E" && x.status === "PASSED");
   if(c){
     const sube = c.sections || [], bos = sube.filter(s => !s.capacity || s.free > 0);
     const uyan = bos.filter(s => !liste.some(p => p.cand.course !== d.kod && clash(p.sec, s)));
@@ -471,8 +484,8 @@ function dersAlinirMi(d, liste){
     return {kod: d.kod, bas: programda ? iki(`${d.kod} zaten programınızda.`, `${d.kod} is already in your timetable.`)
         : (c.planDisi || []).length ? iki(`${d.kod} açık, ama önce bölümünüze sorun.`, `${d.kod} is open, but ask your department first.`)
         : iki(`Evet, ${d.kod} bu dönem alınabilir.`, `Yes, you can take ${d.kod} this term.`),
-      satir: [(c.planDisi || []).length ? iki(`Önşartı planınızda yok: ${c.planDisi.join(", ").replace(/ veya /g, " ya da ")}. Kayıt sistemi dersi kabul etmeyebilir.`, `Its prerequisite isn't in your plan: ${c.planDisi.join(", ").replace(/ veya /g, " or ")}. Registration may refuse it.`) : "",
-        iki(`${sube.length} şube, ${bos.length} tanesinde yer var.`, `${sube.length} sections, ${bos.length} with free seats.`),
+      satir: [planDisiYazi(c),
+        iki(`${sube.length} şube, ${bos.length} tanesinde yer var.`, `${adet(sube.length, "section")}, ${bos.length} with free seats.`),
         !liste.length || programda || !bos.length ? "" : uyan.length ? iki(`${uyan.length} şube kaydettiğiniz programla çakışmıyor.`, `${uyan.length} of them fit your saved timetable.`)
           : iki("Yer olan şubeler kaydettiğiniz programla çakışıyor.", "The open sections clash with your saved timetable."),
         (c.assumes || []).length ? iki(`Önşartı ${c.assumes.join(", ")}: notu henüz girilmedi, geçilmiş sayıldı.`, `It needs ${c.assumes.join(", ")}, which has no grade yet; this assumes you pass it.`) : "",
@@ -488,7 +501,7 @@ function dersAlinirMi(d, liste){
     satir: [engelYazi(b)],
     git: gorunumeGit("blockSection", "Alınamayan dersler", "Blocked courses")};
   if(gecmis && gecmis.status === "PASSED")
-    return {kod: d.kod, bas: iki(`${d.kod} dersini geçtiniz (${gecmis.grade}).`, `You've already passed ${d.kod} (${gecmis.grade}).`), satir: [],
+    return {kod: d.kod, bas: iki(`${gecmis.course} dersini geçtiniz (${gecmis.grade}).`, `You've already passed ${gecmis.course} (${gecmis.grade}).`), satir: [],
       git: gorunumeGit("panels", "İlerleme durumu", "Progress")};
   return {kod: d.kod, bas: iki(`${d.kod} bu dönem size önerilen dersler arasında değil.`, `${d.kod} isn't among the courses open to you this term.`),
     satir: [iki("Planınızda olmayabilir ya da şubesi açılmamış olabilir.", "It may not be in your curriculum, or no section is open.")],
@@ -810,10 +823,15 @@ function asistanCevapla(soru, an = SIMDI()){
   const is = !(kayitPenceresi(an) && / giremed/.test(q)) && isCevabi(soru, an);
   if(is) return is;
   if(d){
-    for(const [re, fn] of [...KAYIT_DERS_SORULARI, ...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){ const c = fn(d, liste, q); if(c) return {kod: d.kod, ...c}; }
+    const y = acikKarsiligi(d.kod), acik = y && {...d, kod: y.course};                // Faz 323
+    const acikla = c => ({kod: acik.kod, ...c, satir: [karsilikYazi(d.kod, y), ...(c.satir || [])]});
+    for(const [re, fn] of [...KAYIT_DERS_SORULARI, ...DERS_GUNDELIK, ...DERS_SORULARI_ONCE, ...DERS_SORULARI]) if(re.test(q)){
+      const a = acik && !DERS_GUNDELIK.some(x => x[1] === fn) ? fn(acik, liste, q) : null, c = a ? acikla(a) : fn(d, liste, q);
+      if(c) return {kod: d.kod, ...c};
+    }
     /* Yalnız kod yazılmışsa alınabilen ders için bu bir arama; sonuç satırı
        zaten dersi açıyor. Alınamayan ya da geçilmiş derste durumu yazıyoruz. */
-    if(!d.adiyla) return TUM_CAND()[d.kod] || d.yok ? null : dersAlinirMi(d, liste);
+    if(!d.adiyla) return TUM_CAND()[d.kod] || d.yok ? null : acik ? acikla(dersAlinirMi(acik, liste)) : dersAlinirMi(d, liste);
     /* Faz 287: addan tahmin edilen ders cevap vermediyse soru dersle ilgili
        değil ("how do I object to a grade" ↔ Object Oriented Programming). */
   }
