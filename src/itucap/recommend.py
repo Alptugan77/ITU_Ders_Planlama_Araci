@@ -612,7 +612,7 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                 if R.passed(expanded.get(rq)) or (es and R.passed(expanded.get(es))):
                     continue
                 kodlar = [k for k in (rq, es) if k]
-                kodlar.sort(key=lambda k: (k not in unique, bool(k in unique and unique[k].denk_of)))
+                kodlar.sort(key=lambda k: (k not in unique, bool(k in unique and (unique[k].denk_of or unique[k].es_of))))
                 cand.coreq_requires.append(kodlar[0])
                 if len(kodlar) > 1:
                     cand.coreq_es[kodlar[0]] = kodlar[1]
