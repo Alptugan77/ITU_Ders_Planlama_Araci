@@ -251,6 +251,45 @@ def dis_gruplari(con, agac, gorunum: Mapping[str, str], dis: set[str]) -> list[s
     return out
 
 
+def plan_disi_onsart(con: sqlite3.Connection, plan_ids: Iterable[int], agac,
+                     notlar: Mapping[str, str], equivalences: list | None) -> list[str]:
+    """★★ Faz 321 — dersin önünde YALNIZ öğrencinin hiçbir planında olmayan
+    önşart kaldıysa o önşart(lar), yoksa [].
+
+    BLGE planını harfiyen izleyen son sınıf öğrencisinde bitirme projesi
+    BLG 4901E "önşart eksik: MAT 210" diye alınamayanlardaydı; MAT 210 planda
+    yok (yerini MAT 271E aldı), yani plan öğrenciye bu önşartı hiç vermiyor.
+    Harita aynı dersi "önşart varsayıldı" diye yerleştiriyordu: iki ekran ayrı
+    konuşuyordu. `notlar` denklikle genişletilmiş notlar.
+    ⚠️ Planın bir dersiyle (seçmeli havuz, dil eşi, kod göçü, resmî denklik
+    dahil) sağlanabilen önşart plan dışı DEĞİL: öğrenci onu alacak."""
+    from . import istek as IST
+    from .declared import code_migration_groups
+    if agac is None:
+        return []
+    kimlik = tuple(p for p in plan_ids if p)
+
+    def erisilen() -> dict[str, str]:
+        kodlar = R.plan_codes(con, *kimlik, pools=True)
+        goc = code_migration_groups()
+        for k in list(kodlar):
+            es = R.dil_esi(con, k)
+            kodlar |= {es} if es else set()
+            kodlar |= goc.get(k, frozenset()) | (goc.get(es, frozenset()) if es else frozenset())
+        g = dict.fromkeys(kodlar, GECER)
+        return R.expand_with_equivalences(g, equivalences)[0] if equivalences else g
+    plan = IST.bellek(("plan_erisimi", id(con), kimlik, id(equivalences)), erisilen)
+    gecilen = {k: g for k, g in notlar.items() if R.passed(g)}
+    simdi = R.prereq_view(notlar)
+    if agac.satisfied(simdi) or agac.satisfied(R.prereq_view({**plan, **gecilen})):
+        return []
+    dis = {c for c in agac.courses() if c not in plan and c not in gecilen
+           and R.dil_esi(con, c) not in plan}
+    if not agac.satisfied(R.prereq_view({**notlar, **dict.fromkeys(dis, GECER)})):
+        return []
+    return dis_gruplari(con, agac, simdi, dis)
+
+
 def bu_donem_okutulan(con: sqlite3.Connection) -> set[str]:
     """Bu dönem şubesi olan dersler.
 

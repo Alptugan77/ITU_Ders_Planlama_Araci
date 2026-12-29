@@ -1850,6 +1850,8 @@ function renderCandidates(){
           title="Önşart metni bulunmakla birlikte okunamamıştır; danışmanınıza danışınız">önşart okunamadı</span>`
           : (c.prereqMissing ? `<span class="chip unknown"
               title="Katalogda önşart metni bulunmamaktadır; bu, dersin önşartı olmadığı anlamına gelmez. OBS'den doğrulayınız.">önşart bilgisi yok</span>` : "")}${
+        (c.planDisi || []).length ? `<span class="chip supply"
+          title="Bu önşart planınızdaki hiçbir dersle sağlanmıyor. Kayıt sistemi dersi kabul etmeyebilir; kayıttan önce bölümünüze sorunuz.">önşartı bölüme sorun</span>` : ""}${
         c.assumes && c.assumes.length ? `<span class="chip prereq"
           title="Önşartı olan bu dersin notu henüz girilmedi; geçilmiş sayıldığı için öneriliyor">${esc(c.assumes.join(", "))} geçilirse</span>` : ""}${
         zorlukRozet(zorlukOf(c))}${
@@ -2392,6 +2394,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-29", faz: 321, baslik: "Önşartı planınızda olmayan ders artık gizlenmiyor",
+   metin: "Bitirme projeniz, planınızda yer almayan bir önşart yüzünden “alınamaz” görünüyordu. Artık öneriliyor; yanında eksik önşart ve “bölüme sorun” uyarısı yazıyor.",
+   ac: "schedSection"},
   {tarih: "2026-12-29", faz: 320, baslik: "Türkçe programlarda İngilizce şube planınızdan sayılıyor",
    metin: "Planınız BLG 223 yazıyor ama bölümünüze yalnız BLG 223E açılmışsa ders artık öneriliyor; geçtiyseniz planınızda tamamlanmış görünüyor.",
    ac: "schedSection"},

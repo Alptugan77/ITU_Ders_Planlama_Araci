@@ -469,8 +469,10 @@ function dersAlinirMi(d, liste){
     const uyan = bos.filter(s => !liste.some(p => p.cand.course !== d.kod && clash(p.sec, s)));
     const programda = liste.some(p => p.cand.course === d.kod);
     return {kod: d.kod, bas: programda ? iki(`${d.kod} zaten programınızda.`, `${d.kod} is already in your timetable.`)
+        : (c.planDisi || []).length ? iki(`${d.kod} açık, ama önce bölümünüze sorun.`, `${d.kod} is open, but ask your department first.`)
         : iki(`Evet, ${d.kod} bu dönem alınabilir.`, `Yes, you can take ${d.kod} this term.`),
-      satir: [iki(`${sube.length} şube, ${bos.length} tanesinde yer var.`, `${sube.length} sections, ${bos.length} with free seats.`),
+      satir: [(c.planDisi || []).length ? iki(`Önşartı planınızda yok: ${c.planDisi.join(", ").replace(/ veya /g, " ya da ")}. Kayıt sistemi dersi kabul etmeyebilir.`, `Its prerequisite isn't in your plan: ${c.planDisi.join(", ").replace(/ veya /g, " or ")}. Registration may refuse it.`) : "",
+        iki(`${sube.length} şube, ${bos.length} tanesinde yer var.`, `${sube.length} sections, ${bos.length} with free seats.`),
         !liste.length || programda || !bos.length ? "" : uyan.length ? iki(`${uyan.length} şube kaydettiğiniz programla çakışmıyor.`, `${uyan.length} of them fit your saved timetable.`)
           : iki("Yer olan şubeler kaydettiğiniz programla çakışıyor.", "The open sections clash with your saved timetable."),
         (c.assumes || []).length ? iki(`Önşartı ${c.assumes.join(", ")}: notu henüz girilmedi, geçilmiş sayıldı.`, `It needs ${c.assumes.join(", ")}, which has no grade yet; this assumes you pass it.`) : "",

@@ -173,6 +173,8 @@ class Candidate:
     denk_of: str = ""
     # ★★ Faz 320 — planda yazan Türkçe kod; bu ders onun İngilizce şubesi.
     es_of: str = ""
+    # ★★ Faz 321 — planların hiçbirinde olmayan, eksik önşart(lar): "MAT 210(E)".
+    plan_disi: list[str] = field(default_factory=list)
     coreq_requires: list[str] = field(default_factory=list)
     # ★ Faz 259 — eşzamanlı dersin yerine geçen dil eşi: {"FIZ 101": "FIZ 101E"}.
     coreq_es: dict[str, str] = field(default_factory=dict)
@@ -456,6 +458,7 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
     # plandaki dersin YUVASINA bağlanıyor: yuva eşleştirmesi (Faz 81) ikisini
     # birlikte seçtirmiyor. Denk dersin geçilmesi o yuvayı zaten dolduruyor
     # (`expand_with_equivalences`, `slot_satisfied`).
+    from . import yolharitasi as YH
     from .normalize import kendi_program_kodlari
     _ikinci_kodlar = [r[0] for pid in (p for _r, p in ikinciler) if pid
                       for r in con.execute("SELECT program_code FROM plan WHERE id=?", (pid,))]
@@ -526,8 +529,22 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                 tree = trees.get(code)
                 verdict = R.can_take_tree(tree, prereq_grades)
                 unknown = code in unparsed
+                plan_disi: list[str] = []
                 if verdict.status is R.Status.BLOCKED and not unknown:
-                    continue
+                    # ★★ Faz 321 — önşart hiçbir planda yok: uyararak öneriliyor.
+                    # Denk derste planın KENDİ dersinin önşartı da tamam (ya da
+                    # yine plan dışı) olmalı.
+                    if role == "ANADAL" and slot["slot_kind"] == "REQUIRED":
+                        def disi(agac):
+                            return YH.plan_disi_onsart(
+                                con, (anadal_plan_id, *(p for _r, p in ikinciler)), agac,
+                                expanded, equivalences)
+                        asil = trees.get(denk_of) if denk_of else None
+                        if (R.can_take_tree(asil, prereq_grades).status is not R.Status.BLOCKED
+                                or disi(asil)):
+                            plan_disi = disi(tree)
+                    if not plan_disi:
+                        continue
                 info = con.execute(
                     "SELECT name, ects, credits, prereq_raw, class_restriction "
                     "FROM course WHERE code=?", (code,)).fetchone()
@@ -575,6 +592,7 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                     denk_of=denk_of,
                     es_of=(slot["course_code"] if slot["slot_kind"] == "REQUIRED"
                            and not denk_of and code not in yazilan else ""),
+                    plan_disi=plan_disi,
                 ))
     # aynı ders iki slottan gelmişse teki kalsın (ikinci program öncelikli;
     # Faz 117: planın kendi dersi olarak gelen, denk olarak gelene üstün)
@@ -1035,6 +1053,8 @@ def score_all(cands: list[Candidate], oncelik: str = "birlikte") -> list[Candida
             if c.role == "ANADAL" and c.es_of in _adaylar:
                 kat("dil", WEIGHTS["dil"], f"{c.es_of} bu dönem açık — plandaki ders önce")
             c.reasons.insert(0, f"{c.es_of} dersinin İngilizce şubesi")
+        if c.plan_disi:                                # ★ Faz 321
+            c.reasons.insert(0, f"önşartı planınızda yok: {', '.join(c.plan_disi)}")
         if max_tier:
             kat("early_tier", WEIGHTS["early_tier"] * (max_tier - c.tier) / max_tier,
                 "zincirin başında")
@@ -1892,7 +1912,8 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
                  allowed_programs: Iterable[str] = (),
                  max_term: int | None = None,
                  kendi_programlar: Iterable[str] | None = None,
-                 sonucsuz: Mapping[str, bool] | None = None) -> list[Blocker]:
+                 sonucsuz: Mapping[str, bool] | None = None,
+                 plan_ids: Iterable[int] | None = None) -> list[Blocker]:
     """Kalan her ders için 'neden bu dönem alamıyorum' cevabı.
 
     Ölçüm (18.08.2026): engelin çoğu önşart DEĞİL, **arz**. ÇAP dersleri ya bu
@@ -1947,11 +1968,27 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
         return max(adaylar, key=lambda a: a[1] is None
                    or a[1].status is not R.Status.BLOCKED) if adaylar else None
 
+    # Faz 321 — önşartı hiçbir planda olmayan ANADAL dersi (`candidates` ile aynı).
+    from . import yolharitasi as YH
+    _tur = con.execute("SELECT plan_type FROM plan WHERE id=?", (cap_plan_id,)).fetchone()
+    anadal_mi = bool(_tur and _tur[0] == "lisans")
+    plan_kimlikleri = tuple(dict.fromkeys((cap_plan_id, *(p for p in plan_ids or () if p))))
+
+    def disi(agac) -> list[str]:
+        return (YH.plan_disi_onsart(con, plan_kimlikleri, agac, expanded, equivalences)
+                if anadal_mi else [])
+
     def arz_engeli(code: str, kodlar: list[str], neden: str, detay: str) -> Blocker:
         d = acik_denk(kodlar)
         if d is None:
             return Blocker(code, neden, detay)
         k, karar = d
+        asil = trees.get(code)
+        if (karar is not None and karar.status is R.Status.BLOCKED and disi(trees.get(k)) and (
+                R.can_take_tree(asil, prereq_grades).status is not R.Status.BLOCKED or disi(asil))):
+            return Blocker(code, "DENK_ACIK",                              # Faz 321
+                           f"bu dönem açılmamıştır; resmî denkliği {k} açılmıştır (önerilerde "
+                           f"“{code} yerine”), ancak önşartı planınızda yok: {', '.join(disi(trees.get(k)))}")
         if karar is None or karar.status is not R.Status.BLOCKED:
             return Blocker(code, "DENK_ACIK",
                            f"bu dönem açılmamıştır; resmî denkliği {k} açılmıştır ve "
@@ -2032,7 +2069,8 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
             out.append(Blocker(row["course_code"], "BILINMIYOR", "önşart verisi okunamadı"))
             continue
         verdict = R.can_take_tree(trees.get(code), prereq_grades)
-        if verdict.status is R.Status.BLOCKED:
+        # Faz 321 — önşartı hiçbir planda olmayan anadal dersi aday listesinde.
+        if verdict.status is R.Status.BLOCKED and not disi(trees.get(code)):
             metin, hepsi_hayalet = _onsart_ayikla(
                 {m[0] for m in verdict.missing}, katalog_kodlari)
             # ★ Faz 259 — ders geçilmiş, ama notu yetmiyor: "eksik: INS 4901"

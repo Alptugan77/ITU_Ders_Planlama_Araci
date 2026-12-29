@@ -1102,10 +1102,10 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
             # `unlocks` katalogdaki toplam, `opens` SENİN planındaki liste.
             # İkisi ayrı sayı; birini öbürünün yerine yazmak yanlış olurdu.
             "opens": _acilanlar(c.course),
-            "assumes": c.assumes,                            # Faz 254
+            "assumes": c.assumes, "planDisi": c.plan_disi,
             "required": c.required, "reasons": c.reasons,
-            # ★ Faz 117 — plandaki bu dersin yerine resmî denklikle (dilekçesiz).
-            "denkOf": c.denk_of, "esOf": c.es_of,              # Faz 320
+            # Faz 117 plandaki dersin denkliği, 320 İngilizce şubesi.
+            "denkOf": c.denk_of, "esOf": c.es_of,
             "coreqRequires": list(getattr(c, "coreq_requires", ())),
             # ★ Faz 38 — geçmiş dönemlerin not dağılımı (OBS yayınlıyor).
             # ⚠️ PUANA GİRMİYOR. Dağılımı puanlamaya sokmak aracı "kolay ders
@@ -1138,6 +1138,7 @@ def collect(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: int,
                                                settings.allowed_programs,
                                                max_term=donem or None,
                                                kendi_programlar=kendi_programlar,
+                                               plan_ids=[s["planId"] for s in seconds],
                                                sonucsuz=sonucsuz)]
     for s in seconds:
         blockers += [{"course": b.course, "reason": b.reason, "detail": b.detail,
