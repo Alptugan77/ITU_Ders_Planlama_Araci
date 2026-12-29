@@ -278,7 +278,10 @@ def plan_disi_onsart(con: sqlite3.Connection, plan_ids: Iterable[int], agac,
             kodlar |= goc.get(k, frozenset()) | (goc.get(es, frozenset()) if es else frozenset())
         g = dict.fromkeys(kodlar, GECER)
         return R.expand_with_equivalences(g, equivalences)[0] if equivalences else g
-    plan = IST.bellek(("plan_erisimi", id(con), kimlik, id(equivalences)), erisilen)
+    # Liste değerin yanında saklanıyor: bırakılan listenin `id`si yeni bir listeye
+    # geçebilir, başka denkliklerin sonucu okunurdu.
+    plan = IST.bellek(("plan_erisimi", id(con), kimlik, id(equivalences)),
+                      lambda: (erisilen(), equivalences))[0]
     gecilen = {k: g for k, g in notlar.items() if R.passed(g)}
     simdi = R.prereq_view(notlar)
     if agac.satisfied(simdi) or agac.satisfied(R.prereq_view({**plan, **gecilen})):
