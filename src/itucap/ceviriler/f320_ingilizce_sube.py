@@ -11,11 +11,11 @@ TAM = {
 }
 SOZCUK: dict[str, str] = {}
 KALIPLAR: list[tuple[str, str]] = [
-    (r"^(\S+ \S+) dersinin İngilizce şubesi$", r"English section of \1"),
-    (r"^planda (\S+ \S+), İngilizce şube$", r"\1 in your plan, English section"),
+    (r"^(\S+ \S+) dersinin İngilizce şubesi$", r"English section of $1"),
+    (r"^planda (\S+ \S+), İngilizce şube$", r"$1 in your plan, English section"),
     (r"^Planda yazan (\S+ \S+) dersinin İngilizce şubesi; programınıza açıktır\. Geçildiğinde (\S+ \S+) tamamlanmış sayılır\.$",
-     r"The English section of \1 in your plan; it is open to your programme. When you pass it, \2 counts as completed."),
-    (r"^(\S+ \S+) bu dönem açık — plandaki ders önce$", r"\1 is open this term, so the course in the plan comes first"),
+     r"The English section of $1 in your plan; it is open to your programme. When you pass it, $2 counts as completed."),
+    (r"^(\S+ \S+) bu dönem açık — plandaki ders önce$", r"$1 is open this term, so the course in the plan comes first"),
     (r"^(\S+ \S+) \((\S*)\) bu dersin İngilizce karşılığıdır ve planınızda bu dersi karşılar\. Ayrıca işaretlemeniz gerekmez\.$",
-     r"\1 (\2) is the English version of this course and covers it in your plan. You don't need to tick it separately."),
+     r"$1 ($2) is the English version of this course and covers it in your plan. You don't need to tick it separately."),
 ]
