@@ -36,6 +36,7 @@ with sync_playwright() as pw:
           return [a, b2, c3]; }""")
         k = out[dil + "-secim"][2]
         out[dil] = pg.evaluate(SOR, ["zzz 101 alabilir miyim", "ZZZ 101", "zzz 101 ne zaman", "zzz 202e alabilir miyim", "zzz 303 alabilir miyim", "zzz 404 alabilir miyim", k + " alabilir miyim"])
+        out[dil + "-palet"] = pg.evaluate("() => paletVerisi().filter(x => x.grup === 'Alınamayan dersler').map(x => [x.baslik, x.alt])")
     b.close()
 h.shutdown()
 print(json.dumps({"o": out, "hata": hata}))
@@ -63,6 +64,14 @@ def test_CANLI_acik_olan_kod(o):
     assert c[3].startswith(b + " | ") and "yerine resmî denkliği " + b in c[3]
     assert "DENK_ACIK" not in c[4] and "yerine resmî denkliği açık" in c[4]
     assert "ZZZ 404E dersini geçtiniz (BB)." in c[5]
+
+
+def test_CANLI_aramada_alinamayan_SAYILMIYOR(o):
+    # "DENK_ACIK" alınamama sebebi değil (Faz 120); aramada "Alınamayan dersler"
+    # altında ham etiketiyle duruyordu.
+    p = dict(o["tr-palet"])
+    assert p["ZZZ 101"].endswith("bu dönem açılmamış") and not {"ZZZ 202E", "ZZZ 303"} & set(p)
+    assert not any("DENK_ACIK" in alt for alt in p.values())
 
 
 def test_CANLI_plan_disi_onsart(o):

@@ -2058,8 +2058,10 @@ const LABELS = {
      göndermek olur; ayrı kategori, ayrı tavsiye. */
   ONSART_KATALOGDA_YOK:["önşartı katalogda yok","unknown"],
   BILINMIYOR:["önşart okunamadı","unknown"],
-  DENK_ACIK:["yerine resmî denkliği açık","unknown"],      // Faz 323: soru kutusu "DENK_ACIK:" yazıyordu
 };
+/** Faz 323 — DENK_ACIK alınamama sebebi değil (Faz 120: dersin yerine resmî
+    denkliği açık), bu yüzden LABELS'ta yok; soru kutusu "DENK_ACIK:" yazıyordu. */
+const engelAdi = sebep => sebep === "DENK_ACIK" ? "yerine resmî denkliği açık" : (LABELS[sebep] || [sebep])[0];
 /* ---------- Başvurabilir miyim (yapılacaklar 1.3) ----------
    ★ Üç durumlu işaret: ✓ sağlanıyor · ✗ sağlanmıyor · — BURADAN BAKILAMAZ.
    Üçüncüsü şart: yönergedeki "üst %20 sıralama" şartını hesaplayamıyoruz.

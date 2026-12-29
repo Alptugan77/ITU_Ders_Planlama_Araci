@@ -457,7 +457,7 @@ const finalYazi = f => `${gunluk(f.date)}, ${hhmm(f.start)}–${hhmm(f.end)}${f.
 /** Alınamama sebebi. Ayrıntı etiketi yinelemesin (Faz 287): "bu dönem açılmamış:
     bu dönem şube açılmamıştır", "önşart eksik: eksik: BLG 102E" yazıyordu. */
 function engelYazi(b){
-  const ad = dilde((LABELS[b.reason] || [b.reason])[0]), ek = b.reason === "ACILMAMIS" ? "" : String(b.detail || "").replace(/^eksik: /, "");
+  const ad = dilde(engelAdi(b.reason)), ek = b.reason === "ACILMAMIS" ? "" : String(b.detail || "").replace(/^eksik: /, "");
   return ek ? `${ad}: ${dilde(ek)}` : ad;
 }
 /** ★ Faz 323 — plandaki ders bu dönem başka kodla açık olabiliyor: İngilizce
