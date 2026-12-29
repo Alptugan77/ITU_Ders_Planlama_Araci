@@ -171,6 +171,8 @@ class Candidate:
     # ders (şubesi öğrencinin programına açık → dilekçesiz). Boşsa planın
     # kendi dersi.
     denk_of: str = ""
+    # ★★ Faz 320 — planda yazan Türkçe kod; bu ders onun İngilizce şubesi.
+    es_of: str = ""
     coreq_requires: list[str] = field(default_factory=list)
     # ★ Faz 259 — eşzamanlı dersin yerine geçen dil eşi: {"FIZ 101": "FIZ 101E"}.
     coreq_es: dict[str, str] = field(default_factory=dict)
@@ -502,13 +504,15 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
             # ama o dönem yalnız İngilizce şube (EEF 262E, EHB_LS'ye açık)
             # açılmış olabiliyor. ÇAP planı bölüme tanımlı, dile değil (bkz.
             # normalize.base_program_code); eşi göstermemek, ÇAP öğrencisine
-            # alabileceği dersi "açılmamış" diye saklamaktı. Anadal slotuna
-            # DOKUNULMUYOR: İngilizce programdaki öğrenciye Türkçe şube
-            # önermek ayrı bir karar (dil şartı).
-            codes = (R.slot_codes(slot, con if role != "ANADAL" else None)
+            # alabileceği dersi "açılmamış" diye saklamaktı.
+            # ★★ Faz 320 — anadalda da, eşin şubesi TAM bu programa açılmışsa
+            # (`rules.yuva_esi`). Ters yön yok: İngilizce programdaki öğrenciye
+            # Türkçe şube önermek ayrı bir karar (dil şartı).
+            codes = (R.yuva_kodlari(con, plan_id, slot)
                      if slot["slot_kind"] == "REQUIRED"
                      else [r[0] for r in con.execute(
                          "SELECT course_code FROM pool_option WHERE slot_id=?", (slot["id"],))])
+            yazilan = set(R.slot_codes(slot))
             pool_label = "" if slot["slot_kind"] == "REQUIRED" else (slot["pool_label_raw"] or "")
             plan_kodu = {c for c in codes if c}
             denkler = ([(k, h) for h in plan_kodu for k in denk_kaynak.get(h, ())
@@ -569,6 +573,8 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                     pool_label=pool_label,
                     unit=unit,
                     denk_of=denk_of,
+                    es_of=(slot["course_code"] if slot["slot_kind"] == "REQUIRED"
+                           and not denk_of and code not in yazilan else ""),
                 ))
     # aynı ders iki slottan gelmişse teki kalsın (ikinci program öncelikli;
     # Faz 117: planın kendi dersi olarak gelen, denk olarak gelene üstün)
@@ -606,7 +612,7 @@ def candidates(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: in
                 if R.passed(expanded.get(rq)) or (es and R.passed(expanded.get(es))):
                     continue
                 kodlar = [k for k in (rq, es) if k]
-                kodlar.sort(key=lambda k: (k not in unique, bool(k in unique and unique[k].denk_of)))
+                kodlar.sort(key=lambda k: (k not in unique, bool(k in unique and (unique[k].denk_of or unique[k].es_of))))
                 cand.coreq_requires.append(kodlar[0])
                 if len(kodlar) > 1:
                     cand.coreq_es[kodlar[0]] = kodlar[1]
@@ -669,6 +675,7 @@ WEIGHTS = {
     "full": -5,          # ★★ Faz 90 — bütün şubeleri dolu (aşağıya bak)
     "denk": -40,         # ★ Faz 117 — plandaki ders de açıkken denk ders
     "devam": -45,        # ★ Faz 259 — devam dersi, önceki düzeyi alınmamış
+    "dil": -10,          # ★ Faz 320 — planın kendi kodu da açıkken İngilizce eşi
 }
 # ★ Ağırlık gerekçeleri (ölçüme dayalı, 20.08.2026):
 #
@@ -1024,6 +1031,10 @@ def score_all(cands: list[Candidate], oncelik: str = "birlikte") -> list[Candida
             if _asil & _adaylar:
                 kat("denk", WEIGHTS["denk"], f"{c.denk_of} bu dönem açık — plandaki ders önce")
             c.reasons.insert(0, f"{c.denk_of} yerine (resmî denklik, dilekçesiz)")
+        if c.es_of:                                    # ★ Faz 320
+            if c.role == "ANADAL" and c.es_of in _adaylar:
+                kat("dil", WEIGHTS["dil"], f"{c.es_of} bu dönem açık — plandaki ders önce")
+            c.reasons.insert(0, f"{c.es_of} dersinin İngilizce şubesi")
         if max_tier:
             kat("early_tier", WEIGHTS["early_tier"] * (max_tier - c.tier) / max_tier,
                 "zincirin başında")
@@ -1880,7 +1891,6 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
                  cap_plan_id: int, cap_program: str,
                  allowed_programs: Iterable[str] = (),
                  max_term: int | None = None,
-                 dil_esi: bool = False,
                  kendi_programlar: Iterable[str] | None = None,
                  sonucsuz: Mapping[str, bool] | None = None) -> list[Blocker]:
     """Kalan her ders için 'neden bu dönem alamıyorum' cevabı.
@@ -1961,7 +1971,7 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
 
     out: list[Blocker] = []
     for row in con.execute(
-        """SELECT id, course_code, term_no FROM plan_slot
+        """SELECT id, course_code, alt_course_codes, term_no FROM plan_slot
            WHERE plan_id=? AND slot_kind='REQUIRED' AND course_code IS NOT NULL
            ORDER BY position""", (cap_plan_id,)
     ):
@@ -1974,11 +1984,9 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
             continue
         if R.slot_satisfied(con, row["id"], grades, equivalences).satisfied:
             continue
-        # ★ Faz 92: ÇAP/yandal slotunda dil eşinin şubesi de sayılır (bkz.
-        # `candidates`). Engel satırı planın yazdığı kodla kalıyor.
-        kodlar = ([code, *(k for k in R.slot_codes({"course_code": code,
-                                                   "alt_course_codes": None}, con)
-                           if k != code)] if dil_esi else [code])
+        # ★ Faz 92/320: sayılan İngilizce eşin şubesi de (bkz. `candidates`).
+        # Engel satırı planın yazdığı kodla kalıyor.
+        kodlar = R.yuva_kodlari(con, cap_plan_id, row)
         if any(k in taking for k in kodlar):
             # Engel değil, DURUM: bu dönem alıyorsun. Ayırt etmezsek 'neden
             # önerilmedi' sorusuna yanlış cevap verirdik.

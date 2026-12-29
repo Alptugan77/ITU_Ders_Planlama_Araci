@@ -1119,7 +1119,8 @@ function courseDialog(course){
   openDialog(`
     <div class="eyebrow">${cand.role === "ANADAL" ? "Anadal dersi" : LBL + " dersi"}${
       cand.pool ? " · havuz: " + esc(cand.pool) : ""}${
-      cand.denkOf ? " · " + esc(cand.denkOf) + " yerine (resmî denklik)" : ""}</div>
+      cand.denkOf ? " · " + esc(cand.denkOf) + " yerine (resmî denklik)" : ""}${
+      cand.esOf ? " · planda " + esc(cand.esOf) + ", İngilizce şube" : ""}</div>
     <h2 class="mono" tabindex="-1" autofocus>${esc(cand.course)}</h2>
     <div style="color:var(--ink-2);font-size:var(--fs-md);margin:2px 0 6px">${esc(cand.name)}</div>
     <div class="meta" style="color:var(--ink-3);font-size:var(--fs-sm)">
@@ -1841,6 +1842,8 @@ function renderCandidates(){
         hocaIste ? `<span class="chip hocaiste">tercih edilen hoca</span>` : (hocaKacin ? `<span class="chip hocakacin">kaçınılan hoca</span>` : "")}${
         c.denkOf ? `<span class="chip prereq"
           title="Plandaki ${esc(c.denkOf)} dersinin resmî denkliği; şubesi programınıza açık olduğundan dilekçe gerekmez. Bu ders geçilince ${esc(c.denkOf)} yuvası dolar.">${esc(c.denkOf)} yerine</span>` : ""}${
+        c.esOf ? `<span class="chip"
+          title="Planda yazan ${esc(c.esOf)} dersinin İngilizce şubesi; programınıza açıktır. Geçildiğinde ${esc(c.esOf)} tamamlanmış sayılır.">İngilizce şube</span>` : ""}${
         c.coreqRequires && c.coreqRequires.length ? `<span class="chip coreq"
           title="Bu dersle eşzamanlı alınması gereken / önerilen ders: ${esc(c.coreqRequires.join(", "))}">Eşzamanlı: ${esc(c.coreqRequires.join(", "))}</span>` : ""}${
         c.prereqUnknown ? `<span class="chip unknown"
@@ -2389,6 +2392,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-29", faz: 320, baslik: "Türkçe programlarda İngilizce şube planınızdan sayılıyor",
+   metin: "Planınız BLG 223 yazıyor ama bölümünüze yalnız BLG 223E açılmışsa ders artık öneriliyor; geçtiyseniz planınızda tamamlanmış görünüyor.",
+   ac: "schedSection"},
   {tarih: "2026-12-29", faz: 319, baslik: "Yol haritası mezuniyeti gereksiz yere geciktirmiyor",
    metin: "Seçmeliler, havuzundan ders açılıyorsa öbür yarıyıla da konuyor. Bu dönem denkliğiyle aldığınız ders ileride ikinci kez yazılmıyor. Tahmini mezuniyetiniz bir iki dönem öne gelebilir.",
    ac: "roadmapSection"},

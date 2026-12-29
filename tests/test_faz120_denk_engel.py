@@ -23,7 +23,7 @@ def _engel(dbs, kendi=("HTAE", "BLG")):  # noqa: F811
     con.execute("DELETE FROM lesson WHERE course_code='BLG 212E'")
     con.commit()
     P.parse_all(con)
-    b = REC.cap_blockers(con, ucon, sid, 20, "BLG", {"HTAE", "BLG", "BLGE"}, dil_esi=True,
+    b = REC.cap_blockers(con, ucon, sid, 20, "BLG", {"HTAE", "BLG", "BLGE"},
                          kendi_programlar=list(kendi) if kendi else None)
     return next(x for x in b if x.course == "BLG 212E")
 

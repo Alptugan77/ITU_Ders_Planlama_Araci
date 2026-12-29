@@ -124,15 +124,21 @@ def test_GECILMIS_es_CAP_slotunu_dolduruyor(dbs):
     assert not R.slot_satisfied(con, _slot(con, CAP, "ABC 100"), S.grades(ucon, sid)).satisfied
 
 
-def test_ANADAL_slotunu_es_doldurmuyor(dbs):
-    """İngilizce programın zorunlu dersini öbür dildeki şubenin karşılayıp
-    karşılamadığı programın kendi kuralı — araç bilemez, "tamamlandı"
-    demiyor. (ÇAP planı ise bölüme tanımlı, dile değil.)"""
+def test_ANADAL_slotunu_es_YALNIZ_programa_acilmissa_dolduruyor(dbs):
+    """Anadal dersini öbür dildeki şubenin karşılayıp karşılamadığı programın
+    kendi kuralı. Kanıtı şube listesi (Faz 320): GEO 303E bu programa (BLGE)
+    açılmışsa sayılıyor, yalnız başka programa açıksa "tamamlandı" denmiyor.
+    (ÇAP planı bölüme tanımlı, dile değil: orada katalogdaki eş yetiyor.)"""
     con, ucon, sid = dbs
     _gecti(ucon, sid, "GEO 303E")
     g = S.grades(ucon, sid)
-    assert not R.slot_satisfied(con, _slot(con, ANADAL, "GEO 303"), g).satisfied
-    assert {s.course: s.status for s in SEQ.plan_sequence(con, ANADAL, g)}["GEO 303"] != "DONE"
+
+    def durum():
+        return (R.slot_satisfied(con, _slot(con, ANADAL, "GEO 303"), g).course,
+                {s.course: s.status for s in SEQ.plan_sequence(con, ANADAL, g)}["GEO 303"])
+    assert durum() == ("GEO 303E", "DONE")
+    con.execute("UPDATE lesson_allowed_program SET program_code='GEO' WHERE crn='5'")
+    assert durum()[0] is None and durum()[1] != "DONE"
     assert R.dil_serbest("cap") and R.dil_serbest("yandal") and not R.dil_serbest("lisans")
 
 
@@ -152,7 +158,7 @@ def test_YON_turkce_ders_ingilizce_slotu_doldurmuyor(dbs):
     # İngilizce slot için Türkçe şube önerilmiyor; engel "açılmamış".
     assert "FIZ 101" not in {c.course for c in _adaylar(con, ucon, sid)}
     engel = {b.course: b.reason for b in REC.cap_blockers(
-        con, ucon, sid, CAP, "EHB", ["BLGE", "EHB"], dil_esi=True)}
+        con, ucon, sid, CAP, "EHB", ["BLGE", "EHB"])}
     assert engel.get("FIZ 101E") == "ACILMAMIS"
 
 
@@ -197,12 +203,15 @@ def test_CAP_slotu_esin_subesini_oneriyor(dbs):
     assert "ABC 100E" not in kodlar                     # kredi farklı → eş değil
 
 
-def test_ANADAL_slotu_genisletilmiyor(dbs):
-    """İngilizce programdaki öğrenciye anadal slotu için öbür dilin şubesi
-    önerilmiyor (dil şartı ayrı bir karar)."""
+def test_ANADAL_slotu_yalniz_programa_acik_esle_genisliyor(dbs):
+    """Anadal slotu için öbür dilin şubesi, bölüm onu bu programa açmışsa
+    öneriliyor (Faz 320); öğrencinin başka koduna açık şube yetmiyor."""
     con, ucon, sid = dbs
-    kodlar = {c.course for c in _adaylar(con, ucon, sid)}
-    assert "GEO 303E" not in kodlar and "GEO 303" not in kodlar
+    kod = {c.course: c for c in _adaylar(con, ucon, sid)}
+    assert kod["GEO 303E"].role == "ANADAL" and kod["GEO 303E"].es_of == "GEO 303"
+    con.execute("UPDATE lesson_allowed_program SET program_code='EHB' WHERE crn='5'")
+    kod = {c.course for c in _adaylar(con, ucon, sid)}
+    assert "GEO 303E" not in kod and "GEO 303" not in kod
 
 
 def test_AYNI_DERSIN_IKI_DILI_ayni_programda_yok(dbs):
@@ -223,14 +232,17 @@ def test_AYNI_DERSIN_IKI_DILI_ayni_programda_yok(dbs):
 def test_ENGEL_esin_subesine_bakiyor(dbs):
     con, ucon, sid = dbs
     cap = {b.course: b.reason for b in REC.cap_blockers(
-        con, ucon, sid, CAP, "EHB", ["BLGE", "EHB"], dil_esi=True)}
+        con, ucon, sid, CAP, "EHB", ["BLGE", "EHB"])}
     assert "EEF 262" not in cap                  # İngilizce şubesi açık, önşart yok
     assert cap.get("ABC 100") == "ACILMAMIS"     # eş değil
     # Önşart eşin üzerinden bakılıyor ama engel PLANIN koduyla yazılıyor.
     assert cap.get("EHB 335") == "ONSART" and "EHB 335E" not in cap
-    eski = {b.course: b.reason for b in REC.cap_blockers(
-        con, ucon, sid, CAP, "EHB", ["BLGE", "EHB"])}
-    assert eski.get("EEF 262") == "ACILMAMIS"    # bayraksız (anadal) eski davranış
+    # Anadalda eş yalnız programa açılmışsa (Faz 320).
+    ana = lambda: {b.course: b.reason for b in REC.cap_blockers(  # noqa: E731
+        con, ucon, sid, ANADAL, "BLGE", ["BLGE"])}
+    assert "GEO 303" not in ana()
+    con.execute("UPDATE lesson_allowed_program SET program_code='EHB' WHERE crn='5'")
+    assert ana().get("GEO 303") == "ACILMAMIS"
 
 
 # ======================================================= yol haritası
