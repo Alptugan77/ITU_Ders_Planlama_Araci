@@ -2310,6 +2310,7 @@ function render(){
   renderDonemPuan();         // Faz 172 — dönem içi puan & final hedefi
   kalmaCiz();                // Faz 75 — program değişince "yeniden hesapla"
   renderArzUyarisi();
+  renderAzDers();            // Faz 325
   renderDonemUyarisi();
   renderGeri();
   renderPrintCrn();

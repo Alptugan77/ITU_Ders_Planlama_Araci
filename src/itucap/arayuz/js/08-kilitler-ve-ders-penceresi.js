@@ -2397,6 +2397,9 @@ function renderYeniDonem(){
    ⚠️ YENİ ÖZELLİK EKLEYEN, LİSTENİN BAŞINA BİR GİRİŞ EKLESİN (en yeni üstte).
    `ac`: bir görünüm kimliği ya da bu dosyadaki bir pencere işlevinin adı. */
 const YENILIKLER = [
+  {tarih: "2026-12-29", faz: 325, baslik: "Yarıyılınızda açık ders azsa daha dolu hafta tek dokunuşta",
+   metin: "Yarıyılınızın derslerinden azı açıksa haftalık program bunu söylüyor; tek düğmeyle üst yarıyıl derslerini de içeren öneriye geçiyorsunuz.",
+   ac: "schedSection"},
   {tarih: "2026-12-29", faz: 321, baslik: "Önşartı planınızda olmayan ders artık gizlenmiyor",
    metin: "Bitirme projeniz, planınızda yer almayan bir önşart yüzünden “alınamaz” görünüyordu. Artık öneriliyor; yanında eksik önşart ve “bölüme sorun” uyarısı yazıyor.",
    ac: "schedSection"},
