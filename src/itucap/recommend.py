@@ -1054,7 +1054,7 @@ def score_all(cands: list[Candidate], oncelik: str = "birlikte") -> list[Candida
                 kat("dil", WEIGHTS["dil"], f"{c.es_of} bu dönem açık — plandaki ders önce")
             c.reasons.insert(0, f"{c.es_of} dersinin İngilizce şubesi")
         if c.plan_disi:                                # ★ Faz 321
-            c.reasons.insert(0, f"önşartı planınızda yok: {', '.join(c.plan_disi)}")
+            c.reasons.insert(0, f"{', '.join(c.plan_disi)} önşartı planınızda yok")
         if max_tier:
             kat("early_tier", WEIGHTS["early_tier"] * (max_tier - c.tier) / max_tier,
                 "zincirin başında")

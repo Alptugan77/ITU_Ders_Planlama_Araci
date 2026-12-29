@@ -56,7 +56,7 @@ def test_PLANDA_OLMAYAN_onsart_dersi_gizlemiyor(oku):
     con, ucon, sid, durum = oku
     a, b = durum()
     assert a["BLG 490E"].plan_disi == ["MAT 210(E)"] and "BLG 490E" not in b
-    assert a["BLG 490E"].reasons[0] == "önşartı planınızda yok: MAT 210(E)"
+    assert a["BLG 490E"].reasons[0] == "MAT 210(E) önşartı planınızda yok"
     # Plandaki önşartı da eksik: hâlâ engelli. O geçilince yalnız plan dışı kalıyor.
     assert "BLG 491E" not in a and b["BLG 491E"].reason == "ONSART"
     _gecti(ucon, sid, "GEO 303")
