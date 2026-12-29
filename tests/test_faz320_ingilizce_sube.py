@@ -49,6 +49,52 @@ def test_KANIT_sube_listesi(con):
     assert R.yuva_esi(con, 1, "BIL 312") == "BIL 312E"               # geçen Bahar'ın şubesi de kanıt
 
 
+def test_LABORATUVARDA_da_ters_yon_yok(tmp_path):
+    # Dil eki "KIM 104EL"de sonda değil: İngilizce programın labını Türkçe lab
+    # kapatıyordu, ÇAP planında bile (kural Faz 92'den beri yalnız TR → EN).
+    c = _katalog(tmp_path / "k", [("KIM 104L", 1, None), ("KIM 104EL", 1, None)],
+                 plan=[("KIM 104EL", 2)])
+    _sube(c, "7", "KIM 104L", "AAA")
+    _sube(c, "8", "KIM 104EL", "AAA")
+    assert R.ingilizce_esi(c, "KIM 104L") == "KIM 104EL"
+    assert R.ingilizce_esi(c, "KIM 104EL") is None
+    assert R.yuva_kodlari(c, 1, {"course_code": "KIM 104EL", "alt_course_codes": None}) == ["KIM 104EL"]
+
+
+def test_HIZ_izin_tablosu_bastan_sona_OKUNMUYOR(con):
+    """İzin tabloları 60 bin satır; "programa açılan bütün dersler" diye sormak
+    her sorguda tablonun tamamını okuyordu, bir tıklama 30 saniye sürüyordu."""
+    _sube(con, "2", "BIL 223E", "AAA")
+    _sube(con, "4", "BIL 312E", "AAA", donem=BAHAR)
+    sorgular = []
+    con.set_trace_callback(sorgular.append)
+    assert R.yuva_esi(con, 1, "BIL 223") and R.yuva_esi(con, 1, "BIL 312")
+    con.set_trace_callback(None)
+    izin = [s for s in sorgular if "allowed_program" in s]
+    assert izin
+    for s in izin:
+        plan = " ".join(r[3] for r in con.execute("EXPLAIN QUERY PLAN " + s))
+        assert "SCAN" not in plan, (s, plan)
+
+
+def test_HIZ_goruntu_boyunca_TEK_onbellek(tmp_path, monkeypatch):
+    """Denklik önerileri plan yuvalarını seçmeli ders başına bir kez okuyor;
+    kurulum listesi de. Önbellek yalnız `collect` boyunca açıktı."""
+    from itucap import istek as IST, server as SRV
+    acik = {}
+
+    class _S(SRV.State):
+        def __init__(self):
+            pass
+
+        def _goruntu(self):
+            acik["goruntu"] = IST.bellek("x", lambda: 1) == IST.bellek("x", lambda: 2)
+            return {}
+    _S().snapshot()
+    assert acik == {"goruntu": True}
+    assert IST.bellek("x", lambda: 3) == 3                             # sonra kapanıyor
+
+
 def test_GECILMIS_es_yuvayi_kapatiyor(con):
     g = {"BIL 223E": "CC"}
     assert R.plan_progress(con, 1, g)["slots_done"] == 0

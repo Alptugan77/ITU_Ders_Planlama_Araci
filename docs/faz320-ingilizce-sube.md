@@ -24,4 +24,16 @@ Aday satırında "İngilizce şube" yazıyor, gerekçede "BLG 223 dersinin İngi
 
 Alınamayanlar listesi anadalda planın ikinci kodunu da (EEF 110 / EEF 110E) artık sayıyor; eskiden yalnız ilk koda bakıyordu.
 
+## Hız
+
+İlk sürüm "programa açılan bütün dersler" sorgusunu kullanıyordu. İzin tabloları 60 bin satır ve dizinleri CRN'le başlıyor, sorgu 8 ms sürüyordu. Yatay geçiş listesi 122 programı, denklik önerileri her seçmeli dersi ayrı ayrı sorduğu için planı Türkçe kodlu öğrencide bir tıklama 1 saniyeden **30 saniyeye** çıkıyordu (BIO, 3. yarıyıl, gerçek katalog). Küçük örnek katalogla çalışan testler bunu görmedi.
+
+- `_programa_acildi` dersin şubelerinden başlıyor: izin tablosu CRN dizininden okunuyor. Test sorgu planında tablo taraması olmadığını denetliyor.
+- İstek önbelleği (Faz 91) artık anlık görüntünün tamamını kapsıyor; denklik önerileri ve kurulum listesi dışarıda kalıyordu.
+- Ölçüm: BIO 3. yarıyıl 30,9 sn → 0,9 sn (bu fazdan önce 0,9 sn).
+
+## Laboratuvar kodu
+
+"KIM 104EL"de dil eki sonda değil. `ingilizce_esi` yalnız son harfe baktığı için İngilizce labı Türkçe kod sayıyor, yuvasını Türkçe lab (KIM 104L) kapatıyordu. Anadalda 6, ÇAP/yandalda 104 plan dersi düzeldi.
+
 Test: `tests/test_faz320_ingilizce_sube.py`.

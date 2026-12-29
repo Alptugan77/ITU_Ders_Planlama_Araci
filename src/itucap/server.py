@@ -166,6 +166,15 @@ class State:
                 for s in _resolve_seconds(self.con, self.settings())}
 
     def snapshot(self) -> dict:
+        # ★ Faz 320 — önbellek (Faz 91) görüntünün TAMAMINI kapsıyor. Yalnız
+        # `collect` içindeyken denklik önerileri aynı planı seçmeli ders başına
+        # bir kez, kurulum listesi ders başına bir kez baştan okuyordu. Görüntü
+        # yalnız okuyor; yazan uç bitmiş oluyor.
+        from . import istek as IST
+        with IST.istek():
+            return self._goruntu()
+
+    def _goruntu(self) -> dict:
         settings = self.settings()
         from .plans import anadal_plan as _anadal_plan
         anadal_id = _anadal_plan(self.con, settings)
