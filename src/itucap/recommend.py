@@ -1954,14 +1954,20 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
         for hedef, kaynaklar in R._dil_yazimlari(e):
             denk_kaynak.setdefault(hedef, []).append(kaynaklar[0][0])
 
+    allowed = {c.upper() for c in allowed_programs} or {cap_program}
+
     def acik_denk(kodlar: list[str]) -> tuple[str, object] | None:
         """(denk ders, önşart kararı) — dilekçesiz şubesi açık denk; önşartı
         tutan önce."""
         adaylar = []
         for k in dict.fromkeys(d for h in kodlar for d in denk_kaynak.get(h, ())
                                if d not in kodlar):
-            # `load_sections` şubeyi zaten bu kodlara açık olanlarla süzüyor.
-            if not load_sections(con, k, kendi):
+            # ★ Faz 322 — `candidates` ile AYNI iki süzgeç: öğrencinin kaydolduğu
+            # koda açık (`allowed`) VE dilekçesiz (`kendi`). Eskiden yalnız
+            # ikincisine bakılıyordu: FIZE öğrencisine, şubesi yalnız FIZ'e açık
+            # MAT 103E "yerine alınabilir" deniyor, öneride ise hiç çıkmıyordu.
+            if not {s.crn for s in load_sections(con, k, allowed)} & {
+                    s.crn for s in load_sections(con, k, kendi)}:
                 continue
             karar = None if k in unparsed else R.can_take_tree(trees.get(k), prereq_grades)
             adaylar.append((k, karar))
@@ -2040,7 +2046,6 @@ def cap_blockers(con: sqlite3.Connection, ucon: sqlite3.Connection, student_id: 
         if not crns:
             out.append(arz_engeli(code, kodlar, "ACILMAMIS", "bu dönem şube açılmamıştır"))
             continue
-        allowed = {c.upper() for c in allowed_programs} or {cap_program}
         acik_kod = next((k for k in kodlar if load_sections(con, k, allowed)), None)
         if acik_kod is None:
             progs = sorted({r[0] for r in con.execute(

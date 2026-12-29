@@ -50,7 +50,6 @@ from . import policy as POL
 from . import recommend as REC
 from . import prereq as P
 from . import rules as R
-from .normalize import kendi_program_kodlari
 
 UFUK = 12           # en çok kaç dönem ileri (6 yıl)
 GECER = "AA"        # yerleştirilen ders "geçildi" sayılırken verilen not
@@ -319,7 +318,9 @@ def programa_acik(con: sqlite3.Connection, programlar: Iterable[str],
                   ref_term: str | None = None) -> set[str]:
     """★ Faz 319 — şubesi bu programlara açık olan dersler: bu dönem, `ref_term`
     verilirse o dönemin arşivi. Sınav hakkı şubesi sayılmıyor."""
-    kodlar = sorted(kendi_program_kodlari(programlar))
+    # Faz 322 — kardeş program (BLG ↔ BLGE) değil: şubesi yalnız Türkçe
+    # programa açık dersi İngilizce programın öğrencisi alamıyor.
+    kodlar = sorted({k for p in programlar for k in (p.upper(), f"{p.upper()}_LS")})
     tablo = ("ref_lesson l JOIN ref_allowed_program a ON a.crn=l.crn AND a.term=l.term" if ref_term
              else "lesson l JOIN lesson_allowed_program a ON a.crn=l.crn")
     try:
