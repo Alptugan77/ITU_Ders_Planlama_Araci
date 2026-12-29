@@ -12,9 +12,9 @@ import telefon_hizi as T  # noqa: E402
 YML = (KOK / ".github" / "workflows" / "telefon-hizi.yml").read_text(encoding="utf-8")
 
 
-def _tur(ilk, anadal, ikinci, donma=600):
+def _tur(ilk, anadal, ikinci, donma=600, notlu=5000):
     return {"ilkEkran": 1500, "ilk": ilk, "anadal": anadal, "ikinciEkran": 1500,
-            "ikinci": ikinci, "donma": donma, "hatalar": []}
+            "ikinci": ikinci, "notlu": notlu, "donma": donma, "hatalar": []}
 
 
 def test_en_iyi_ve_butce():
@@ -25,6 +25,13 @@ def test_en_iyi_ve_butce():
     s = {x["adim"]: x for x in T.degerlendir(sonuc)}
     assert s["ilk"]["taban"] == 19000 and s["ilk"]["pr"] == 20900 and not s["ilk"]["asti"]
     assert s["anadal"]["asti"] and s["ikinci"]["asti"]
+
+
+def test_NOTLU_ogrencinin_kaydi_da_butcede():
+    """Faz 324: notsuz öğrencide %13, notluda 30 kat yavaşlayan sürüm yeşil geçmişti."""
+    sonuc = {"taban": [_tur(8000, 13000, 8000)], "pr": [_tur(8000, 14700, 8000, notlu=120000)]}
+    assert [x["adim"] for x in T.degerlendir(sonuc) if x["asti"]] == ["notlu"]
+    assert "Dört yarıyılın notlarını kaydetme" in T.rapor_metni(sonuc, T.degerlendir(sonuc))
 
 
 def test_kucuk_adimda_yalniz_yuzde_yetmez():

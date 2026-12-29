@@ -9,6 +9,7 @@ yavaşlamada işi kırmızı yapar.
 | İlk açılış | Sayfa açılışından konsoldaki `[itucap] hazır` satırına |
 | Anadal kaydı | `/api/programs` (HTAE; yoksa ilk lisans programı) + ekranın yeniden çizimi |
 | Kayıtlı veriyle açılış | Yeniden yükleme, IndexedDB'den geri yükleme dahil, `hazır`a kadar |
+| Dört yarıyılın notlarını kaydetme | `/api/transcript`, planı Türkçe kodlu bölümde (BLG; [Faz 324](faz324-hiz-notlu-ogrenci.md)) |
 
 **Nasıl:** Gerçek katalog (pages.yml gibi en son `katalog-*` sürümü) ve
 paketli Pyodide ile hem PR'ın tabanı (`base.sha`) hem PR için statik site

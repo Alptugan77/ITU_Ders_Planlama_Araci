@@ -11,6 +11,10 @@ Chromium'da 390 px telefon görünümü + **4x yavaş işlemci** altında Faz 18
   açılıştan yeni ekranın çizilmesine kadar geçen süre. Faz 251'e kadar yalnız
   kaydın kendisiydi; artık istek motoru beklerken de verilebiliyor.
 * ``ikinci``  — kayıtlı veriyle yeniden açılış (IndexedDB'den geri yükleme).
+* ``notlu``   — planı Türkçe kodlu bir bölümde (``NOTLU_ANADAL``) dört yarıyılın
+  notlarını kaydetmek (``/api/transcript``) + ekranın çizilmesi. ★ Faz 324:
+  yukarıdaki adımların hepsi NOTSUZ öğrenciyle koşuyordu; notu olanda bir
+  tıklamayı 1 saniyeden 30 saniyeye çıkaran bir hata bütçeden geçmişti.
 * ``donma``   — bütün tur boyunca sayfanın yanıt vermediği en uzun süre.
 
 ★ Faz 250 — yavaşlatma artık SÜRECİN TAMAMINA: CDP'nin
@@ -46,14 +50,16 @@ import threading
 import time
 from pathlib import Path
 
-ADIMLAR = ("ilkEkran", "ilk", "anadal", "ikinciEkran", "ikinci", "donma")
+ADIMLAR = ("ilkEkran", "ilk", "anadal", "ikinciEkran", "ikinci", "notlu", "donma")
 ADLAR = {"ilkEkran": "İlk açılış, sayfa görünüyor", "ilk": "İlk açılış",
          "anadal": "Açılıştan bölüm kaydına", "ikinciEkran": "Kayıtlı veriyle açılış, sayfa görünüyor",
-         "ikinci": "Kayıtlı veriyle açılış", "donma": "En uzun donma"}
+         "ikinci": "Kayıtlı veriyle açılış", "notlu": "Dört yarıyılın notlarını kaydetme",
+         "donma": "En uzun donma"}
 ORAN = 1.30          # en fazla %30 yavaş
 PAY_MS = 2000        # ve en fazla 2 sn
 YAVASLATMA = 4
 ANADAL = "HTAE"      # Faz 185 senaryosu; katalogda yoksa ilk lisans programı
+NOTLU_ANADAL = "BLG" # planı Türkçe, şubeleri çoğunlukla İngilizce (Faz 320)
 HAZIR = re.compile(r"\[itucap\] hazır ([\d.]+)s")
 
 
@@ -112,6 +118,21 @@ class Yavaslatici:
             self._is.join()
 
 
+# Bölümü değiştirip planın ilk dört yarıyılının dersleri geçilmiş yazılıyor.
+# Süre yalnız not kaydının: bölüm değişikliğini ``anadal`` zaten ölçüyor.
+NOTLU_JS = """async (tercih) => {
+  const kodlar = [...new Set((SETUP.programs || []).filter(p => p.plan_type === 'lisans').map(p => p.code))];
+  const kod = kodlar.includes(tercih) ? tercih : kodlar.sort()[0];
+  applyState(await api('/api/programs', {anadalProgram: kod, secondKind: 'yok',
+                                         secondPrograms: {}, programCodes: []}));
+  const items = (SETUP.checklist[0]?.terms || []).filter(t => t.term >= 1 && t.term <= 4)
+    .flatMap(t => t.slots).filter(s => s.required).map(s => ({course: s.options[0].course, grade: 'BB'}));
+  const bas = performance.now();
+  applyState(await api('/api/transcript', {items, replace: true}));
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  return [performance.now() - bas, items.length]; }"""
+
+
 def _hazir_bekle(pg, kayitlar: list[str], once: int, sure_ms: int = 240_000) -> dict:
     """``[itucap] hazır`` satırını bekler; satırdaki aşama sürelerini döner."""
     pg.wait_for_function("() => window.__hazirSay > " + str(once), timeout=sure_ms)
@@ -150,6 +171,8 @@ def _adimlar(yeni_sekme, adres: str, kayitlar: list[str], out: dict) -> None:
     asama = _hazir_bekle(pg, kayitlar, 0)
     out["ikinciEkran"], out["ikinci"] = pg.evaluate(
         "() => [window.__ekran, window.__hazir].map(Math.round)")
+    sure, out["notluDers"] = pg.evaluate(NOTLU_JS, NOTLU_ANADAL)
+    out["notlu"] = round(sure)
     donma_al()
     out["donma"] = round(max(donmalar))
     out["asamalar"] = asama
