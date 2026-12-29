@@ -613,8 +613,18 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
     # ---------------------------------------------- 0. bu dönem (dönem 0)
     alinan_kodlar = {p["course"] for p in bu_donem}
     alinan_slot = {p.get("slotId") for p in bu_donem if p.get("slotId")}
+    # ★★ Faz 318 — BU DÖNEM RESMÎ DENKLİKLE ALINAN DERS DE PLAN DERSİNİ
+    # KARŞILIYOR. Öneri ARC 209E'nin yerine şubesi açık olan MIM 209E'yi koyuyor
+    # (Faz 117); harita yalnız aynı kodu aradığı için ARC 209E'yi bir de
+    # gelecek Güz'e yazıyordu: ders iki kez, mezuniyet bir iki dönem geç.
+    # Yuva (`slot_satisfied`) hangi genişletmeyle doluyorsa burada da o.
+    kapanan = alinan_kodlar
+    if equivalences and alinan_kodlar:
+        acik_not = R.expand_with_equivalences(
+            {**grades, **{k: GECER for k in alinan_kodlar}}, equivalences)[0]
+        kapanan = {k for k, g in acik_not.items() if R.passed(g)} | alinan_kodlar
     for b in birimler:
-        if b.ders and b.kodlar & alinan_kodlar:
+        if b.ders and b.kodlar & kapanan:
             b.yer = 0
         elif b.havuz and getattr(b, "_slot", None) in alinan_slot:
             b.yer = 0
