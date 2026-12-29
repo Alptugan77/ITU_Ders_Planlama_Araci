@@ -927,7 +927,7 @@ function boot(onceki){
   // çünkü kullanıcı o bağlantıya bilerek tıkladı. ⚠️ Yalnız İLK açılışta —
   // yoksa her ayar değişikliği bağlantının programını yeniden yüklerdi.
   if(!onceki) baglantidanYukle();
-  if(!onceki) aktarimBildir();
+  if(!onceki && !/[#&]crn=/.test(location.hash || "")) aktarimBildir();
   /* Faz 218: paylaşılan bağlantı (#sync=, #crn=) önceliklidir; kısayol yalnız onsuz. */
   if(!onceki && !/[#&](sync|crn)=/.test(location.hash || "") && typeof kisayolAc === "function") kisayolAc();
   gunlukTazele();           // Faz 245 — sitede, gerekiyorsa; sessiz
