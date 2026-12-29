@@ -50,6 +50,7 @@ from . import policy as POL
 from . import recommend as REC
 from . import prereq as P
 from . import rules as R
+from .normalize import kendi_program_kodlari
 
 UFUK = 12           # en çok kaç dönem ileri (6 yıl)
 GECER = "AA"        # yerleştirilen ders "geçildi" sayılırken verilen not
@@ -76,7 +77,9 @@ class Birim:
     mevsim: str | None = None      # '10' Güz, '20' Bahar, None bilinmiyor
     ek_mevsim: str | None = None   # bu dönem şubesi VAR → o mevsimde de açılıyor
     mevsim_kaynagi: str = ""       # 'plan' | 'lisans' | 'gecmis' | ''
-    ek_mevsim_kaynagi: str = ""    # 'sube' (bu dönem şubesi) | 'gecmis'
+    ek_mevsim_kaynagi: str = ""    # 'sube' (bu dönem şubesi) | 'gecmis' | 'secenek' (havuz)
+    denk_mevsim: dict[str, str] = field(default_factory=dict)   # Faz 319 — mevsim → açık denk ders
+    obur_yarida: bool = False      # Faz 319 — bu dönem planın yazmadığı yarıyıl: yalnız kalan yere
     gecmis: dict | None = None     # `gecmis_mevsimleri` sonucu
     dis_onsart: list[str] = field(default_factory=list)   # varsayılan dış önşartlar
     en_erken: int = 1              # en erken dönem indeksi (0 = bu dönem)
@@ -269,6 +272,36 @@ def ref_okutulan(con: sqlite3.Connection, ref_term: str) -> set[str]:
         return set()
 
 
+def programa_acik(con: sqlite3.Connection, programlar: Iterable[str],
+                  ref_term: str | None = None) -> set[str]:
+    """★ Faz 319 — şubesi bu programlara açık olan dersler: bu dönem, `ref_term`
+    verilirse o dönemin arşivi. Sınav hakkı şubesi sayılmıyor."""
+    kodlar = sorted(kendi_program_kodlari(programlar))
+    tablo = ("ref_lesson l JOIN ref_allowed_program a ON a.crn=l.crn AND a.term=l.term" if ref_term
+             else "lesson l JOIN lesson_allowed_program a ON a.crn=l.crn")
+    try:
+        return {r[0] for r in con.execute(
+            f"SELECT DISTINCT l.course_code, l.teaching_method FROM {tablo} WHERE "
+            f"a.program_code IN ({','.join('?' * len(kodlar))})" + (" AND l.term=?" if ref_term else ""),
+            (*kodlar, *([ref_term] if ref_term else ()))) if r[0] and not REC.sinav_turu(r[1])}
+    except sqlite3.OperationalError:
+        return set()
+
+
+def tek_ders_denkleri(con: sqlite3.Connection, equivalences: list) -> dict[str, list[str]]:
+    """★ Faz 319 — plan dersi → onu TEK BAŞINA sayan resmî denk dersler (dil
+    korunuyor). "Yabancı Öğr. İçin Türk Dili" öneride olduğu gibi yok (Faz 117)."""
+    yabanci = {r[0] for r in con.execute("SELECT code, name FROM course")
+               if "yabancı öğr" in (r[1] or "").lower()}
+    out: dict[str, list[str]] = {}
+    for e in equivalences:
+        if e.confidence == "official" and len(e.sources) == 1:
+            for hedef, kaynaklar in R._dil_yazimlari(e):
+                if kaynaklar[0][0] not in yabanci:
+                    out.setdefault(hedef, []).append(kaynaklar[0][0])
+    return out
+
+
 def gecmis_mevsimleri(con: sqlite3.Connection, kodlar: Iterable[str]) -> dict | None:
     """Faz 58 — dersin geçmiş not dağılımından GERÇEKTEN verildiği yarıyıllar.
 
@@ -412,8 +445,8 @@ ONCELIK_METNI = {
 def sira_anahtari(sira: str):
     """Bir dönemde alınabilir birimlerin sırası.
 
-    kritik      — en uzun zinciri başlatan önce, sonra planın dönem sırası,
-                  zorunlu ders havuzdan önce (Faz 57'den beri tek kural);
+    kritik      — en uzun zinciri başlatan önce, sonra yarıyılın kendi dersleri
+                  (Faz 319), planın dönem sırası, zorunlu ders havuzdan önce;
     anadal_once — anadal birimleri önce (ortak ders anadal sayılıyor), kendi
                   içinde kritik sıra;
     ikinci_once — ÇAP/yandal birimleri önce, kendi içinde kritik sıra.
@@ -422,7 +455,7 @@ def sira_anahtari(sira: str):
     ÇAP yarıyıl tabanı her sırada ÖNCE doldurulmaya çalışılıyor (yönerge).
     """
     def kritik(b):
-        return (-b.yukseklik, b.donem_no or 99, bool(b.havuz), b.anahtar)
+        return (-b.yukseklik, b.obur_yarida, b.donem_no or 99, bool(b.havuz), b.anahtar)
     if sira == "anadal_once":
         return lambda b: ("ANADAL" not in b.roller, *kritik(b))
     if sira == "ikinci_once":
@@ -559,6 +592,34 @@ def kur(con: sqlite3.Connection, grades: Mapping[str, str], planlar: list[dict],
         con.row_factory = eski
 
 
+def _havuz_mevsimleri(con, planlar, birimler, izinli_acik, alinan: set[str]) -> dict[int, set[str]]:
+    """★★ Faz 319 — boş seçmeli yuva → dersi BULUNAN mevsimler. Aynı havuzu
+    paylaşan yuvaların hepsine yetecek kadar farklı ders gerekiyor (dilin iki
+    kodu tek ders); alınmış ders sayılmıyor. Hangi ders seçileceği belli
+    olmadığından tek ders varken yuvayı o mevsime taşımak acele olurdu."""
+    from . import istek as IST
+
+    def oku(plan_id) -> dict[int, frozenset]:
+        ham: dict[int, set] = {}
+        for sid, kod in con.execute("""SELECT po.slot_id, po.course_code FROM pool_option po
+                JOIN plan_slot s ON s.id = po.slot_id WHERE s.plan_id=?""", (plan_id,)):
+            ham.setdefault(int(sid), set()).add(kod)
+        return {k: frozenset(v) for k, v in ham.items()}
+    secenek: dict[int, frozenset] = {}
+    for p in planlar:
+        secenek.update(IST.bellek(("havuz_secenekleri", id(con), p["planId"]),
+                                  lambda i=p["planId"]: oku(i)))
+    bos = [b._slot for b in birimler if b.havuz and b.yer is None]
+    out: dict[int, set[str]] = {}
+    for sid in bos:
+        kodlar = secenek.get(sid, frozenset())
+        gerek = max(2, sum(1 for x in bos if secenek.get(x) == kodlar))
+        for m in ("10", "20"):
+            if len({k.removesuffix("E") for k in kodlar & izinli_acik(m) if k not in alinan}) >= gerek:
+                out.setdefault(sid, set()).add(m)
+    return out
+
+
 def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kaynagi,
          mesgul=(), zor_siniri=None, sira="kritik", yuk_notu="mevcut sınır",
          taban_saatli=False, sabit=None,
@@ -642,6 +703,19 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                           lambda: ref_okutulan(con, ref_term)) if ref_term else set()
     ref_brans = {k.split(" ")[0] for k in acik_ref}
     bilinmeyen_mevsim = gecmisten = 0
+    # Faz 319 — programa açık dersler mevsim mevsim; denkler; havuzun mevsimleri.
+    programlar = tuple(sorted({str(p.get("program") or "") for p in planlar} - {""}))
+
+    def izinli_acik(mevsim: str) -> set[str]:
+        rt = None if mevsim == term[4:] else ref_term
+        if mevsim != term[4:] and not rt:
+            return set()
+        return IST.bellek(("programa_acik", id(con), programlar, rt),
+                          lambda: programa_acik(con, programlar, rt))
+    denkler = IST.bellek(("tek_ders_denkleri", id(con), len(equivalences)),
+                         lambda: tek_ders_denkleri(con, equivalences)) if equivalences else {}
+    mevsim_havuz = _havuz_mevsimleri(con, planlar, birimler, izinli_acik,
+                                     {k for k, g in grades.items() if R.passed(g)} | alinan_kodlar)
     for b in birimler:
         plan = b._plan                                  # type: ignore[attr-defined]
         if b.donem_no:
@@ -694,6 +768,27 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             elif not b.ek_mevsim and (g - {b.mevsim}):
                 b.ek_mevsim, b.ek_mevsim_kaynagi = next(iter(g - {b.mevsim})), "gecmis"
                 gecmisten += 1
+        # ★★ Faz 319 — ÖBÜR MEVSİMDE DE ALINABİLENLER. 128 programda planını
+        # izleyen öğrencinin 7. yarıyılında 105 haritanın 59'u mezuniyeti geç
+        # gösteriyordu: "7. yarıyıl seçmelisi" yalnız Güz'e konuyordu, oysa aynı
+        # havuzun dersleri Bahar'da da açılıyor; ATA 101 yalnız Güz sayılıyordu,
+        # oysa öneri onun yerine iki yarıyılda da açılan ATA 121'i veriyor.
+        if b.yer is None and b.mevsim and not b.ek_mevsim:
+            diger = "20" if b.mevsim == "10" else "10"
+            var = izinli_acik(diger)
+            if b.havuz and diger in mevsim_havuz.get(b._slot, ()):   # type: ignore[attr-defined]
+                b.ek_mevsim, b.ek_mevsim_kaynagi = diger, "secenek"
+            elif b.ders and var:
+                denk = next((d for k in sorted(b.kodlar) for d in denkler.get(k, ()) if d in var), "")
+                if denk:
+                    b.ek_mevsim, b.ek_mevsim_kaynagi = diger, "denk"
+        if b.ders and b.yer is None:
+            for m in {b.mevsim, b.ek_mevsim} - {None}:
+                var = izinli_acik(m)
+                if var and not b.kodlar & var:
+                    denk = next((d for k in sorted(b.kodlar) for d in denkler.get(k, ()) if d in var), "")
+                    if denk:
+                        b.denk_mevsim[m] = denk
         if b.mevsim is None and not b.mevsim_kaynagi and b.yer is None:
             bilinmeyen_mevsim += 1
         # Anadal dersi planındaki dönemden ÖNCE konmuyor (planın sırası);
@@ -1267,6 +1362,11 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
         ertelenen_zor: list = []                # Faz 89
         # Öncelik: en uzun zinciri başlatan önce (kritik yol), sonra planın
         # dönem sırası, zorunlu ders seçmeli havuzdan önce.
+        # ★ Faz 319 — öbür yarıyıla da konabilen ders, o yarıyılın KENDİ
+        # derslerinden sonra: önce konunca yalnız Bahar'da açılan ders bir yıl
+        # kayıyordu.
+        for b in uygun:
+            b.obur_yarida = (b.ek_mevsim == kod[4:] and b.ek_mevsim_kaynagi in ("secenek", "denk"))
         uygun.sort(key=sira_anahtari(sira))
         uygun = _es_sirala(uygun)
         secilen, toplam, cap_kredi = [], 0.0, 0.0
@@ -1389,6 +1489,7 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
                        "season": b.mevsim, "seasonSource": b.mevsim_kaynagi,
                        "alsoSeason": b.ek_mevsim,
                        "alsoSeasonSource": b.ek_mevsim_kaynagi,
+                       "openAs": b.denk_mevsim.get(kod[4:], ""),           # Faz 319
                        "chain": b.yukseklik,
                        "unparsed": b.ders in okunamayan,
                        "externalPrereq": b.dis_onsart,
@@ -1612,6 +1713,12 @@ def _kur(con, grades, planlar, *, term, donem, max_load, bu_donem, bu_donem_kayn
             "yaz okulunda açıldığı bilinen dersler önceliklidir."
             + (f" ⚠ {belirsiz_top} dersin geçmiş yaz okulu kaydı bulunmamaktadır; "
                "açılıp açılmayacağı kesin değildir." if belirsiz_top else ""))
+    obur_yari = sum(1 for d in donemler if not d.get("summer") for b in birimler
+                    if d["index"] and b.yer == d["index"] and d["code"][4:] == b.ek_mevsim
+                    and b.ek_mevsim_kaynagi in ("secenek", "denk"))
+    if obur_yari:
+        varsayimlar.append(f"{obur_yari} ders plandakinden öbür yarıyıla konmuştur; seçmeli havuzunda "
+                           "veya resmî denkliğinde o yarıyılda da programınıza açık şube bulunmaktadır.")
     if bilinmeyen_mevsim:
         varsayimlar.append(f"⚠ {bilinmeyen_mevsim} dersin açıldığı yarıyıl hiçbir planda ve "
                            "geçmiş not dağılımında bulunamamıştır; bu derslerin her dönem "

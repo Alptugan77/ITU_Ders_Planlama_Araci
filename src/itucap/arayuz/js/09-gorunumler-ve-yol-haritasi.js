@@ -1536,6 +1536,12 @@ function renderRoadmap(){
           ${i.alsoSeasonSource === "gecmis" ? `<span class="yhad"
             title="Plan farklı bir yarıyıl belirtmektedir; ders geçmişte bu yarıyılda da açılmıştır"
             >geçmişte ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} verildi</span>` : ""}
+          ${i.alsoSeasonSource === "secenek" && t.code.slice(4) === i.alsoSeason ? `<span class="yhad"
+            title="Plan öbür yarıyılı yazıyor; bu havuzdan bu yarıyılda da yeterli sayıda ders açılıyor"
+            >bu havuzdan ${i.alsoSeason === "10" ? "Güz'de de" : "Bahar'da da"} ders açılıyor</span>` : ""}
+          ${i.openAs ? `<span class="yhad"
+            title="Bu kodla şubesi yok; resmî denkliği programınıza açık ve dilekçesiz sayılıyor"
+            ><b class="mono">${esc(i.openAs)}</b> koduyla açılıyor</span>` : ""}
           ${i.unparsed ? `<span class="yhad uyari">önşartı okunamadı; danışmanınıza danışınız</span>` : ""}
           ${(i.externalPrereq || []).length ? `<span class="yhad uyari"
             title="Bu dersin önşartı planlarda bulunmamaktadır; önşartın sağlandığı veya muafiyet olduğu varsayıldı"

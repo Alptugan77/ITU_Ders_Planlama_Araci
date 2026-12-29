@@ -158,9 +158,9 @@ def test_SIRA_adlari_ayar_adlarindan_ayri_ve_gecersiz_reddediliyor(tmp_path):
 
 def test_SIRA_anahtari():
     from types import SimpleNamespace as N
-    a = N(roller={"ANADAL"}, yukseklik=1, donem_no=5, havuz="", anahtar="a")
-    c = N(roller={"CAP"}, yukseklik=3, donem_no=7, havuz="", anahtar="c")
-    ortak = N(roller={"ANADAL", "CAP"}, yukseklik=1, donem_no=6, havuz="", anahtar="o")
+    a = N(roller={"ANADAL"}, yukseklik=1, obur_yarida=False, donem_no=5, havuz="", anahtar="a")
+    c = N(roller={"CAP"}, yukseklik=3, obur_yarida=False, donem_no=7, havuz="", anahtar="c")
+    ortak = N(roller={"ANADAL", "CAP"}, yukseklik=1, obur_yarida=False, donem_no=6, havuz="", anahtar="o")
     def sirala(s):
         return [x.anahtar for x in sorted([a, c, ortak], key=YH.sira_anahtari(s))]
     assert sirala("kritik") == ["c", "a", "o"]
