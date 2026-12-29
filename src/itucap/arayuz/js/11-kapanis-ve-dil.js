@@ -620,13 +620,13 @@ function paletVerisi(){
     });
   });
   (DATA.blockers || []).forEach(b => {
-    if(!b.course || gorulduDers.has(b.course)) return;
+    if(!b.course || b.reason === "DENK_ACIK" || gorulduDers.has(b.course)) return;
     gorulduDers.add(b.course);
     ogeler.push({
       grup: "Alınamayan dersler",
       baslik: b.course,
-      alt: [b.name, (LABELS[b.reason] || [b.reason])[0]].filter(Boolean).join(" · "),
-      ara: araBirlestir([b.course, b.name, b.reason, (LABELS[b.reason] || [b.reason])[0]]),
+      alt: [b.name, engelAdi(b.reason)].filter(Boolean).join(" · "),
+      ara: araBirlestir([b.course, b.name, b.reason, engelAdi(b.reason)]),
       eylem: () => { const d = $("#detail"); if(d && d.open) d.close(); gorunumAc("blockSection", true); },
     });
   });
