@@ -7,5 +7,5 @@ TAM = {
 }
 SOZCUK: dict[str, str] = {}
 KALIPLAR: list[tuple[str, str]] = [
-    (r"^saat ilan edilmemiş · (.+)$", r"time not announced · \1"),      # iki hocalı şubede adlar virgüllü
+    (r"^saat ilan edilmemiş · (.+)$", r"time not announced · $1"),      # iki hocalı şubede adlar virgüllü
 ]

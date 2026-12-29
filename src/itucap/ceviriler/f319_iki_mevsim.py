@@ -15,5 +15,5 @@ TAM = {
 SOZCUK: dict[str, str] = {}
 KALIPLAR: list[tuple[str, str]] = [
     (r"^(\d+) ders plandakinden öbür yarıyıla konmuştur; seçmeli havuzunda veya resmî denkliğinde o yarıyılda da programınıza açık şube bulunmaktadır\.$",
-     r"\1 courses are placed in the other semester than your plan lists; their elective pool or official equivalent has sections open to your programme then as well."),
+     r"$1 courses are placed in the other semester than your plan lists; their elective pool or official equivalent has sections open to your programme then as well."),
 ]

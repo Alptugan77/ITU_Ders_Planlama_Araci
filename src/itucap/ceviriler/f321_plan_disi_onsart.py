@@ -10,7 +10,7 @@ TAM = {
 }
 SOZCUK: dict[str, str] = {}
 KALIPLAR: list[tuple[str, str]] = [
-    (r"^([A-Z]{2,4} \d{3,4}\S*) önşartı planınızda yok$", r"prerequisite \1 isn't in your plan"),
-    (r"^(\S+ \S+) veya (\S+ \S+) önşartı planınızda yok$", r"prerequisite \1 or \2 isn't in your plan"),
+    (r"^([A-Z]{2,4} \d{3,4}\S*) önşartı planınızda yok$", r"prerequisite $1 isn't in your plan"),
+    (r"^(\S+ \S+) veya (\S+ \S+) önşartı planınızda yok$", r"prerequisite $1 or $2 isn't in your plan"),
     (r"^.+(?:,| veya) .+ önşartı planınızda yok$", "several prerequisites aren't in your plan"),
 ]
